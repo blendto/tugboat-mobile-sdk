@@ -97,6 +97,8 @@ struct Capabilities {
   bool action_context = false;
   bool focus_changes = false;
   bool system_input = false;
+  // `payload.pressDurationMs` on taps (`capturePressDuration`).
+  bool press_duration = false;
 };
 
 struct Config {

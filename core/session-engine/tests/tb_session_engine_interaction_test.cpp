@@ -3,7 +3,9 @@
 // the registry's claim and sweep rules, the payload rules, and the claim
 // API navigation calls. End-to-end
 // behaviour is pinned by conformance/engine/scenario/ instead.
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <optional>
 #include <string>
 #include <utility>
@@ -18,6 +20,7 @@
 #include "interaction_registry.h"
 #include "json.h"
 #include "pointer_tracker.h"
+#include "conformance_files.h"
 #include "unit_support.h"
 
 namespace {
@@ -250,6 +253,55 @@ void test_coordinate_and_payload() {
   CHECK(event.anchor.has_value());
 }
 
+// conformance/interaction_payload_vectors.json, shared with Dart's
+// buildInteractionV2Payload: a tap's `routeKey` and, behind the flag,
+// `payload.pressDurationMs`.
+void test_interaction_payload_vectors() {
+  std::ifstream in(std::string(TB_CONFORMANCE_DIR) + "/" +
+                   conformance::kInteractionPayloadVectorsFile);
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  Value doc;
+  ParseError parse_error;
+  CHECK(parse_json(buffer.str(), 64, &doc, &parse_error));
+  const Value* vectors = doc.find("vectors");
+  CHECK(vectors && vectors->is_array());
+  size_t count = 0;
+  for (const Value& vector : vectors->items()) {
+    InteractionOrigin origin;
+    origin.interaction_id = "event-1";
+    origin.at_ms = vector.find("originAtMs")->as_int();
+    Transaction tx(origin, 1);
+    const std::string gesture = vector.find("gesture")->as_string();
+    if (gesture == "swipe") tx.mark_swipe();
+    else CHECK_EQ(gesture, std::string("tap"));
+    const Value* released = vector.find("releasedAtMs");
+    if (released && !released->is_null()) tx.released_at_ms = released->as_int();
+    const Value* fingerprint = vector.find("fingerprint");
+    if (fingerprint && fingerprint->is_string()) {
+      tx.target_anchor = Anchor{};
+      tx.target_anchor->fingerprint = fingerprint->as_string();
+      tx.target_anchor->fingerprint_parts.push_back(
+          Member{"routeKey", *vector.find("routeKey")});
+    }
+    const Value data = interaction_data(
+        tx, vector.find("includePressDuration")->as_bool());
+    Value actual = Value::object();
+    if (const Value* route_key = data.find("routeKey")) {
+      actual.set("routeKey", *route_key);
+    }
+    const Value* payload = data.find("payload");
+    if (payload) {
+      if (const Value* duration = payload->find("pressDurationMs")) {
+        actual.set("pressDurationMs", *duration);
+      }
+    }
+    CHECK_EQ(to_json(actual), to_json(*vector.find("expected")));
+    ++count;
+  }
+  CHECK(count >= 8);
+}
+
 // --------------------------------------------------------------- claim API
 
 const char kConfigure[] =
@@ -383,6 +435,7 @@ int main() {
   test_tracker_cancel_and_pan_zoom();
   test_registry_claimable_and_sweep();
   test_coordinate_and_payload();
+  test_interaction_payload_vectors();
   test_claim_api();
   test_wake_claimed_tap();
   return unit::finish("interaction");

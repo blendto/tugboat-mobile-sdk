@@ -32,11 +32,16 @@ CaptureCoordinate sample_coordinate(Point position,
 // - `payload` unless the gesture is `cancelled`: `position` only with an
 //   available coordinate; `endPosition`, `delta`, `pointerCount`, `scale`
 //   for swipe, pan, and zoom; offsets and `overscrollCount` for scroll.
-Value interaction_data(const Transaction& tx);
+//   A tap also gets `payload.pressDurationMs` (pointer-down to pointer-up)
+//   when `include_press_duration` (capabilities.pressDuration, Dart
+//   `TugboatReplayConfig.capturePressDuration`) and it was released.
+Value interaction_data(const Transaction& tx,
+                       bool include_press_duration = false);
 
 // The `interaction` event for `tx`: minted at pointer-down (id, `atMs`,
 // before-frame, locale), published now (after-frame, anchor, data).
-Event interaction_event(const Transaction& tx);
+Event interaction_event(const Transaction& tx,
+                        bool include_press_duration = false);
 
 }  // namespace engine
 }  // namespace tugboat

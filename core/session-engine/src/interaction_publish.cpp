@@ -51,7 +51,8 @@ void publish_interaction(EngineState* state, Session& session, Transaction& tx,
                          Output* out) {
   if (tx.terminal()) return;
   tx.stage = TransactionStage::kPublished;
-  Event event = interaction_event(tx);
+  Event event = interaction_event(
+      tx, state->config.capabilities.press_duration);
   tx.discard_pre_tap_evidence();
   record_event(state, session, std::move(event), true, out);
   state->interactions.registry.forget(tx.id());

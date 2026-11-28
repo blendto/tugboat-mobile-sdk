@@ -215,7 +215,8 @@ GroupSpec capabilities_spec(Capabilities* c) {
            {"captureDiagnostics", &c->capture_diagnostics},
            {"actionContext", &c->action_context},
            {"focusChanges", &c->focus_changes},
-           {"systemInput", &c->system_input}}};
+           {"systemInput", &c->system_input},
+           {"pressDuration", &c->press_duration}}};
 }
 
 bool decode_host_group(const ObjectReader& r, Config* out, Error* error) {

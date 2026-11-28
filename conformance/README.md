@@ -35,6 +35,7 @@ conformance/
   change_ids.json                   section 11 change ids (not a fixture)
   retry_after_vectors.json          shared Retry-After parser vectors (not a fixture)
   capture_id_vectors.json           shared session/event id format vectors (not a fixture)
+  interaction_payload_vectors.json  shared tap pressDurationMs / routeKey vectors (not a fixture)
   fingerprint/
     identity_parts/<name>.json      kind fingerprint.identityParts
     label_hash/<name>.json          kind fingerprint.labelHash
@@ -56,7 +57,22 @@ conformance/
 One case per file. The file name stem equals the fixture `name`, and the
 directory is fixed by `kind`. A runner loads every `*.json` under
 `conformance/` recursively except the shared inputs `change_ids.json`,
-`retry_after_vectors.json`, `capture_id_vectors.json`, and `engine/presets.json`.
+`retry_after_vectors.json`, `capture_id_vectors.json`,
+`interaction_payload_vectors.json`, and `engine/presets.json`.
+
+## Interaction payload vectors
+
+`interaction_payload_vectors.json` (kind `interaction.payloadVectors`, not an
+envelope fixture) pins what a tap's interaction data carries for press
+duration and `routeKey` (BLE-619). Each vector gives one gesture's facts
+(press down and release times, flag, fingerprint, route key) and the only keys
+compared: top-level `routeKey` and `payload.pressDurationMs`. Dart
+(`interaction_payload_conformance_test`, `buildInteractionV2Payload` with
+`capturePressDuration`) and the C++ engine
+(`tb_session_engine_interaction_test`, internal `interaction_data` with
+`capabilities.pressDuration`; the route key arrives as
+`fingerprintParts.routeKey`) both run the file. It is outside the public-ABI
+runner on purpose: running it there would need a new engine message.
 
 ## Session and event id vectors
 
