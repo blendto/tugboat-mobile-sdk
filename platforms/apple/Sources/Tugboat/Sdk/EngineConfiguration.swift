@@ -10,9 +10,10 @@
 /// - `collector.enabled`: the engine owns delivery; the host only performs
 ///   `http.send`.
 /// - `capabilities`: `focusChanges` and `captureDiagnostics` from
-///   `TugboatConfig`, and `resampleSettledInventory` when the host has an
-///   inventory source (it runs the watch). iOS produces no system input facts, so `systemInput`
-///   keeps the engine default (off).
+///   `TugboatConfig`, and `nativeSceneInventory` with `resampleSettledInventory`
+///   when the host has an inventory source (the engine arms the watch only with
+///   both). iOS produces no system input facts, so `systemInput` keeps the
+///   engine default (off).
 enum EngineConfiguration {
   static let maxEvents: Int64 = 5000
   static let maxFrames: Int64 = 500
@@ -20,7 +21,8 @@ enum EngineConfiguration {
   static let captureAnswerTimeoutMs: Int64 = 5000
 
   /// `hasInventorySource`: the host has a `SceneInventorySource`, so it runs the settled re-sample
-  /// (`capabilities.resampleSettledInventory`, as Android does with `emitSceneInventory`).
+  /// (`capabilities.nativeSceneInventory` and `resampleSettledInventory`, both from one switch as
+  /// Android does with `emitSceneInventory`).
   static func build(
     config: TugboatConfig, host: HostMetadata, gesture: GestureConfig, hasInventorySource: Bool = false
   ) -> JSONObject {
@@ -36,7 +38,10 @@ enum EngineConfiguration {
     capabilities.set("focusChanges", config.captureFocusChanges)
     capabilities.set("captureDiagnostics", config.captureDiagnostics)
     // Without a source the host ignores the watch effects; nothing is sent, as before.
-    if hasInventorySource { capabilities.set("resampleSettledInventory", true) }
+    if hasInventorySource {
+      capabilities.set("nativeSceneInventory", true)
+      capabilities.set("resampleSettledInventory", true)
+    }
 
     var out = JSONObject()
     out.set("host", host.hostJSON)

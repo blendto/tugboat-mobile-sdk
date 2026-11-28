@@ -10,11 +10,16 @@ entry here must match it.
   request, user id and traits carry over; the state goes `active` to `starting`, never `stopping`. It does
   nothing while dormant. The React Native adapter calls it when a JavaScript reload runs `start` again.
 - The host runs the engine's settled re-sample (BLE-674): while the engine's `scene.watch` is armed it
-  reports `scene.frame` from a `CADisplayLink`, at most one per 100 ms, and stops the link when
-  disarmed, so an idle screen costs nothing. It executes `scene.sample` and sends the source's inventory
-  back as `scene.inventory {resample: true}`. `capabilities.resampleSettledInventory` is sent when the
-  host has a scene inventory source, as Android does with `emitSceneInventory`. There is no source yet
-  (building an inventory from SwiftUI and UIKit is milestone 7), so nothing changes for apps today.
+  ticks a `CADisplayLink` at about 10 per second and reports `scene.frame` (at most one per 100 ms) only
+  when the source's `drawToken` changed, so an idle screen posts nothing; disarmed, the link is stopped.
+  It executes `scene.sample` and sends the source's inventory back as `scene.inventory {resample: true}`.
+  `capabilities.nativeSceneInventory` and `capabilities.resampleSettledInventory` are sent together when
+  a scene inventory source is installed, as Android does with `emitSceneInventory`; the engine arms the
+  watch only with both. Apps are unchanged: no source exists yet (building an inventory from SwiftUI
+  and UIKit is milestone 7).
+- `@_spi(TugboatAdapters)` (not public API): `TugboatAdapters.setSceneInventorySource(_:)` installs or
+  removes the scene inventory source (`SceneInventorySource`: `sampleInventory()` and a required
+  `drawToken`), for the React Native adapter. It takes effect for the next session; any thread.
 
 ## 0.1.0
 

@@ -76,10 +76,13 @@ final class SdkMessagesTests: XCTestCase {
     let metadata = HostMetadata(app: app, device: device)
     let without = EngineConfiguration.build(config: config, host: metadata, gesture: .uiKitDefault).json
     XCTAssertNil((jsonObject(without)["capabilities"] as? [String: Any])?["resampleSettledInventory"])
+    XCTAssertNil((jsonObject(without)["capabilities"] as? [String: Any])?["nativeSceneInventory"])
     let with = EngineConfiguration.build(
       config: config, host: metadata, gesture: .uiKitDefault, hasInventorySource: true
     ).json
-    XCTAssertEqual((jsonObject(with)["capabilities"] as? [String: Any])?["resampleSettledInventory"] as? Bool, true)
+    let capabilities = jsonObject(with)["capabilities"] as? [String: Any]
+    XCTAssertEqual(capabilities?["resampleSettledInventory"] as? Bool, true)
+    XCTAssertEqual(capabilities?["nativeSceneInventory"] as? Bool, true, "the engine arms the watch only with both")
   }
 
   func testSessionStartCarriesNonBlankActivationAndExplorationIds() {

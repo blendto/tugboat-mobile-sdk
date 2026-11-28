@@ -105,6 +105,21 @@ extension TugboatAdapters {
     }
   }
 
+  /// Installs (or, with nil, removes) where the scene inventory comes from: the
+  /// settled re-sample then runs for sessions that start afterwards (a running
+  /// session keeps the source it started with). Any thread; the change runs on
+  /// the main thread in call order.
+  public static func setSceneInventorySource(_ source: SceneInventorySource?) {
+    let run = {
+      TugboatRuntime.sceneInventorySource = source
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
   /// The app names its own screens with `setScreen` (React Native): the first
   /// screen named in a session is its initial route (`session_start`, with a
   /// frame of its own), as in Flutter, not a push. Off by default. Any thread;

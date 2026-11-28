@@ -1,7 +1,8 @@
 import Foundation
+import TugboatSessionEngine
 import XCTest
 
-@testable import Tugboat
+@_spi(TugboatAdapters) @testable import Tugboat
 
 /// The settled re-sample's host half: `SceneWatcher` (frames while armed,
 /// throttled; a sample answer) and the effects that drive it.
@@ -30,7 +31,7 @@ final class SceneWatcherTests: XCTestCase {
 
   private final class FakeSource: SceneInventorySource {
     var inventory: String? = "{\"routeKey\":\"/home\",\"elements\":[]}"
-    var token: UInt64?
+    var token: UInt64 = 0
     private(set) var samples = 0
 
     func sampleInventory() -> String? {
@@ -38,7 +39,7 @@ final class SceneWatcherTests: XCTestCase {
       return inventory
     }
 
-    var drawToken: UInt64? { token }
+    var drawToken: UInt64 { token }
   }
 
   private final class FakeClock: HostClock {
@@ -73,6 +74,7 @@ final class SceneWatcherTests: XCTestCase {
     let watcher = makeWatcher()
     watcher.onSceneWatch(armed: true)
     XCTAssertEqual(ticker.starts, 1)
+    source.token += 1
     ticker.tick()
     XCTAssertEqual(posts.map { $0.type }, ["scene.frame"])
     XCTAssertEqual(posts.first?.input, "{}")
@@ -84,12 +86,14 @@ final class SceneWatcherTests: XCTestCase {
     // 60 Hz for 250 ms: ticks at 0, 16, 32, ... ms.
     for index in 0..<16 {
       clock.monoUs = 1_000_000 + Int64(index) * 16_667
+      source.token += 1
       ticker.tick()
     }
     XCTAssertEqual(watcher.tickCount, 16)
     // Reports at 0 ms, then at the first tick 100 ms or more later (100.002 ms), then at 200.004 ms.
     XCTAssertEqual(posts.count, 3)
     clock.monoUs += 100_000
+    source.token += 1
     ticker.tick()
     XCTAssertEqual(posts.count, 4)
   }
@@ -104,11 +108,13 @@ final class SceneWatcherTests: XCTestCase {
   func testDisarmingStopsTheTickerSoAnIdleScreenGoesQuiet() {
     let watcher = makeWatcher()
     watcher.onSceneWatch(armed: true)
+    source.token += 1
     ticker.tick()
     watcher.onSceneWatch(armed: false)
     XCTAssertEqual(ticker.stops, 1)
     XCTAssertFalse(ticker.running)
     clock.monoUs += 1_000_000
+    source.token += 1
     ticker.tick()
     ticker.onTick?()  // a tick already in flight is ignored too
     XCTAssertEqual(posts.count, 1)
@@ -118,15 +124,17 @@ final class SceneWatcherTests: XCTestCase {
   func testRearmingAfterADisarmReportsAtOnce() {
     let watcher = makeWatcher()
     watcher.onSceneWatch(armed: true)
+    source.token += 1
     ticker.tick()
     watcher.onSceneWatch(armed: false)
     watcher.onSceneWatch(armed: true)
+    source.token += 1
     ticker.tick()
     XCTAssertEqual(ticker.starts, 2)
     XCTAssertEqual(posts.count, 2)
   }
 
-  func testATickWithoutANewDrawIsNotAFrameWhenTheSourceCanTell() {
+  func testATickWithoutANewDrawIsNotAFrame() {
     source.token = 1
     let watcher = makeWatcher()
     watcher.onSceneWatch(armed: true)
@@ -140,6 +148,144 @@ final class SceneWatcherTests: XCTestCase {
     clock.monoUs += 200_000
     ticker.tick()
     XCTAssertEqual(posts.count, 1, "the same draw is not reported twice")
+  }
+
+  func testAnIdleScreenPostsNoFrames() {
+    source.token = 7
+    let watcher = makeWatcher()
+    watcher.onSceneWatch(armed: true)
+    for _ in 0..<100 {
+      clock.monoUs += 100_000
+      ticker.tick()
+    }
+    XCTAssertEqual(watcher.tickCount, 100)
+    XCTAssertTrue(posts.isEmpty, "an unchanged drawToken is not a drawn frame")
+  }
+
+  func testADrawInsideTheThrottleWindowIsReportedByTheNextTick() {
+    let watcher = makeWatcher()
+    watcher.onSceneWatch(armed: true)
+    source.token += 1
+    ticker.tick()
+    XCTAssertEqual(posts.count, 1)
+    source.token += 1
+    clock.monoUs += 50_000
+    ticker.tick()
+    XCTAssertEqual(posts.count, 1, "throttled")
+    clock.monoUs += 50_000
+    ticker.tick()
+    XCTAssertEqual(posts.count, 2, "the draw was not lost")
+    clock.monoUs += 100_000
+    ticker.tick()
+    XCTAssertEqual(posts.count, 2, "and is reported once")
+  }
+
+  func testAnAdapterInstallsAndRemovesTheSourceThroughTheSPI() {
+    let before = TugboatRuntime.sceneInventorySource
+    defer { TugboatRuntime.sceneInventorySource = before }
+    TugboatAdapters.setSceneInventorySource(source)
+    XCTAssertTrue(TugboatRuntime.sceneInventorySource === source)
+    TugboatAdapters.setSceneInventorySource(nil)
+    XCTAssertNil(TugboatRuntime.sceneInventorySource)
+    // From a background thread the change still lands, in call order.
+    let done = expectation(description: "installed")
+    DispatchQueue.global().async {
+      TugboatAdapters.setSceneInventorySource(self.source)
+      DispatchQueue.main.async { done.fulfill() }
+    }
+    wait(for: [done], timeout: 5)
+    XCTAssertTrue(TugboatRuntime.sceneInventorySource === source)
+  }
+
+  func testDroppingTheWatcherStopsTheTicker() {
+    var watcher: SceneWatcher? = makeWatcher()
+    watcher?.onSceneWatch(armed: true)
+    XCTAssertTrue(ticker.running)
+    watcher = nil
+    XCTAssertFalse(ticker.running)
+  }
+
+  /// The host half end to end against the real engine, configured as the SDK
+  /// configures it for a host with an inventory source: the watch arms, a
+  /// drawn frame opens a window, the quiet window asks for a sample, and
+  /// `SceneWatcher`'s answer is accepted and recorded.
+  func testASourceArmsTheRealEnginesWatchAndItsSampleIsRecorded() throws {
+    let app = TugboatConfig.App(
+      name: "Sample", version: "1.2", buildNumber: "7", appId: "com.example", installationId: "i-1")
+    let device = DeviceSnapshot(
+      id: "v-1", model: "iPhone", osVersion: "17.5", screenWidth: 390, screenHeight: 844, scale: 3,
+      locale: LocaleSnapshot(language: "pt", country: "BR", script: "Latn"), timezone: "GMT-3")
+    let config = TugboatConfig(
+      collector: .init(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:3000")), apiKey: "k"), app: app)
+    let metadata = HostMetadata(app: app, device: device)
+
+    let bridge = try XCTUnwrap(EngineBridge.open())
+    defer { bridge.close() }
+    func submit(_ type: String, _ input: String, atUs: Int64? = nil) throws -> (response: EngineResponse, effects: [Effect]) {
+      let at = atUs.map { HostTime(monoUs: $0, wallUs: 1_781_827_200_000_000 + $0) }
+      let response = bridge.submit(Data(EngineMessage(type: type, inputJSON: input, at: at).json.utf8))
+      XCTAssertEqual(response.status, TB_SESSION_OK, "\(type): \(response.text)")
+      return (response, try EffectParser.parse(response.json))
+    }
+
+    _ = try submit(
+      SessionMessages.engineConfigure,
+      EngineConfiguration.build(config: config, host: metadata, gesture: .uiKitDefault, hasInventorySource: true).json)
+    _ = try submit(
+      SessionMessages.sessionStart,
+      SessionMessages.sessionStartInput(viewport: (412, 915), host: metadata, sessionEpoch: 0), atUs: 5_000_000)
+
+    func inventory(_ names: [String]) -> String {
+      let elements = names.map {
+        "{\"fingerprint\":\"\($0)\",\"canonicalPath\":\"Page#0/Button#\($0)\","
+          + "\"boundsNorm\":{\"left\":0.1,\"top\":0.2,\"width\":0.3,\"height\":0.1},\"tier\":\"interactive\",\"actions\":[\"tap\"]}"
+      }
+      return "{\"routeKey\":\"/home\",\"elements\":[" + elements.joined(separator: ",") + "]}"
+    }
+    source.inventory = inventory(["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"])
+
+    let watcher = makeWatcher()
+    let queue = TestQueues.engine()
+    let past = HostTime(monoUs: -1_000_000_000_000, wallUs: 0)
+    final class PastClock: HostClock {
+      let time: HostTime
+      init(_ time: HostTime) { self.time = time }
+      func now() -> HostTime { time }
+    }
+    let timers = TimerExecutor(queue: queue, clock: PastClock(past)) { _, _ in }
+    defer { queue.sync { timers.cancelAll() } }
+    let dispatcher = EffectDispatcher(
+      timers: timers, http: FakeHTTPSender(), frames: FrameHandleTable(), captures: RecordingCaptureSink(),
+      scenes: watcher, post: { _, _ in }, log: { _ in })
+    func run(_ effects: [Effect]) { queue.sync { effects.forEach(dispatcher.dispatch) } }
+
+    // The first inventory arms the watch (only with both capabilities).
+    let first = try submit("scene.inventory", inventory(["aaaaaaaaaaaaaaaa"]).replacingOccurrences(
+      of: "}]}", with: "}],\"trigger\":\"initial\"}"), atUs: 6_000_000)
+    XCTAssertTrue(first.effects.contains(.sceneWatch(armed: true)), "effects: \(first.effects)")
+    run(first.effects)
+    XCTAssertTrue(watcher.isArmed)
+    XCTAssertTrue(ticker.running)
+
+    // A drawn frame goes to the engine, which opens a window.
+    source.token += 1
+    ticker.tick()
+    let frame = try XCTUnwrap(posts.last)
+    XCTAssertEqual(frame.type, "scene.frame")
+    let window = try submit(frame.type, frame.input, atUs: 6_100_000)
+    XCTAssertFalse(window.effects.isEmpty, "the frame opens a window")
+    posts.removeAll()
+
+    // The window ends quiet: the engine asks for a sample.
+    let ended = try submit("timer.fired", "{\"timerId\":\"scene.window\"}", atUs: 6_500_000)
+    XCTAssertTrue(ended.effects.contains(.sceneSample), "effects: \(ended.effects)")
+    run(ended.effects)
+
+    // The watcher's answer is accepted and, being new, recorded.
+    let answer = try XCTUnwrap(posts.last)
+    XCTAssertEqual(answer.type, "scene.inventory")
+    let sampled = try submit(answer.type, answer.input, atUs: 6_510_000)
+    XCTAssertTrue(sampled.response.text.contains("scene_inventory"), sampled.response.text)
   }
 
   func testASampleAnswersWithTheInventoryMarkedResample() throws {

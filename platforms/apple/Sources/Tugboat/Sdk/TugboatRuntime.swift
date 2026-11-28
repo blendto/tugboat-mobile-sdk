@@ -33,8 +33,9 @@ final class TugboatRuntime {
   static var installationIds: InstallationIdStore = .shared
 
   /// Where the scene inventory comes from, when the host has one: it turns on the engine's settled
-  /// re-sample and the watch that runs it. None yet: building an inventory from SwiftUI and UIKit
-  /// is milestone 7. Main thread only.
+  /// re-sample and the watch that runs it. An adapter installs it through
+  /// `TugboatAdapters.setSceneInventorySource`; none yet (building an inventory from SwiftUI and
+  /// UIKit is milestone 7). Read when a session starts. Main thread only.
   static var sceneInventorySource: SceneInventorySource?
 
   /// Keeps the process running for the background flush; tests replace it.

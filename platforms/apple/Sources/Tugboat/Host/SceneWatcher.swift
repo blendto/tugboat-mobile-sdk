@@ -12,7 +12,10 @@ protocol FrameTicker: AnyObject {
 /// (the Android `ViewsAdapter` watch, mirrored): while the engine's watch is
 /// armed it reports `scene.frame` for drawn frames, at most one per
 /// `intervalUs`, and it answers `scene.sample` with the source's inventory.
-/// Disarmed, the frame ticker is stopped, so an idle screen costs nothing.
+/// Disarmed, the frame ticker is stopped and nothing runs. Armed (the engine
+/// keeps the watch for the whole route visit), the ticker wakes the main thread
+/// about 10 times a second, and a frame is posted only when the source's
+/// `drawToken` changed, so an idle armed screen posts nothing.
 final class SceneWatcher: SceneWatchSink {
   /// The engine asks for at most one `scene.frame` per 100 ms.
   static let frameIntervalUs: Int64 = 100_000
@@ -51,6 +54,10 @@ final class SceneWatcher: SceneWatchSink {
     self.main = main
     self.post = post
     ticker.onTick = { [weak self] in self?.onTick() }
+  }
+
+  deinit {
+    ticker.stop()
   }
 
   var isArmed: Bool { armedState.current }
@@ -100,12 +107,13 @@ final class SceneWatcher: SceneWatchSink {
   private func onTick() {
     tickCount += 1
     guard ticking, armedState.current else { return }
-    if let token = source.drawToken {
-      guard token != lastDrawToken else { return }
-      lastDrawToken = token
-    }
+    let token = source.drawToken
+    guard token != lastDrawToken else { return }
     let now = clock.now().monoUs
     if let last = lastReportUs, now - last < intervalUs { return }
+    // The token is taken only when the frame goes out, so a draw inside the
+    // throttle window is reported by the next tick instead of being swallowed.
+    lastDrawToken = token
     lastReportUs = now
     post(HostMessages.sceneFrame, "{}")
   }
