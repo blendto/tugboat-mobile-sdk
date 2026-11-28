@@ -590,6 +590,156 @@ plus, only when the app opts in, the accessibility tree (ADR 0010).
   coordinates; scroll offsets are relative to the resting start of the
   content (the adjusted inset included).
 
+### React Native canonicalization
+
+Contract change, awaiting user sign-off (BLE-731); decided in BLE-726 and
+recorded in [ADR 0009](../decisions/0009-shared-session-engine.md#amendment-react-native-identity-2026-11-29).
+Status: **specification for the 0.1.0 hosts.** The Android and Swift hosts
+implement exactly this and the conformance fixtures pin it.
+
+React Native identity is resolved by **native hit-testing**, not in
+JavaScript. The Android host (`tugboat-android`) and the Swift host
+(`Tugboat`) walk the native view tree under the React Native root and emit
+one **shared path grammar**. The hash, `fingerprintParts` and confidence
+tiers are shared. Anchors carry `toolkit: "react-native"`, which is not a hash
+input. JavaScript supplies the route key and, for list rows, an index hint;
+it never builds or hashes a path.
+
+**Grammar.**
+
+```
+canonicalPath = [ window "/" ] segment { "/" segment }
+window        = "Window#modal"
+segment       = role-token "#" name              ; own testID, kept by the filter
+              | role-token "#" name "#" ordinal  ; the same name repeats under one parent
+              | role-token "#" ordinal           ; no usable testID
+              | "[item:" index "]"               ; list row, with the hint
+role-token    = "View" | "Text" | "Image" | "Scrollable" | "TextInput"
+              | "Switch" | "Pressable" | "Node"
+```
+
+No host prefix: no `RCT`, `React*`, `Android*` or `android.*` name ever enters
+a React Native segment, so the same view gets the same token on both OSes.
+
+- **Role tokens (portable, versioned).** The role set is the one fixed in the
+  [React Native design note](../../internal/docs/plans/2026-11-27-react-native-adapter-design-note.md#10-identity-canonicalization-for-toolkit-react-native):
+
+  | Token | Meaning |
+  | --- | --- |
+  | `Pressable` | a React Native view that is a tap target: Android `clickable` or long-clickable; iOS an accessibility element that is not text, image, input or switch (React Native's `Pressable` and `Touchable*` default `accessible` to true). React Native has no separate button host, so its `Button` is a `Pressable` |
+  | `TextInput` | the native text input of `TextInput` |
+  | `Switch` | the native switch of `Switch` |
+  | `Scrollable` | any scroll host, vertical or horizontal (so a carousel is the same token on both OSes) |
+  | `Image` | an image view |
+  | `Text` | a text view (`Text` leaves are kept, see Kept) |
+  | `View` | a plain view that is kept (it has a usable `testID`) |
+  | `Node` | any other React Native view that is kept |
+
+  Each host owns a versioned table from its native classes to these tokens
+  and checks it against the React Native versions it supports. The tokens are
+  the contract; the class names are not. A view that is **not** a React
+  Native view (the `react-native-screens` header and back button, a native
+  alert, a third-party native view) keeps its host's own token (`Button`,
+  `ViewGroup`, and so on), so a path can mix both kinds. A third-party
+  component gets the token of its native class, never its JavaScript name
+  (Hermes release builds minify those).
+- **Segments.** `role-token#<testID>` for a view with a usable `testID`,
+  else `role-token#<ordinal>`. `role-token#<testID>#<ordinal>` when the same
+  `testID` repeats under one parent. Ordinals count same-token siblings after
+  filtering. In `<testID>`, `%`, `#` and `/` are percent-escaped (`%25`, `%23`,
+  `%2F`), as for the other native toolkits. An empty `testID` counts as none.
+  Consumers strip a trailing `#<digits>` as an ordinal, so an all-digit
+  `testID` is never usable (the data-derived filter below drops it).
+- **Excluded.** Views that are not visible, have zero alpha or zero size, or
+  are SDK-owned, with their subtrees. React Native's own view flattening
+  applies before this walk (layout-only views have no native view), on both
+  OSes.
+- **Kept.** `Pressable` targets, text inputs, switches, scrollables, views with
+  a usable `testID`, and maskable leaves (`Text`, `Image`). Everything else
+  collapses and adds no segment. Both hosts must keep the same set;
+  otherwise ordinals drift between OSes (see the guarantee below).
+- **Lists.** A list row adds `[item:<index>]`, where `<index>` is the **data
+  index** of the row, not its position among attached views. The segment
+  replaces the row view's own segment. It is the form every consumer already
+  parses (`[item:N]`; BLE-729). The hint comes from JavaScript: the row is
+  marked with its index (`FlatList` first, via a cell wrapper) and the host
+  reads it from the native view. A row without the hint gets no list segment:
+  its descendants carry ordinals among the **currently attached** children,
+  which shift when the list scrolls, so two rows can share a fingerprint and
+  the path is `low`. FlashList and other list components need their own hint
+  and are later.
+- **Window segment.** A target in a window other than the main React Native
+  window (a `Modal`, an app dialog or popup window) starts with the single
+  segment **`Window#modal`**, and the rest of the path is relative to that
+  window's content root. Chosen because: it reuses the `Token#<name>` form, so
+  no consumer parser changes (a trailing `#<digits>` strip leaves `Window#modal`
+  alone, because `modal` is not digits); it cannot collide with a role token
+  or a `testID` segment, since `Window` is not a role token; `[...]` stays
+  reserved for list hints; and one literal covers `Modal` on Android (a dialog
+  window) and iOS (a presented modal), where the two OSes use different native
+  window types. The literal carries no name, so it holds no user data. Without
+  it the first kept view of a `Modal` collides with the first kept view of the
+  screen below, which BLE-726 measured. Modals stacked on a modal share
+  `Window#modal` (see the known limits).
+- **Route key.** The name path of the nearest enclosing React Navigation
+  route, without params (`Tabs/Home`), supplied by JavaScript, else `rn:root`
+  (`low`). **The same string on Android and iOS** (BLE-687): neither host
+  derives a React Native route key from a fragment, activity, view controller
+  or window, and a native anchor and a navigation fact name the same route. A
+  modal does not change the route key; the window segment separates it.
+- **Alias.** The nearest usable `testID` at or above the target gives
+  `tagFingerprint` and does not change the structural fingerprint beyond the
+  segment rule above. `<Tugboat.Tag id>` gives the same alias without a path
+  segment. `accessibilityLabel`, placeholder, visible text and `nativeID` never
+  enter.
+- **`identity.testIdInPath` (default on).** On, a usable `testID` is the
+  segment name. Off, no `testID` enters a path: every segment is
+  `role-token#<ordinal>` and a `testID` gives no alias either; `<Tugboat.Tag
+  id>` is the stable alternative. The switch is read at start and is the same
+  on both hosts.
+- **Data-derived `testID` filter (BLE-631 rule).** A `testID` that looks built
+  from data (`item-8841`, a UUID, an email, a long hash, an all-digit value) is
+  **not usable**: its segment is `role-token#<ordinal>` and it gives no alias,
+  as if it were absent. The filter is one shared function with one fixture
+  set, defined once for every toolkit that takes an app-set name (BLE-631); the
+  hosts do not each define their own. Until it is specified there, the
+  minimum a host must reject is: a run of four or more digits, a UUID, an `@`,
+  and any value longer than 64 characters. It is a backstop, not a guarantee.
+- **Privacy: `testID` must carry no user data.** `canonicalPath` and
+  `fingerprintParts` leave the device in clear, and the filter cannot
+  recognize every pattern (`checkout-jane-doe`). An app that builds `testID`s
+  from user data sets `identity.testIdInPath` to `false` or fixes its
+  `testID`s. The integration docs say so.
+- **Confidence.** As Views: the floor of the route's and the path's. The path
+  is `medium` for a usable own `testID` or a hinted list row, `low`
+  otherwise. An alias does not raise it, and `high` is reserved.
+- **Coordinates.** dp on Android, points on iOS, window origin.
+
+**Guarantee, narrowly stated.** Inside one build and one fingerprint schema
+version, the same source and the same React Native version give the same
+fingerprints across launches, as for every toolkit. **Cross-OS equality is
+best effort and not a release gate.** An app's Android and iOS builds produce
+the same `fingerprint` for a control only where both OSes keep the same set of
+views, which holds for controls with a usable `testID` and for simple
+screens; it is not promised for unnamed controls. Android keeps text and
+image leaves, so iOS keeps them too, or ordinals drift. `tagFingerprint` is
+not the cross-OS claim: no consumer reads it today. The route key does match
+across OSes, which is what the Atlas cross-platform fallback joins on first.
+The release gate is per OS: a fixed interaction script, 3 launches, zero
+fingerprints shared by two distinct controls, and an iOS measurement that
+control taps without `testID` resolve to a control (reopen JavaScript
+identity under about 90%).
+
+**Known limits.** Stacked modals share `Window#modal`. Un-hinted list rows
+(FlashList, custom lists) have window-relative ordinals. `Text onPress` is
+handled in JavaScript, so it resolves to the `Text` leaf and not a
+`Pressable` until a later release. Role-table entries depend on the React
+Native version, which is why a table change is a schema-version question.
+React Native paths emitted before this grammar ships (`@tugboat/react-native`
+below 0.1.0, which used platform tokens such as `ViewGroup`) differ from it
+under the same schema number 7; those releases are not supported identity
+sources.
+
 ### Locale evidence
 
 The capture root observes the active Flutter `Localizations` locale when the
