@@ -45,6 +45,29 @@ class LifecycleAndNavigationTest {
         assertEquals(listOf("resumed", "inactive", "paused"), states)
     }
 
+    // One session per app lifetime (BLE-571, as Flutter): backgrounding is
+    // `paused` and coming back is `resumed`, any number of times; nothing here
+    // reports `detached`, the only state that ends a session. Android has no
+    // process-level destroy, so only stop() or deactivate() ends it.
+    @Test
+    fun repeatedBackgroundsNeverReportDetached() {
+        val owner = Owner()
+        val states = ArrayList<String>()
+        AppLifecycleBridge(post = { states += it }, owner = { owner }).start()
+
+        owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        repeat(3) {
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        }
+
+        assertEquals(List(3) { listOf("resumed", "inactive", "paused") }.flatten(), states)
+        assertEquals(null, AppLifecycleBridge.stateFor(Lifecycle.Event.ON_DESTROY))
+        assertEquals(setOf("resumed", "inactive", "paused"), Lifecycle.Event.values().mapNotNull(AppLifecycleBridge::stateFor).toSet())
+    }
+
     @Test
     fun startingWhileResumedReplaysResumed() {
         val owner = Owner()
