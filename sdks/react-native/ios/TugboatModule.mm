@@ -18,7 +18,7 @@ RCT_EXPORT_MODULE(Tugboat)
 
 - (void)start:(NSDictionary *)config
 {
-  [TugboatRN start:config ?: @{}];
+  [TugboatRN start:config ?: @{} owner:self];
 }
 
 - (void)activate:(NSString *)activationRequestId

@@ -213,6 +213,35 @@ final class TugboatActivationTests: XCTestCase {
     XCTAssertEqual(Tugboat.lifecycleState, .active)
   }
 
+  /// BLE-684: `restart()` ends the session and starts another with a fresh seed, keeping the request.
+  func testRestartStartsANewSessionWithAFreshSeedAndKeepsTheRequest() {
+    Tugboat.start(config())
+    Tugboat.activate(activationRequestId: "act-1")
+    drainMain()
+    states.removeAll()
+    Tugboat.restart()
+    drainMain()
+    XCTAssertTrue(eventually { self.recorder.inputs(SessionMessages.sessionStart, engine: 2).count == 1 })
+    XCTAssertTrue(eventually { self.recorder.inputs(SessionMessages.sessionEnd, engine: 1).count == 1 })
+    let first = recorder.inputs(SessionMessages.sessionStart, engine: 1).first
+    let second = recorder.inputs(SessionMessages.sessionStart, engine: 2).first
+    XCTAssertNotNil(second?["idSeed"] as? String)
+    XCTAssertNotEqual(first?["idSeed"] as? String, second?["idSeed"] as? String)
+    XCTAssertEqual(second?["activationRequestId"] as? String, "act-1")
+    XCTAssertFalse(states.contains(.stopping))
+    XCTAssertEqual(Tugboat.lifecycleState, .active)
+    XCTAssertEqual(Tugboat.activationRequestId, "act-1")
+  }
+
+  func testRestartWhileDormantStartsNothing() {
+    Tugboat.start(config())
+    drainMain()
+    Tugboat.restart()
+    drainMain()
+    XCTAssertEqual(recorder.opened, 0)
+    XCTAssertEqual(Tugboat.lifecycleState, .dormant)
+  }
+
   /// `deactivate()` off the main thread: a call begun in the same turn,
   /// before main runs anything, records nothing.
   func testDeactivateFencesEvidenceBeforeMainRuns() {

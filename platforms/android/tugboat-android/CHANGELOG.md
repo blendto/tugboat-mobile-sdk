@@ -1,5 +1,16 @@
 # tugboat-android
 
+## 0.1.1
+
+- `Tugboat.restart()` (new public API): ends the running session (`session_end`) and starts a new one on
+  the same config with a fresh `idSeed`, so a new session id. The activation request, user id and traits
+  carry over; the state goes `active` to `starting`, never `stopping`. It does nothing while dormant. The
+  React Native adapter calls it when a JavaScript reload runs `start` again.
+- A `start` after the first activity resumed (React Native starts the SDK from JavaScript) now prints
+  `TUGBOAT_LAUNCH` for that activity, with the session id. It used to wait for the next resume. The
+  session already adopted the resumed activity (window, masks, first screen) when observation was
+  installed early (`TugboatAdapters.install`).
+
 ## 0.1.0
 
 Published on Maven Central. The native Android SDK for Views apps: public facade, engine

@@ -157,6 +157,19 @@ public enum Tugboat {
     onMain { driver.reconcile() }
   }
 
+  /// Ends the running session (`session_end`, delivered in the background)
+  /// and starts a new one on the same configuration with a fresh `idSeed`, so
+  /// a new session id and `sessionEpoch`. The activation request, user id, and
+  /// traits carry over, as with a replacing `activate`: the state goes to
+  /// `starting` at once, never `stopping`. Evidence recorded after this
+  /// returns is dropped until the new session starts (the main thread opens
+  /// it). Does nothing while dormant or `stopping`. A React
+  /// Native app calls it when its JavaScript context is recreated.
+  public static func restart() {
+    guard activation.restart(fence: { EvidenceChannel.shared.close() }) else { return }
+    onMain { driver.reconcile() }
+  }
+
   /// Returns Tugboat to dormant, as Flutter's `TugboatReplay.deactivate`.
   /// Coded events and network calls stop being recorded before this
   /// returns, on the calling thread; then the session ends on the main

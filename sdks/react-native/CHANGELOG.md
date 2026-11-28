@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.9
+
+- Reload: when the JavaScript context is recreated (a reload) and `Tugboat.start`
+  runs again, the session this package started ends and a new one begins. A
+  repeated `start` in the same context (Fast Refresh, a StrictMode double effect,
+  two call sites) is still ignored. Needs `tugboat-android` 0.1.1 and the `Tugboat`
+  pod 0.1.1, which this version pins.
+- Android: a `start` after the first screen is up adopts that screen.
+
 ## 0.0.8
 
 - Renamed to `@tugboat-ai/react-native` (was `@tugboat/react-native`), the name it

@@ -56,6 +56,20 @@ final class ActivationState: @unchecked Sendable {
     }
   }
 
+  /// Requests a new session on the same request: false (nothing to do) while
+  /// dormant. The id and override stay; the epoch moves on, so the driver ends
+  /// the running session and starts the next. `fence` runs under the lock, as
+  /// in `deactivate`, so the ended session takes no more evidence.
+  func restart(fence: () -> Void) -> Bool {
+    update { snapshot in
+      if snapshot.state == .dormant || snapshot.state == .stopping { return false }
+      snapshot.requestEpoch += 1
+      snapshot.state = .starting
+      fence()
+      return true
+    }
+  }
+
   /// Requests no session until the next `activate`; false (nothing to do)
   /// when dormant with no request. `fence` runs under the lock with the
   /// change, so a session the driver opens for an older request cannot

@@ -28,6 +28,12 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             appId = app.string("appId") ?: application.packageName,
             installationId = app.string("installationId").orEmpty(),
         )
+        // A reload recreates the JavaScript context (and this module instance) and runs `start` again.
+        // The session this adapter started ends and a new one begins; `start` below is then ignored (the
+        // config is kept). Called first so a session the earlier start never began (a refused config)
+        // still starts below. A repeated `start` in the same context (Fast Refresh, a StrictMode double
+        // effect) does not restart: `start` below is a no-op.
+        if (contexts.startedFromNewContext(this)) Tugboat.restart()
         Tugboat.start(
             application,
             TugboatConfig(
@@ -57,7 +63,10 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
 
     override fun deactivate() = guarded("deactivate") { Tugboat.deactivate() }
 
-    override fun stop() = guarded("stop") { Tugboat.stop() }
+    override fun stop() = guarded("stop") {
+        contexts.reset()
+        Tugboat.stop()
+    }
 
     override fun setScreen(name: String, instanceId: String?) = guarded("setScreen") {
         Tugboat.setScreen(name, instanceId?.takeIf { it.isNotBlank() } ?: name)
@@ -95,5 +104,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     companion object {
         const val NAME = "Tugboat"
         private const val TAG = "TugboatRN"
+
+        /** The module instance (JavaScript context) that last called `start`. Brownfield is out of scope. */
+        private val contexts = JsContextTracker()
     }
 }

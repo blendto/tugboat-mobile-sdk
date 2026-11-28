@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.8: Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.9: Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -98,15 +98,22 @@ cd platforms/android && ./gradlew :capture-runtime:publishAllPublicationsToLocal
   :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
 ```
 
-Then build `example/` (see its README). Known gaps in 0.0.8 (Android unless noted):
+Then build `example/` (see its README). Known gaps in 0.0.9 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
   `Tugboat.setScreen(name, instanceId?)`. A `testID` is the view's tag and
   fingerprint name. A content provider installs the observation before the first
   activity, so `Tugboat.start` may run late.
 - Not yet handled: the screen name is lost when the activity is recreated; a
   `setScreen` while the activity is paused is dropped; a reused instance id with
-  a new name keeps the old name; a late `start` skips launch correlation until the next
-  resume.
+  a new name keeps the old name.
+- Reload: when the JavaScript context is recreated (a reload) and `Tugboat.start` runs
+  again, the session this package started ends and a new one begins (a new session
+  id; the activation, user id and traits carry over). A repeated `start` in the same
+  JavaScript context (Fast Refresh, a StrictMode double effect, two call sites) is
+  ignored. If the new context never calls `start`, the old session continues. A session your own native code
+  started is not told apart, so brownfield apps are not supported. A `start` after
+  the first screen is up (`Tugboat.start` runs from JavaScript) adopts that screen on
+  Android, so a first `setScreen` and the launch correlation are not missed.
 - Network: a call whose URL path has percent-encoded characters (spaces,
   non-ASCII) is not recorded. `captureNetwork: false` leaves an app's own
   `setCustomClientBuilder` alone; the default replaces it.

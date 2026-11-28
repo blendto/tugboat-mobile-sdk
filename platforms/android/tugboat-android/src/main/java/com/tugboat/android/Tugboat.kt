@@ -208,6 +208,11 @@ object Tugboat {
         } finally {
             startValidated = false
         }
+        // A late start (React Native starts from JavaScript, after the first resume) missed that resume:
+        // the launch extras are read from the activity that is resumed now, once, with the session id.
+        NavigationObservation.resumedActivity()?.let { activity ->
+            guarded("launch correlation") { launch.onActivityResumed(activity) }
+        }
     }
 
     /**
@@ -235,6 +240,31 @@ object Tugboat {
                 setState(TugboatLifecycleState.STARTING)
             }
             onMain("activate", ::reconcile)
+        }
+    }
+
+    /**
+     * Ends the running session (`session_end`, delivered in the background)
+     * and starts a new one on the same config with a fresh `idSeed`, so a new
+     * session id. The activation request, user id, and traits carry over, as
+     * with a replacing [activate]; the state goes from active to starting,
+     * never stopping. Evidence recorded after this returns is dropped until
+     * the new session starts (the main thread opens it). Does nothing while
+     * dormant or stopping (no session runs, or one is already ending). A React Native app calls it when its JavaScript context is
+     * recreated. Never throws.
+     */
+    @JvmStatic
+    fun restart() {
+        guarded("restart") {
+            synchronized(lock) {
+                if (state == TugboatLifecycleState.DORMANT || state == TugboatLifecycleState.STOPPING) return@guarded
+                requestEpoch++
+                // Closed, not only unlinked: a call begun before finishes into nothing.
+                evidence?.close()
+                evidence = null
+                setState(TugboatLifecycleState.STARTING)
+            }
+            onMain("restart", ::reconcile)
         }
     }
 

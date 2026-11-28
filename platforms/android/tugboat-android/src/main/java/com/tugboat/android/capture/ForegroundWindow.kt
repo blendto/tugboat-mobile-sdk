@@ -61,7 +61,8 @@ internal class ForegroundWindow(
         if (started) return@run
         started = true
         application.registerActivityLifecycleCallbacks(this)
-        // The same path as a resume, launch correlation included.
+        // The same path as a resume: the observers see the current activity (`onResumed`
+        // is not wired here; `Tugboat.start` runs the launch correlation).
         resumedActivity()?.let(::onActivityResumed)
     }
 

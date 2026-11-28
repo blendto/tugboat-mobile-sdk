@@ -138,6 +138,55 @@ final class ActivationTests: XCTestCase {
     XCTAssertFalse(states.contains(.stopping))
   }
 
+  /// `Tugboat.restart`: the state change on the calling thread, then the main-thread reconcile.
+  private func restart() {
+    if state.restart(fence: { fenced += 1 }) { driver.reconcile() }
+  }
+
+  func testRestartEndsTheSessionAndStartsAnotherForTheSameRequestWithoutStopping() {
+    _ = driver.configure(config())
+    activate("run-1")
+    states.removeAll()
+    fenced = 0
+    XCTAssertTrue(state.restart(fence: { fenced += 1 }))
+    XCTAssertEqual(state.current.state, .starting, "visible before main runs")
+    XCTAssertEqual(state.current.activationRequestId, "run-1", "the request is kept")
+    XCTAssertEqual(fenced, 1, "evidence is fenced on the calling thread")
+    driver.reconcile()
+    XCTAssertEqual(begun.map { $0.activationRequestId }, ["run-1", "run-1"])
+    XCTAssertEqual(at(0)?.ended, true)
+    XCTAssertEqual(at(1)?.opened, true)
+    XCTAssertEqual(states, [.starting, .active])
+    XCTAssertFalse(states.contains(.stopping))
+  }
+
+  func testRestartOfAnEnabledSessionKeepsItEnabled() {
+    _ = driver.configure(config(enabled: true))
+    restart()
+    XCTAssertEqual(begun.count, 2)
+    XCTAssertEqual(at(0)?.ended, true)
+    XCTAssertEqual(state.current.state, .active)
+  }
+
+  func testRestartWhileDormantDoesNothing() {
+    _ = driver.configure(config())
+    restart()
+    XCTAssertTrue(begun.isEmpty)
+    XCTAssertEqual(fenced, 0)
+    XCTAssertEqual(state.current.state, .dormant)
+  }
+
+  func testRestartWhileStoppingDoesNothing() {
+    _ = driver.configure(config())
+    activate("run-1")
+    XCTAssertTrue(state.deactivate(fence: {}))
+    XCTAssertEqual(state.current.state, .stopping)
+    fenced = 0
+    XCTAssertFalse(state.restart(fence: { fenced += 1 }))
+    XCTAssertEqual(fenced, 0)
+    XCTAssertEqual(state.current.state, .stopping, "no starting flash before dormant")
+  }
+
   func testActivatingAnEnabledSessionRestartsItWithTheId() {
     _ = driver.configure(config(enabled: true))
     activate("run-1")
