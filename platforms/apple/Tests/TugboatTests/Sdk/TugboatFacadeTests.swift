@@ -94,6 +94,32 @@ final class TugboatFacadeTests: XCTestCase {
     XCTAssertEqual(states, ["inactive", "paused", "inactive", "resumed", "detached"])
   }
 
+  /// One session per app lifetime (BLE-571, as Flutter): going to the
+  /// background and coming back any number of times only posts `paused` and
+  /// `resumed`; the one state that ends a session, `detached`, comes only from
+  /// `willTerminate`.
+  func testRepeatedBackgroundsNeverReportDetached() {
+    let center = NotificationCenter()
+    var states: [String] = []
+    let bridge = AppLifecycleBridge(center: center, isActive: { false }) { states.append($0) }
+    bridge.start()
+    for _ in 0..<3 {
+      for name in [
+        UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification,
+        UIApplication.willEnterForegroundNotification, UIApplication.didBecomeActiveNotification,
+      ] {
+        center.post(name: name, object: nil)
+      }
+    }
+    bridge.stop()
+    XCTAssertFalse(states.contains(AppLifecycleBridge.detached))
+    XCTAssertEqual(states.filter { $0 == "paused" }.count, 3)
+    XCTAssertEqual(states.filter { $0 == "resumed" }.count, 3)
+    XCTAssertEqual(
+      AppLifecycleBridge.mapping.filter { $0.state == AppLifecycleBridge.detached }.map { $0.name },
+      [UIApplication.willTerminateNotification])
+  }
+
   func testStartingWhileActiveReportsResumedOnce() {
     var states: [String] = []
     let bridge = AppLifecycleBridge(center: NotificationCenter(), isActive: { true }) { states.append($0) }

@@ -1,5 +1,16 @@
 # tugboat-android
 
+## 0.1.2
+
+- A `route` capture now waits for the transition to settle, as Flutter's route barrier does (BLE-577).
+  The engine waits `transitionMs` (0 on Android) plus `settleDelay`; if a legacy `Animation` or a
+  `LayoutTransition` is still running in the window then, the capture waits until two consecutive frames
+  find none, at most 3 s, and then captures (a window still moving is masked whole, as before). Nothing
+  moving: captured at once. Other triggers never wait. Fragment, activity and Compose transitions that
+  use property animators are not seen by this probe.
+- No session rule changed: one session per app lifetime, as Flutter (see `docs/design/capture-and-fingerprint.md`,
+  "Native SDKs").
+
 ## 0.1.1
 
 - `Tugboat.restart()` (new public API): ends the running session (`session_end`) and starts a new one on

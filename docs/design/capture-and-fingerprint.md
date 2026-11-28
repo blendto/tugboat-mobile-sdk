@@ -99,6 +99,76 @@ contract: `TugboatConfig.enabled` (default `false`), `Tugboat.activate` /
 `disabled`: it ends the session and forgets the config and any activation
 request.
 
+#### Native SDKs: session lifetime and route settle
+
+The native hosts (`tugboat-android` Views and Compose, the Swift `Tugboat`
+host) drive the shared session engine (`core/session-engine`), which owns
+both rules. They match Flutter, with the differences below.
+
+**Session lifetime.** One session per app lifetime, as above: only `detached`,
+`stop()`, `deactivate()` or a replacing `activate` ends a session. Going to
+the background (`paused`) cancels in-flight capture work (a route capture that
+has not settled is dropped), flushes delivery, and suspends capture; coming
+back (`resumed`) records `app_foregrounded` and a forced `lifecycle` capture
+in the same session. There is no inactivity rollover. Pinned by the engine
+fixtures `session-lifetime-long-background` (eight hours in the background,
+one session) and `navigation-background-drops-route-capture`, and by host
+tests that no background and foreground cycle reports `detached`. Deliberate
+differences:
+
+- Android has no process-level `detached`: `ProcessLifecycleOwner` never
+  reports a destroy, so a session ends only through `stop()`, `deactivate()`,
+  a replacing `activate`, or the process dying. iOS reports `detached` from
+  `willTerminate`, which the system often does not deliver; expect sessions
+  without `session_end` there too.
+- `ProcessLifecycleOwner` debounces pause and stop by 700 ms, so a rotation
+  or an activity switch is not a background; Flutter's `paused` and `hidden`
+  have no such delay. Native has no `hidden` state: `paused` maps to
+  `app_backgrounded`.
+- The engine drops events after `session_end` (change C9), so an `app_foregrounded` or
+  `lifecycle` frame after a `detached` is not recorded on native. Flutter
+  records them under the ended session (above) until it adopts the engine.
+
+**Route settle.** The engine decides when a route capture is due:
+`transitionMs` plus `settleDelay` after the navigation fact, backgrounding
+before then drops it, and a later navigation supersedes it (fixtures
+`navigation-*`). Flutter then also holds the capture until no animation of the
+changed routes runs, plus two quiet frames. Android does the same with what
+it can see, in the capture coordinator: if a running animation is found when
+the capture is due (a legacy `Animation` or `LayoutTransition`, the same check
+as the mask walk's motion check, `AnimationProbe`), it waits until two
+consecutive frames find none, and is then captured. Nothing moving: captured
+at once. Other capture triggers never wait. Pinned by `CaptureCoordinatorTest`.
+Deliberate differences:
+
+- **iOS does not yet wait for route animations (deliberate gap, follow-up
+  issue).** A first version (a Core Animation probe over every visible view and
+  layer, holding the route capture in the Swift `CaptureCoordinator`) was
+  withheld. Review findings: the probe is broader than the mask walk, and
+  animations that never end hold the capture for the whole bound (a focused
+  text field's caret, a SwiftUI `ProgressView`, a `UIActivityIndicatorView`,
+  the iOS 26/27 `TabView` tab bar with `duration = inf`), so the frame is
+  stale and `route_change` is published late or lost, for no gain. A full scan
+  of a static tree (2,041 views, 8,041 layers) costs about 51 ms per call
+  (debug simulator), too much to poll every frame. A later version must follow
+  the mask walk's own traversal, count only animations with a finite end, wait
+  about 1 s at most, and poll at a low rate. Until then an iOS route capture
+  is taken at the engine's due time (`transitionMs` 350 for a SwiftUI screen
+  change, plus `settleDelay`), and a window still moving is masked whole by the
+  mask walk (`animating`).
+- `transitionMs` is what the host can read: 0 on Android (the platform
+  exposes no transition duration without reading window animation resources),
+  350 for a SwiftUI screen change on iOS, 0 for the first screen. Flutter reads
+  the route's `transitionDuration`. On Android a slower transition is caught by
+  the animation wait, not by the due time.
+- The Android wait is bounded by 3 s after the capture is due (Flutter: the
+  route barrier timeout, 5 s by default), so the engine's 5 s capture answer
+  deadline still counts. A window that never stops animating is captured after
+  3 s, and the mask walk then masks the frame whole (`animating`).
+- Animators that neither toolkit exposes (Android property animators, Fragment
+  and Compose navigation transitions, React Native Reanimated) are not seen:
+  they run the engine's due time only.
+
 Identity fields (session schema **v10** only):
 
 - `activationRequestId` — host request correlation
