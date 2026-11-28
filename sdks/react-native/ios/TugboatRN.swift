@@ -13,6 +13,8 @@ public final class TugboatRN: NSObject {
   private static let lock = NSLock()
   private static var capture = false
   private static var allowHosts: Set<String> = []
+  // True once JavaScript called `start` in this process (until `stop`): a reload runs `start` again.
+  private static var startedFromJs = false
 
   /// `config` is what JavaScript passed to `Tugboat.start`.
   @objc public static func start(_ config: NSDictionary) {
@@ -40,7 +42,14 @@ public final class TugboatRN: NSObject {
     lock.lock()
     capture = (config["captureNetwork"] as? Bool) ?? true
     allowHosts = Set(hosts.map { $0.lowercased() })
+    let reloaded = startedFromJs
+    startedFromJs = true
     lock.unlock()
+    // A reload recreates the JavaScript context and runs `start` again: the session this adapter started
+    // ends and a new one begins, and `start` below is then ignored (the configuration is kept). Called first
+    // so a session the earlier start never began (a refused configuration) still starts below. A session
+    // native code started first is not told apart: brownfield is out of scope.
+    if reloaded { Tugboat.restart() }
     Tugboat.start(
       TugboatConfig(
         collector: .init(baseURL: baseUrl, apiKey: apiKey),
@@ -63,6 +72,9 @@ public final class TugboatRN: NSObject {
   }
 
   @objc public static func stop() {
+    lock.lock()
+    startedFromJs = false
+    lock.unlock()
     Tugboat.stop()
   }
 

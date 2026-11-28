@@ -28,6 +28,11 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             appId = app.string("appId") ?: application.packageName,
             installationId = app.string("installationId").orEmpty(),
         )
+        // A reload recreates the JavaScript context and runs `start` again. The session this adapter
+        // started ends and a new one begins; `start` below is then ignored (the config is kept). Called
+        // first so a session the earlier start never began (a refused config) still starts below.
+        if (startedFromJs) Tugboat.restart()
+        startedFromJs = true
         Tugboat.start(
             application,
             TugboatConfig(
@@ -57,7 +62,10 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
 
     override fun deactivate() = guarded("deactivate") { Tugboat.deactivate() }
 
-    override fun stop() = guarded("stop") { Tugboat.stop() }
+    override fun stop() = guarded("stop") {
+        startedFromJs = false
+        Tugboat.stop()
+    }
 
     override fun setScreen(name: String, instanceId: String?) = guarded("setScreen") {
         Tugboat.setScreen(name, instanceId?.takeIf { it.isNotBlank() } ?: name)
@@ -95,5 +103,13 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     companion object {
         const val NAME = "Tugboat"
         private const val TAG = "TugboatRN"
+
+        /**
+         * True once JavaScript called `start` in this process (until `stop`). The process outlives a
+         * reload, the module instance does not. A SDK that native code started first is not told apart:
+         * brownfield is out of scope.
+         */
+        @Volatile
+        private var startedFromJs = false
     }
 }
