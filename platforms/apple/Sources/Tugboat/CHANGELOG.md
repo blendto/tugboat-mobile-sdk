@@ -5,12 +5,6 @@ entry here must match it.
 
 ## 0.1.1
 
-- A `route` capture now waits for the transition to settle, as Flutter's route barrier does (BLE-577).
-  The engine waits `transitionMs` (350 for a SwiftUI screen change) plus `settleDelay`; if a layer
-  animation is still running in the window then, the capture waits until two consecutive frames find
-  none, at most 3 s, and then captures (a window still moving is masked whole, as before). Nothing
-  moving: captured at once. Other triggers never wait. No session rule changed: one session per app
-  lifetime, as Flutter (see `docs/design/capture-and-fingerprint.md`, "Native SDKs").
 - `Tugboat.restart()` (new public API): ends the running session (`session_end`) and starts a new one on
   the same configuration with a fresh `idSeed`, so a new session id and `sessionEpoch`. The activation
   request, user id and traits carry over; the state goes `active` to `starting`, never `stopping`. It does
