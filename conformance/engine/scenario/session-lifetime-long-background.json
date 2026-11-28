@@ -1,0 +1,367 @@
+{
+  "fixtureFormat": 1,
+  "kind": "engine.scenario",
+  "name": "session-lifetime-long-background",
+  "description": "One session per app lifetime (BLE-571): time in the background never starts a new session. The app goes to the background (inactive, paused) and comes back eight hours later (inactive, resumed). Nothing ends or restarts the session: every event carries the same captureSessionId, no session_end or second session_start is recorded, and resume only requests the forced lifecycle capture and records app_foregrounded. app_backgrounded and app_foregrounded mark the boundaries, so consumers can discount the time between them. Only an explicit session.end ends it. Flutter matches (docs/design/capture-and-fingerprint.md).",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "configure": {
+      "host": {
+        "$preset": "default-host"
+      }
+    },
+    "steps": [
+      {
+        "send": {
+          "type": "session.start",
+          "at": {
+            "monoUs": 5000000,
+            "wallUs": 1781827200000000
+          },
+          "input": {
+            "viewport": {
+              "width": 412.0,
+              "height": 915.0
+            },
+            "platform": "android",
+            "sessionEpoch": 0,
+            "idSeed": "7cf9f8ccf90e0b6538db0e6e14643424c50ae6590033b955d6f2e00468e07145"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-c73ca689-9316-47d7-aae7-9237bdf5a8ca",
+                "atMs": 0,
+                "type": "session_start",
+                "stream": "semantic",
+                "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a"
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-0",
+              "trigger": "initial",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5000000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-0",
+              "atMonoUs": 10000000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5000000
+          },
+          "input": {
+            "requestId": "capture-0",
+            "outcome": "failed"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-0"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "app.lifecycle",
+          "at": {
+            "monoUs": 6000000
+          },
+          "input": {
+            "state": "inactive"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-b99aec48-9e56-40ea-982e-0162b1128fd5",
+                "atMs": 1000,
+                "type": "app_inactive",
+                "stream": "semantic",
+                "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+                "data": {
+                  "state": "inactive"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "app.lifecycle",
+          "at": {
+            "monoUs": 6100000
+          },
+          "input": {
+            "state": "paused"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-e15cf56f-17d0-46f6-b3c3-7194910680d6",
+                "atMs": 1100,
+                "type": "app_backgrounded",
+                "stream": "semantic",
+                "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+                "data": {
+                  "state": "paused"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "app.lifecycle",
+          "at": {
+            "monoUs": 28805000000
+          },
+          "input": {
+            "state": "inactive"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-0a710955-9795-4ed8-9bc6-5a452aa2d650",
+                "atMs": 28800000,
+                "type": "app_inactive",
+                "stream": "semantic",
+                "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+                "data": {
+                  "state": "inactive"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "app.lifecycle",
+          "at": {
+            "monoUs": 28805100000
+          },
+          "input": {
+            "state": "resumed"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-e3bdd818-04d5-4722-9ee7-089d1bdeeb68",
+                "atMs": 28800100,
+                "type": "app_foregrounded",
+                "stream": "semantic",
+                "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+                "data": {
+                  "state": "resumed"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-1",
+              "trigger": "lifecycle",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 28805100000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-1",
+              "atMonoUs": 28810100000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 28805200000
+          },
+          "input": {
+            "requestId": "capture-1",
+            "outcome": "failed"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-1"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "session.end",
+          "at": {
+            "monoUs": 28865000000,
+            "wallUs": 1781856060000000
+          },
+          "input": {}
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-c6b8cfee-bb17-4ea0-8c8c-72cd2fc43ad7",
+                "atMs": 28860000,
+                "type": "session_end",
+                "stream": "semantic",
+                "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a"
+              },
+              "userId": null
+            }
+          ],
+          "effects": []
+        }
+      }
+    ]
+  },
+  "expected": {
+    "finalSnapshot": {
+      "schemaVersion": 10,
+      "session": {
+        "id": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+        "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+        "startedAt": "2026-06-19T00:00:00.000Z",
+        "platform": "android",
+        "viewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "width": 412.0,
+          "height": 915.0
+        },
+        "truncated": false,
+        "appInfo": {
+          "name": "Example App",
+          "version": "2.4.0",
+          "buildNumber": "240",
+          "installationId": "inst-0001",
+          "appId": "com.example.app",
+          "packageName": "com.example.app"
+        }
+      },
+      "frames": [],
+      "events": [
+        {
+          "id": "event-c73ca689-9316-47d7-aae7-9237bdf5a8ca",
+          "atMs": 0,
+          "type": "session_start",
+          "stream": "semantic",
+          "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a"
+        },
+        {
+          "id": "event-b99aec48-9e56-40ea-982e-0162b1128fd5",
+          "atMs": 1000,
+          "type": "app_inactive",
+          "stream": "semantic",
+          "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+          "data": {
+            "state": "inactive"
+          }
+        },
+        {
+          "id": "event-e15cf56f-17d0-46f6-b3c3-7194910680d6",
+          "atMs": 1100,
+          "type": "app_backgrounded",
+          "stream": "semantic",
+          "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+          "data": {
+            "state": "paused"
+          }
+        },
+        {
+          "id": "event-0a710955-9795-4ed8-9bc6-5a452aa2d650",
+          "atMs": 28800000,
+          "type": "app_inactive",
+          "stream": "semantic",
+          "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+          "data": {
+            "state": "inactive"
+          }
+        },
+        {
+          "id": "event-e3bdd818-04d5-4722-9ee7-089d1bdeeb68",
+          "atMs": 28800100,
+          "type": "app_foregrounded",
+          "stream": "semantic",
+          "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a",
+          "data": {
+            "state": "resumed"
+          }
+        },
+        {
+          "id": "event-c6b8cfee-bb17-4ea0-8c8c-72cd2fc43ad7",
+          "atMs": 28860000,
+          "type": "session_end",
+          "stream": "semantic",
+          "captureSessionId": "session-908f5745-f62a-4df9-907b-2352d73dc76a"
+        }
+      ]
+    }
+  }
+}
