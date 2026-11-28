@@ -1,0 +1,25 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "method-latin-extended-b",
+  "description": "Latin Extended-B letters (dz digraph with caron, b with stroke) are upper-cased like Dart.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "input": {
+    "method": "\u01c6\u0180\u01c9",
+    "route": "/v1/orders/123",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response"
+  },
+  "expected": {
+    "data": {
+      "method": "\u01c4\u0243\u01c7",
+      "route": "/v1/orders/123",
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

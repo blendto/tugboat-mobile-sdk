@@ -48,7 +48,7 @@ The recorded `external_event` data is, in this key order:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `method` | string | Request method as the host has it. Trimmed and upper-cased (ASCII, Latin-1, Latin Extended-A, Greek and Cyrillic letters, by Unicode simple case mapping as Dart does; any other character keeps its case). Empty after trimming, or longer than 16 UTF-16 units after upper-casing: nothing is recorded. |
+| `method` | string | Request method as the host has it. Trimmed and upper-cased exactly as Dart's `String.toUpperCase` does, for every script (the engine uses a table generated from Dart by `tool/dev/gen_method_upper_table.dart`). Empty after trimming, or longer than 16 UTF-16 units after upper-casing: nothing is recorded. |
 | `route` | string | The host's route resolver output, untrimmed. It must be an absolute path of at most 256 units: no surrounding whitespace, no `//` prefix, no `://`, and no control character, space, DEL, `%`, `#`, `?`, or `\`. Otherwise nothing is recorded (Dart's no-op token). |
 | `startMonoUs` | integer | Host monotonic time when the call began, in [0, 2^62]. The event is stamped with the finish (`endMonoUs`), as Dart stamps it; `startMonoUs` gives `durationMs`. A call that began before the live session started is dropped, as Dart drops a token from an earlier session. |
 | `endMonoUs` | integer, optional | When the call finished, in [0, 2^62]. Default `at.monoUs`. |

@@ -13,9 +13,9 @@
 - `network_call` evidence is stamped with the call's finish, as Flutter does (`atMs`; it was the
   start). `durationMs` is unchanged. This is the session engine's change; it also ships in the
   Apple `TugboatSessionEngine` when that pod is next released.
-- A `network_call` with a non-ASCII method is recorded with the method upper-cased as Dart does
-  (`gét` is `GÉT`; Latin, Greek and Cyrillic letters), where it was dropped. The 16-unit limit
-  applies after upper-casing.
+- A `network_call` with a non-ASCII method is recorded with the method upper-cased exactly as Dart's
+  `String.toUpperCase` does, for every script (`gét` is `GÉT`; the engine's table is generated from
+  Dart), where it was dropped. The 16-unit limit applies after upper-casing.
 
 ## 0.1.1
 

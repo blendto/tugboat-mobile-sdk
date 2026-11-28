@@ -2,10 +2,12 @@
 // (docs/evidence-messages.md section 3.2).
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 #include "evidence.h"
 #include "evidence_value.h"
+#include "method_upper_table.h"
 #include "name_table.h"
 #include "text.h"
 
@@ -40,58 +42,34 @@ bool is_forbidden_route_rune(uint32_t rune) {
          rune == '?' || rune == '\\';
 }
 
-// Dart `String.toUpperCase` (Unicode simple case mapping: U+00DF stays) for
-// the scripts method names can plausibly use: ASCII, Latin-1, Latin
-// Extended-A, Greek and Cyrillic. Any other character keeps its case; the
-// engine carries no full Unicode case table.
-void upper_case_rune(uint32_t r, uint32_t out[2], size_t* count) {
-  out[0] = r;
-  *count = 1;
+// Dart `String.toUpperCase` for one code point: the generated table
+// (tool/dev/gen_method_upper_table.dart) holds every code point Dart changes,
+// and Dart changes each into exactly one code point. ASCII is handled inline.
+uint32_t upper_case_rune(uint32_t r) {
   if (r < 0x80) {
-    if (r >= 'a' && r <= 'z') out[0] = r - 32;
-  } else if (r == 0xB5) {
-    out[0] = 0x39C;
-  } else if (r == 0xFF) {
-    out[0] = 0x178;
-  } else if (r >= 0xE0 && r <= 0xFE && r != 0xF7) {
-    out[0] = r - 32;
-  } else if (r == 0x131) {
-    out[0] = 'I';
-  } else if (r == 0x17F) {
-    out[0] = 'S';
-  } else if ((r >= 0x101 && r <= 0x12F) || (r >= 0x133 && r <= 0x137) ||
-             (r >= 0x14B && r <= 0x177)) {
-    if (r % 2 == 1) out[0] = r - 1;
-  } else if ((r >= 0x13A && r <= 0x148) || (r >= 0x17A && r <= 0x17E)) {
-    if (r % 2 == 0) out[0] = r - 1;
-  } else if (r == 0x3AC) {
-    out[0] = 0x386;
-  } else if (r >= 0x3AD && r <= 0x3AF) {
-    out[0] = r - 37;
-  } else if (r == 0x3CC) {
-    out[0] = 0x38C;
-  } else if (r == 0x3CD || r == 0x3CE) {
-    out[0] = r - 63;
-  } else if (r == 0x3C2) {
-    out[0] = 0x3A3;
-  } else if ((r >= 0x3B1 && r <= 0x3C1) || (r >= 0x3C3 && r <= 0x3CB)) {
-    out[0] = r - 32;
-  } else if (r >= 0x430 && r <= 0x44F) {
-    out[0] = r - 32;
-  } else if (r >= 0x450 && r <= 0x45F) {
-    out[0] = r - 80;
+    return r >= 'a' && r <= 'z' ? r - 32 : r;
   }
+  const UpperPair* end = std::end(kUpperPairs);
+  const UpperPair* found = std::lower_bound(
+      std::begin(kUpperPairs), end, r,
+      [](const UpperPair& pair, uint32_t rune) { return pair.from < rune; });
+  return found != end && found->from == r ? found->to : r;
 }
 
-// UTF-8 for a code point below U+10000 (upper-casing never leaves the BMP).
-void append_bmp_rune(uint32_t r, std::string* out) {
+// UTF-8 for a code point (WTF-8 for a lone surrogate, which is never mapped).
+void append_rune(uint32_t r, std::string* out) {
   if (r < 0x80) {
     out->push_back(static_cast<char>(r));
   } else if (r < 0x800) {
     out->push_back(static_cast<char>(0xC0 | (r >> 6)));
     out->push_back(static_cast<char>(0x80 | (r & 0x3F)));
-  } else {
+  } else if (r < 0x10000) {
     out->push_back(static_cast<char>(0xE0 | (r >> 12)));
+    out->push_back(static_cast<char>(0x80 | ((r >> 6) & 0x3F)));
+    out->push_back(static_cast<char>(0x80 | (r & 0x3F)));
+  } else {
+    out->push_back(static_cast<char>(0xF0 | (r >> 18)));
+    out->push_back(static_cast<char>(0x80 | ((r >> 12) & 0x3F)));
     out->push_back(static_cast<char>(0x80 | ((r >> 6) & 0x3F)));
     out->push_back(static_cast<char>(0x80 | (r & 0x3F)));
   }
@@ -339,18 +317,13 @@ std::optional<std::string> normalize_network_method(std::string_view method) {
   while (i < trimmed.size()) {
     const size_t begin = i;
     const uint32_t rune = wtf8_next(trimmed, &i);
-    uint32_t mapped[2] = {rune, 0};
-    size_t count = 1;
-    upper_case_rune(rune, mapped, &count);
-    if (count == 1 && mapped[0] == rune) {
+    const uint32_t mapped = upper_case_rune(rune);
+    if (mapped == rune) {
       upper.append(trimmed.substr(begin, i - begin));  // unchanged: keep bytes
-      units += rune >= 0x10000 ? 2 : 1;
     } else {
-      for (size_t k = 0; k < count; ++k) {
-        append_bmp_rune(mapped[k], &upper);
-        units += 1;
-      }
+      append_rune(mapped, &upper);
     }
+    units += mapped >= 0x10000 ? 2 : 1;
     if (units > Limits::kMaxMethodLength) {
       return std::nullopt;
     }

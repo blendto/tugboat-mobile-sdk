@@ -47,7 +47,7 @@ import java.io.InterruptedIOException
  * a cancelled call is `CANCELLED`; the exception is rethrown unchanged.
  * `attemptCount` is always recorded, as `tugboat_dio` does: 1 plus the number
  * of earlier responses OkHttp followed to retry the request (an authenticator's
- * 401/407 answer, a 408, a 503 with `Retry-After: 0`), found on
+ * 401/407 answer, a 408, a 421 on OkHttp 4 and later, a 503 with `Retry-After: 0`), found on
  * `Response.priorResponse`. Redirects are not attempts, as in Dio, whose
  * adapter follows them inside one attempt. Retries by interceptors below this
  * one, and OkHttp's silent retry after a connection failure, are not

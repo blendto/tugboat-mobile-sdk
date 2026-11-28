@@ -74,9 +74,12 @@ it), only the outer instance records.
 - **`attemptCount`.** Always recorded (at least 1), as `tugboat_dio` does:
   1 plus the earlier responses on the final response's `priorResponse`
   chain that are not redirects, that is the requests OkHttp itself retried
-  (an authenticator's 401/407, a 408, a 503 with `Retry-After: 0`). Redirects
+  (an authenticator's 401/407, a 408, a 421 on OkHttp 4 and later, a 503
+  with `Retry-After: 0`). Redirects
   are not attempts, as in Dio, whose adapter follows them inside one
-  attempt. A failed call records 1. Retries by the app's interceptors below
+  attempt. A call that fails with an exception records 1 even after an
+  authenticator retry (an exception carries no prior responses; Dio would
+  report the attempts made). Retries by the app's interceptors below
   this one and OkHttp's silent connection-failure retries leave no trace the
   interceptor can see, so they are not counted. Dio records its interceptor
   retries because it replays the whole chain for each.

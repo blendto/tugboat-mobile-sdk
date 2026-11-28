@@ -347,13 +347,19 @@ session or the `data(for:)` helper. The SDK does not swizzle `URLSession`.
 
 Differences between the SDKs that the collector may see:
 
-- **`atMs` of `network_call`.** Every SDK stamps the call's finish, and
-  `durationMs` is the same in all of them (before the Android 0.1.2 release,
-  native SDKs stamped the start).
-- **Non-ASCII methods.** Every SDK records them upper-cased. The native
-  engine upper-cases ASCII, Latin-1, Latin Extended-A, Greek and Cyrillic
-  letters; Dart maps every script. A method in another script keeps its case
-  natively. HTTP methods are ASCII tokens, so this is not seen in practice.
+- **`atMs` of `network_call`.** Flutter stamps the call's finish, and
+  `durationMs` is the same in every SDK. Android does the same from
+  `tugboat-android` 0.1.2; earlier Android releases stamped the start.
+  Apple stamps the start until the next `TugboatSessionEngine` and `Tugboat`
+  releases, which carry the engine change.
+- **Non-ASCII methods.** Flutter records the method upper-cased as Dart's
+  `String.toUpperCase` does, for every script. The native engine upper-cases
+  with a table generated from that function (every code point Dart changes, so
+  the result is byte-identical, including the 16-unit limit after
+  upper-casing). Android does this from `tugboat-android` 0.1.2; earlier
+  releases dropped such a call. Apple drops it until the next
+  `TugboatSessionEngine` and `Tugboat` releases. HTTP methods are ASCII
+  tokens, so this is rarely seen in practice.
 - **Large JSON error bodies on native adapters.** OkHttp and URLSession peek
   at most 64 KiB of an error body, to bound memory. A JSON body larger than
   that is recorded as a 4 KiB text prefix, where `tugboat_dio` (which holds
@@ -366,12 +372,18 @@ Differences between the SDKs that the collector may see:
 - **Empty error bodies.** An empty error response records an empty text body,
   or none when its `Content-Type` is JSON, in `tugboat_dio`, OkHttp and
   URLSession alike.
-- **`attemptCount`.** Every adapter reports it (at least 1). `tugboat_dio`
+- **`attemptCount`.** Every adapter reports it (at least 1), with the versions
+  below: `tugboat-okhttp` from 0.1.1 (earlier releases sent none), URLSession
+  from the next `Tugboat` release (until then it sends none), Alamofire
+  already. `tugboat_dio`
   counts each re-entry of the call through the Dio chain (a retry
   interceptor). `TugboatAlamofire` reports `retryCount + 1`. The OkHttp
   interceptor reports 1 plus the retried requests OkHttp itself made (an
-  authenticator's 401/407, 408, 503 with `Retry-After: 0`; redirects are not
-  attempts). Instrumented URLSession sessions report 1: URLSession does not
+  authenticator's 401/407, 408, 421 on OkHttp 4 and later, 503 with
+  `Retry-After: 0`; redirects are not attempts). A call that fails with an
+  exception after an authenticator or other retry records 1, where
+  `tugboat_dio` would report the attempts made: OkHttp throws no prior
+  responses. Instrumented URLSession sessions report 1: URLSession does not
   expose its own retries, and an app's retry creates a new task, so it is a
   new call. Retries made by an interceptor below the OkHttp interceptor, and
   OkHttp's silent retry after a connection failure, are not observable.

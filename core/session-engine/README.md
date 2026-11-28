@@ -664,9 +664,8 @@ Highlights:
   Years outside 0..9999 use `±YYYYYY`.
 - **Evidence.** `evidence.externalEvent` and `evidence.networkCall` data
   equals `TugboatEvidenceRecorder`'s, byte for byte (the `conformance/
-  evidence/` fixtures run on both runners). Three differences are
-  deliberate: a method is upper-cased with a bounded Unicode table (ASCII,
-  Latin-1, Latin Extended-A, Greek, Cyrillic; Dart maps every script); and a byte-reading adapter sends a JSON
+  evidence/` fixtures run on both runners). One difference is
+  deliberate: a byte-reading adapter sends a JSON
   body over 64 KiB as text, so it is recorded as a `text` body where Dio
   would record a json `serialized_prefix` (both cut to 4096 bytes;
   docs/evidence-messages.md section 4.5).

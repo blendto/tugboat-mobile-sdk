@@ -411,8 +411,9 @@ let (data, response) = try await Tugboat.data(for: request, session: .shared, ro
   each with the same arguments. `session.delegate` is the proxy, so keep
   your own reference to your delegate.
 - One event per task: redirects and URLSession's own authentication
-  retries stay inside it. Every event has `attemptCount` 1, as an unretried
-  `tugboat_dio` call does; a retry your code makes is a new task and a new
+  retries stay inside it. From the `Tugboat` release after 0.1.1 (it needs the next
+  `TugboatSessionEngine`), every event has `attemptCount` 1, as an unretried
+  `tugboat_dio` call does; 0.1.1 and earlier send none; a retry your code makes is a new task and a new
   event.
 - Timing comes from the task's own metrics, from the first transaction's
   `fetchStartDate` (the task's start if it never fetched) to the end of
