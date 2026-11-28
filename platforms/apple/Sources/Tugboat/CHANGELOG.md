@@ -3,6 +3,13 @@
 The version is `TugboatVersion.current` in `TugboatVersion.swift`; the newest
 entry here must match it.
 
+## 0.1.1
+
+- `Tugboat.restart()` (new public API): ends the running session (`session_end`) and starts a new one on
+  the same configuration with a fresh `idSeed`, so a new session id and `sessionEpoch`. The activation
+  request, user id and traits carry over; the state goes `active` to `starting`, never `stopping`. It does
+  nothing while dormant. The React Native adapter calls it when a JavaScript reload runs `start` again.
+
 ## 0.1.0
 
 Published on CocoaPods trunk as `Tugboat`. The native SwiftUI SDK: public facade, engine wiring, capture,
