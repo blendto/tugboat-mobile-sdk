@@ -347,17 +347,34 @@ session or the `data(for:)` helper. The SDK does not swizzle `URLSession`.
 
 Differences between the SDKs that the collector may see:
 
-- **`atMs` of `network_call`.** Native SDKs stamp the call's start. Flutter
-  stamps its finish. `durationMs` is the same in both.
+- **`atMs` of `network_call`.** Every SDK stamps the call's finish, and
+  `durationMs` is the same in all of them (before the Android 0.1.2 release,
+  native SDKs stamped the start).
+- **Non-ASCII methods.** Every SDK records them upper-cased. The native
+  engine upper-cases ASCII, Latin-1, Latin Extended-A, Greek and Cyrillic
+  letters; Dart maps every script. A method in another script keeps its case
+  natively. HTTP methods are ASCII tokens, so this is not seen in practice.
 - **Large JSON error bodies on native adapters.** OkHttp and URLSession peek
-  at most 64 KiB of an error body. A JSON body larger than that is recorded as
-  a 4 KiB text prefix, where `tugboat_dio` records a 4 KiB JSON
-  `serialized_prefix`.
-- **Empty error bodies.** An instrumented URLSession records no body for an
-  empty error response, where `tugboat_dio` records an empty text body.
-- **`attemptCount`.** `tugboat_dio` and `TugboatAlamofire` report it when
-  retries are observable. The OkHttp interceptor and instrumented URLSession
-  sessions never report it: retries happen below them.
+  at most 64 KiB of an error body, to bound memory. A JSON body larger than
+  that is recorded as a 4 KiB text prefix, where `tugboat_dio` (which holds
+  the whole decoded body) records a 4 KiB JSON `serialized_prefix`. Deliberate.
+- **Error bodies of URLSession completion-handler tasks.** URLSession gives
+  its delegate no body bytes for a task made with a completion handler, so
+  such a task records its status and outcome without an error body. Delegate
+  tasks, `async` `Tugboat.data(for:)` and Alamofire record one. Deliberate:
+  the SDK does not swizzle `URLSession`.
+- **Empty error bodies.** An empty error response records an empty text body,
+  or none when its `Content-Type` is JSON, in `tugboat_dio`, OkHttp and
+  URLSession alike.
+- **`attemptCount`.** Every adapter reports it (at least 1). `tugboat_dio`
+  counts each re-entry of the call through the Dio chain (a retry
+  interceptor). `TugboatAlamofire` reports `retryCount + 1`. The OkHttp
+  interceptor reports 1 plus the retried requests OkHttp itself made (an
+  authenticator's 401/407, 408, 503 with `Retry-After: 0`; redirects are not
+  attempts). Instrumented URLSession sessions report 1: URLSession does not
+  expose its own retries, and an app's retry creates a new task, so it is a
+  new call. Retries made by an interceptor below the OkHttp interceptor, and
+  OkHttp's silent retry after a connection failure, are not observable.
 
 For schema-v2 interactions, `afterFrame` is a temporal visual observation. It
 does not assert that the interaction caused that frame, route, or UI state.
