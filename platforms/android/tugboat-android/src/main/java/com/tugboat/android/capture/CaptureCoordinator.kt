@@ -6,6 +6,7 @@ import android.view.Window
 import com.tugboat.android.host.CaptureRequestEffect
 import com.tugboat.android.host.CaptureRequestSink
 import com.tugboat.android.host.FrameHandleTable
+import com.tugboat.android.views.mask.AnimationProbe
 import com.tugboat.android.views.mask.WindowMaskResult
 import com.tugboat.capture.CaptureRequest
 import com.tugboat.capture.CaptureResult
@@ -30,6 +31,16 @@ import java.util.concurrent.atomic.AtomicLong
  *   earlier); each is tracked by its own runtime id and answered whenever its
  *   runtime result arrives, in any order. A late answer is fine: the engine
  *   ignores it and releases its frame.
+ * - **A `route` capture waits for the transition to settle (BLE-577, as
+ *   Flutter's route barrier).** The engine already waited
+ *   `transitionMs + settleDelayMs`, but a transition runs on frames and can
+ *   lag its duration, and Android reports `transitionMs` 0. So a `route`
+ *   request that finds a legacy `Animation` or a `LayoutTransition` running
+ *   in the window waits until [QUIET_FRAMES] consecutive frames find none,
+ *   at most [SETTLE_WAIT_MS] after it arrived (below the engine's 5 s
+ *   answer deadline); then it is captured, and a window still moving is
+ *   masked whole by the mask walk. A request that finds nothing moving is
+ *   captured at once. Other triggers never wait.
  * - Nothing thrown here reaches the app or the engine thread: a failure
  *   answers `failed` instead.
  */
@@ -45,6 +56,12 @@ internal class CaptureCoordinator(
     frames: FrameHandleTable,
     private val answer: (CaptureAnswer) -> Unit,
     private val nanoTime: () -> Long = System::nanoTime,
+    /** Whether the window shows motion that layout bounds do not describe (main thread). */
+    private val animating: (Window) -> Boolean = { it.peekDecorView()?.let(AnimationProbe::isAnimating) == true },
+    /** Runs [Runnable] after the next frame of the view; false when it cannot (not attached). */
+    private val afterNextFrame: (View, Runnable) -> Boolean = { view, task ->
+        view.isAttachedToWindow.also { if (it) view.postOnAnimation(task) }
+    },
 ) : CaptureRequestSink {
     private val outcomes = RuntimeOutcomes(frames, nanoTime)
     private val inFlight = ConcurrentHashMap<Long, InFlightCapture>()
@@ -105,6 +122,7 @@ internal class CaptureCoordinator(
             return null
         }
         val decor = target.peekDecorView()
+        if (holdForRouteSettle(request, target, decor, receivedNanos, waited)) return null
         val geometry = CaptureGeometry.of(decor)
             ?: return if (!waited.forLayout && retryAfterLayout(request, decor, receivedNanos, waited)) {
                 null
@@ -142,6 +160,28 @@ internal class CaptureCoordinator(
     }
 
     /**
+     * True when a `route` request was re-queued for the next frame because
+     * the window still animates, or has not yet seen [QUIET_FRAMES] quiet
+     * frames since it did (the request is then answered by the retry).
+     */
+    private fun holdForRouteSettle(
+        request: CaptureRequestEffect,
+        target: Window,
+        decor: View?,
+        receivedNanos: Long,
+        waited: Waited,
+    ): Boolean {
+        if (request.trigger != ROUTE_TRIGGER || decor == null) return false
+        val moving = animating(target)
+        if (!moving && !waited.holding) return false
+        val quiet = if (moving) 0 else waited.quietFrames + 1
+        if (quiet >= QUIET_FRAMES) return false
+        if ((nanoTime() - receivedNanos) / NANOS_PER_MILLI >= SETTLE_WAIT_MS) return false
+        val next = waited.copy(holding = true, quietFrames = quiet)
+        return afterNextFrame(decor, Runnable { performOnMain(request, receivedNanos, next) })
+    }
+
+    /**
      * A window that just resumed is laid out by its first traversal, which
      * runs before a task posted to its attached decor view. True when the
      * request was re-queued that way (it is then answered by the retry).
@@ -172,7 +212,14 @@ internal class CaptureCoordinator(
         }
     }
 
-    private data class Waited(val forWindow: Boolean = false, val forLayout: Boolean = false)
+    private data class Waited(
+        val forWindow: Boolean = false,
+        val forLayout: Boolean = false,
+        /** A `route` request is waiting for its transition to settle. */
+        val holding: Boolean = false,
+        /** Consecutive frames, while [holding], that found nothing animating. */
+        val quietFrames: Int = 0,
+    )
 
     private companion object {
         const val TAG = "TugboatCapture"
@@ -180,5 +227,14 @@ internal class CaptureCoordinator(
         /** Below the engine's 5 s C18 answer deadline, so the answer still counts. */
         const val WINDOW_WAIT_MS = 3_000L
         const val NANOS_PER_MICRO = 1_000L
+        const val NANOS_PER_MILLI = 1_000_000L
+
+        const val ROUTE_TRIGGER = "route"
+
+        /** Flutter's route barrier: two frames with no route animation running. */
+        const val QUIET_FRAMES = 2
+
+        /** The longest a `route` capture waits for motion to stop; below the engine's 5 s answer deadline. */
+        const val SETTLE_WAIT_MS = 3_000L
     }
 }

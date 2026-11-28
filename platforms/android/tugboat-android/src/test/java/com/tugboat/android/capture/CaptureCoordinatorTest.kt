@@ -202,6 +202,118 @@ class CaptureCoordinatorTest {
         assertEquals(MaskMode.WholeFrame, frame.maskCoverage.mode)
     }
 
+    // A route capture waits for the transition to settle (BLE-577): the engine
+    // waits transitionMs + settleDelayMs, Android reports transitionMs 0, and
+    // a transition that lags is held until two quiet frames, as Flutter's
+    // route barrier does.
+
+    private var moving = false
+    private var nowNanos = 0L
+    private val frameTasks = ArrayList<Runnable>()
+    private val settling = CaptureCoordinator(
+        mainThread = { task -> task.run(); true },
+        window = { window },
+        awaitWindow = { _, onDone -> windowWaiters += onDone },
+        masks = { maskResult },
+        capturer = capturer,
+        frames = frames,
+        answer = { answers += it },
+        nanoTime = { nowNanos },
+        animating = { moving },
+        afterNextFrame = { _, task -> frameTasks += task; true },
+    )
+
+    /** Runs the one task queued for the next frame. */
+    private fun nextFrame() {
+        val task = frameTasks.single()
+        frameTasks.clear()
+        task.run()
+    }
+
+    private fun routeRequest(id: String) = captureRequest(id).copy(trigger = "route")
+
+    @Test
+    fun aRouteCaptureWithNothingMovingIsTakenAtOnce() {
+        settling.onCaptureRequest(routeRequest("capture-1"))
+
+        assertEquals(1, capturer.requests.size)
+        assertTrue(frameTasks.isEmpty())
+    }
+
+    @Test
+    fun aRouteCaptureWaitsForTheAnimationToStopThenTwoQuietFrames() {
+        moving = true
+        settling.onCaptureRequest(routeRequest("capture-1"))
+        assertTrue("held while the window animates", capturer.requests.isEmpty())
+
+        nextFrame()
+        assertTrue("still animating", capturer.requests.isEmpty())
+
+        moving = false
+        nextFrame()
+        assertTrue("one quiet frame is not enough", capturer.requests.isEmpty())
+
+        nextFrame()
+        assertEquals("two quiet frames: captured", 1, capturer.requests.size)
+        assertTrue(frameTasks.isEmpty())
+    }
+
+    @Test
+    fun motionThatResumesRestartsTheQuietCount() {
+        moving = true
+        settling.onCaptureRequest(routeRequest("capture-1"))
+        moving = false
+        nextFrame()
+        moving = true
+        nextFrame()
+        moving = false
+        nextFrame()
+        assertTrue("the count restarted", capturer.requests.isEmpty())
+
+        nextFrame()
+        assertEquals(1, capturer.requests.size)
+    }
+
+    @Test
+    fun aRouteCaptureStopsWaitingAfterTheSettleBound() {
+        moving = true
+        settling.onCaptureRequest(routeRequest("capture-1"))
+        nowNanos = 3_000_000_000L
+        nextFrame()
+
+        assertEquals("captured anyway; the mask walk masks a moving window whole", 1, capturer.requests.size)
+        assertTrue(frameTasks.isEmpty())
+    }
+
+    @Test
+    fun aRouteCaptureIsTakenWhenTheWindowCannotScheduleAFrame() {
+        val detached = CaptureCoordinator(
+            mainThread = { task -> task.run(); true },
+            window = { window },
+            awaitWindow = { _, _ -> },
+            masks = { maskResult },
+            capturer = capturer,
+            frames = frames,
+            answer = { answers += it },
+            animating = { true },
+            afterNextFrame = { _, _ -> false },
+        )
+        detached.onCaptureRequest(routeRequest("capture-1"))
+
+        assertEquals(1, capturer.requests.size)
+    }
+
+    @Test
+    fun otherTriggersNeverWaitForAnimation() {
+        moving = true
+        for (trigger in listOf("initial", "tap", "scroll", "lifecycle", "manual", "interaction")) {
+            settling.onCaptureRequest(captureRequest("capture-$trigger").copy(trigger = trigger))
+        }
+
+        assertEquals(6, capturer.requests.size)
+        assertTrue(frameTasks.isEmpty())
+    }
+
     @Test
     fun disposeDisposesTheRuntime() {
         coordinator.dispose()
