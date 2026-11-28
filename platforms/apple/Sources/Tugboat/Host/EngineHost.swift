@@ -26,6 +26,7 @@ final class EngineHost {
   private let http: HTTPSender
   private let frames: FrameHandleTable
   private let captures: CaptureRequestSink
+  private let scenes: SceneWatchSink
   private let clock: HostClock
   private let maxConsecutiveInternalErrors: Int
   private let onShutDown: () -> Void
@@ -46,6 +47,7 @@ final class EngineHost {
     http: self.http,
     frames: self.frames,
     captures: self.captures,
+    scenes: self.scenes,
     post: { [weak self] type, inputJSON in self?.postNow(type: type, inputJSON: inputJSON) }
   )
 
@@ -55,6 +57,7 @@ final class EngineHost {
     http: HTTPSender,
     frames: FrameHandleTable,
     captures: CaptureRequestSink,
+    scenes: SceneWatchSink = NoSceneWatch(),
     clock: HostClock = SystemHostClock(),
     maxConsecutiveInternalErrors: Int = EngineHost.defaultMaxConsecutiveInternalErrors,
     onShutDown: @escaping () -> Void = {}
@@ -64,26 +67,29 @@ final class EngineHost {
     self.http = http
     self.frames = frames
     self.captures = captures
+    self.scenes = scenes
     self.clock = clock
     self.maxConsecutiveInternalErrors = maxConsecutiveInternalErrors
     self.onShutDown = onShutDown
   }
 
   /// Starts a host on a new `tugboat.engine` queue; the host owns
-  /// `transport`, `http`, and `captures` (which must not hold the host
-  /// strongly).
+  /// `transport`, `http`, `captures`, and `scenes` (which must not hold the
+  /// host strongly).
   static func start(
     transport: EngineTransport,
     frames: FrameHandleTable,
     http: HTTPSender,
-    captures: CaptureRequestSink
+    captures: CaptureRequestSink,
+    scenes: SceneWatchSink = NoSceneWatch()
   ) -> EngineHost {
     EngineHost(
       transport: transport,
       queue: DispatchQueue(label: "tugboat.engine", qos: .utility),
       http: http,
       frames: frames,
-      captures: captures
+      captures: captures,
+      scenes: scenes
     )
   }
 

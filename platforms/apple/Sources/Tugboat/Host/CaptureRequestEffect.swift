@@ -13,6 +13,22 @@ struct CaptureRequestEffect: Equatable {
   /// budget pressure); always in (0, 1].
   let scale: Double
   let dHashBaseline: DHashBaseline?
+  /// `initial`, `tap`, `scroll`, `route`, `lifecycle`, `manual` or `interaction`.
+  var trigger: String = "manual"
+  /// With `nativeSceneInventory`, on an `interaction` capture: `tap`, `gesture` or `scroll`.
+  var inventoryTrigger: String?
+
+  /// The `scene_inventory.trigger` of the inventory sent for this capture's frame
+  /// (stateful-engine.md section 4.3.2): the engine's label for an interaction,
+  /// else the capture trigger (`lifecycle` is `resume`). As on Android.
+  var sceneTrigger: String {
+    if let inventoryTrigger, !inventoryTrigger.isEmpty { return inventoryTrigger }
+    switch trigger {
+    case "lifecycle": return "resume"
+    case "interaction": return "gesture"
+    default: return trigger
+    }
+  }
 
   /// A forced or fresh-paint request must get a freshly encoded frame: it is
   /// never offered the baseline, so the pixel runtime cannot skip it and the

@@ -105,6 +105,40 @@ extension TugboatAdapters {
     }
   }
 
+  /// Installs (or, with nil, removes) where the scene inventory comes from. The
+  /// host then sends the source's inventory after each captured frame and runs
+  /// the engine's settled re-sample with it, for sessions that start afterwards:
+  /// a session already running keeps the source it started with, so install it
+  /// before `Tugboat.start` (or call `Tugboat.restart()` after). Any thread;
+  /// the change runs on the main thread in call order.
+  public static func setSceneInventorySource(_ source: SceneInventorySource?) {
+    let run = {
+      TugboatRuntime.sceneInventorySource = source
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
+  /// Posts a `scene.inventory` to the running session, for a source that
+  /// cannot answer on the main thread (`SceneInventorySource.sampleInventory`
+  /// returned nil). `resample: false` is the first inventory of a captured
+  /// frame, which arms the engine's watch: include the `trigger` the request
+  /// gave. `resample: true` answers a `scene.sample`: the host marks it and
+  /// drops its `trigger`; the engine ignores it when it asked for none or the
+  /// answer came too late. Any thread; nothing is sent when no session runs
+  /// or `inputJSON` is not a JSON object.
+  public static func sendSceneInventory(_ inputJSON: String, resample: Bool = false) {
+    guard let generation = EvidenceChannel.shared.admit(),
+      let input = resample
+        ? SceneWatcher.markedResample(inputJSON) : SceneWatcher.markedInitial(inputJSON, trigger: nil)
+    else { return }
+    EvidenceChannel.shared.submit(
+      type: HostMessages.sceneInventory, inputJSON: input, at: EvidenceChannel.shared.now(), generation: generation)
+  }
+
   /// The app names its own screens with `setScreen` (React Native): the first
   /// screen named in a session is its initial route (`session_start`, with a
   /// frame of its own), as in Flutter, not a push. Off by default. Any thread;

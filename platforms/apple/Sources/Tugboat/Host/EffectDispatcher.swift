@@ -5,6 +5,7 @@ final class EffectDispatcher {
   private let http: HTTPSender
   private let frames: FrameHandleTable
   private let captures: CaptureRequestSink
+  private let scenes: SceneWatchSink
   private let post: (_ type: String, _ inputJSON: String) -> Void
   private let log: (String) -> Void
   private var reported = Set<String>()
@@ -14,6 +15,7 @@ final class EffectDispatcher {
     http: HTTPSender,
     frames: FrameHandleTable,
     captures: CaptureRequestSink,
+    scenes: SceneWatchSink = NoSceneWatch(),
     post: @escaping (_ type: String, _ inputJSON: String) -> Void,
     log: @escaping (String) -> Void = HostLog.warning
   ) {
@@ -21,6 +23,7 @@ final class EffectDispatcher {
     self.http = http
     self.frames = frames
     self.captures = captures
+    self.scenes = scenes
     self.post = post
     self.log = log
   }
@@ -42,6 +45,10 @@ final class EffectDispatcher {
       frames.release(handle)
     case let .captureRequest(request):
       captures.onCaptureRequest(request)
+    case let .sceneWatch(armed):
+      scenes.onSceneWatch(armed: armed)
+    case .sceneSample:
+      scenes.onSceneSample()
     case let .unknown(type):
       if reported.insert(type).inserted {
         log("ignoring unknown effect type \(type)")

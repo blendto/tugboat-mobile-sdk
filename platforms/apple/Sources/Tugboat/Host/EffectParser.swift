@@ -41,6 +41,10 @@ enum EffectParser {
       return .frameRelease(handle: try fields.string("handle"))
     case "capture.request":
       return .captureRequest(try captureRequest(fields))
+    case "scene.watch":
+      return .sceneWatch(armed: try fields.bool("armed"))
+    case "scene.sample":
+      return .sceneSample
     default:
       return .unknown(type: type)
     }
@@ -77,7 +81,9 @@ enum EffectParser {
       force: try fields.bool("force"),
       requireFreshPaint: fields.has("requireFreshPaint") ? try fields.bool("requireFreshPaint") : false,
       scale: scale.isFinite && scale > 0 ? min(scale, 1) : 1,
-      dHashBaseline: baseline
+      dHashBaseline: baseline,
+      trigger: fields.has("trigger") ? try fields.string("trigger") : "manual",
+      inventoryTrigger: fields.has("inventoryTrigger") ? try fields.string("inventoryTrigger") : nil
     )
   }
 

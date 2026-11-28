@@ -41,6 +41,8 @@ OPEN_MEMBERS = (
 )
 
 _ENUM_CASE = re.compile(r"^case [A-Za-z_]")
+# A protocol's requirements carry no `public`: they are as visible as the protocol.
+_PROTOCOL_REQUIREMENT = re.compile(r"^(func |var |init\(|init\?\(|subscript\(|associatedtype |static func |static var )")
 
 
 def _strip_body(line: str) -> str:
@@ -113,6 +115,7 @@ def _dump_capture_runtime_file(path: pathlib.Path, heading: str) -> list[str]:
 def _dump_tugboat_file(path: pathlib.Path) -> list[str]:
     lines_out: list[str] = []
     in_enum = False
+    protocol_indent: int | None = None
     raw_lines = path.read_text().splitlines()
     idx = 0
     while idx < len(raw_lines):
@@ -151,6 +154,25 @@ def _dump_tugboat_file(path: pathlib.Path) -> list[str]:
                     lines_out.append(header)
                 lines_out.extend(members)
             idx = block_end + 1
+            continue
+        if stripped.startswith("public protocol "):
+            in_enum = False
+            protocol_indent = indent
+            folded, idx = _fold_signature(raw_lines, idx, stripped)
+            lines_out.append(("  " if indent >= 2 else "") + folded)
+            idx += 1
+            continue
+        if protocol_indent is not None:
+            if stripped == "}" and indent <= protocol_indent:
+                protocol_indent = None
+            elif indent > protocol_indent and _PROTOCOL_REQUIREMENT.match(stripped):
+                # Keep `{ get }` / `{ get set }`: it is part of the requirement.
+                text = stripped if stripped.startswith("var ") else _strip_body(stripped)
+                folded = " ".join(text.split())
+                if "(" in folded and folded.count("(") > folded.count(")"):
+                    folded, idx = _fold_signature(raw_lines, idx, stripped)
+                lines_out.append("  " + folded)
+            idx += 1
             continue
         if any(stripped.startswith(prefix) for prefix in PUBLIC_TYPES):
             in_enum = stripped.startswith("public enum ")

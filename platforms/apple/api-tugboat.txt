@@ -12,6 +12,8 @@ public enum TugboatViewRole
   case image
 extension TugboatAdapters
   public static func setScreen(name: String, instanceId: String)
+  public static func setSceneInventorySource(_ source: SceneInventorySource?)
+  public static func sendSceneInventory(_ inputJSON: String, resample: Bool = false)
   public static func setHostNamesScreens(_ enabled: Bool)
   public static func setViewNameProvider(_ provider: ((UIView) -> String?)?)
   public static func setViewRoleClassifier(_ classifier: ((AnyClass) -> TugboatViewRole?)?)
@@ -37,6 +39,14 @@ public enum TugboatParameterPolicy: Sendable
   case allowAll
   public static let drop = TugboatParameterDrop()
 public struct TugboatParameterDrop: Sendable
+
+## Host/SceneWatchSink.swift
+public enum SceneInventoryRequest: Equatable
+  case capturedFrame(trigger: String)
+  case resample
+public protocol SceneInventorySource: AnyObject
+  func sampleInventory(for request: SceneInventoryRequest) -> String?
+  var drawToken: UInt64 { get }
 
 ## Public/SwiftUIAccessibilityIdentity.swift
 public enum SwiftUIAccessibilityIdentity: Equatable

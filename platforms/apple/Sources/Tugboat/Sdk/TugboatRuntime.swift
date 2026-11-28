@@ -17,6 +17,7 @@ final class TugboatRuntime {
   private let clock: HostClock
   private let locale: LocaleBridge
   private let outbox: OutboxParts?
+  private let scenes: SceneWatcher?
   private var stopped = false
 
   /// The session's id (`session-<UUIDv4>`, what the collector sees), derived
@@ -30,6 +31,12 @@ final class TugboatRuntime {
   /// The store the installation id lives in (tests replace it); read on the
   /// engine queue, never on the main thread.
   static var installationIds: InstallationIdStore = .shared
+
+  /// Where the scene inventory comes from, when the host has one: it turns on the engine's settled
+  /// re-sample and the watch that runs it. An adapter installs it through
+  /// `TugboatAdapters.setSceneInventorySource`; none yet (building an inventory from SwiftUI and
+  /// UIKit is milestone 7). Read when a session starts. Main thread only.
+  static var sceneInventorySource: SceneInventorySource?
 
   /// Keeps the process running for the background flush; tests replace it.
   /// Main thread only.
@@ -46,6 +53,7 @@ final class TugboatRuntime {
     clock = parts.clock
     locale = parts.locale
     outbox = parts.outbox
+    scenes = parts.scenes
     self.captureSessionId = captureSessionId
   }
 
@@ -83,6 +91,7 @@ final class TugboatRuntime {
     stopped = true
     // No replay once the session ends: nothing is sent while dormant.
     outbox?.outbox.stopReplay()
+    scenes?.stop()
     adapter.stop()
     lifecycle.stop()
     locale.stop()
@@ -120,17 +129,19 @@ final class TugboatRuntime {
       HostLog.error("Tugboat not started: the session engine is unavailable")
       return nil
     }
-    let parts = Parts.assemble(config: config, transport: transport, initialLocale: device.locale)
+    let parts = Parts.assemble(config: config, transport: transport, initialLocale: device.locale, inventorySource: sceneInventorySource)
     // The installation id (the host's when non-blank, else the SDK's own file, seeded with
     // `identifierForVendor`) is read, or minted and written, on the engine queue when this message is
     // reached: `start` does not wait for the disk, and the id is in place before `session.start` and so
     // before the first `session_start`.
     let vendorId = device.id == "ios-unknown" ? nil : device.id
     let gesture = parts.adapter.gesture
+    let hasInventorySource = parts.scenes != nil
     let installationIds = Self.installationIds
     parts.host.postUntimed(type: SessionMessages.engineConfigure) {
       let app = config.app.resolvingInstallationId(vendorId: vendorId, store: installationIds)
-      return EngineConfiguration.build(config: config, host: HostMetadata(app: app, device: device), gesture: gesture).json
+      return EngineConfiguration.build(config: config, host: HostMetadata(app: app, device: device), gesture: gesture, hasInventorySource: hasInventorySource)
+        .json
     }
     let idSeed = IdSeed.generate()
     parts.host.post(

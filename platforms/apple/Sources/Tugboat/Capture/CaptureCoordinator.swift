@@ -33,6 +33,7 @@ final class CaptureCoordinator: CaptureRequestSink {
   private let capturer: WindowCapturer
   private let outcomes: RuntimeOutcomes
   private let answer: (CaptureAnswer) -> Void
+  private let captured: ((String) -> Void)?
   private let nanoTime: () -> UInt64
   private let inFlight = Locked<[Int64: InFlightCapture]>([:])
   private let lastRuntimeId = Locked<Int64>(0)
@@ -41,12 +42,16 @@ final class CaptureCoordinator: CaptureRequestSink {
   ///   - window: the window to capture (the key window), main thread.
   ///   - masks: a new supplier per capture (`FrameMasks`).
   ///   - answer: posts a `capture.result`; any thread.
+  ///   - captured: told after a `captured` answer was posted, with the capture's
+  ///     `scene_inventory.trigger`, so a host with an inventory source can send the
+  ///     frame's inventory (Android's `onCapturedFrame`); any thread.
   init(
     window: @escaping () -> UIWindow?,
     masks: @escaping () -> FrameMasks,
     capturer: WindowCapturer,
     frames: FrameHandleTable,
     answer: @escaping (CaptureAnswer) -> Void,
+    captured: ((String) -> Void)? = nil,
     mainThread: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) },
     mainAfter: @escaping (TimeInterval, @escaping () -> Void) -> Void = {
       DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1)
@@ -58,6 +63,7 @@ final class CaptureCoordinator: CaptureRequestSink {
     self.capturer = capturer
     self.outcomes = RuntimeOutcomes(frames: frames, nanoTime: nanoTime)
     self.answer = answer
+    self.captured = captured
     self.mainThread = mainThread
     self.mainAfter = mainAfter
     self.nanoTime = nanoTime
@@ -110,7 +116,8 @@ final class CaptureCoordinator: CaptureRequestSink {
         masks: frameMasks,
         offeredBaseline: baseline,
         frameWaitMicros: Int64(clamping: (started &- received) / 1_000),
-        startedNanos: started
+        startedNanos: started,
+        sceneTrigger: request.sceneTrigger
       )
     }
     // The size follows the window at draw time; the fixed size is unused.
@@ -134,7 +141,9 @@ final class CaptureCoordinator: CaptureRequestSink {
   /// Runtime queue (or the caller's, for an immediate result).
   private func onRuntimeResult(_ result: CaptureResult) {
     guard let capture = inFlight.withLock({ $0.removeValue(forKey: result.requestId) }) else { return }
-    answer(outcomes.answer(capture, result))
+    let outcome = outcomes.answer(capture, result)
+    answer(outcome)
+    if case .captured = outcome { captured?(capture.sceneTrigger) }
   }
 }
 #endif

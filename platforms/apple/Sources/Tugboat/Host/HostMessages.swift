@@ -9,6 +9,10 @@ enum HostMessages {
   static let captureResult = "capture.result"
   /// Asks the engine to deliver what it holds now; its input is empty.
   static let transportFlush = "transport.flush"
+  /// A drawn frame while the engine's re-sample watch is armed; empty input.
+  static let sceneFrame = "scene.frame"
+  /// The answer to a `scene.sample` effect.
+  static let sceneInventory = "scene.inventory"
 
   static func timerFiredInput(timerId: String) -> String {
     "{\"timerId\":" + JSONText.quoted(timerId) + "}"

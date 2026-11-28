@@ -9,6 +9,24 @@ entry here must match it.
   the same configuration with a fresh `idSeed`, so a new session id and `sessionEpoch`. The activation
   request, user id and traits carry over; the state goes `active` to `starting`, never `stopping`. It does
   nothing while dormant. The React Native adapter calls it when a JavaScript reload runs `start` again.
+- The host runs the engine's settled re-sample (BLE-674) for a host with a scene inventory source. After
+  each captured frame it sends the source's inventory (`scene.inventory`, labelled with the capture's
+  moment: `initial`, `resume`, `route`, `tap`, `gesture`, `scroll`), as Android does; the engine arms its
+  watch on the first. While the watch is armed it ticks a `CADisplayLink` at about 10 per second and
+  reports `scene.frame` (at most one per 80 ms) only when the source's `drawToken` changed, so an idle
+  screen posts nothing; disarmed, the link is stopped. It executes `scene.sample` and sends the source's
+  inventory back as `scene.inventory {resample: true}`. `capabilities.nativeSceneInventory` and
+  `capabilities.resampleSettledInventory` are sent together when a source is installed; the engine arms
+  the watch only with both. Apps are unchanged: no source exists yet (building an inventory from SwiftUI
+  and UIKit is milestone 7).
+- `@_spi(TugboatAdapters)` (not public API), for the React Native adapter: `SceneInventorySource`
+  (`sampleInventory(for:)` for a captured frame or a re-sample, and a required `drawToken`);
+  `TugboatAdapters.setSceneInventorySource(_:)` installs or removes it, for the next session (install it
+  before `Tugboat.start`, or call `Tugboat.restart()`); `TugboatAdapters.sendSceneInventory(_:resample:)`
+  posts an inventory to the running session from any thread, for a source whose inventory comes from
+  JavaScript and so cannot be returned on the main thread: it returns nil from `sampleInventory(for:)` and
+  posts the first inventory, and the answer to a sample, later. `api-tugboat.txt` now pins SPI protocols
+  and their requirements.
 
 ## 0.1.0
 

@@ -12,6 +12,7 @@ final class CaptureCoordinatorTests: XCTestCase {
   private let frames = FrameHandleTable()
   private let capturer = FakeCapturer()
   private let answers = Locked<[CaptureAnswer]>([])
+  private let capturedTriggers = Locked<[String]>([])
   private var surfaces: [CaptureGeometry] = []
   private let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
   private var maskCalls = 0
@@ -30,6 +31,7 @@ final class CaptureCoordinatorTests: XCTestCase {
     capturer: capturer,
     frames: frames,
     answer: { [answers] answer in answers.withLock { $0.append(answer) } },
+    captured: { [capturedTriggers] trigger in capturedTriggers.withLock { $0.append(trigger) } },
     mainThread: { $0() },
     mainAfter: { _, work in DispatchQueue.main.async(execute: work) }
   )
@@ -57,6 +59,20 @@ final class CaptureCoordinatorTests: XCTestCase {
       XCTAssertTrue(frame.masked)
       XCTAssertFalse(frame.structureSignature.isEmpty)
     }
+  }
+
+  func testACapturedFrameIsToldItsSceneTriggerAfterItsAnswer() {
+    coordinator.onCaptureRequest(
+      CaptureRequestEffect(
+        requestId: "capture-1", force: true, requireFreshPaint: true, scale: 1, dHashBaseline: nil,
+        trigger: "interaction", inventoryTrigger: "tap"))
+    coordinator.onCaptureRequest(request("capture-2"))
+    coordinator.onCaptureRequest(request("capture-3"))
+    capturer.complete(at: 0, status: .ok)
+    capturer.complete(at: 1, status: .cancelled)
+    capturer.complete(at: 2, status: .ok)
+    XCTAssertEqual(answers.current.count, 3)
+    XCTAssertEqual(capturedTriggers.current, ["tap", "manual"], "only captured answers, each with its own trigger")
   }
 
   func testALateResultIsAnsweredOnceAndAnUnknownOneIgnored() {
