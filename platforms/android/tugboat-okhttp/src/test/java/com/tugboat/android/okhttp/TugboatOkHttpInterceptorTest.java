@@ -113,7 +113,7 @@ public class TugboatOkHttpInterceptorTest {
 
         assertEquals("hello", readBody(response));
         assertEquals(
-                Collections.singletonList(call("GET", "/orders/42", "\"statusCode\":200,\"outcome\":\"response\"")),
+                Collections.singletonList(call("GET", "/orders/42", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1")),
                 tap.networkCalls());
         assertNoSecrets();
     }
@@ -132,7 +132,7 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals(body, readBody(response));
         assertEquals(
                 Collections.singletonList(call("GET", "/orders/42",
-                        "\"statusCode\":404,\"outcome\":\"response\",\"errorResponseBody\":{\"jsonText\":"
+                        "\"statusCode\":404,\"outcome\":\"response\",\"attemptCount\":1,\"errorResponseBody\":{\"jsonText\":"
                                 + "\"{\\\"code\\\":\\\"order_missing\\\",\\\"detail\\\":\\\"Order 42 is gone\\\"}\"}")),
                 tap.networkCalls());
         assertNoSecrets();
@@ -150,7 +150,7 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals("upstream exploded", readBody(response));
         assertEquals(
                 Collections.singletonList(call("GET", "/checkout",
-                        "\"statusCode\":500,\"outcome\":\"response\",\"errorResponseBody\":{\"value\":\"upstream exploded\"}")),
+                        "\"statusCode\":500,\"outcome\":\"response\",\"attemptCount\":1,\"errorResponseBody\":{\"value\":\"upstream exploded\"}")),
                 tap.networkCalls());
     }
 
@@ -166,7 +166,7 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals("{\"error\":\"bad\"}", readBody(response));
         assertEquals(
                 Collections.singletonList(call("GET", "/legacy",
-                        "\"statusCode\":400,\"outcome\":\"response\",\"errorResponseBody\":{\"jsonText\":\"{\\\"error\\\":\\\"bad\\\"}\"}")),
+                        "\"statusCode\":400,\"outcome\":\"response\",\"attemptCount\":1,\"errorResponseBody\":{\"jsonText\":\"{\\\"error\\\":\\\"bad\\\"}\"}")),
                 tap.networkCalls());
     }
 
@@ -187,7 +187,7 @@ public class TugboatOkHttpInterceptorTest {
         String expectedText = body.substring(0, 4_097).replace("\"", "\\\"");
         assertEquals(
                 Collections.singletonList(call("GET", "/big",
-                        "\"statusCode\":502,\"outcome\":\"response\",\"errorResponseBody\":{\"value\":\"" + expectedText + "\"}")),
+                        "\"statusCode\":502,\"outcome\":\"response\",\"attemptCount\":1,\"errorResponseBody\":{\"value\":\"" + expectedText + "\"}")),
                 tap.networkCalls());
     }
 
@@ -219,7 +219,7 @@ public class TugboatOkHttpInterceptorTest {
 
         assertEquals("{\"a\":1}", readBody(builder().build().newCall(get("/r")).execute()));
         assertEquals(
-                Collections.singletonList(call("GET", "/r", "\"statusCode\":399,\"outcome\":\"response\"")),
+                Collections.singletonList(call("GET", "/r", "\"statusCode\":399,\"outcome\":\"response\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -235,7 +235,7 @@ public class TugboatOkHttpInterceptorTest {
             // The app sees OkHttp's own timeout.
         }
         assertEquals(
-                Collections.singletonList(call("GET", "/slow", "\"outcome\":\"network_error\"")),
+                Collections.singletonList(call("GET", "/slow", "\"outcome\":\"network_error\",\"attemptCount\":1")),
                 tap.networkCalls());
         assertNoSecrets();
     }
@@ -252,7 +252,7 @@ public class TugboatOkHttpInterceptorTest {
             // OkHttp cancels the call at its deadline.
         }
         assertEquals(
-                Collections.singletonList(call("GET", "/slow", "\"outcome\":\"network_error\"")),
+                Collections.singletonList(call("GET", "/slow", "\"outcome\":\"network_error\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -275,7 +275,7 @@ public class TugboatOkHttpInterceptorTest {
 
         assertTrue(String.valueOf(thrown.get()), thrown.get() instanceof IOException);
         assertEquals(
-                Collections.singletonList(call("GET", "/feed", "\"outcome\":\"cancelled\"")),
+                Collections.singletonList(call("GET", "/feed", "\"outcome\":\"cancelled\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -291,7 +291,7 @@ public class TugboatOkHttpInterceptorTest {
             // OkHttp's "Canceled".
         }
         assertEquals(
-                Collections.singletonList(call("GET", "/feed", "\"outcome\":\"cancelled\"")),
+                Collections.singletonList(call("GET", "/feed", "\"outcome\":\"cancelled\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -317,7 +317,7 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals("busy", body.get());
         assertEquals(
                 Collections.singletonList(call("GET", "/async",
-                        "\"statusCode\":503,\"outcome\":\"response\",\"errorResponseBody\":{\"value\":\"busy\"}")),
+                        "\"statusCode\":503,\"outcome\":\"response\",\"attemptCount\":1,\"errorResponseBody\":{\"value\":\"busy\"}")),
                 tap.networkCalls());
     }
 
@@ -331,7 +331,23 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals("landed", readBody(response));
         assertEquals(2, server.getRequestCount());
         assertEquals(
-                Collections.singletonList(call("GET", "/start", "\"statusCode\":200,\"outcome\":\"response\"")),
+                Collections.singletonList(call("GET", "/start", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1")),
+                tap.networkCalls());
+    }
+
+    @Test
+    public void anAuthenticatorRetryCountsAsASecondAttemptButARedirectDoesNot() throws Exception {
+        server.enqueue(new MockResponse().setResponseCode(401));
+        server.enqueue(new MockResponse().setResponseCode(302).setHeader("Location", "/final"));
+        server.enqueue(new MockResponse().setBody("ok"));
+        OkHttpClient client = builder()
+                .authenticator((route, response) -> response.request().newBuilder().header("X-Retry", "1").build())
+                .build();
+
+        assertEquals("ok", readBody(client.newCall(get("/orders")).execute()));
+        assertEquals(3, server.getRequestCount());
+        assertEquals(
+                Collections.singletonList(call("GET", "/orders", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":2")),
                 tap.networkCalls());
     }
 
@@ -351,7 +367,7 @@ public class TugboatOkHttpInterceptorTest {
     }
 
     @Test
-    public void anAppRetryInterceptorInsideIsOneCallWithoutAnAttemptCount() throws Exception {
+    public void anAppRetryInterceptorInsideIsOneCallWithOneAttempt() throws Exception {
         server.enqueue(new MockResponse().setResponseCode(503).setBody("busy"));
         server.enqueue(new MockResponse().setBody("ok"));
         RetryOnce retry = new RetryOnce();
@@ -361,7 +377,7 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals("ok", readBody(response));
         assertEquals(2, retry.attempts.get());
         assertEquals(
-                Collections.singletonList(call("GET", "/orders", "\"statusCode\":200,\"outcome\":\"response\"")),
+                Collections.singletonList(call("GET", "/orders", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -377,8 +393,8 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals("ok", readBody(client.newCall(get("/orders")).execute()));
         assertEquals(
                 Arrays.asList(
-                        call("GET", "/orders", "\"statusCode\":503,\"outcome\":\"response\",\"errorResponseBody\":{\"value\":\"busy\"}"),
-                        call("GET", "/orders", "\"statusCode\":200,\"outcome\":\"response\"")),
+                        call("GET", "/orders", "\"statusCode\":503,\"outcome\":\"response\",\"attemptCount\":1,\"errorResponseBody\":{\"value\":\"busy\"}"),
+                        call("GET", "/orders", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -400,7 +416,7 @@ public class TugboatOkHttpInterceptorTest {
         assertEquals(SECRET_BODY, recorded.getBody().readUtf8());
         assertEquals(
                 Collections.singletonList(call("POST", "/projects",
-                        "\"statusCode\":422,\"outcome\":\"response\",\"errorResponseBody\":{\"jsonText\":\"{\\\"field\\\":\\\"name\\\"}\"}")),
+                        "\"statusCode\":422,\"outcome\":\"response\",\"attemptCount\":1,\"errorResponseBody\":{\"jsonText\":\"{\\\"field\\\":\\\"name\\\"}\"}")),
                 tap.networkCalls());
         assertNoSecrets();
     }
@@ -436,7 +452,7 @@ public class TugboatOkHttpInterceptorTest {
         readBody(client.newCall(get("/orders/42")).execute());
 
         assertEquals(
-                Collections.singletonList(call("GET", "/orders/{id}", "\"statusCode\":200,\"outcome\":\"response\"")),
+                Collections.singletonList(call("GET", "/orders/{id}", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -476,7 +492,7 @@ public class TugboatOkHttpInterceptorTest {
         readBody(twice.newCall(get("/r")).execute());
 
         assertEquals(
-                Collections.singletonList(call("GET", "/r", "\"statusCode\":200,\"outcome\":\"response\"")),
+                Collections.singletonList(call("GET", "/r", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -494,8 +510,8 @@ public class TugboatOkHttpInterceptorTest {
 
         assertEquals(
                 Arrays.asList(
-                        call("GET", "/token", "\"statusCode\":200,\"outcome\":\"response\""),
-                        call("GET", "/data", "\"statusCode\":200,\"outcome\":\"response\"")),
+                        call("GET", "/token", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1"),
+                        call("GET", "/data", "\"statusCode\":200,\"outcome\":\"response\",\"attemptCount\":1")),
                 tap.networkCalls());
     }
 
@@ -513,7 +529,7 @@ public class TugboatOkHttpInterceptorTest {
             assertSame(failure, thrown);
         }
         assertEquals(
-                Collections.singletonList(call("GET", "/r", "\"outcome\":\"network_error\"")),
+                Collections.singletonList(call("GET", "/r", "\"outcome\":\"network_error\",\"attemptCount\":1")),
                 tap.networkCalls());
         assertNoSecrets();
     }
