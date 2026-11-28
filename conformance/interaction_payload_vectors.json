@@ -1,0 +1,16 @@
+{
+  "fixtureFormat": 1,
+  "kind": "interaction.payloadVectors",
+  "description": "Tap press duration and routeKey on the interaction event data (BLE-619). Not an envelope fixture: the C++ engine runs it through its internal interaction_data (tb_session_engine_interaction_test) and Dart through buildInteractionV2Payload (interaction_payload_conformance_test). Each vector gives the facts of one gesture; `expected` holds the only keys compared: top-level `routeKey` and `payload.pressDurationMs`, each absent from `expected` when it must be absent from the data. `includePressDuration` is capabilities.pressDuration (Dart capturePressDuration). `routeKey` is the route key the fingerprint was hashed under (Dart targetRouteKey; a native adapter sends it as fingerprintParts.routeKey).",
+  "vectors": [
+    {"name": "tap-press-duration-and-route-key", "gesture": "tap", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": 1080, "fingerprint": "fp-1", "routeKey": "/checkout", "expected": {"routeKey": "/checkout", "pressDurationMs": 80}},
+    {"name": "tap-long-press-stays-tap", "gesture": "tap", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": 2500, "fingerprint": "fp-1", "routeKey": "/checkout", "expected": {"routeKey": "/checkout", "pressDurationMs": 1500}},
+    {"name": "tap-zero-duration", "gesture": "tap", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": 1000, "fingerprint": "fp-1", "routeKey": "/checkout", "expected": {"routeKey": "/checkout", "pressDurationMs": 0}},
+    {"name": "flag-off-omits-duration", "gesture": "tap", "includePressDuration": false, "originAtMs": 1000, "releasedAtMs": 1080, "fingerprint": "fp-1", "routeKey": "/checkout", "expected": {"routeKey": "/checkout"}},
+    {"name": "never-released-omits-duration", "gesture": "tap", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": null, "fingerprint": "fp-1", "routeKey": "/checkout", "expected": {"routeKey": "/checkout"}},
+    {"name": "release-before-origin-omits-duration", "gesture": "tap", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": 900, "fingerprint": "fp-1", "routeKey": "/checkout", "expected": {"routeKey": "/checkout"}},
+    {"name": "no-fingerprint-no-route-key", "gesture": "tap", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": 1080, "fingerprint": null, "routeKey": "/checkout", "expected": {"pressDurationMs": 80}},
+    {"name": "empty-route-key-omitted", "gesture": "tap", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": 1080, "fingerprint": "fp-1", "routeKey": "", "expected": {"pressDurationMs": 80}},
+    {"name": "swipe-never-carries-duration", "gesture": "swipe", "includePressDuration": true, "originAtMs": 1000, "releasedAtMs": 1080, "fingerprint": "fp-1", "routeKey": "/checkout", "expected": {}}
+  ]
+}

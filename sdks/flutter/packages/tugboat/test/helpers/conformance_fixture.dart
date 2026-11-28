@@ -85,6 +85,8 @@ enum ConformanceRunner { cpp, dart }
 const conformanceChangeIdsFile = 'change_ids.json';
 const conformanceRetryAfterVectorsFile = 'retry_after_vectors.json';
 const conformanceCaptureIdVectorsFile = 'capture_id_vectors.json';
+const conformanceInteractionPayloadVectorsFile =
+    'interaction_payload_vectors.json';
 
 /// Shared `engine.scenario` configuration presets, shared with the C++
 /// runner (conformance/README.md "Presets"). Not a fixture.
@@ -162,6 +164,7 @@ List<File> listFixtureFiles(Directory root) {
         return relative != conformanceChangeIdsFile &&
             relative != conformanceRetryAfterVectorsFile &&
             relative != conformanceCaptureIdVectorsFile &&
+            relative != conformanceInteractionPayloadVectorsFile &&
             relative != conformancePresetsFile;
       })
       .toList();

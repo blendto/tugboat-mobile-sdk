@@ -122,10 +122,21 @@ void put_scroll(const Transaction& tx, Value* payload) {
   }
 }
 
-Value gesture_payload(const Transaction& tx) {
+// Dart `_writePressDuration`: pointer-down to pointer-up on the engine clock;
+// omitted when the tap was never released through pointer-up.
+void put_press_duration(const Transaction& tx, Value* payload) {
+  if (!tx.released_at_ms || *tx.released_at_ms < tx.origin.at_ms) return;
+  payload->set("pressDurationMs",
+               Value::integer(*tx.released_at_ms - tx.origin.at_ms));
+}
+
+Value gesture_payload(const Transaction& tx, bool include_press_duration) {
   Value payload = Value::object();
   const std::optional<Normalized> start = start_position(tx.origin.coordinate);
   if (start) payload.set("position", normalized_json(*start));
+  if (include_press_duration && tx.gesture == Gesture::kTap) {
+    put_press_duration(tx, &payload);
+  }
   if (tx.gesture == Gesture::kScroll) {
     put_scroll(tx, &payload);
   } else if (tx.gesture != Gesture::kTap) {
@@ -164,7 +175,7 @@ CaptureCoordinate sample_coordinate(Point position,
   return coordinate;
 }
 
-Value interaction_data(const Transaction& tx) {
+Value interaction_data(const Transaction& tx, bool include_press_duration) {
   Value envelope = Value::object();
   envelope.set("interactionSchema", Value::integer(kInteractionSchemaVersion));
   envelope.set("gesture", Value::string(gesture_name(tx.gesture)));
@@ -179,12 +190,12 @@ Value interaction_data(const Transaction& tx) {
     put_tap_resolution(tx, fingerprint, &envelope);
   }
   if (tx.gesture == Gesture::kCancelled) return envelope;
-  Value payload = gesture_payload(tx);
+  Value payload = gesture_payload(tx, include_press_duration);
   if (!payload.members().empty()) envelope.set("payload", std::move(payload));
   return envelope;
 }
 
-Event interaction_event(const Transaction& tx) {
+Event interaction_event(const Transaction& tx, bool include_press_duration) {
   Event event;
   event.id = tx.id();
   event.at_ms = tx.origin.at_ms;
@@ -198,7 +209,7 @@ Event interaction_event(const Transaction& tx) {
                  non_empty(anchor->canonical_path))) {
     event.anchor = anchor;
   }
-  event.data = interaction_data(tx);
+  event.data = interaction_data(tx, include_press_duration);
   event.locale = tx.origin.locale;
   return event;
 }
