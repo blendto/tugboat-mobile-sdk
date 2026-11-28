@@ -240,7 +240,8 @@ fingerprints". That sentence is replaced by:
 
 > React Native resolves target identity by **native hit-testing** on both
 > OSes, with **one React Native path grammar** shared by the Android and iOS
-> hosts. JavaScript supplies the route key and a list-index hint only.
+> hosts. For identity, JavaScript supplies the route key, the list-index
+> hint and `<Tugboat.Tag>` ids only.
 > **Cross-OS fingerprint equality is best effort**, not a guarantee and not a
 > release gate.
 
@@ -257,6 +258,10 @@ The grammar is specified in
   match. Equality helps that fallback; nothing breaks without it.
   `tagFingerprint` is read by no consumer today, so it is not the cross-OS
   claim either.
+- **The evidence is thin.** The Android numbers come from our sample app (29
+  controls); iOS is unmeasured, which is why rule 2 below gates the release.
+  Path matching by screen class downstream has nothing to match in a React
+  Native path (role tokens only), as for Android Views today.
 - **Stability across builds on one platform matters more.** Manifest
   revisions and dashboard findings key on the fingerprint. The measured
   native identity was stable (32 of 32 steps over 3 launches and React
@@ -280,8 +285,8 @@ The grammar is specified in
    portable role tokens and segment forms for React Native views. Where the
    two OSes keep the same set of views, the structural fingerprint is equal.
    Where they do not, it is not, and that is not a defect.
-2. **iOS must resolve taps without `testID`.** Before 0.1.0 an RN view that is
-   an accessibility element is a tap target. A measurement on a simulator and
+2. **iOS must resolve taps without `testID`.** For 0.1.0 the Swift host treats a
+   React Native view that is an accessibility element as a tap target. A measurement on a simulator and
    a device with the no-`testID` script gates the release. If under about 90%
    of control taps resolve after that rule, JavaScript identity is reopened.
 3. **`testID` is in the path by default and carries no user data.** The path
