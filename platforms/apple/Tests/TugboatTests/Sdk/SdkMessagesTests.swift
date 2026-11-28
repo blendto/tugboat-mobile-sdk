@@ -70,6 +70,18 @@ final class SdkMessagesTests: XCTestCase {
       jsonObject(json)["capabilities"] as? NSDictionary, ["focusChanges": false, "captureDiagnostics": true])
   }
 
+  func testAnInventorySourceTurnsOnTheSettledResample() throws {
+    let config = TugboatConfig(
+      collector: .init(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:3000")), apiKey: "k"), app: app)
+    let metadata = HostMetadata(app: app, device: device)
+    let without = EngineConfiguration.build(config: config, host: metadata, gesture: .uiKitDefault).json
+    XCTAssertNil((jsonObject(without)["capabilities"] as? [String: Any])?["resampleSettledInventory"])
+    let with = EngineConfiguration.build(
+      config: config, host: metadata, gesture: .uiKitDefault, hasInventorySource: true
+    ).json
+    XCTAssertEqual((jsonObject(with)["capabilities"] as? [String: Any])?["resampleSettledInventory"] as? Bool, true)
+  }
+
   func testSessionStartCarriesNonBlankActivationAndExplorationIds() {
     let host = HostMetadata(app: app, device: device)
     let both = jsonObject(

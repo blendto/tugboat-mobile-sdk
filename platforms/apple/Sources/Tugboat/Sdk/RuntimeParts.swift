@@ -17,8 +17,13 @@ extension TugboatRuntime {
     let locale: LocaleBridge
     let sessionStartAt: HostTime
     let outbox: OutboxParts?
+    /// The settled re-sample's watch; nil without an inventory source.
+    let scenes: SceneWatcher?
 
-    static func assemble(config: TugboatConfig, transport: EngineTransport, initialLocale: LocaleSnapshot) -> Parts {
+    static func assemble(
+      config: TugboatConfig, transport: EngineTransport, initialLocale: LocaleSnapshot,
+      inventorySource: SceneInventorySource? = nil
+    ) -> Parts {
       let clock = SystemHostClock()
       let frames = FrameHandleTable()
       let hostConfig = HostConfig(
@@ -52,7 +57,13 @@ extension TugboatRuntime {
             frameHandles: answer.frameHandles)
         }
       )
-      let host = EngineHost.start(transport: transport, frames: frames, http: watcher, captures: captures)
+      let scenes = inventorySource.map { source in
+        SceneWatcher(source: source, ticker: DisplayLinkTicker(), clock: clock) { type, input in
+          ref.host?.post(type: type, inputJSON: input, at: clock.now())
+        }
+      }
+      let host = EngineHost.start(
+        transport: transport, frames: frames, http: watcher, captures: captures, scenes: scenes ?? NoSceneWatch())
       ref.host = host
       let adapter = SwiftUIAdapter(
         sink: host, hostClock: clock, gesture: .uiKitDefault,
@@ -83,7 +94,7 @@ extension TugboatRuntime {
       return Parts(
         host: host, adapter: adapter, lifecycle: lifecycle, surfaces: SurfaceObserver(reporter: reporter),
         captures: captures, watcher: watcher, session: session, clock: clock, locale: locale,
-        sessionStartAt: startAt, outbox: outbox)
+        sessionStartAt: startAt, outbox: outbox, scenes: scenes)
     }
 
     /// One capture's mask supplier: the adapter's mask walk, the current

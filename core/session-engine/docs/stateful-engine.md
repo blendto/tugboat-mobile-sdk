@@ -289,8 +289,7 @@ elements too). The host reports drawn frames while the watch is armed:
 
 The switch defaults to on, as Flutter's `resampleSettledInventory` does in
 exploration; `"resampleSettledInventory": false` turns it off. A host that
-does not run the watch (the Swift host has no inventory source yet, BLE-674)
-ignores the `scene.watch` and `scene.sample` effects, as both hosts do for
+does not run the watch (a Swift host without an inventory source) ignores the `scene.watch` and `scene.sample` effects, as both hosts do for
 effect types they do not execute. The engine does not know what the host's `hasScheduledFrame`
 says, so a window that ends while a frame is already on its way samples.
 Fixtures: `scene-inventory-exploration-metadata`,
@@ -305,11 +304,11 @@ Fixtures: `scene-inventory-exploration-metadata`,
 | `surface {kind, widgetClass}` | carries and emits it | | Views: window kind and callback class. Compose, SwiftUI: not built | |
 | `viewport`, `scroll` | carries and emits them (adds `referenceFrame`, `axis`) | | Views: window size, insets, keyboard, largest vertical scrollable. Compose, SwiftUI: not built | |
 | `visibleFraction`, `tag`, `positional` per element | carries and emits them | | Views: visible rect share, `anchor.tag`, `[item:` path. Compose entries carry no `visibleFraction`. SwiftUI: not built | |
-| Settled re-sample: novelty per route visit, 400 ms / 2 s / 6.4 s windows, per-visit cap 50, state flips, exact-repeat key | all of it (`scene_resample.cpp`) | Android: reports drawn frames (`scene.frame`) and executes `scene.sample`. Swift: no inventory source yet | Views: builds the sample inventory | `SettledInventoryWatch`, `InventoryVisit` (the Dart originals) |
+| Settled re-sample: novelty per route visit, 400 ms / 2 s / 6.4 s windows, per-visit cap 50, state flips, exact-repeat key | all of it (`scene_resample.cpp`) | Android: reports drawn frames (`scene.frame`) and executes `scene.sample`. Swift: the same, with a `CADisplayLink` and an inventory source (none yet; BLE-674) | Views: builds the sample inventory | `SettledInventoryWatch`, `InventoryVisit` (the Dart originals) |
 | Novelty keeps the page position of a pager apart (`PageView`) | the rule is keyed on Flutter widget names (`PageView#`, `Scrollable#`), so a native pager's pages collapse | | An adapter flag marking page positions (Views `ViewPager2`) is not built | Deferred: toolkit-neutral pager marking |
 | Moments label the next re-sample (`tap`, `gesture`, `scroll`) | pending trigger per visit | | | Programmatic scroll end moment: not ported (needs an adapter fact) |
 | Positional `scroll` inventories sent only when they moved (2% grid) | yes | | | |
-| `resampleSettledInventory` switch | `capabilities.resampleSettledInventory` (on by default, as in Flutter) | Android: sends it with `emitSceneInventory`; no public option yet | | The Dart config flag |
+| `resampleSettledInventory` switch | `capabilities.resampleSettledInventory` (on by default, as in Flutter) | Android: sends it with `emitSceneInventory`; no public option yet. Swift: sends it when the host has an inventory source (none yet) | | The Dart config flag |
 | Exploration tap fields (`fingerprintSource`, `routeKey`, `surface` on taps), navigating-tap fix, tag lookup end | the collector record keeps the three tap keys when a host sends them (BLE-670; `interaction-tap-exploration-keys`) | none sends them yet | | Flutter-only: computing them (tap identity), the navigating-tap fix, the tag lookup end |
 | Loading detection removed (0.12.0) | nothing to remove | nothing to remove | nothing to remove | `loading`, `placeholder`, `TugboatLoading` never existed natively |
 | Fingerprint schema 7 (BLE-670) | reports `7` (`tb_session_engine_fingerprint_schema_version()`); the hash is unchanged | Kotlin and Swift read the version from the engine for anchors | Alias confidence: a tag or id never raises it; no target anchor is `high` | The canonical-tree rules of schema 7 (overlay ordinals, theme wrappers, roles, disabled controls) and the schema 6 `aliases`: native paths never had a schema 6 |

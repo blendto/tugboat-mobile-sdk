@@ -6,6 +6,8 @@ enum Effect: Equatable {
   case httpSend(HTTPRequest)
   case frameRelease(handle: String)
   case captureRequest(CaptureRequestEffect)
+  case sceneWatch(armed: Bool)
+  case sceneSample
   /// A type this host does not execute; logged once per type and ignored.
   case unknown(type: String)
 }

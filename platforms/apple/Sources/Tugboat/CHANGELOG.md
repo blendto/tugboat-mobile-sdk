@@ -9,6 +9,12 @@ entry here must match it.
   the same configuration with a fresh `idSeed`, so a new session id and `sessionEpoch`. The activation
   request, user id and traits carry over; the state goes `active` to `starting`, never `stopping`. It does
   nothing while dormant. The React Native adapter calls it when a JavaScript reload runs `start` again.
+- The host runs the engine's settled re-sample (BLE-674): while the engine's `scene.watch` is armed it
+  reports `scene.frame` from a `CADisplayLink`, at most one per 100 ms, and stops the link when
+  disarmed, so an idle screen costs nothing. It executes `scene.sample` and sends the source's inventory
+  back as `scene.inventory {resample: true}`. `capabilities.resampleSettledInventory` is sent when the
+  host has a scene inventory source, as Android does with `emitSceneInventory`. There is no source yet
+  (building an inventory from SwiftUI and UIKit is milestone 7), so nothing changes for apps today.
 
 ## 0.1.0
 

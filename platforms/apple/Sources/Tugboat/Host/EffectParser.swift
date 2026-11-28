@@ -41,6 +41,10 @@ enum EffectParser {
       return .frameRelease(handle: try fields.string("handle"))
     case "capture.request":
       return .captureRequest(try captureRequest(fields))
+    case "scene.watch":
+      return .sceneWatch(armed: try fields.bool("armed"))
+    case "scene.sample":
+      return .sceneSample
     default:
       return .unknown(type: type)
     }
