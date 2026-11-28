@@ -199,6 +199,17 @@ extension TugboatAdapters {
     HostViewSeams.setRoleClassifier(classifier)
   }
 
+  /// Turns on React Native identity: taps resolve by walking the native view tree with the shared
+  /// React Native path grammar (`docs/design/capture-and-fingerprint.md`, "React Native
+  /// canonicalization"): role tokens, `Token#<testID>` or `Token#<ordinal>`, `Window#modal` for a
+  /// presented view controller, the route key from `setScreen` (else `rn:root`), and `toolkit:
+  /// "react-native"`. `testIdInPath` is `identity.testIdInPath`: off, every `testID` counts as absent
+  /// (no segment name, no alias). It replaces the view-name seam for React Native views. Call before
+  /// `Tugboat.start`; read for each tap. `nil` turns it off. Any thread.
+  public static func setReactNativeIdentity(testIdInPath: Bool?) {
+    ReactNativeIdentity.set(testIdInPath.map { ReactNativeIdentity.Settings(testIdInPath: $0) })
+  }
+
   /// Masks `view`'s frame in every screenshot, as `.tugboatSensitive()`
   /// does, without changing identity. Not undone.
   public static func markSensitive(_ view: UIView) {

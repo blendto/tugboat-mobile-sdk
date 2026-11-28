@@ -42,6 +42,9 @@ public final class TugboatRN: NSObject {
       buildNumber: text(app["buildNumber"]) ?? text(info["CFBundleVersion"]) ?? "",
       appId: text(app["appId"]) ?? Bundle.main.bundleIdentifier ?? "",
       installationId: text(app["installationId"]) ?? "")
+    // `identity.testIdInPath` (default on): off, no `testID` enters a path or gives an alias. Read at start.
+    let identity = config["identity"] as? [String: Any]
+    TugboatAdapters.setReactNativeIdentity(testIdInPath: (identity?["testIdInPath"] as? Bool) ?? true)
     let hosts = (config["networkAllowHosts"] as? [Any])?.compactMap { $0 as? String } ?? []
     lock.lock()
     capture = (config["captureNetwork"] as? Bool) ?? true
@@ -145,16 +148,15 @@ public final class TugboatRN: NSObject {
 
   private static var installed = false
 
-  /// What the Swift host cannot know about React Native's views: `testID` is
-  /// the view's `accessibilityIdentifier`, and its paragraph and image views
-  /// draw their own text and pixels, which the screenshot masks.
+  /// What the Swift host cannot know about React Native's views: its paragraph and image views
+  /// draw their own text and pixels, which the screenshot masks. Identity (role tokens, `testID`,
+  /// the target rule) is the host's own React Native grammar, turned on in `start`.
   private static func installSeams() {
     lock.lock()
     let first = !installed
     installed = true
     lock.unlock()
     guard first else { return }
-    TugboatAdapters.setViewNameProvider { $0.accessibilityIdentifier }
     let paragraph = NSClassFromString("RCTParagraphComponentView")
     let image = NSClassFromString("RCTImageComponentView")
     TugboatAdapters.setViewRoleClassifier { cls in

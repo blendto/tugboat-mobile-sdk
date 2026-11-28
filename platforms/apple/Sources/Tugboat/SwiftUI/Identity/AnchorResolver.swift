@@ -38,7 +38,7 @@ final class AnchorResolver {
   static let taggedWidgetType = "SwiftUIView"
 
   private let tags: TagRegistry
-  private let screens: ScreenTracker
+  let screens: ScreenTracker
   private let accessibility: AccessibilityLeafSource?
 
   init(tags: TagRegistry, screens: ScreenTracker, accessibility: AccessibilityLeafSource? = nil) {
@@ -50,6 +50,10 @@ final class AnchorResolver {
   /// Tap evidence for a touch whose down was at `point` (window points).
   func tapEvidence(in window: UIWindow, at point: CGPoint) -> TapEvidence {
     let hit = window.hitTest(point, with: nil)
+    if let settings = ReactNativeIdentity.settings {
+      guard let hit = hit else { return .failed(.noTargetAtPoint) }
+      return reactNativeEvidence(hit: hit, in: window, settings: settings)
+    }
     let lineage = hit.flatMap { ViewTree.lineage(from: window, to: $0) } ?? []
     let root = lineage.first { $0.kind == .hosting }?.view ?? window
     if let tagged = tags.marker(at: point, in: window, root: root) {
@@ -69,7 +73,12 @@ final class AnchorResolver {
   /// The anchor of `view` (a scrollable at scroll start), or nil when it is
   /// not in `window`.
   func anchor(for view: UIView, in window: UIWindow) -> TargetAnchor? {
-    anchor(for: view, in: window, leaf: nil)
+    if let settings = ReactNativeIdentity.settings {
+      guard view === window || view.isDescendant(of: window) else { return nil }
+      guard case let .anchor(anchor) = reactNativeEvidence(hit: view, in: window, settings: settings) else { return nil }
+      return anchor
+    }
+    return anchor(for: view, in: window, leaf: nil)
   }
 
   private func evidence(_ anchor: TargetAnchor?) -> TapEvidence {
@@ -148,7 +157,7 @@ final class AnchorResolver {
   }
 
   /// Flutter's `_relativePosition`: the target centre's height in the window.
-  private static func relativePosition(of view: UIView, in window: UIWindow) -> String? {
+  static func relativePosition(of view: UIView, in window: UIWindow) -> String? {
     let height = window.bounds.height
     guard height > 0 else { return nil }
     let frame = view.convert(view.bounds, to: window)
