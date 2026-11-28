@@ -40,9 +40,9 @@ bool is_forbidden_route_rune(uint32_t rune) {
          rune == '?' || rune == '\\';
 }
 
-// Dart `String.toUpperCase` for the scripts method names can plausibly use:
-// ASCII, Latin-1, Latin Extended-A, Greek and Cyrillic (including the
-// one-to-two expansion of U+00DF). Any other character keeps its case; the
+// Dart `String.toUpperCase` (Unicode simple case mapping: U+00DF stays) for
+// the scripts method names can plausibly use: ASCII, Latin-1, Latin
+// Extended-A, Greek and Cyrillic. Any other character keeps its case; the
 // engine carries no full Unicode case table.
 void upper_case_rune(uint32_t r, uint32_t out[2], size_t* count) {
   out[0] = r;
@@ -51,10 +51,6 @@ void upper_case_rune(uint32_t r, uint32_t out[2], size_t* count) {
     if (r >= 'a' && r <= 'z') out[0] = r - 32;
   } else if (r == 0xB5) {
     out[0] = 0x39C;
-  } else if (r == 0xDF) {
-    out[0] = 'S';
-    out[1] = 'S';
-    *count = 2;
   } else if (r == 0xFF) {
     out[0] = 0x178;
   } else if (r >= 0xE0 && r <= 0xFE && r != 0xF7) {

@@ -1,25 +1,20 @@
 {
   "fixtureFormat": 1,
   "kind": "evidence.networkCall",
-  "name": "method-sharp-s-expands",
-  "description": "U+00DF upper-cases to two letters, as in Dart (stra\u00dfe -> STRASSE).",
+  "name": "method-non-ascii-17-units",
+  "description": "17 units of non-ASCII letters: nothing is recorded.",
   "contract": {
     "sessionSchemaVersion": 10,
     "fingerprintSchemaVersion": 7
   },
   "input": {
-    "method": "stra\u00dfe",
+    "method": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
     "route": "/v1/orders/123",
     "startMonoUs": 2000000,
     "endMonoUs": 2150500,
     "outcome": "response"
   },
   "expected": {
-    "data": {
-      "method": "STRASSE",
-      "route": "/v1/orders/123",
-      "outcome": "response",
-      "durationMs": 150
-    }
+    "data": null
   }
 }
