@@ -7,7 +7,8 @@ apply plugin: "com.android.library"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
-def tugboatAndroidVersion = "0.1.0"
+def tugboatAndroidVersion = "0.1.1"
+def tugboatOkhttpVersion = "0.1.0"
 
 android {
     namespace "com.tugboat.reactnative"
@@ -36,5 +37,5 @@ repositories {
 dependencies {
     implementation "com.facebook.react:react-android"
     implementation "com.gettugboat.sdk:tugboat-android:${tugboatAndroidVersion}"
-    implementation "com.gettugboat.sdk:tugboat-okhttp:${tugboatAndroidVersion}"
+    implementation "com.gettugboat.sdk:tugboat-okhttp:${tugboatOkhttpVersion}"
 }

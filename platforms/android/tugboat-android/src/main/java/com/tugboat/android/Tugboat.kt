@@ -248,16 +248,16 @@ object Tugboat {
      * and starts a new one on the same config with a fresh `idSeed`, so a new
      * session id. The activation request, user id, and traits carry over, as
      * with a replacing [activate]; the state goes from active to starting,
-     * never stopping. Evidence recorded after this returns goes to the new
-     * session. Does nothing while dormant (no session runs, so there is none
-     * to restart). A React Native app calls it when its JavaScript context is
+     * never stopping. Evidence recorded after this returns is dropped until
+     * the new session starts (the main thread opens it). Does nothing while
+     * dormant or stopping (no session runs, or one is already ending). A React Native app calls it when its JavaScript context is
      * recreated. Never throws.
      */
     @JvmStatic
     fun restart() {
         guarded("restart") {
             synchronized(lock) {
-                if (state == TugboatLifecycleState.DORMANT) return@guarded
+                if (state == TugboatLifecycleState.DORMANT || state == TugboatLifecycleState.STOPPING) return@guarded
                 requestEpoch++
                 // Closed, not only unlinked: a call begun before finishes into nothing.
                 evidence?.close()

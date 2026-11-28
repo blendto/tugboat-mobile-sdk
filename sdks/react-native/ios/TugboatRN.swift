@@ -13,11 +13,13 @@ public final class TugboatRN: NSObject {
   private static let lock = NSLock()
   private static var capture = false
   private static var allowHosts: Set<String> = []
-  // True once JavaScript called `start` in this process (until `stop`): a reload runs `start` again.
+  // The module instance (one per JavaScript context) that last called `start`, until `stop`. A reload
+  // creates a new instance and runs `start` again; a repeated `start` in the same context does not restart.
   private static var startedFromJs = false
+  private static weak var starter: AnyObject?
 
-  /// `config` is what JavaScript passed to `Tugboat.start`.
-  @objc public static func start(_ config: NSDictionary) {
+  /// `config` is what JavaScript passed to `Tugboat.start`; `owner` is the calling module instance.
+  @objc public static func start(_ config: NSDictionary, owner: AnyObject) {
     installSeams()
     TugboatAdapters.setHostNamesScreens(true)
     guard let collector = config["collector"] as? [String: Any],
@@ -42,13 +44,15 @@ public final class TugboatRN: NSObject {
     lock.lock()
     capture = (config["captureNetwork"] as? Bool) ?? true
     allowHosts = Set(hosts.map { $0.lowercased() })
-    let reloaded = startedFromJs
+    let reloaded = startedFromJs && starter !== owner
     startedFromJs = true
+    starter = owner
     lock.unlock()
     // A reload recreates the JavaScript context and runs `start` again: the session this adapter started
     // ends and a new one begins, and `start` below is then ignored (the configuration is kept). Called first
-    // so a session the earlier start never began (a refused configuration) still starts below. A session
-    // native code started first is not told apart: brownfield is out of scope.
+    // so a session the earlier start never began (a refused configuration) still starts below. A repeated
+    // `start` in the same context is not a reload. A session native code started first is not told apart:
+    // brownfield is out of scope.
     if reloaded { Tugboat.restart() }
     Tugboat.start(
       TugboatConfig(
@@ -74,6 +78,7 @@ public final class TugboatRN: NSObject {
   @objc public static func stop() {
     lock.lock()
     startedFromJs = false
+    starter = nil
     lock.unlock()
     Tugboat.stop()
   }

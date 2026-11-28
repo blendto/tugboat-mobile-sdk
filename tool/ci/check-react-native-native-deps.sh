@@ -9,9 +9,14 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root/sdks/react-native"
 
 android_version="$(sed -nE 's/^def tugboatAndroidVersion = "([^"]+)".*/\1/p' android/build.gradle | head -1)"
+okhttp_version="$(sed -nE 's/^def tugboatOkhttpVersion = "([^"]+)".*/\1/p' android/build.gradle | head -1)"
 pod_version="$(sed -nE 's/^[[:space:]]*s\.dependency "Tugboat", "([^"]+)".*/\1/p' TugboatReactNative.podspec | head -1)"
 if [[ -z "$android_version" ]]; then
   echo "::error::Could not read tugboatAndroidVersion from android/build.gradle."
+  exit 1
+fi
+if [[ -z "$okhttp_version" ]]; then
+  echo "::error::Could not read tugboatOkhttpVersion from android/build.gradle."
   exit 1
 fi
 if [[ -z "$pod_version" ]]; then
@@ -26,7 +31,7 @@ missing=0
 # Checks com.gettugboat.sdk:<artifact>:<version> on Maven Central, then every
 # com.gettugboat.sdk artifact its POM depends on (tugboat-android needs
 # capture-runtime), so the gate cannot pass on a half-published SDK.
-queue=("tugboat-android:${android_version}" "tugboat-okhttp:${android_version}")
+queue=("tugboat-android:${android_version}" "tugboat-okhttp:${okhttp_version}")
 seen=" "
 while ((${#queue[@]})); do
   coordinate="${queue[0]}"

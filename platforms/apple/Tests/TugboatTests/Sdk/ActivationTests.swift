@@ -176,6 +176,17 @@ final class ActivationTests: XCTestCase {
     XCTAssertEqual(state.current.state, .dormant)
   }
 
+  func testRestartWhileStoppingDoesNothing() {
+    _ = driver.configure(config())
+    activate("run-1")
+    XCTAssertTrue(state.deactivate(fence: {}))
+    XCTAssertEqual(state.current.state, .stopping)
+    fenced = 0
+    XCTAssertFalse(state.restart(fence: { fenced += 1 }))
+    XCTAssertEqual(fenced, 0)
+    XCTAssertEqual(state.current.state, .stopping, "no starting flash before dormant")
+  }
+
   func testActivatingAnEnabledSessionRestartsItWithTheId() {
     _ = driver.configure(config(enabled: true))
     activate("run-1")

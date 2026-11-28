@@ -28,11 +28,12 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             appId = app.string("appId") ?: application.packageName,
             installationId = app.string("installationId").orEmpty(),
         )
-        // A reload recreates the JavaScript context and runs `start` again. The session this adapter
-        // started ends and a new one begins; `start` below is then ignored (the config is kept). Called
-        // first so a session the earlier start never began (a refused config) still starts below.
-        if (startedFromJs) Tugboat.restart()
-        startedFromJs = true
+        // A reload recreates the JavaScript context (and this module instance) and runs `start` again.
+        // The session this adapter started ends and a new one begins; `start` below is then ignored (the
+        // config is kept). Called first so a session the earlier start never began (a refused config)
+        // still starts below. A repeated `start` in the same context (Fast Refresh, a StrictMode double
+        // effect) does not restart: `start` below is a no-op.
+        if (contexts.startedFromNewContext(this)) Tugboat.restart()
         Tugboat.start(
             application,
             TugboatConfig(
@@ -63,7 +64,7 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     override fun deactivate() = guarded("deactivate") { Tugboat.deactivate() }
 
     override fun stop() = guarded("stop") {
-        startedFromJs = false
+        contexts.reset()
         Tugboat.stop()
     }
 
@@ -104,12 +105,7 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         const val NAME = "Tugboat"
         private const val TAG = "TugboatRN"
 
-        /**
-         * True once JavaScript called `start` in this process (until `stop`). The process outlives a
-         * reload, the module instance does not. A SDK that native code started first is not told apart:
-         * brownfield is out of scope.
-         */
-        @Volatile
-        private var startedFromJs = false
+        /** The module instance (JavaScript context) that last called `start`. Brownfield is out of scope. */
+        private val contexts = JsContextTracker()
     }
 }

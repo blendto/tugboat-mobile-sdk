@@ -62,7 +62,7 @@ final class ActivationState: @unchecked Sendable {
   /// in `deactivate`, so the ended session takes no more evidence.
   func restart(fence: () -> Void) -> Bool {
     update { snapshot in
-      if snapshot.state == .dormant { return false }
+      if snapshot.state == .dormant || snapshot.state == .stopping { return false }
       snapshot.requestEpoch += 1
       snapshot.state = .starting
       fence()

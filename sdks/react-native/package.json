@@ -1,6 +1,6 @@
 {
   "name": "@tugboat-ai/react-native",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "Tugboat session capture for React Native (Android and iOS).",
   "license": "AGPL-3.0-only",
   "homepage": "https://github.com/blendto/tugboat-mobile-sdk/tree/main/sdks/react-native#readme",

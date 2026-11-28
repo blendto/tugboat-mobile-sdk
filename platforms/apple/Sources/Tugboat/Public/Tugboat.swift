@@ -162,7 +162,8 @@ public enum Tugboat {
   /// a new session id and `sessionEpoch`. The activation request, user id, and
   /// traits carry over, as with a replacing `activate`: the state goes to
   /// `starting` at once, never `stopping`. Evidence recorded after this
-  /// returns goes to the new session. Does nothing while dormant. A React
+  /// returns is dropped until the new session starts (the main thread opens
+  /// it). Does nothing while dormant or `stopping`. A React
   /// Native app calls it when its JavaScript context is recreated.
   public static func restart() {
     guard activation.restart(fence: { EvidenceChannel.shared.close() }) else { return }
