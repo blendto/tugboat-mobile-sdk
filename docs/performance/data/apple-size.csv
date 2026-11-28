@@ -1,0 +1,4 @@
+variant,binary_bytes,text_bytes,data_bytes
+base,73448,32768,16384
+runtime,150640,81920,16384
+tugboat,1742688,1409024,81920
