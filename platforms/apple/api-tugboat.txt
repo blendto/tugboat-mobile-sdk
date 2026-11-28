@@ -57,6 +57,7 @@ public enum Tugboat
   public static var activationRequestId: String?
   public static func start(_ config: TugboatConfig)
   public static func activate(activationRequestId: String)
+  public static func restart()
   public static func deactivate()
   public static func setUserId(_ id: String?)
   public static func setTraits(_ traits: [String: Any])
