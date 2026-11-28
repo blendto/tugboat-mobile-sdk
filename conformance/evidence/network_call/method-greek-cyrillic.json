@@ -1,0 +1,25 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "method-greek-cyrillic",
+  "description": "Greek and Cyrillic letters are upper-cased.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "input": {
+    "method": "\u03b1\u03c2\u043f\u0440\u0438",
+    "route": "/v1/orders/123",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response"
+  },
+  "expected": {
+    "data": {
+      "method": "\u0391\u03a3\u041f\u0420\u0418",
+      "route": "/v1/orders/123",
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

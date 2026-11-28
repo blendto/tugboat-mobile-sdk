@@ -1,0 +1,25 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "method-non-ascii-upper-cased",
+  "description": "A non-ASCII method is upper-cased like Dart's toUpperCase (g\u00e9t -> G\u00c9T), not dropped.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "input": {
+    "method": "g\u00e9t",
+    "route": "/v1/orders/123",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response"
+  },
+  "expected": {
+    "data": {
+      "method": "G\u00c9T",
+      "route": "/v1/orders/123",
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

@@ -154,7 +154,8 @@ class RecordNetworkCall final : public Command {
     const int64_t duration_ms = std::clamp<int64_t>(
         session.at_ms(end_mono_us_) - session.at_ms(start_mono_us_), 0,
         kOneDayMs);  // Dart `_finishNetworkCall` clamps durations to a day
-    record_evidence(state, session, "network_call", start_mono_us_,
+    // Dart stamps the finish (`atMs: nowMs()`), not the start.
+    record_evidence(state, session, "network_call", end_mono_us_,
                     network_call_data(call_, std::move(*method),
                                       std::move(*route), duration_ms),
                     out);
