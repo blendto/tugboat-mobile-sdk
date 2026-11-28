@@ -2,14 +2,14 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "evidence-network-call",
-  "description": "evidence.networkCall records network_call on the evidence stream at its start (startMonoUs, change C19; Dart stamps the finish), appended when it finishes. durationMs is the difference of the floored start and end readings; endMonoUs defaults to at.monoUs. A call before the first session, a call begun before the live session started (Dart's stale or no-op token), and an invalid route record nothing and mint no id.",
+  "description": "evidence.networkCall records network_call on the evidence stream at its finish (endMonoUs, default at.monoUs), as Dart stamps it. durationMs is the difference of the floored start and end readings; endMonoUs defaults to at.monoUs. A call before the first session, a call begun before the live session started (Dart's stale or no-op token), and an invalid route record nothing and mint no id.",
+  "runners": [
+    "cpp"
+  ],
   "contract": {
     "sessionSchemaVersion": 10,
     "fingerprintSchemaVersion": 7
   },
-  "engineOnly": [
-    "C19"
-  ],
   "input": {
     "configure": {
       "host": {"$preset": "default-host"}
@@ -117,7 +117,7 @@
               "kind": "event",
               "event": {
                 "id": "event-7e453255-5d59-42d3-b06a-0865db15a84b",
-                "atMs": 1000,
+                "atMs": 3000,
                 "type": "network_call",
                 "stream": "evidence",
                 "captureSessionId": "session-5c8b4472-7d27-46c8-9f81-259e87c174d7",
@@ -218,7 +218,7 @@
               "kind": "event",
               "event": {
                 "id": "event-6e528533-2305-432d-8ebd-88bf88b7bea5",
-                "atMs": 3200,
+                "atMs": 3350,
                 "type": "network_call",
                 "stream": "evidence",
                 "captureSessionId": "session-5c8b4472-7d27-46c8-9f81-259e87c174d7",
@@ -274,7 +274,7 @@
         },
         {
           "id": "event-7e453255-5d59-42d3-b06a-0865db15a84b",
-          "atMs": 1000,
+          "atMs": 3000,
           "type": "network_call",
           "stream": "evidence",
           "captureSessionId": "session-5c8b4472-7d27-46c8-9f81-259e87c174d7",
@@ -298,7 +298,7 @@
         },
         {
           "id": "event-6e528533-2305-432d-8ebd-88bf88b7bea5",
-          "atMs": 3200,
+          "atMs": 3350,
           "type": "network_call",
           "stream": "evidence",
           "captureSessionId": "session-5c8b4472-7d27-46c8-9f81-259e87c174d7",

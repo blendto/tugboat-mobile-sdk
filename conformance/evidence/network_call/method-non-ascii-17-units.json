@@ -1,17 +1,14 @@
 {
   "fixtureFormat": 1,
   "kind": "evidence.networkCall",
-  "name": "method-non-ascii-engine",
-  "description": "Known divergence: Dart upper-cases a non-ASCII method with Unicode simple case mapping (g\u00e9t -> G\u00c9T); the engine records nothing for a non-ASCII method. HTTP methods are ASCII tokens.",
+  "name": "method-non-ascii-17-units",
+  "description": "17 units of non-ASCII letters: nothing is recorded.",
   "contract": {
     "sessionSchemaVersion": 10,
     "fingerprintSchemaVersion": 7
   },
-  "runners": [
-    "cpp"
-  ],
   "input": {
-    "method": "g\u00e9t",
+    "method": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
     "route": "/v1/orders/123",
     "startMonoUs": 2000000,
     "endMonoUs": 2150500,

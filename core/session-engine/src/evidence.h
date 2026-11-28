@@ -62,8 +62,9 @@ std::optional<Value> external_event_data(
     std::string_view name, const std::optional<std::string>& source,
     const ParameterPolicy& policy, const EvidenceValue* parameters);
 
-// Dart `normalizeNetworkMethod`, except that a non-ASCII method is invalid
-// (Dart upper-cases it with Unicode simple case mapping).
+// Dart `normalizeNetworkMethod`: trimmed, upper-cased, at most 16 UTF-16
+// units. Upper-casing is Dart's, code point by code point, from a table
+// generated from Dart (method_upper_table.h).
 std::optional<std::string> normalize_network_method(std::string_view method);
 
 // Dart `normalizeNetworkRoute`.

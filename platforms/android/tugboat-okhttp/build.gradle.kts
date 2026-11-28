@@ -7,7 +7,7 @@ plugins {
 // Versioned independently (ADR 0008). Published to Maven Central from tag
 // `tugboat-okhttp-v<version>` (publish-android-sdk.yml); locally to the
 // untracked `.local-maven`.
-val tugboatOkHttpVersion = "0.1.0"
+val tugboatOkHttpVersion = "0.1.1"
 
 // OkHttp is `compileOnly` (README "OkHttp versions"): the app ships it, and
 // this module never changes the app's version. The module compiles against

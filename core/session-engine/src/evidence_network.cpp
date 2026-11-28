@@ -2,10 +2,12 @@
 // (docs/evidence-messages.md section 3.2).
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 #include "evidence.h"
 #include "evidence_value.h"
+#include "method_upper_table.h"
 #include "name_table.h"
 #include "text.h"
 
@@ -38,6 +40,39 @@ ParseOptions json_text_options() {
 bool is_forbidden_route_rune(uint32_t rune) {
   return rune <= 0x20 || rune == 0x7f || rune == '%' || rune == '#' ||
          rune == '?' || rune == '\\';
+}
+
+// Dart `String.toUpperCase` for one code point: the generated table
+// (tool/dev/gen_method_upper_table.dart) holds every code point Dart changes,
+// and Dart changes each into exactly one code point. ASCII is handled inline.
+uint32_t upper_case_rune(uint32_t r) {
+  if (r < 0x80) {
+    return r >= 'a' && r <= 'z' ? r - 32 : r;
+  }
+  const UpperPair* end = std::end(kUpperPairs);
+  const UpperPair* found = std::lower_bound(
+      std::begin(kUpperPairs), end, r,
+      [](const UpperPair& pair, uint32_t rune) { return pair.from < rune; });
+  return found != end && found->from == r ? found->to : r;
+}
+
+// UTF-8 for a code point (WTF-8 for a lone surrogate, which is never mapped).
+void append_rune(uint32_t r, std::string* out) {
+  if (r < 0x80) {
+    out->push_back(static_cast<char>(r));
+  } else if (r < 0x800) {
+    out->push_back(static_cast<char>(0xC0 | (r >> 6)));
+    out->push_back(static_cast<char>(0x80 | (r & 0x3F)));
+  } else if (r < 0x10000) {
+    out->push_back(static_cast<char>(0xE0 | (r >> 12)));
+    out->push_back(static_cast<char>(0x80 | ((r >> 6) & 0x3F)));
+    out->push_back(static_cast<char>(0x80 | (r & 0x3F)));
+  } else {
+    out->push_back(static_cast<char>(0xF0 | (r >> 18)));
+    out->push_back(static_cast<char>(0x80 | ((r >> 12) & 0x3F)));
+    out->push_back(static_cast<char>(0x80 | ((r >> 6) & 0x3F)));
+    out->push_back(static_cast<char>(0x80 | (r & 0x3F)));
+  }
 }
 
 // Collections on the path to the current value: what `ref` counts.
@@ -275,19 +310,28 @@ const char* network_outcome_name(NetworkOutcome outcome) {
 }
 
 std::optional<std::string> normalize_network_method(std::string_view method) {
-  std::string trimmed(dart_trim(method));
-  if (trimmed.empty() || trimmed.size() > Limits::kMaxMethodLength) {
-    return std::nullopt;
-  }
-  for (char& c : trimmed) {
-    if (static_cast<unsigned char>(c) >= 0x80) {
+  const std::string_view trimmed = dart_trim(method);
+  std::string upper;
+  size_t units = 0;
+  size_t i = 0;
+  while (i < trimmed.size()) {
+    const size_t begin = i;
+    const uint32_t rune = wtf8_next(trimmed, &i);
+    const uint32_t mapped = upper_case_rune(rune);
+    if (mapped == rune) {
+      upper.append(trimmed.substr(begin, i - begin));  // unchanged: keep bytes
+    } else {
+      append_rune(mapped, &upper);
+    }
+    units += mapped >= 0x10000 ? 2 : 1;
+    if (units > Limits::kMaxMethodLength) {
       return std::nullopt;
     }
-    if (c >= 'a' && c <= 'z') {
-      c = static_cast<char>(c - 'a' + 'A');
-    }
   }
-  return trimmed;
+  if (upper.empty()) {
+    return std::nullopt;
+  }
+  return upper;
 }
 
 std::optional<std::string> normalize_network_route(std::string_view route) {

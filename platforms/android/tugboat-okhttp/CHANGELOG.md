@@ -1,5 +1,13 @@
 # tugboat-okhttp
 
+## 0.1.1
+
+- `attemptCount` is now recorded, as `tugboat_dio` does: 1 plus the earlier responses OkHttp
+  followed to retry the request (an authenticator's 401/407, a 408, a 421 on OkHttp 4 and later, a 503 with `Retry-After: 0`).
+  Redirects are not attempts. A call that fails with an exception records 1, even after an authenticator retry. Retries by interceptors below this one are
+  not observable. Evidence has `attemptCount` on every call where it had none.
+- Built against `tugboat-android` 0.1.2 (the engine's finish-time `atMs` and non-ASCII methods).
+
 ## 0.1.0
 
 Published on Maven Central. The OkHttp adapter for the native Android SDK: automatic

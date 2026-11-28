@@ -152,7 +152,7 @@ enum NetworkOutcome {
   /// `response` with the status code, and `errorBody()` when it is 400 or
   /// more (it is not evaluated otherwise).
   static func finish(
-    _ call: TugboatNetworkCall, response: URLResponse?, error: Error?, attemptCount: Int? = nil,
+    _ call: TugboatNetworkCall, response: URLResponse?, error: Error?, attemptCount: Int? = 1,
     errorBody: () -> Any?
   ) {
     let statusCode = (response as? HTTPURLResponse)?.statusCode

@@ -307,7 +307,7 @@ message `input`. The field-level vocabulary is in
 | `app.lifecycle` | mono | `{state}`: `paused`, `hidden`, `inactive`, `resumed`, `detached` | `paused`/`hidden`/`detached` tear down in-flight work. Records `app_backgrounded`, `app_foregrounded`, `app_inactive`, or `app_detached` with `data.state`, dropping consecutive duplicates by state or event type. `detached` then ends the session. |
 | `event.record` | mono | `{eventType, stream, attachActionContext, data?, targetAnchor?, atMonoUs?}` | Records a toolkit-produced event (`scene_inventory`, `network_call`, `external_event`, …). `atMonoUs` (default `at.monoUs`) is the fact time. `stream` is `semantic`, `evidence`, or `diagnostic` (session schema 10). Types the engine records itself are rejected. |
 | `evidence.externalEvent` | mono | `{name, source?, policy {mode, allowedKeys?}, parameters?, atMonoUs?}` | Records an `external_event` (evidence stream, no action context) after applying Flutter's parameter policy (`names_only`, `allow_list`, `transform` with host-run results, `allow_all`), parameter limits, and name/source bounding. `parameters` uses the typed value encoding of [docs/evidence-messages.md](docs/evidence-messages.md). An empty name records nothing. |
-| `evidence.networkCall` | mono | `{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?}` | Records a `network_call` at `startMonoUs` (C19) with `durationMs` from the two monotonic times, after Flutter's method and route normalization and, for `statusCode` ≥ 400, error-body normalization (`errorResponseBody` is `{value}` or `{jsonText}`). An invalid method or route, or a call that began before the live session, records nothing. |
+| `evidence.networkCall` | mono | `{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?}` | Records a `network_call` at its finish (`endMonoUs`, as Dart stamps it) with `durationMs` from the two monotonic times, after Flutter's method and route normalization and, for `statusCode` ≥ 400, error-body normalization (`errorResponseBody` is `{value}` or `{jsonText}`). An invalid method or route, or a call that began before the live session, records nothing. |
 | `locale.set` | mono | `{locale}` | Dedupes against the current locale, updates it, and records `locale_changed` (evidence stream, `data.previousLocale?`, `data.locale`) while a session is live. |
 | `identity.set` | mono + wall | `{userId}` (string or null) | Sets the runtime user id stamped on later records. A change is posted to the collector after the identity debounce. |
 | `traits.set` | mono + wall | `{traits}` (object) | Replaces the host's traits bag (it survives sessions). A bag equal to the current one (Dart `mapEquals`: shallow, nested containers never equal) is no change; a change is posted after the identity debounce. |
@@ -664,10 +664,8 @@ Highlights:
   Years outside 0..9999 use `±YYYYYY`.
 - **Evidence.** `evidence.externalEvent` and `evidence.networkCall` data
   equals `TugboatEvidenceRecorder`'s, byte for byte (the `conformance/
-  evidence/` fixtures run on both runners). Three differences are
-  deliberate: a `network_call` keeps its start as `atMs` (C19; Dart stamps
-  the finish); a non-ASCII method records nothing (Dart upper-cases it with
-  Unicode simple case mapping); and a byte-reading adapter sends a JSON
+  evidence/` fixtures run on both runners). One difference is
+  deliberate: a byte-reading adapter sends a JSON
   body over 64 KiB as text, so it is recorded as a `text` body where Dio
   would record a json `serialized_prefix` (both cut to 4096 bytes;
   docs/evidence-messages.md section 4.5).

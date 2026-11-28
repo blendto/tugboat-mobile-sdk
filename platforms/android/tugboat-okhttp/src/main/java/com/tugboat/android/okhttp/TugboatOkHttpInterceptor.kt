@@ -45,8 +45,14 @@ import java.io.InterruptedIOException
  * bounded copy of the error body (at most 64 KiB peeked, never consumed) is
  * recorded too. An `IOException` is `NETWORK_ERROR` (timeouts included), and
  * a cancelled call is `CANCELLED`; the exception is rethrown unchanged.
- * `attemptCount` is not recorded: retries below this interceptor are not
- * observable to it.
+ * `attemptCount` is always recorded, as `tugboat_dio` does: 1 plus the number
+ * of earlier responses OkHttp followed to retry the request (an authenticator's
+ * 401/407 answer, a 408, a 421 on OkHttp 4 and later, a 503 with `Retry-After: 0`), found on
+ * `Response.priorResponse`. Redirects are not attempts, as in Dio, whose
+ * adapter follows them inside one attempt. Retries by interceptors below this
+ * one, and OkHttp's silent retry after a connection failure, are not
+ * observable to it, so a failed call (an exception carries no prior responses)
+ * records 1.
  *
  * Never read: URLs (except through [routeResolver]), query strings, headers
  * (except `Content-Type`, to classify an error body), request bodies,
@@ -98,10 +104,21 @@ class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) 
         try {
             val status = response.code()
             val body = if (status >= ERROR_STATUS) readErrorBody(response) else null
-            begun.call.complete(statusCode = status, errorResponseBody = body)
+            begun.call.complete(statusCode = status, attemptCount = attemptCount(response), errorResponseBody = body)
         } catch (_: Throwable) {
             // Observation never affects the call.
         }
+    }
+
+    /** 1 plus the retried (non-redirect) requests behind [response]. */
+    private fun attemptCount(response: Response): Int {
+        var attempts = 1
+        var prior = response.priorResponse()
+        while (prior != null) {
+            if (prior.code() !in REDIRECT_STATUSES) attempts += 1
+            prior = prior.priorResponse()
+        }
+        return attempts
     }
 
     private fun readErrorBody(response: Response) = try {
@@ -113,7 +130,7 @@ class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) 
     private fun fail(begun: Begun, failure: IOException) {
         try {
             val outcome = if (isCancellation(begun, failure)) NetworkFailure.CANCELLED else NetworkFailure.NETWORK_ERROR
-            begun.call.fail(outcome)
+            begun.call.fail(outcome, attemptCount = 1)
         } catch (_: Throwable) {
             // Observation never affects the call.
         }
@@ -137,6 +154,9 @@ class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) 
 
     private companion object {
         const val ERROR_STATUS = 400
+
+        /** A prior response in this range is a redirect hop, not a retry. */
+        val REDIRECT_STATUSES = 300..399
 
         /** The message of the `IOException` OkHttp throws for a cancelled call. */
         const val CANCELED_MESSAGE = "Canceled"

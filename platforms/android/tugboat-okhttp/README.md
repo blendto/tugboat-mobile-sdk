@@ -71,14 +71,18 @@ it), only the outer instance records.
   interceptors inside it); the end when the response headers arrived (plus
   the peek of an error body) or the call failed. The engine computes
   `durationMs`.
-- **`attemptCount` is not recorded.** Outermost, the interceptor makes one
-  `chain.proceed` call; retries by the app's interceptors and OkHttp's own
-  retries happen inside it and are not visible to it. A `priorResponse`
-  chain shows redirects and auth follow-ups, which are not retries, and
-  OkHttp's connection-failure retries leave no trace on the response.
-  Counting any of them would be a guess, so the field is left out (the
-  engine omits it, as for a manual call without one). Dio's adapter records
-  it because Dio replays the whole interceptor chain for each retry.
+- **`attemptCount`.** Always recorded (at least 1), as `tugboat_dio` does:
+  1 plus the earlier responses on the final response's `priorResponse`
+  chain that are not redirects, that is the requests OkHttp itself retried
+  (an authenticator's 401/407, a 408, a 421 on OkHttp 4 and later, a 503
+  with `Retry-After: 0`). Redirects
+  are not attempts, as in Dio, whose adapter follows them inside one
+  attempt. A call that fails with an exception records 1 even after an
+  authenticator retry (an exception carries no prior responses; Dio would
+  report the attempts made). Retries by the app's interceptors below
+  this one and OkHttp's silent connection-failure retries leave no trace the
+  interceptor can see, so they are not counted. Dio records its interceptor
+  retries because it replays the whole chain for each.
 - **Threads.** It runs on OkHttp's calling thread (`execute`) or dispatcher
   thread (`enqueue`). The SDK's network-call API is callable from any thread.
 
@@ -160,7 +164,8 @@ From `platforms/android`:
 - `TugboatOkHttpInterceptorTest` (Robolectric, MockWebServer): 200, 404 with
   a JSON body, 500 with a text body, JSON over 64 KiB, the 64 KiB boundary,
   read and call timeouts, cancels, async calls, a redirect (one event), an
-  app retry interceptor inside (one event, no `attemptCount`) and outside
+  authenticator retry (`attemptCount` 2; a redirect adds none), an
+  app retry interceptor inside (one event, `attemptCount` 1) and outside
   (two events), no query, header, or request body in the engine message,
   the request reaching the server unchanged, the app reading the full body,
   resolver no-ops, network-interceptor and duplicate installs, and nested
