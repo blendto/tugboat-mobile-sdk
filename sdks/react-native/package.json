@@ -1,6 +1,6 @@
 {
   "name": "@tugboat-ai/react-native",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "description": "Tugboat session capture for React Native (Android and iOS).",
   "license": "AGPL-3.0-only",
   "homepage": "https://github.com/blendto/tugboat-mobile-sdk/tree/main/sdks/react-native#readme",
@@ -18,6 +18,9 @@
     "src",
     "android",
     "ios",
+    "app.plugin.js",
+    "plugin",
+    "!plugin/*.test.js",
     "TugboatReactNative.podspec",
     "LICENSE",
     "CHANGELOG.md",
@@ -25,13 +28,20 @@
     "!android/.gradle",
     "!android/.cxx"
   ],
+  "scripts": {
+    "test": "node --test plugin/"
+  },
   "peerDependencies": {
     "@react-navigation/native": "*",
+    "expo": "*",
     "react": "*",
     "react-native": ">=0.88.0"
   },
   "peerDependenciesMeta": {
     "@react-navigation/native": {
+      "optional": true
+    },
+    "expo": {
       "optional": true
     }
   },

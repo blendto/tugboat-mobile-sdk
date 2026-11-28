@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.9: Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.10: Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -11,9 +11,11 @@ JavaScript.
 npm install @tugboat-ai/react-native
 ```
 
-React Native 0.88 or later, New Architecture. The package needs the native
-Tugboat SDKs (`com.gettugboat.sdk:tugboat-android` and the `Tugboat` pod); until
-they are published, build against the in-repo SDKs as described below.
+React Native 0.88 or later, New Architecture. The native Tugboat SDKs
+(`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central, the
+`Tugboat` pod on CocoaPods trunk) come in as dependencies of the package; an app
+needs nothing else. To build against the in-repo SDKs instead, see "Building
+against the in-repo SDKs" below.
 
 ```ts
 Tugboat.start({
@@ -28,26 +30,63 @@ Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch` and
 `XMLHttpRequest` are recorded through an OkHttp interceptor (path only), which
 replaces an app's own `NetworkingModule.setCustomClientBuilder`.
 
-## iOS: the Swift host as local pods
+## Expo
 
-The module (`ios/`) calls the Swift host through `TugboatRN.swift`. The host is
-unpublished, so the app's Podfile lists it as local pods from the repository root
-(`example/ios/Podfile` does this; the three have no other source yet):
+Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).
+**Expo Go cannot load the package**: it has native code that Expo Go does not
+contain. Expo SDK 58 (React Native 0.88) or later; the New Architecture is always on
+there. Checked on Android with Expo SDK 58, Expo Router and `expo-dev-client`;
+iOS is not yet checked with Expo.
 
-```ruby
-pod 'TugboatSessionEngine', :path => '<repo>'   # core/session-engine (C++)
-pod 'TugboatCaptureRuntime', :path => '<repo>'  # masked screenshots
-pod 'Tugboat', :path => '<repo>'                # platforms/apple/Sources/Tugboat
+```sh
+npx expo install @tugboat-ai/react-native
 ```
 
-Local pods rather than SwiftPM: React Native's CocoaPods integration can only add
-a SwiftPM package by URL and version (`spm_dependency`), and a local path cannot
-be a dependency of an autolinked pod. `Tugboat.podspec` and
-`TugboatSessionEngine.podspec` list the same sources as the targets in
-`Package.swift`. The engine is built as C++17 (`-std=c++17`): React Native sets
-C++20 on every pod, which its JSON types do not compile under.
+Add the config plugin to `app.json`, then `npx expo prebuild`:
 
-Then `cd example/ios && pod install`, and build `RnExample.xcworkspace`.
+```json
+{ "expo": { "plugins": ["@tugboat-ai/react-native"] } }
+```
+
+The plugin edits no native files (autolinking and the library manifest do the
+work). It only fails `prebuild` with a clear message if `newArchEnabled` is `false`.
+
+Expo Router: pass its navigation container ref, from the root layout.
+
+```tsx
+import { Stack, useNavigationContainerRef } from 'expo-router';
+import { useEffect } from 'react';
+import { Tugboat } from '@tugboat-ai/react-native';
+
+Tugboat.start({ collector: { baseUrl, apiKey }, app: { name }, enabled: true });
+
+export default function RootLayout() {
+  const ref = useNavigationContainerRef();
+  useEffect(() => Tugboat.trackNavigation(ref), [ref]);
+  return <Stack />;
+}
+```
+
+Screens are named by route path with Expo Router's root prefix: `__root/index`,
+`__root/detail/[id]`. In a development build the first screen of a session is the
+dev menu's `ExpoDevMenuFragment`; release builds do not have it.
+
+Network:
+- **`fetch` is not recorded.** Expo replaces the global `fetch` with `expo/fetch`,
+  which uses its own OkHttp client; the interceptor never sees it. `expo/fetch`
+  imported directly is likewise not recorded. `XMLHttpRequest` and libraries built
+  on it (axios) are.
+- To record `fetch`, build with `EXPO_PUBLIC_USE_RN_FETCH=1` (for example in `.env`),
+  which keeps React Native's `fetch`; the trade-off is losing `expo/fetch`'s
+  streaming as the global `fetch`.
+- A development build allows cleartext HTTP, so a local collector at
+  `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
+
+## iOS
+
+The module (`ios/`) calls the Swift host through `TugboatRN.swift`; the host is the
+`Tugboat` pod, which `TugboatReactNative.podspec` depends on, so `pod install` is
+all an app needs.
 
 How iOS differs from Android:
 - JavaScript names every screen (`setScreen`, `trackNavigation`); no view
@@ -87,18 +126,11 @@ How iOS differs from Android:
 - There is no early install as on Android: the host adopts the key window that
   already exists when `Tugboat.start` runs, so frames begin at `start`.
 
-## Android: build against the in-repo SDK
+## Android
 
-The Android library depends on `tugboat-android` and `tugboat-okhttp` from the
-git-ignored `.local-maven`. Publish them first (needs the NDK in `AGENTS.md`):
+The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-```sh
-cd platforms/android && ./gradlew :capture-runtime:publishAllPublicationsToLocalCaptureRepository \
-  :tugboat-android:publishAllPublicationsToLocalCaptureRepository \
-  :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
-```
-
-Then build `example/` (see its README). Known gaps in 0.0.9 (Android unless noted):
+Known gaps in 0.0.10 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
   `Tugboat.setScreen(name, instanceId?)`. A `testID` is the view's tag and
   fingerprint name. A content provider installs the observation before the first
@@ -121,3 +153,32 @@ Then build `example/` (see its README). Known gaps in 0.0.9 (Android unless note
   renders its children only (no wrapper view, `style` ignored).
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
+
+## Building against the in-repo SDKs
+
+For contributors changing the native SDKs together with the module. `example/`
+does this.
+
+Android: the library also looks in the git-ignored `.local-maven`. Publish the
+SDKs there first (needs the NDK in `AGENTS.md`):
+
+```sh
+cd platforms/android && ./gradlew :capture-runtime:publishAllPublicationsToLocalCaptureRepository \
+  :tugboat-android:publishAllPublicationsToLocalCaptureRepository \
+  :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
+```
+
+iOS: `example/ios/Podfile` lists the Swift host as local pods from the repository
+root, instead of the published `Tugboat` pod:
+
+```ruby
+pod 'TugboatSessionEngine', :path => '<repo>'   # core/session-engine (C++)
+pod 'TugboatCaptureRuntime', :path => '<repo>'  # masked screenshots
+pod 'Tugboat', :path => '<repo>'                # platforms/apple/Sources/Tugboat
+```
+
+(Local pods rather than SwiftPM: React Native's CocoaPods integration can only add
+a SwiftPM package by URL and version, and a local path cannot be a dependency of
+an autolinked pod. The engine is built as C++17, because React Native sets C++20
+on every pod and its JSON types do not compile under that.) Then
+`cd example/ios && pod install` and build `RnExample.xcworkspace`.
