@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.11
+
+- iOS: the package compiles the Swift host, the session engine, the capture runtime
+  and the privacy manifest itself (`ios/vendor/`, generated at pack time). It no
+  longer depends on the `Tugboat` pod, so installing needs no CocoaPods trunk entry
+  (trunk is read-only from December 2, 2026). Do not mix the package with the trunk
+  `Tugboat`, `TugboatSessionEngine` or `TugboatCaptureRuntime` pods in one app:
+  duplicate symbols.
+
 ## 0.0.10
 
 - Expo: the package ships a config plugin. List `"@tugboat-ai/react-native"` in

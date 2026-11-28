@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(TugboatSessionEngine)
 import TugboatSessionEngine
+#endif
 
 /// One engine response: the C status and a copy of the engine's UTF-8 JSON
 /// document (the response on `TB_SESSION_OK`, an error document otherwise).

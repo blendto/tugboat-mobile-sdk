@@ -1,7 +1,9 @@
 import Foundation
 import UIKit
 
+#if canImport(Tugboat)
 @_spi(TugboatAdapters) import Tugboat
+#endif
 
 /// The Swift side of the React Native module: each method is one call to the
 /// same-named `Tugboat` function (as `TugboatModule.kt` on Android). Events

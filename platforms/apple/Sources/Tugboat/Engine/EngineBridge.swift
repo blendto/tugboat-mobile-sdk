@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(TugboatSessionEngine)
 import TugboatSessionEngine
+#endif
 
 /// `EngineTransport` over the real engine: owns one `tb_session_engine`
 /// handle and calls the C ABI directly (no Objective-C++ bridge).
