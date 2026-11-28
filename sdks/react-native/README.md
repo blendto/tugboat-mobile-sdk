@@ -11,9 +11,11 @@ JavaScript.
 npm install @tugboat-ai/react-native
 ```
 
-React Native 0.88 or later, New Architecture. The package needs the native
-Tugboat SDKs (`com.gettugboat.sdk:tugboat-android` and the `Tugboat` pod); until
-they are published, build against the in-repo SDKs as described below.
+React Native 0.88 or later, New Architecture. The native Tugboat SDKs
+(`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central, the
+`Tugboat` pod on CocoaPods trunk) come in as dependencies of the package; an app
+needs nothing else. To build against the in-repo SDKs instead, see "Building
+against the in-repo SDKs" below.
 
 ```ts
 Tugboat.start({
@@ -28,26 +30,11 @@ Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch` and
 `XMLHttpRequest` are recorded through an OkHttp interceptor (path only), which
 replaces an app's own `NetworkingModule.setCustomClientBuilder`.
 
-## iOS: the Swift host as local pods
+## iOS
 
-The module (`ios/`) calls the Swift host through `TugboatRN.swift`. The host is
-unpublished, so the app's Podfile lists it as local pods from the repository root
-(`example/ios/Podfile` does this; the three have no other source yet):
-
-```ruby
-pod 'TugboatSessionEngine', :path => '<repo>'   # core/session-engine (C++)
-pod 'TugboatCaptureRuntime', :path => '<repo>'  # masked screenshots
-pod 'Tugboat', :path => '<repo>'                # platforms/apple/Sources/Tugboat
-```
-
-Local pods rather than SwiftPM: React Native's CocoaPods integration can only add
-a SwiftPM package by URL and version (`spm_dependency`), and a local path cannot
-be a dependency of an autolinked pod. `Tugboat.podspec` and
-`TugboatSessionEngine.podspec` list the same sources as the targets in
-`Package.swift`. The engine is built as C++17 (`-std=c++17`): React Native sets
-C++20 on every pod, which its JSON types do not compile under.
-
-Then `cd example/ios && pod install`, and build `RnExample.xcworkspace`.
+The module (`ios/`) calls the Swift host through `TugboatRN.swift`; the host is the
+`Tugboat` pod, which `TugboatReactNative.podspec` depends on, so `pod install` is
+all an app needs.
 
 How iOS differs from Android:
 - JavaScript names every screen (`setScreen`, `trackNavigation`); no view
@@ -87,18 +74,11 @@ How iOS differs from Android:
 - There is no early install as on Android: the host adopts the key window that
   already exists when `Tugboat.start` runs, so frames begin at `start`.
 
-## Android: build against the in-repo SDK
+## Android
 
-The Android library depends on `tugboat-android` and `tugboat-okhttp` from the
-git-ignored `.local-maven`. Publish them first (needs the NDK in `AGENTS.md`):
+The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-```sh
-cd platforms/android && ./gradlew :capture-runtime:publishAllPublicationsToLocalCaptureRepository \
-  :tugboat-android:publishAllPublicationsToLocalCaptureRepository \
-  :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
-```
-
-Then build `example/` (see its README). Known gaps in 0.0.9 (Android unless noted):
+Known gaps in 0.0.9 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
   `Tugboat.setScreen(name, instanceId?)`. A `testID` is the view's tag and
   fingerprint name. A content provider installs the observation before the first
@@ -121,3 +101,32 @@ Then build `example/` (see its README). Known gaps in 0.0.9 (Android unless note
   renders its children only (no wrapper view, `style` ignored).
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
+
+## Building against the in-repo SDKs
+
+For contributors changing the native SDKs together with the module. `example/`
+does this.
+
+Android: the library also looks in the git-ignored `.local-maven`. Publish the
+SDKs there first (needs the NDK in `AGENTS.md`):
+
+```sh
+cd platforms/android && ./gradlew :capture-runtime:publishAllPublicationsToLocalCaptureRepository \
+  :tugboat-android:publishAllPublicationsToLocalCaptureRepository \
+  :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
+```
+
+iOS: `example/ios/Podfile` lists the Swift host as local pods from the repository
+root, instead of the published `Tugboat` pod:
+
+```ruby
+pod 'TugboatSessionEngine', :path => '<repo>'   # core/session-engine (C++)
+pod 'TugboatCaptureRuntime', :path => '<repo>'  # masked screenshots
+pod 'Tugboat', :path => '<repo>'                # platforms/apple/Sources/Tugboat
+```
+
+(Local pods rather than SwiftPM: React Native's CocoaPods integration can only add
+a SwiftPM package by URL and version, and a local path cannot be a dependency of
+an autolinked pod. The engine is built as C++17, because React Native sets C++20
+on every pod and its JSON types do not compile under that.) Then
+`cd example/ios && pod install` and build `RnExample.xcworkspace`.
