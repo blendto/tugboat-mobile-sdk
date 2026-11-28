@@ -1,0 +1,36 @@
+# BLE-726 fixed tap script. Targets are found by visible text so it runs on both builds.
+# Home -> catalog (tab screen with chips, cards)
+tap Product catalog
+tap Popular
+tap Bags
+tap Grid view
+tap Add
+tap 🏠, Home
+# Home -> cart (stepper buttons, input, dead taps)
+tap Shopping cart
+tap +
+tap −
+tap Apply
+tap Order summary
+tap Navigate up
+# Realistic screen: touchables, text onPress, custom tabs, list cells, modal
+tap Realistic screen
+tap ＋
+tap New
+tap Banner
+tap New
+tap Dismiss
+tap New
+tap ♡
+tap Item 1
+tapat Item 2 -360 0
+tap Like
+swipe 360 1200 360 400 300
+tap Item 13
+tap Like
+tap Menu
+tap Settings
+tapxy 160 232
+tap Navigate up
+tap 🛍, Catalog
+tap 👤, Profile

@@ -16,6 +16,7 @@ import ShippingScreen from './src/screens/ShippingScreen';
 import PaymentScreen from './src/screens/PaymentScreen';
 import ScrollPlaygroundScreen from './src/screens/ScrollPlaygroundScreen';
 import NetworkScreen from './src/screens/NetworkScreen';
+import RealisticScreen from './src/screens/RealisticScreen';
 
 export type RootStackParams = {
   Tabs: undefined;
@@ -25,6 +26,7 @@ export type RootStackParams = {
   Payment: undefined;
   ScrollPlayground: undefined;
   Network: undefined;
+  Realistic: undefined;
 };
 
 const navigationRef = createNavigationContainerRef();
@@ -62,6 +64,7 @@ export default function App() {
             <Stack.Screen name="Payment" component={PaymentScreen} />
             <Stack.Screen name="ScrollPlayground" component={ScrollPlaygroundScreen} options={{ title: 'Scroll playground' }} />
             <Stack.Screen name="Network" component={NetworkScreen} />
+            <Stack.Screen name="Realistic" component={RealisticScreen} />
           </Stack.Navigator>
         </NavigationContainer>
       </CartProvider>

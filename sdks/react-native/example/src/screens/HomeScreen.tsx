@@ -19,6 +19,7 @@ export default function HomeScreen() {
         <Row testID="home-cart" title="Shopping cart" subtitle="Quantity steppers, promo codes, checkout" onPress={() => nav.navigate('Cart')} />
         <Row testID="home-browse" title="Long browse feed" subtitle="Scroll-heavy list for replay testing" onPress={() => nav.navigate('Browse')} />
         <Row testID="home-scroll" title="Scroll playground" subtitle="Vertical list, horizontal carousel, nested scroll" onPress={() => nav.navigate('ScrollPlayground')} />
+        <Row testID="home-realistic" title="Realistic screen" subtitle="Touchables, list cells, tabs, modal (no testIDs)" onPress={() => nav.navigate('Realistic')} />
         <Row testID="home-network" title="Network" subtitle="fetch and XMLHttpRequest: GET, POST, 4xx, 5xx, failures" onPress={() => nav.navigate('Network')} />
       </Section>
       <Section title="Dialogs & sheets">
