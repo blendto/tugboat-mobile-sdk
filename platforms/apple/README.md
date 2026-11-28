@@ -1,7 +1,7 @@
 # Apple capture runtime
 
 Swift module and CocoaPod `TugboatCaptureRuntime`; versions and history are
-in the [CHANGELOG](CHANGELOG.md) (0.2.0 is unpublished). Experimental iOS 15
+in the [CHANGELOG](CHANGELOG.md) (0.2.0 is on CocoaPods trunk). Experimental iOS 15
 CPU path: render the live Flutter layer into a bitmap, C++ masks/dHash, and
 ImageIO JPEG. Flutter's layer delegate preserves Metal content. The slower
 `drawHierarchy` path remains available through `CaptureCoverage.viewHierarchy`

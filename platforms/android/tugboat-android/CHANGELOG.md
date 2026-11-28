@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-Unpublished. The native Android SDK for Views apps: public facade, engine
+Published on Maven Central. The native Android SDK for Views apps: public facade, engine
 wiring, window capture, and the Android Views adapter.
 
 - A drag that starts while a `ScrollView`, `HorizontalScrollView` or `NestedScrollView` is still

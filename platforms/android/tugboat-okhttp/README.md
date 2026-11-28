@@ -4,7 +4,7 @@ OkHttp adapter for the native Android SDK: it records each logical OkHttp
 call as `network_call` evidence, as Flutter's `tugboat_dio` does for Dio.
 Maven coordinates `com.gettugboat.sdk:tugboat-okhttp:0.1.0`, namespace
 `com.tugboat.android.okhttp`, minSdk 24. Versioned on its own (ADR 0008, see
-[CHANGELOG](CHANGELOG.md)) and unpublished: the only repository is the
+[CHANGELOG](CHANGELOG.md)) and published on Maven Central; local builds use the
 untracked `.local-maven`.
 
 It depends on [`tugboat-android`](../tugboat-android/README.md) and goes

@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-Unpublished. The OkHttp adapter for the native Android SDK: automatic
+Published on Maven Central. The OkHttp adapter for the native Android SDK: automatic
 `network_call` evidence, the counterpart of Flutter's `tugboat_dio`.
 
 - Public API: `TugboatOkHttpInterceptor(routeResolver: (Request) -> String?)`,
