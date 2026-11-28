@@ -24,7 +24,8 @@ final class EffectParserTests: XCTestCase {
         .frameRelease(handle: "frame-1"),
         .timerCancel(timerId: "flush"),
         .captureRequest(
-          CaptureRequestEffect(requestId: "capture-1", force: true, requireFreshPaint: true, scale: 1, dHashBaseline: nil)),
+          CaptureRequestEffect(
+            requestId: "capture-1", force: true, requireFreshPaint: true, scale: 1, dHashBaseline: nil, trigger: "initial")),
         .unknown(type: "screen.wake"),
       ])
   }

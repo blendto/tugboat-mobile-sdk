@@ -11,6 +11,8 @@ struct InFlightCapture {
   let offeredBaseline: DHashBaseline?
   let frameWaitMicros: Int64
   let startedNanos: UInt64
+  /// The `scene_inventory.trigger` of the inventory sent after this capture's frame.
+  var sceneTrigger: String = "manual"
 }
 
 /// Turns a `TugboatCaptureRuntime` `CaptureResult` into the

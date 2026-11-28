@@ -9,16 +9,19 @@ protocol FrameTicker: AnyObject {
 }
 
 /// Runs the engine's settled re-sample for a host with a `SceneInventorySource`
-/// (the Android `ViewsAdapter` watch, mirrored): while the engine's watch is
-/// armed it reports `scene.frame` for drawn frames, at most one per
-/// `intervalUs`, and it answers `scene.sample` with the source's inventory.
+/// (the Android `ViewsAdapter` watch, mirrored). After each captured frame it
+/// sends the source's inventory, which is what arms the engine's watch. While
+/// the watch is armed it reports `scene.frame` for drawn frames, at most one
+/// per `intervalUs`, and it answers `scene.sample` with the source's inventory.
 /// Disarmed, the frame ticker is stopped and nothing runs. Armed (the engine
 /// keeps the watch for the whole route visit), the ticker wakes the main thread
-/// about 10 times a second, and a frame is posted only when the source's
-/// `drawToken` changed, so an idle armed screen posts nothing.
+/// about 10 times a second (a token read each), and a frame is posted only when
+/// the source's `drawToken` changed, so an idle armed screen posts nothing.
 final class SceneWatcher: SceneWatchSink {
-  /// The engine asks for at most one `scene.frame` per 100 ms.
-  static let frameIntervalUs: Int64 = 100_000
+  /// At most one `scene.frame` per this long. The engine's shortest window is 400 ms, so it needs
+  /// no more than about one per 100 ms; the limit sits under the ticker's period (about 100 ms, with
+  /// jitter) so a tick 99 ms after the last report is not held to the next one.
+  static let frameIntervalUs: Int64 = 80_000
 
   private let source: SceneInventorySource
   private let ticker: FrameTicker
@@ -75,8 +78,19 @@ final class SceneWatcher: SceneWatchSink {
 
   func onSceneSample() {
     main { [self] in
-      guard armedState.current, !stopped, let input = source.sampleInventory(),
+      guard armedState.current, !stopped, let input = source.sampleInventory(for: .resample),
         let marked = SceneWatcher.markedResample(input)
+      else { return }
+      post(HostMessages.sceneInventory, marked)
+    }
+  }
+
+  /// A capture completed (any thread): the source's inventory for that frame,
+  /// labelled `trigger`, goes to the engine, which arms the watch on the first.
+  func onCapturedFrame(trigger: String) {
+    main { [self] in
+      guard !stopped, let input = source.sampleInventory(for: .capturedFrame(trigger: trigger)),
+        let marked = SceneWatcher.markedInitial(input, trigger: trigger)
       else { return }
       post(HostMessages.sceneInventory, marked)
     }
@@ -121,12 +135,28 @@ final class SceneWatcher: SceneWatchSink {
   /// `input` with `"resample": true` and no `trigger` (the engine labels a
   /// re-sample itself); nil when it is not a JSON object.
   static func markedResample(_ input: String) -> String? {
+    rewrite(input) { object in
+      object["resample"] = true
+      object.removeValue(forKey: "trigger")
+    }
+  }
+
+  /// `input` as the first inventory of a captured frame: not a re-sample, and
+  /// labelled `trigger` unless the source already gave one; nil when it is not
+  /// a JSON object.
+  static func markedInitial(_ input: String, trigger: String?) -> String? {
+    rewrite(input) { object in
+      object.removeValue(forKey: "resample")
+      if let trigger, object["trigger"] == nil { object["trigger"] = trigger }
+    }
+  }
+
+  private static func rewrite(_ input: String, _ change: (inout [String: Any]) -> Void) -> String? {
     guard var object = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any] else {
-      HostLog.warning("scene sample dropped: the inventory source did not return a JSON object")
+      HostLog.warning("scene inventory dropped: the inventory source did not return a JSON object")
       return nil
     }
-    object["resample"] = true
-    object.removeValue(forKey: "trigger")
+    change(&object)
     guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else { return nil }
     return String(decoding: data, as: UTF8.self)
   }

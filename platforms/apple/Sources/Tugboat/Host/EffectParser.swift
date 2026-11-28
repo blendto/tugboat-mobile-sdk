@@ -81,7 +81,9 @@ enum EffectParser {
       force: try fields.bool("force"),
       requireFreshPaint: fields.has("requireFreshPaint") ? try fields.bool("requireFreshPaint") : false,
       scale: scale.isFinite && scale > 0 ? min(scale, 1) : 1,
-      dHashBaseline: baseline
+      dHashBaseline: baseline,
+      trigger: fields.has("trigger") ? try fields.string("trigger") : "manual",
+      inventoryTrigger: fields.has("inventoryTrigger") ? try fields.string("inventoryTrigger") : nil
     )
   }
 

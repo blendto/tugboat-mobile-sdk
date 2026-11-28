@@ -296,7 +296,8 @@ they do not execute. The watch needs both `nativeSceneInventory` and
 keeps the watch armed for the whole route visit and never on a timer, so a
 host reports `scene.frame` only for frames that changed something: an idle
 screen then sends none, the window ends quiet and the engine stops asking.
-The engine does not know what the host's `hasScheduledFrame` says, so a window that ends while a frame is already on its way samples.
+The engine does not know what the host's `hasScheduledFrame` says, so a
+window that ends while a frame is already on its way samples.
 Fixtures: `scene-inventory-exploration-metadata`,
 `scene-inventory-resample-settled`, `scene-inventory-resample-empty-first`,
 `scene-inventory-trigger-tap-capture`.
@@ -309,7 +310,7 @@ Fixtures: `scene-inventory-exploration-metadata`,
 | `surface {kind, widgetClass}` | carries and emits it | | Views: window kind and callback class. Compose, SwiftUI: not built | |
 | `viewport`, `scroll` | carries and emits them (adds `referenceFrame`, `axis`) | | Views: window size, insets, keyboard, largest vertical scrollable. Compose, SwiftUI: not built | |
 | `visibleFraction`, `tag`, `positional` per element | carries and emits them | | Views: visible rect share, `anchor.tag`, `[item:` path. Compose entries carry no `visibleFraction`. SwiftUI: not built | |
-| Settled re-sample: novelty per route visit, 400 ms / 2 s / 6.4 s windows, per-visit cap 50, state flips, exact-repeat key | all of it (`scene_resample.cpp`) | Android: reports drawn frames (`scene.frame`) and executes `scene.sample`. Swift: the same, from a `CADisplayLink` at about 10 per second that posts a frame only when the source's `drawToken` changed, and an inventory source (none yet; BLE-674) | Views: builds the sample inventory | `SettledInventoryWatch`, `InventoryVisit` (the Dart originals) |
+| Settled re-sample: novelty per route visit, 400 ms / 2 s / 6.4 s windows, per-visit cap 50, state flips, exact-repeat key | all of it (`scene_resample.cpp`) | Android: reports drawn frames (`scene.frame`) and executes `scene.sample`. Swift: the same, from a `CADisplayLink` at about 10 per second that posts a frame only when the source's `drawToken` changed; it sends the source's inventory after each captured frame, which arms the watch (no source yet; BLE-674) | Views: builds the sample inventory | `SettledInventoryWatch`, `InventoryVisit` (the Dart originals) |
 | Novelty keeps the page position of a pager apart (`PageView`) | the rule is keyed on Flutter widget names (`PageView#`, `Scrollable#`), so a native pager's pages collapse | | An adapter flag marking page positions (Views `ViewPager2`) is not built | Deferred: toolkit-neutral pager marking |
 | Moments label the next re-sample (`tap`, `gesture`, `scroll`) | pending trigger per visit | | | Programmatic scroll end moment: not ported (needs an adapter fact) |
 | Positional `scroll` inventories sent only when they moved (2% grid) | yes | | | |

@@ -55,13 +55,15 @@ extension TugboatRuntime {
           ref.host?.post(
             type: HostMessages.captureResult, inputJSON: CaptureResultJSON.encode(answer), at: clock.now(),
             frameHandles: answer.frameHandles)
-        }
+        },
+        captured: inventorySource == nil ? nil : { trigger in ref.scenes?.onCapturedFrame(trigger: trigger) }
       )
       let scenes = inventorySource.map { source in
         SceneWatcher(source: source, ticker: DisplayLinkTicker(), clock: clock) { type, input in
           ref.host?.post(type: type, inputJSON: input, at: clock.now())
         }
       }
+      ref.scenes = scenes
       let host = EngineHost.start(
         transport: transport, frames: frames, http: watcher, captures: captures, scenes: scenes ?? NoSceneWatch())
       ref.host = host
@@ -140,6 +142,7 @@ extension TugboatRuntime {
   /// The host as the parts' closures see it.
   final class HostRef {
     weak var host: EngineHost?
+    weak var scenes: SceneWatcher?
   }
 
   /// Whether the session can still post `session_end`. Main thread only.
