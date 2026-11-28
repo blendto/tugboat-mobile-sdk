@@ -703,29 +703,71 @@ Native view.
   `Node`) with a usable `testID`. Everything else collapses and adds no
   segment. Both hosts must keep the same set; otherwise ordinals drift between
   OSes (see the guarantee below).
+- **Target.** From the view the OS hit-test returns, the target is the nearest
+  view at or above it whose token is `Pressable`, `TextInput` or `Switch`. If
+  there is none, it is the nearest kept view at or above it. If there is none,
+  the tap has no target (`no_actionable_candidate`). The path ends at the
+  target, on both OSes. Accessibility-element status is not the test: React
+  Native `Text` is accessible on iOS by default and would otherwise win over
+  the `Pressable` around it.
+- **Transparent views.** A view with **no React tag** whose nearest tagged
+  ancestor has the token `TextInput`, `Switch`, `Image`, `Text` or `Scrollable`
+  is part of that component. It adds no segment, is not counted for ordinals,
+  and a hit on it is a hit on that ancestor; tagged views below it attach to
+  that ancestor. Checked against React Native 0.88.1 sources (the Swift
+  implementer re-checks 0.87 and the Android implementer both versions):
+  on iOS `RCTTextInputComponentView` adds an untagged `RCTUITextField` or
+  `RCTUITextView`, `RCTSwitchComponentView` and `RCTImageComponentView` set an
+  untagged `UISwitch` or image view as `contentView`, and
+  `RCTScrollViewComponentView` adds an untagged `RCTEnhancedScrollView` and a
+  `_containerView` between the component view and its tagged children; on
+  Android `ReactEditText` and `ReactScrollView` are themselves the tagged
+  views, and any internal child of those classes is covered by the same rule.
+  A view under a `Pressable`, `View` or `Node` is not covered (the header
+  toolbar of `react-native-screens` keeps its host tokens). A UIKit scroll
+  view's host token spelling is `Scrollable`, but it is never a role token and
+  never appears in a React Native path under this rule.
 - **Lists.** A list row adds `[item:<index>]`, where `<index>` is the **data
   index** of the row in decimal with no padding, not its position among
   attached views. A nested list gives one `[item:N]` per level. The segment
-  replaces the row view's own segment. It is the form every consumer already
-  parses (`[item:N]`; BLE-729). **Carrier of the hint:** a native view tag set
-  from JavaScript on the cell wrapper view (a `FlatList` `CellRendererComponent`
-  wrapper or `Tugboat.ListItem index`), which each host reads from the native
-  view (Android `View` tag, iOS associated object). The exact tag key and
-  wrapper are pinned by the issue that builds the hint and by a conformance
-  fixture; until then no host emits `[item:N]` for React Native. **The marked
+  replaces the row view's own segment (unlike Android Views, where
+  `CanonicalPath.kt` appends the kept row's own segment after `[item:N]`; do
+  not reuse that line). A hinted row is not counted in its siblings' ordinals.
+  It is the form every consumer already parses (`[item:N]`; BLE-729).
+  **Carrier of the hint:** an `index` prop on a native wrapper component around
+  the cell (a `FlatList` `CellRendererComponent` wrapper or
+  `Tugboat.ListItem index`), which each host reads from its native view.
+  JavaScript sets props only; the wrapper's native side stores the index where
+  the host reads it. The wrapper, its prop name and the storage are pinned by
+  the issue that builds the hint and by a conformance fixture (to be linked
+  from BLE-731 when filed); until then no host emits `[item:N]` for React
+  Native. **The marked
   cell must set `collapsable={false}`**, or view flattening removes the native
   view that carries the hint. A row without the hint gets no list segment: its
   descendants carry ordinals among the **currently attached** children, which
   shift when the list scrolls, so two rows can share a fingerprint and the
   path is `low`. FlashList and other list components need their own hint and
   are later.
-- **Window segment.** The **main window** is the window of the React Native
-  root view the SDK started on (Android: that activity's window; iOS: the
-  window holding that root view). A target in any other window (a `Modal`, an
-  app dialog or popup window) starts with the single segment
-  **`Window#modal`**, and the rest of the path is relative to that window's
-  content root. The segment is added whether or not the path below it is
-  empty, so a tap on the window's own root is `Window#modal`. Chosen because: it
+- **Window segment.** A target is in the **main surface** when it is under the
+  React Native root view the SDK started on and, on iOS, not inside a presented
+  view controller. Every other target starts with the single segment
+  **`Window#modal`**. The test per OS:
+  - **Android:** the target's window decor view is not the main activity's (a
+    `Modal` is a `Dialog` window, as are app dialog and popup windows). The
+    rest of the path is relative to that window's `android.R.id.content`; the
+    untagged `DialogRootViewGroup` that React Native puts there is a host view
+    that collapses.
+  - **iOS:** the target is in another `UIWindow`, or inside the view of a
+    presented view controller. React Native presents `Modal` with
+    `presentViewController` from `RCTModalHostViewComponentView`, so a `Modal`
+    stays in the **same** `UIWindow` and the window test alone never fires; the
+    controller test does. The rest of the path is relative to the view of the
+    topmost presented controller that holds the target
+    (`RCTFabricModalHostViewController.view` for a `Modal`, whose untagged
+    root view collapses), else to that window's root view controller's view.
+
+  The segment is added whether or not the path below it is empty, so a tap on
+  the modal's own root is `Window#modal`. Chosen because: it
   reuses the `Token#<name>` form, so no consumer parser changes (a trailing
   `#<digits>` strip leaves `Window#modal` alone, because `modal` is not
   digits); it cannot collide with a role token or a `testID` segment, since
@@ -764,6 +806,26 @@ Native view.
   window (a `Window#modal` target uses the modal's window origin, not the main
   window's).
 
+**Worked examples.** Paths are below the route root and are the same on
+Android and iOS (after the transparent-views and target rules).
+
+| Screen, tap | Path | Confidence |
+| --- | --- | --- |
+| `Pressable testID="save"` holding a `Text`; tap the label | `Pressable#save` | `medium` |
+| A `Pressable` with no `testID`, beside the one above | `Pressable#0` (the named sibling does not shift it) | `low` |
+| `FlatList`, hinted row 12 (cell wrapper, `collapsable={false}`) holding a `Pressable` with no `testID` | `Scrollable#0/[item:12]/Pressable#0` | `medium` |
+| Same row, no hint | `Scrollable#0/Pressable#<k>`, `k` among attached rows | `low` |
+| `Modal` holding `Pressable testID="close"` | `Window#modal/Pressable#close` | `medium` |
+| `Pressable` (no `testID`) holding `TextInput testID="email"`; tap the input | `Pressable#0/TextInput#email` | `medium` |
+| `Pressable testID="7"` (rule b) | `Pressable#<k>`, no alias | `low` |
+| `Pressable testID="550e8400-e29b-41d4-a716-446655440000"` (rule d) | `Pressable#<k>`, no alias | `low` |
+
+On iOS the `TextInput` row's hit view is the untagged `RCTUITextField`, and the
+`FlatList` row sits under an untagged `RCTEnhancedScrollView` and container
+view; the transparent-views rule removes both, which is why the paths match.
+In the last two rows `k` counts unnamed `Pressable` siblings from 0 in child
+order.
+
 **Guarantee, narrowly stated.** Inside one build and one fingerprint schema
 version, the same source and the same React Native version give the same
 fingerprints across launches, as for every toolkit. **Cross-OS equality is
@@ -795,7 +857,10 @@ from 0.0.x builds do not carry over**, and dashboard dedupe
 (`digest([route, fingerprint])`) restarts for those controls. The 0.1.0
 changelog says so.
 
-**Known limits.** Stacked modals share `Window#modal`. Un-hinted list rows
+**Known limits.** Stacked modals share `Window#modal`. A `react-native-screens`
+modal screen is a presented view controller on iOS (`Window#modal`) but a
+fragment in the main window on Android (no window segment), so the same screen
+differs across OSes. Un-hinted list rows
 (FlashList, custom lists) have window-relative ordinals. `Text onPress` is
 handled in JavaScript, so it resolves to the `Text` leaf and not a
 `Pressable` until a later release. A `View accessible` with no press handler

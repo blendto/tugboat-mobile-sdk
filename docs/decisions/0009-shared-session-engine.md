@@ -53,7 +53,7 @@ React Native resolves target identity natively, by hit-testing the native
 views on each OS, with one React Native path grammar shared by the Android
 and iOS hosts (see "Amendment: React Native identity"). JavaScript sends
 navigation facts, the route key and small hints where native views carry no
-data (list row index); it never computes or hashes identity. JavaScript
+data (list row index, `<Tugboat.Tag>` ids); it never computes or hashes identity. JavaScript
 also sends mask rectangles to native. Raw pixels, the engine, and transport
 stay native; raw pixels never enter JavaScript.
 
@@ -286,8 +286,11 @@ The grammar is specified in
    two OSes keep the same set of views, the structural fingerprint is equal.
    Where they do not, it is not, and that is not a defect.
 2. **iOS must resolve taps without `testID`.** For 0.1.0 the Swift host treats a
-   React Native view that is an accessibility element as a tap target. A measurement on a simulator and
-   a device with the no-`testID` script gates the release. If under about 90%
+   React Native view that is an accessibility element as a `Pressable`, and
+   resolves the target by the design doc's target rule (nearest `Pressable`,
+   `TextInput` or `Switch` at or above the hit view). A measurement on a
+   simulator and a device with the no-`testID` script gates the release. If
+   under about 90%
    of control taps resolve after that rule, JavaScript identity is reopened.
 3. **`testID` is in the path by default and carries no user data.** The path
    leaves the device in clear. A data-derived filter and the
