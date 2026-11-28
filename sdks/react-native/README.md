@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.9: Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.10: Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -29,6 +29,58 @@ Tugboat.start({
 Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch` and
 `XMLHttpRequest` are recorded through an OkHttp interceptor (path only), which
 replaces an app's own `NetworkingModule.setCustomClientBuilder`.
+
+## Expo
+
+Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).
+**Expo Go cannot load the package**: it has native code that Expo Go does not
+contain. Expo SDK 58 (React Native 0.88) or later; the New Architecture is always on
+there. Checked on Android with Expo SDK 58, Expo Router and `expo-dev-client`;
+iOS is not yet checked with Expo.
+
+```sh
+npx expo install @tugboat-ai/react-native
+```
+
+Add the config plugin to `app.json`, then `npx expo prebuild`:
+
+```json
+{ "expo": { "plugins": ["@tugboat-ai/react-native"] } }
+```
+
+The plugin edits no native files (autolinking and the library manifest do the
+work). It only fails `prebuild` with a clear message if `newArchEnabled` is `false`.
+
+Expo Router: pass its navigation container ref, from the root layout.
+
+```tsx
+import { Stack, useNavigationContainerRef } from 'expo-router';
+import { useEffect } from 'react';
+import { Tugboat } from '@tugboat-ai/react-native';
+
+Tugboat.start({ collector: { baseUrl, apiKey }, app: { name }, enabled: true });
+
+export default function RootLayout() {
+  const ref = useNavigationContainerRef();
+  useEffect(() => Tugboat.trackNavigation(ref), [ref]);
+  return <Stack />;
+}
+```
+
+Screens are named by route path with Expo Router's root prefix: `__root/index`,
+`__root/detail/[id]`. In a development build the first screen of a session is the
+dev menu's `ExpoDevMenuFragment`; release builds do not have it.
+
+Network:
+- **`fetch` is not recorded.** Expo replaces the global `fetch` with `expo/fetch`,
+  which uses its own OkHttp client; the interceptor never sees it. `expo/fetch`
+  imported directly is likewise not recorded. `XMLHttpRequest` and libraries built
+  on it (axios) are.
+- To record `fetch`, build with `EXPO_PUBLIC_USE_RN_FETCH=1` (for example in `.env`),
+  which keeps React Native's `fetch`; the trade-off is losing `expo/fetch`'s
+  streaming as the global `fetch`.
+- A development build allows cleartext HTTP, so a local collector at
+  `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
 
 ## iOS
 
@@ -78,7 +130,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.9 (Android unless noted):
+Known gaps in 0.0.10 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
   `Tugboat.setScreen(name, instanceId?)`. A `testID` is the view's tag and
   fingerprint name. A content provider installs the observation before the first

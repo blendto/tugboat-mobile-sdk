@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.10
+
+- Expo: the package ships a config plugin. List `"@tugboat-ai/react-native"` in
+  `plugins` (a development build; Expo Go cannot load native modules). It checks that
+  the New Architecture is on and fails `expo prebuild` with a clear message if it is
+  not; no native files are edited, because autolinking and the library's own
+  manifest already cover Android. `expo` is an optional peer dependency.
+- README: an Expo section; the native SDKs are published, so the "unpublished" notes
+  and the iOS local-pods instructions are replaced by a short "Building against the
+  in-repo SDKs" section for contributors.
+
 ## 0.0.9
 
 - Reload: when the JavaScript context is recreated (a reload) and `Tugboat.start`
