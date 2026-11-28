@@ -2,7 +2,7 @@
 
 ## 0.3.1
 
-Unpublished. Behaviour fix; no API change.
+Published on Maven Central. Behaviour fix; no API change.
 
 - `CaptureRuntime.dispose()` now answers every capture that was queued and
   had not started with `CaptureStatus.Disposed`, on the calling thread,
@@ -12,7 +12,7 @@ Unpublished. Behaviour fix; no API change.
 
 ## 0.3.0
 
-Unpublished; supersedes the never-published 0.2.0. Additive.
+Never published (0.3.1 followed it); supersedes the never-published 0.2.0. Additive.
 
 - `CaptureRuntime.capture(window, request, masks: WindowMaskSupplier,
   onComplete)`: the supplier runs on the main thread right after the

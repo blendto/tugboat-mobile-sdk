@@ -93,7 +93,7 @@ activity destruction) and the app later resumes, the SDK still records
 `session_end`. Consumers should not treat `session_end` as the last event of a
 session.
 
-The native Android SDK (`tugboat-android`, unpublished) follows the same
+The native Android SDK (`tugboat-android`, Maven Central) follows the same
 contract: `TugboatConfig.enabled` (default `false`), `Tugboat.activate` /
 `deactivate`, and the same four lifecycle states. Its `stop()` is not
 `disabled`: it ends the session and forgets the config and any activation
@@ -345,7 +345,7 @@ it.
 
 ### Android Views canonicalization
 
-The native Android SDK (`tugboat-android`, ADR 0009, not yet published)
+The native Android SDK (`tugboat-android`, ADR 0009, Maven Central)
 builds the same parts for Android Views. The hash, `fingerprintParts`, and
 confidence tiers are shared; anchors add `toolkit: "view"`, which is not a
 hash input.
@@ -435,7 +435,7 @@ Compose content for the Views adapter, which hashes it. Anchors add
 
 ### SwiftUI canonicalization
 
-The native Apple SDK (module `Tugboat`, ADR 0009, not yet published) builds
+The native Apple SDK (module `Tugboat`, ADR 0009, CocoaPods trunk) builds
 the same parts for SwiftUI. The hash, `fingerprintParts`, and confidence tiers
 are shared; anchors add `toolkit: "swiftui"`, which is not a hash input.
 Without VoiceOver the in-process accessibility tree of a SwiftUI hosting view

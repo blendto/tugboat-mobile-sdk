@@ -4,7 +4,7 @@ Native Android host for the session engine
 ([ADR 0009](../../../docs/decisions/0009-shared-session-engine.md)).
 Maven coordinates `com.gettugboat.sdk:tugboat-android:0.1.0`, namespace
 `com.tugboat.android`, minSdk 24. Versioned on its own (ADR 0008, see
-[CHANGELOG](CHANGELOG.md)) and unpublished: the only repository is the
+[CHANGELOG](CHANGELOG.md)) and published on Maven Central; local builds use the
 untracked `.local-maven`.
 
 Status: the native Android SDK for Views apps, end to end: public facade,

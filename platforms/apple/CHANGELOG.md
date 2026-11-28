@@ -5,7 +5,7 @@ The version is `s.version` in the root `TugboatCaptureRuntime.podspec`
 
 ## 0.2.0
 
-Unpublished. Additive; the existing `capture(view:request:onComplete:)` path
+Published on CocoaPods trunk. Additive; the existing `capture(view:request:onComplete:)` path
 is unchanged and the Flutter plugin still pins `0.1.1`.
 
 - `capture(view:request:maskSupplier:onComplete:)`: the supplier runs on the

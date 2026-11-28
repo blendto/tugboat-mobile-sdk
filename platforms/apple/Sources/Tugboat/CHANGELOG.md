@@ -5,7 +5,7 @@ entry here must match it.
 
 ## 0.1.0
 
-Unpublished. The native SwiftUI SDK: public facade, engine wiring, capture,
+Published on CocoaPods trunk as `Tugboat`. The native SwiftUI SDK: public facade, engine wiring, capture,
 the SwiftUI adapter, and a sample app (`platforms/apple/Samples/TugboatSwiftUISample`).
 
 - `TugboatConfig.sdkVersion` (optional): the `X-Sdk-Version` of every collector
