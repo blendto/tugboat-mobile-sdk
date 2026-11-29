@@ -87,6 +87,8 @@ public enum Tugboat
   public static func setTraits(_ traits: [String: Any])
   public static func stop()
   public static func clearPendingData()
+  public static func health(completion: @escaping (TugboatSinkHealth) -> Void)
+  public static func health() async -> TugboatSinkHealth
   public static func eventHook( source: String? = nil, parameterPolicy: TugboatParameterPolicy = .allowAll ) -> TugboatEventHook
   public static func beginNetworkCall(method: String, route: String?) -> TugboatNetworkCall
 
@@ -137,6 +139,13 @@ public enum TugboatScreenPresentation: Equatable, Sendable
   case sheet
   case dialog
   case popup
+
+## Public/TugboatSinkHealth.swift
+public struct TugboatSinkHealth: Equatable, Sendable
+  public let pending: Int64
+  public let accepted: Int64
+  public let dropped: Int64
+  public init(pending: Int64, accepted: Int64, dropped: Int64)
 
 ## SwiftUI/Modifiers/TugboatNavigator.swift
 extension View

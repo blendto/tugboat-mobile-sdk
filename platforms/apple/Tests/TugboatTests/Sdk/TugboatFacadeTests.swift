@@ -50,6 +50,47 @@ final class TugboatFacadeTests: XCTestCase {
     Tugboat.stop()
   }
 
+  private func readHealth(from queue: DispatchQueue = .main) -> TugboatSinkHealth {
+    let read = expectation(description: "health")
+    var result: TugboatSinkHealth?
+    var onMain = false
+    queue.async {
+      Tugboat.health {
+        onMain = Thread.isMainThread
+        result = $0
+        read.fulfill()
+      }
+    }
+    wait(for: [read], timeout: 30)
+    XCTAssertTrue(onMain, "the completion runs on the main queue")
+    return result!
+  }
+
+  func testHealthAnswersFromAnyThreadAndInAnyState() {
+    let dormant = readHealth(from: .global())
+    XCTAssertGreaterThanOrEqual(dormant.accepted, 0)
+    Tugboat.start(config())
+    let running = readHealth(from: .global(qos: .utility))
+    XCTAssertGreaterThanOrEqual(running.accepted, dormant.accepted, "totals never fall")
+    XCTAssertGreaterThanOrEqual(running.dropped, dormant.dropped)
+  }
+
+  func testHealthTotalsNeverFallAcrossARestart() {
+    Tugboat.start(config())
+    let before = readHealth()
+    Tugboat.restart()
+    drainMain()
+    let after = readHealth()
+    XCTAssertGreaterThanOrEqual(after.accepted, before.accepted)
+    XCTAssertGreaterThanOrEqual(after.dropped, before.dropped)
+  }
+
+  func testTheAsyncHealthReturnsTheSameFields() async {
+    let health = await Tugboat.health()
+    XCTAssertGreaterThanOrEqual(health.pending, 0)
+    XCTAssertEqual(health, TugboatSinkHealth(pending: health.pending, accepted: health.accepted, dropped: health.dropped))
+  }
+
   func testEvidenceIsAdmittedOnlyWhileStarted() {
     let events = Tugboat.eventHook(source: "tests", parameterPolicy: .namesOnly)
     events.record("BEFORE_START")

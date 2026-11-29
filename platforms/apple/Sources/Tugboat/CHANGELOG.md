@@ -23,6 +23,12 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 - `TugboatAdapters.beginNetworkCall(method:route:errorBodyDenyUrls:errorBodyUrls:)` and
   `TugboatAdapters.complete(_:statusCode:attemptCount:errorResponseBody:requestUrls:)` (new
   `@_spi(TugboatAdapters)` API): the same for an HTTP-client adapter (`TugboatAlamofire`).
+- `Tugboat.health(completion:)` and `await Tugboat.health()` (new public API, no change for apps that do not
+  call it) return `TugboatSinkHealth`: the `pending`, `accepted` and `dropped` counts of the collector sink,
+  with the fields and meaning of Flutter's `TugboatSinkHealth`. The totals are for the whole process, so
+  they survive a session ending and a new activation or `restart()`, and a session still delivering its
+  last events after `stop()` is counted until its engine is gone. `completion` runs once, on the main queue,
+  in any state (zero before the first session). Nothing is sent to the collector. BLE-678.
 
 ## 0.1.3
 
