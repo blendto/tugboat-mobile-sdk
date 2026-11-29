@@ -12,9 +12,11 @@ export interface Spec extends TurboModule {
   /**
    * `facts`: a JSON array of engine `navigation` fact inputs to send now. `seeds`: a JSON array
    * of `session_start` facts for the whole navigator tree, kept and replayed at every session
-   * start. `focusedRoute`: the route path every tap anchor is rooted at.
+   * start. `focusedRoute`: the route path a tap is rooted at when no screen marker encloses it.
+   * `routePaths`: a JSON object, route key -> route path, for the screen markers
+   * (`nativeID` `tugboat-route:<key>`): a tap is rooted at the nearest marker above the hit view.
    */
-  reportNavigation(facts: string, seeds: string, focusedRoute: string | null): void;
+  reportNavigation(facts: string, seeds: string, focusedRoute: string | null, routePaths: string): void;
   // `<Tugboat.Sensitive>` tells native that a mark with this id is rendered (`expectMask`) or gone
   // (`releaseMask`). Native reads the mask rectangles itself; JavaScript never sends one. A mark
   // whose native view was never created masks the React root view (or the whole frame).

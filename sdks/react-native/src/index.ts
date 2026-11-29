@@ -4,7 +4,7 @@ import type { ViewProps } from 'react-native';
 import NativeTugboat from './NativeTugboat';
 import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
-import { NavigationReporter } from './navigation';
+import { NavigationReporter, routeMarker } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { readSinkHealth } from './health';
@@ -177,11 +177,31 @@ function CellRenderer({ index, cellKey: _cellKey, item: _item, children, ...prop
 }
 
 // What the adapter tells native about navigation (see NavigationReporter).
-const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
+const navigation = new NavigationReporter((facts, seeds, focusedPath, routePaths) =>
   call('navigation', () =>
-    NativeTugboat!.reportNavigation(JSON.stringify(facts), JSON.stringify(seeds), focusedPath),
+    NativeTugboat!.reportNavigation(
+      JSON.stringify(facts),
+      JSON.stringify(seeds),
+      focusedPath,
+      JSON.stringify(routePaths),
+    ),
   ),
 );
+
+/**
+ * For React Navigation's `screenLayout` option (a navigator's, or a group's, or `screenOptions`;
+ * Expo Router: the same option on `<Stack>` / `<Tabs>`): marks each screen container with its
+ * route key, so a control outside the focused leaf screen (a tab bar, a JS header) is rooted at
+ * the route that encloses it and keeps one fingerprint on every tab. The marker is a plain
+ * `View` with a `nativeID`: not a segment of any path, and not shown or styled.
+ */
+function screenLayout({ route, children }: { route: { key: string }; children: React.ReactNode }) {
+  return React.createElement(
+    View,
+    { nativeID: routeMarker(route.key), collapsable: false, style: { flex: 1 } },
+    children,
+  );
+}
 
 export const Tugboat = {
   start(config: TugboatConfig): void {
@@ -274,6 +294,7 @@ export const Tugboat = {
       }
     });
   },
+  screenLayout,
   setUserId(id: string | null): void {
     call('setUserId', () => NativeTugboat!.setUserId(id));
   },

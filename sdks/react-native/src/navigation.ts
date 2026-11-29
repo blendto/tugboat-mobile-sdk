@@ -40,6 +40,19 @@ export interface NavigationModel {
   navigators: NavigatorModel[];
   /** The focused leaf route path (`Main/Tabs/Home`), or null before any route exists. */
   focusedPath: string | null;
+  /**
+   * Route key -> the route's own path (`Tabs`, not its focused leaf `Tabs/Home`), for every route
+   * of every navigator. Native roots a tap at the nearest screen marker above the hit view
+   * (`routeMarker`), so a control outside the focused leaf (a tab bar, a JS header) keeps the
+   * route that encloses it.
+   */
+  routePaths: Record<string, string>;
+}
+
+/** The `nativeID` of the view that marks the screen container of route [key]. */
+export const ROUTE_MARKER_PREFIX = 'tugboat-route:';
+export function routeMarker(key: string): string {
+  return ROUTE_MARKER_PREFIX + key;
 }
 
 const ROUTE_TYPE = 'ReactNavigationRoute';
@@ -83,6 +96,7 @@ function leafPath(route: any, path: string): string {
 export function modelOf(rootState: any): NavigationModel {
   const navigators: NavigatorModel[] = [];
   let focusedPath: string | null = null;
+  const routePaths: Record<string, string> = {};
 
   const walk = (state: any, hostPath: string, parentId: string | undefined, visible: boolean): void => {
     if (state == null || !Array.isArray(state.routes) || state.routes.length === 0) return;
@@ -92,6 +106,9 @@ export function modelOf(rootState: any): NavigationModel {
     const model: NavigatorModel = { navigatorId, routes: [], visible };
     if (parentId !== undefined) model.parentNavigatorId = parentId;
     navigators.push(model);
+    for (const route of state.routes) {
+      if (route?.key != null) routePaths[String(route.key)] = routePath(hostPath, String(route.name));
+    }
     for (const route of shown) {
       model.routes.push({
         instanceId: String(route.key ?? route.name),
@@ -118,7 +135,7 @@ export function modelOf(rootState: any): NavigationModel {
   };
 
   walk(rootState, '', undefined, true);
-  return { navigators, focusedPath };
+  return { navigators, focusedPath, routePaths };
 }
 
 function departingOf(route: FactRoute): NavigationFact['departing'] {
@@ -247,7 +264,7 @@ export function reportedAfter(prev: NavigationModel | null, next: NavigationMode
       if (old != null) navigators.push({ ...nav, routes: old.routes });
     }
   }
-  return { navigators, focusedPath: next.focusedPath };
+  return { navigators, focusedPath: next.focusedPath, routePaths: next.routePaths };
 }
 
 function diffStackOrLate(nav: NavigatorModel, old: NavigatorModel | undefined): NavigationFact[] {
@@ -284,11 +301,16 @@ export function modelAfterSetScreen(prev: NavigationModel | null, name: string, 
     transitionMs: 0,
   };
   const routes = at < 0 ? [...old, route] : renamed ? [...old.slice(0, at), route] : old.slice(0, at + 1);
-  return { navigators: [{ navigatorId, routes, visible: true }], focusedPath: name };
+  return { navigators: [{ navigatorId, routes, visible: true }], focusedPath: name, routePaths: {} };
 }
 
-/** Where the reporter sends: the facts, the seeds for every session start, the focused route path. */
-export type NavigationSink = (facts: NavigationFact[], seeds: NavigationFact[], focusedPath: string | null) => void;
+/** Where the reporter sends: the facts, the seeds for every session start, the focused route path, the route key -> path map. */
+export type NavigationSink = (
+  facts: NavigationFact[],
+  seeds: NavigationFact[],
+  focusedPath: string | null,
+  routePaths: Record<string, string>,
+) => void;
 
 /**
  * Keeps the two models (React Navigation's container state, and the one custom navigator
@@ -338,7 +360,7 @@ export class NavigationReporter {
   afterStart(): void {
     if (this.reported == null || this.current == null) return;
     const seeds = seedsOf(this.reported);
-    this.sink(seeds, seeds, this.current.focusedPath);
+    this.sink(seeds, seeds, this.current.focusedPath, this.current.routePaths);
   }
 
   private report(focusedFrom: NavigationModel): void {
@@ -346,12 +368,13 @@ export class NavigationReporter {
     const next: NavigationModel = {
       navigators: parts.flatMap((m) => m.navigators),
       focusedPath: focusedFrom.focusedPath,
+      routePaths: Object.assign({}, ...parts.map((m) => m.routePaths)),
     };
     const facts = diffModels(this.reported, next);
     const reported = reportedAfter(this.reported, next);
     this.reported = reported;
     this.current = next;
     // Seeds are what the engine was told, hidden navigators at their last reported stack (see afterStart).
-    this.sink(facts, seedsOf(reported), next.focusedPath);
+    this.sink(facts, seedsOf(reported), next.focusedPath, next.routePaths);
   }
 }
