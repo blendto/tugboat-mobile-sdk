@@ -33,6 +33,44 @@ Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch`,
 factory that the package installs at process start. React Native has one factory slot:
 see "Known gaps" if your app sets its own.
 
+## Lists
+
+A tap path names a control by where it sits in the native view tree. A `FlatList` only keeps the
+rows near the screen attached, so without help a row's path counts it among the rows attached
+right now, and the same row has a different path after a scroll (and two different rows can
+share one: "Item 2" before a scroll and "Item 13" after it). Give every row its data index and the
+path reads `Scrollable#0/[item:13]/Pressable#like` however far the list has scrolled.
+
+Opt in once per list, with the cell renderer:
+
+```tsx
+<FlatList CellRendererComponent={Tugboat.CellRenderer} data={data} renderItem={...} />
+```
+
+It works the same for `VirtualizedList` and `SectionList` (a section list's index counts
+its section headers and footers, as `VirtualizedList` does). To do it by hand, make the root of
+the row `<Tugboat.ListItem index={index}>` (a view that takes the same props as `View`).
+The index is the row's position in the data, a whole number from 0; anything else is ignored
+and the row has no list segment. Nested lists give one `[item:N]` per level. The row's own
+view takes no segment of its own, so a row view does not change a sibling's ordinal.
+
+Opting in is explicit. React Native has no hook that wraps every list, and patching
+`VirtualizedList` would break on each React Native release. The native view the hint rides on is
+never flattened (`collapsable={false}`).
+
+Without it, a list works, with a weaker path:
+
+- A row's controls are numbered among the **attached** rows, so they shift when the list
+  scrolls. Two rows can share a fingerprint, and a tap can have the fingerprint of a different
+  row later. The anchor's confidence is `low` unless the control has a usable `testID`.
+- A control with a usable `testID` is still named: `Pressable#like` in every row is one
+  fingerprint for all rows, so pass the hint when rows repeat a `testID`.
+- `testID`s built from the data (`item-8841`) are never used (see `identity.testIdInPath`).
+
+`FlashList` and other list components need their own hint and are not covered yet; they behave as
+a list without the hint. Do not use `Tugboat.CellRenderer` or `Tugboat.ListItem` with them until
+they are covered, as a recycled row would keep an index that is no longer its own.
+
 ## Expo
 
 Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).

@@ -32,6 +32,12 @@
 
 ## 0.0.13
 
+- List rows carry their data index (BLE-729). `<FlatList CellRendererComponent={Tugboat.CellRenderer} />`
+  (also `VirtualizedList` and `SectionList`), or `<Tugboat.ListItem index={i}>` around a row, puts the
+  index on a native view, and the Android and iOS hosts read it into the path as `[item:N]`, so a
+  row's controls keep their path and fingerprint when the list scrolls. Opt-in, per list; a list
+  without it behaves as before (rows are numbered among the attached ones). FlashList is not covered.
+  Needs `tugboat-android` 0.1.4, which this version pins.
 - Navigation (BLE-687): the container state (React Navigation, Expo Router) is diffed in
   JavaScript into `push`, `pop`, `replace` and `remove` per navigator, with the navigator
   and route ids the state already has. A route is named by the path of route names
