@@ -21,7 +21,7 @@ entry here must match it.
   target is `no_actionable_candidate`. A scroll anchor is the scroll view's own component, not a
   `Pressable` above it. A native bar button (a hosting view, on iOS 27 the back button) is a tap target:
   `Host#<k>`, role `button`, actions `tap`. A contract change in captured evidence for React Native apps
-  on iOS only; native SwiftUI apps are unchanged. The React Native pod pins this version.
+  on iOS only; native SwiftUI apps are unchanged.
 
 ## 0.1.1
 
