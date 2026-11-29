@@ -298,3 +298,7 @@ The grammar is specified in
 4. **Reopen JavaScript identity only if** iOS fails rule 2, or the product
    decides Atlas must serve one OS from the other's corpus at exact-match grade
    for unnamed controls.
+5. **Network is recorded natively in React Native** (BLE-671): by the OkHttp
+   client factory on Android and `TugboatHTTPRequestHandler` on iOS, not by a
+   JavaScript wrapper. JavaScript sends only the `networkRoutes` patterns, which
+   native code applies.
