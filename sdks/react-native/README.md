@@ -76,8 +76,10 @@ prefix is dropped). The development build's dev menu is not a screen.
 Network:
 - **Android:** `fetch` (Expo's `expo/fetch`, also imported directly), `XMLHttpRequest`
   and libraries built on it (axios) are each recorded once. Expo's client is built
-  from the same `OkHttpClientProvider` factory as React Native's. `Image` loads are
-  not recorded. No `EXPO_PUBLIC_USE_RN_FETCH` workaround is needed.
+  from the same `OkHttpClientProvider` factory as React Native's. `Image` and
+  `expo-image` loads are not recorded (the factory skips the clients React Native's
+  Fresco and `expo-image`'s Glide build). Other libraries that build a client with
+  `OkHttpClientProvider` (for example `expo-file-system` transfers) are recorded. No `EXPO_PUBLIC_USE_RN_FETCH` workaround is needed.
 - **iOS:** not yet checked with Expo; `expo/fetch` probably bypasses
   `TugboatHTTPRequestHandler` (BLE-732 follow-up).
 - A development build allows cleartext HTTP, so a local collector at

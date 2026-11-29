@@ -78,19 +78,29 @@ internal object TugboatNetwork {
         // Expo casts the cookie jar to CookieJarContainer: the default builder has it.
         val builder = previous?.createNewNetworkModuleClient()?.newBuilder()
             ?: OkHttpClientProvider.createClientBuilder(context)
-        // Image loads (Fresco, through `FrescoModule`) are not network calls of the app.
-        if (!isImageLoader(Throwable().stackTrace)) {
+        // Image loads (Fresco, expo-image) and the development server's client are not network calls
+        // of the app.
+        if (!isInternalClient(Throwable().stackTrace)) {
             builder.addInterceptor(TugboatOkHttpInterceptor(::route))
         }
         return builder.build()
     }
 
-    /** True when the client is being built for React Native's Fresco image pipeline. */
-    internal fun isImageLoader(stack: Array<StackTraceElement>): Boolean =
-        stack.any { it.className.startsWith("com.facebook.react.modules.fresco.") }
+    /**
+     * True when the client is being built for an image pipeline (React Native's Fresco, `expo-image`'s
+     * Glide) or for React Native's dev support (debug builds): not calls the app makes.
+     */
+    internal fun isInternalClient(stack: Array<StackTraceElement>): Boolean =
+        stack.any {
+            it.className.startsWith("com.facebook.react.modules.fresco.") ||
+                it.className.startsWith("com.facebook.react.devsupport.") ||
+                it.className.startsWith("expo.modules.image.")
+        }
 
     private fun route(request: Request): String? {
         val hosts = allowHosts ?: return null
+        // A WebSocket handshake (the development server's connection) is not a fetch or XHR call.
+        if (request.header("Upgrade").equals("websocket", ignoreCase = true)) return null
         if (hosts.isNotEmpty() && request.url.host !in hosts) return null
         return request.url.encodedPath
     }
