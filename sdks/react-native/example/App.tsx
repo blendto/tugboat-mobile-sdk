@@ -34,6 +34,16 @@ Tugboat.trackNavigation(navigationRef);
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 const Tab = createBottomTabNavigator();
+const ProfileStack = createNativeStackNavigator();
+
+// A navigator that mounts late (the Profile tab is lazy): it sends `push` for its first route.
+function ProfileTab() {
+  return (
+    <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
+      <ProfileStack.Screen name="ProfileHome" component={ProfileScreen} />
+    </ProfileStack.Navigator>
+  );
+}
 
 const icon = (glyph: string) => () => <Text>{glyph}</Text>;
 
@@ -43,7 +53,7 @@ function Tabs() {
       screenOptions={{ headerShown: false }}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarIcon: icon('🏠'), tabBarButtonTestID: 'tab-home' }} />
       <Tab.Screen name="Catalog" component={CatalogScreen} options={{ tabBarIcon: icon('🛍'), tabBarButtonTestID: 'tab-catalog' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: icon('👤'), tabBarButtonTestID: 'tab-profile' }} />
+      <Tab.Screen name="Profile" component={ProfileTab} options={{ tabBarIcon: icon('👤'), tabBarButtonTestID: 'tab-profile' }} />
     </Tab.Navigator>
   );
 }
