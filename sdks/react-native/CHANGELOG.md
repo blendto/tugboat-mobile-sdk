@@ -7,6 +7,12 @@
   and route ids the state already has. A route is named by the path of route names
   without params (`Main/Tabs/Home`); the same string names the route of every tap anchor
   on Android and iOS (`rn:root`, low confidence, before the first route).
+- A route that hosts a navigator is named by its focused leaf (`Tabs/Home`), so a pop back
+  to it or a switch to a mounted tab names the route taps are anchored at. Navigators off
+  the visible chain (a blurred tab, a preloaded one) send nothing until they are visible.
+  After a reload, `start` resends the current navigation.
+- `overlayKind` is `page` for every route (container state has no screen options); real
+  modals and sheets are not told apart yet.
 - A navigator that mounts later (a lazy tab, an auth switch) sends `push` for its routes.
 - A tab or drawer switch is a `replace` on that navigator.
 - Native keeps the seeds and replays them at every session start (activation, restart),

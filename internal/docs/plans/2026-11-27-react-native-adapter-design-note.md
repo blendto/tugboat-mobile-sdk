@@ -310,10 +310,20 @@ Design:
 - **Tab switch** *(Q13, built in BLE-687)*: a tab or drawer navigator is modelled as a
   stack of its focused route, so a switch is a `replace` on that navigator, departing
   the old tab's route. Fixture `navigation-rn-tab-switch-replace-claims-tap`.
-  Limit: a nested stack in the newly focused tab that already existed sends nothing,
-  so the engine's visible route is the tab route until that stack changes.
-- **`overlayKind` as built:** `formSheet` and `pageSheet` are `sheet`, `transparentModal`
-  and `containedTransparentModal` are `dialog`, everything else `page`.
+- **A route that hosts a navigator is named by its focused leaf** (`Tabs` is `Tabs/Home`
+  while Home is focused). Every fact that reveals a host route (a pop back to `Tabs`, a
+  switch to a tab whose stack already exists) then names the route taps are anchored at.
+  Facts compare route keys only, so the name moving with focus creates no fact.
+- **Hidden navigators send nothing live.** Only navigators on the visible chain send
+  facts. A hidden navigator keeps its last reported stack, and its accumulated change
+  goes out when it joins the chain, after its parent's own fact (`popToTopOnBlur`, a
+  preloaded navigator's late push, a remove in a hidden stack).
+- **After `start`.** A reload's new native context clears its navigation inside `start`,
+  so JavaScript resends the current seeds and focused route after `start` returns.
+- **`overlayKind` as built:** container state carries no screen options, so a route is
+  `page` unless `route.options.presentation` is present (`formSheet`/`pageSheet` are
+  `sheet`, `transparentModal`/`containedTransparentModal` are `dialog`). Real modals and
+  sheets are therefore `page` today; reading the navigator's options is a follow-up.
 - **Order of `onPress` against its `up`:** the navigation fact arrives after the
   pointer-up (stateful-engine.md section 9.3 item 6), so it is `delayed_likely`.
 - **`setScreen`** *(Q5)* runs on the same model as one `custom` navigator (a new

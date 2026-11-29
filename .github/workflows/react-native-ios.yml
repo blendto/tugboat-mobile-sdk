@@ -41,3 +41,18 @@ jobs:
           node-version: '24'
       - name: Pack, install into a bare app, build for the simulator
         run: bash tool/ci/build-react-native-ios-from-pack.sh ${{ matrix.mode }}
+
+  js-tests:
+    name: React Native JavaScript tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: npm test
+        working-directory: sdks/react-native
+        run: npm test
