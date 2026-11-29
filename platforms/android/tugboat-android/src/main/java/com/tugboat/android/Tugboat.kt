@@ -17,6 +17,7 @@ import com.tugboat.android.sdk.NavigationTracking
 import com.tugboat.android.sdk.SessionMessages
 import com.tugboat.android.sdk.TugboatRuntime
 import com.tugboat.android.views.navigation.NavEntry
+import com.tugboat.android.views.navigation.HostNavigation
 import com.tugboat.android.views.navigation.NavigationObservation
 
 /**
@@ -407,6 +408,11 @@ object Tugboat {
         }
         NavigationObservation.onNavDestination(activity, NavEntry(instanceId, name, 0), null)
     }
+
+    internal fun reportHostNavigation(factsJson: String, seedsJson: String, focusedRoute: String?) =
+        onMain("reportNavigation") { HostNavigation.report(factsJson, seedsJson, focusedRoute) }
+
+    internal fun clearHostNavigation() = onMain("clearHostNavigation") { HostNavigation.clear() }
 
     /**
      * A hook for your app's own events (`external_event` evidence):

@@ -26,8 +26,11 @@ class TugboatInitProvider : ContentProvider() {
             TugboatAdapters.setViewNameProvider(::testId)
             // React Native views (by the Fabric mount registry) take portable role tokens (View, Text, ...), the same on both OSes.
             TugboatAdapters.setViewTokenMapper(ReactNativeIdentity.mapper(::isReactNativeView))
-            // react-native-screens hosts each screen in a fragment; JavaScript names the screen.
-            TugboatAdapters.setFragmentFilter { it.startsWith("com.swmansion.rnscreens.") }
+            // react-native-screens hosts each screen in a fragment, and a development build's dev menu is
+            // one (Expo); JavaScript names the screens, and the dev menu is not one.
+            TugboatAdapters.setFragmentFilter {
+                it.startsWith("com.swmansion.rnscreens.") || it.startsWith("expo.modules.devmenu.")
+            }
             // JavaScript names every screen with setScreen; the activity is not a route.
             TugboatAdapters.setHostNamesScreens(true)
         } catch (t: Throwable) {

@@ -10,8 +10,11 @@ import com.tugboat.android.AppInfo
 import com.tugboat.android.CollectorConfig
 import com.tugboat.android.Tugboat
 import com.tugboat.android.TugboatConfig
+import com.tugboat.android.adapter.TugboatAdapterApi
+import com.tugboat.android.adapter.TugboatAdapters
 
 /** Each method is one call to the same-named `Tugboat` function. Nothing throws into the app. */
+@OptIn(TugboatAdapterApi::class)
 @ReactModule(name = TugboatModule.NAME)
 class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(reactContext) {
     override fun getName(): String = NAME
@@ -33,7 +36,11 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         // config is kept). Called first so a session the earlier start never began (a refused config)
         // still starts below. A repeated `start` in the same context (Fast Refresh, a StrictMode double
         // effect) does not restart: `start` below is a no-op.
-        if (contexts.startedFromNewContext(this)) Tugboat.restart()
+        if (contexts.startedFromNewContext(this)) {
+            // The navigation the earlier context reported is stale: the new one reports its own.
+            TugboatAdapters.clearHostNavigation()
+            Tugboat.restart()
+        }
         // Read at start; a later `start` in the same process changes it for paths built from then on.
         identity.testIdInPath = config.getMap("identity")?.bool("testIdInPath", true) ?: true
         Tugboat.start(
@@ -70,8 +77,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         Tugboat.stop()
     }
 
-    override fun setScreen(name: String, instanceId: String?) = guarded("setScreen") {
-        Tugboat.setScreen(name, instanceId?.takeIf { it.isNotBlank() } ?: name)
+    override fun reportNavigation(facts: String, seeds: String, focusedRoute: String?) = guarded("reportNavigation") {
+        TugboatAdapters.reportNavigation(facts, seeds, focusedRoute)
     }
 
     override fun setUserId(id: String?) = guarded("setUserId") { Tugboat.setUserId(id) }

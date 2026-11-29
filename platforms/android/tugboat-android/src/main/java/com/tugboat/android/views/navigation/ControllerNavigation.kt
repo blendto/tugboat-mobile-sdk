@@ -78,5 +78,7 @@ internal class ControllerNavigation(private val report: (NavigationChange) -> Un
         const val TYPE = "NavDestination"
 
         fun navigatorIdFor(activityRouteInstanceId: String) = "$activityRouteInstanceId/nav"
+
+        fun isControllerNavigator(navigatorId: String) = navigatorId.endsWith("/nav")
     }
 }

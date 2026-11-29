@@ -12,6 +12,7 @@ import com.tugboat.android.host.FakeClock
 import com.tugboat.android.views.identity.AndroidResourceNames
 import com.tugboat.android.views.identity.FallbackNames
 import com.tugboat.android.views.identity.AnchorResolver
+import com.tugboat.android.views.navigation.HostNavigation
 import com.tugboat.android.views.navigation.NavigationObservation
 import org.json.JSONObject
 import org.junit.After
@@ -45,6 +46,7 @@ class ReactNativeSeamsTest {
         TugboatAdapters.setViewNameProvider(null)
         TugboatAdapters.setFragmentFilter(null)
         TugboatAdapters.setHostNamesScreens(false)
+        HostNavigation.clear()
         NavigationObservation.resetForTests()
     }
 
@@ -284,6 +286,58 @@ class ReactNativeSeamsTest {
         assertEquals("shown", shown.getJSONObject("route").getString("name"))
         assertEquals("push", shown.getString("kind"))
         adapter.stop()
+    }
+
+    private fun route(id: String, name: String) =
+        """{"instanceId":"$id","name":"$name","type":"ReactNavigationRoute","overlayKind":"page","transitionMs":0}"""
+
+    @Test
+    fun hostReportedNavigationPostsItsFacts() {
+        TugboatAdapters.setHostNamesScreens(true)
+        TugboatAdapters.install(app)
+        Robolectric.buildActivity(FragmentActivity::class.java).setup()
+        val adapter = startAdapter()
+        val seed = """{"kind":"session_start","navigatorId":"root","routes":[${route("a", "Home")}],"captureFrame":true}"""
+        TugboatAdapters.reportNavigation("[$seed]", "[$seed]", "Home")
+        val first = navigation().single()
+        assertEquals("session_start", first.getString("kind"))
+        val push = """{"kind":"push","navigatorId":"root","route":${route("b", "Detail")},"departing":{"instanceId":"a","name":"Home","type":"ReactNavigationRoute"}}"""
+        TugboatAdapters.reportNavigation("[$push]", "[$seed]", "Detail")
+        val pushed = navigation().single()
+        assertEquals("push", pushed.getString("kind"))
+        assertEquals("Detail", pushed.getJSONObject("route").getString("name"))
+        adapter.stop()
+    }
+
+    @Test
+    fun hostSeedsAreReplayedAtEverySessionStartAndTheFocusedRouteIsTheTapRouteKey() {
+        TugboatAdapters.setHostNamesScreens(true)
+        TugboatAdapters.install(app)
+        val activity = Robolectric.buildActivity(ButtonHost::class.java).setup().get()
+        // Before the host names a route, the root, whatever the activity or a fragment is.
+        assertEquals("rn:root", routeKeyOf(activity))
+
+        val tabs = """{"kind":"session_start","navigatorId":"tabs","parentNavigatorId":"root","routes":[${route("h", "Main/Tabs/Home")}]}"""
+        val root = """{"kind":"session_start","navigatorId":"root","routes":[${route("m", "Main/Tabs")}]}"""
+        // Reported while no session runs: dropped as a fact, kept as a seed.
+        TugboatAdapters.reportNavigation("[$root,$tabs]", "[$root,$tabs]", "Main/Tabs/Home")
+        assertEquals("Main/Tabs/Home", routeKeyOf(activity))
+
+        val first = startAdapter()
+        while (frames.hasPending) frames.runFrame()
+        val seeds = sink.batches.flatten().filter { it.type == "navigation" }.map { JSONObject(it.inputJson) }
+        assertEquals(listOf("root", "tabs"), seeds.map { it.getString("navigatorId") })
+        first.stop()
+
+        sink.batches.clear()
+        val second = startAdapter()
+        while (frames.hasPending) frames.runFrame()
+        val again = sink.batches.flatten().filter { it.type == "navigation" }.map { JSONObject(it.inputJson) }
+        assertEquals(listOf("root", "tabs"), again.map { it.getString("navigatorId") })
+        second.stop()
+
+        TugboatAdapters.clearHostNavigation()
+        assertEquals("rn:root", routeKeyOf(activity))
     }
 
     private fun routeKeyOf(activity: android.app.Activity): String =

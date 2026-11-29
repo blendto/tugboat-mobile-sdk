@@ -90,6 +90,28 @@ object TugboatAdapters {
     }
 
     /**
+     * The host reports its own navigation (React Native, from the container state).
+     * [factsJson] is a JSON array of engine `navigation` fact inputs
+     * (stateful-engine.md 8.1) to send now; they are dropped when no session runs.
+     * [seedsJson] is a JSON array of `session_start` facts for every navigator, the
+     * visible chain last: kept, and replayed at every session start (an activation,
+     * a restart), so the session has its stack whenever it begins. [focusedRoute] is
+     * the route every tap anchor is rooted at (`rn:root` until set). Needs
+     * [setHostNamesScreens]. Any thread; the work runs on the main thread in call
+     * order. Never throws.
+     */
+    @JvmStatic
+    fun reportNavigation(factsJson: String, seedsJson: String, focusedRoute: String?) {
+        Tugboat.reportHostNavigation(factsJson, seedsJson, focusedRoute)
+    }
+
+    /** Forgets what [reportNavigation] kept (a new JavaScript context starts over). Any thread. */
+    @JvmStatic
+    fun clearHostNavigation() {
+        Tugboat.clearHostNavigation()
+    }
+
+    /**
      * Whether a call begun now would be recorded: a session is running and
      * takes evidence. Adapters check it before running the app's route
      * resolver, as `tugboat_dio` does. Never throws.
