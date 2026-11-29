@@ -1,9 +1,7 @@
 import Foundation
 import UIKit
 #if SWIFT_PACKAGE
-#if canImport(TugboatImageCoreBridge)
 import TugboatImageCoreBridge
-#endif
 #endif
 
 public final class CaptureRuntime {

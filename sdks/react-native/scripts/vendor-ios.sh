@@ -38,6 +38,12 @@ cp "$root/platforms/apple/Sources/Tugboat/PrivacyInfo.xcprivacy" "$dest/privacy/
 copy_swift "$root/platforms/apple/Sources/TugboatCaptureRuntime" "$dest/capture-runtime"
 cp "$root"/platforms/apple/Sources/TugboatImageCoreBridge/*.{h,mm} "$dest/image-core-bridge/"
 
+# In the vendored single module the bridge is part of the module, so the copy drops the
+# `import TugboatImageCoreBridge` line (the original stays untouched: editing the
+# published runtime's sources would need a runtime version bump).
+sed -i.bak '/^import TugboatImageCoreBridge$/d' "$dest/capture-runtime/CaptureRuntime.swift"
+rm -f "$dest/capture-runtime/CaptureRuntime.swift.bak"
+
 # Session engine (C++17, C ABI) and the double-conversion it vendors.
 cp -R "$root/core/session-engine/src" "$root/core/session-engine/include" "$dest/session-engine/"
 cp -R "$root/core/session-engine/third_party/double-conversion/double-conversion" \
