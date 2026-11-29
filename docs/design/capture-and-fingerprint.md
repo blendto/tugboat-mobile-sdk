@@ -671,7 +671,7 @@ Native view.
   Both hosts take these rules from **one fixture file** of accepted and
   rejected values, and a host passes it before it ships. Rule (b) is what keeps
   `testID="7"` from looking like an ordinal, since consumers strip a trailing
-  `#<digits>` as an ordinal. **This floor is frozen for schema 7.** BLE-631
+  `#<digits>` as an ordinal. **This floor is frozen for schema 8.** BLE-631
   (the data-derived filter shared by every toolkit) may add rules only behind a
   fingerprint schema bump, because a new rule changes the paths of the
   `testID`s it rejects.
@@ -916,14 +916,15 @@ identity under about 90%).
 **Schema rule for React Native grammar changes.** The fingerprint schema
 number is global (`tb_session_engine_fingerprint_schema_version()`; there is no
 per-toolkit schema), and Atlas corpora are keyed by it, so this grammar ships
-**without** a bump. From `@tugboat-ai/react-native` 0.1.0 on, a change to the
+**with a bump to schema 8** (approved by the user on 2026-11-29, BLE-757; no
+consumers of the old numbering exist yet). From schema 8 on, a change to the
 role tokens, a host's role table, the kept set, the ordinal rule, the usable
-`testID` rules or the window segment changes fingerprints and needs a
-fingerprint schema bump. The one change made before 0.1.0 does not: paths from
-0.0.x (platform tokens such as `ViewGroup`) differ from this grammar under
-schema 7, and those releases are not supported identity sources. An app picks
-up 0.1.0 only by shipping a new build, and corpora are keyed by build, so old
-and new paths do not mix. The one-off cost: **fingerprint aliases and findings
+`testID` rules or the window segment changes fingerprints and needs another
+fingerprint schema bump. Paths from 0.0.x (platform tokens such as
+`ViewGroup`) were produced under schema 7 and differ from this grammar, so the
+two never share a schema number. An app picks up the new grammar only by
+shipping a new build, and corpora are keyed by build and schema, so old and new
+paths do not mix. The one-off cost: **fingerprint aliases and findings
 from 0.0.x builds do not carry over**, and dashboard dedupe
 (`digest([route, fingerprint])`) restarts for those controls. The 0.1.0
 changelog says so.
