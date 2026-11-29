@@ -9,7 +9,7 @@ literals in the `withid` bundles, 0 of 68 in the `noid` bundles.
 
 Result: PASS. 84 of 87 control taps resolve (97%) on every OS and build (the 3 misses are `Text onPress` "Dismiss",
 allowlisted); every step keeps its fingerprint across launches. Across OSes `canonicalPath` and fingerprint match on
-24 of 32 steps with `testID`s (75%) and 23 of 32 without (71%); the differences are native chrome (Android
+25 of 32 steps with `testID`s (78%) and 24 of 32 without (75%); the differences are native chrome (Android
 `ImageButton#0` vs iOS `Host#0/Control#0`), list-row indexes, and the dead tap.
 
 Before the allowlist the same runs FAIL on Android on two collisions, both the un-hinted list row (BLE-729) and both
@@ -24,7 +24,7 @@ The summary was regenerated with the stricter `gate.py` over these same runs; th
 
 ## After BLE-729 (list rows carry their data index)
 
-`summary-ble-729.txt`: the same gate on the same device and simulator with the two BLE-729 allowlist entries removed
+The committed runs and `summary.txt` are from this second gate run (same device and simulator, the two BLE-729 allowlist entries removed)
 (the example's `FlatList` uses `Tugboat.CellRenderer`). PASS on both OSes, 3 launches each. `tap Like` before the swipe is
 `Scrollable#0/[item:0]/...` and after it `Scrollable#0/[item:11]/...` on Android: two different rows, two fingerprints.
 On iOS both `tap Like` steps hit row 0 (see above), so the two share `Scrollable#0/[item:0]/Pressable#0`; that is why the

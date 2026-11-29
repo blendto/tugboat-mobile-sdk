@@ -93,6 +93,7 @@ const conformanceReactNativeTestIdFile =
 /// Host-only (Android, Swift): `<Tugboat.Sensitive>` is transparent to the path.
 const conformanceReactNativeMaskFile =
     'fingerprint/react_native_mask/transparent.json';
+
 /// Host-only (Android, Swift): React Native list rows with their index hint and the path of a tap.
 const conformanceReactNativeListItemFile =
     'fingerprint/react_native_list_item/rows.json';
