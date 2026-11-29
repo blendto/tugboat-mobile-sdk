@@ -18,3 +18,9 @@ was changed locally for the build; that change is not committed.
 Result: 84 of 87 control taps resolve (97%) in both builds, 32 of 32 steps stable, no fingerprint shared by two
 intended targets. The 3 misses per build are `Text onPress` "Dismiss" (known limit); the native header back
 button resolves to `Host#0/Control#0`. Before the fix the same back button was `Host#0` with no role.
+
+`header-1` (added after the headerRight fix): `tools/script-header.txt` on the Cart screen, whose native header has a
+React Native `Pressable` (`testID="cart-header-help"`) as `headerRight`. Both taps on it resolve to
+`Host#0/Pressable#cart-header-help`, fingerprint `4f5a8b0e93f12072`, tag fingerprint `7acb1d7fe22c6d4b`, role
+`button`; the back button is `Host#0/Control#0` (`a96af8705935283d`). Requests carry `X-Sdk-Version: 0.0.12`; the
+collector ran on port 3017.
