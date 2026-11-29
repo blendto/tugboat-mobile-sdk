@@ -12,5 +12,12 @@ allowlisted); every step keeps its fingerprint across launches. Across OSes `can
 24 of 32 steps with `testID`s (75%) and 23 of 32 without (71%); the differences are native chrome (Android
 `ImageButton#0` vs iOS `Host#0/Control#0`), list-row indexes, and the dead tap.
 
-Before the allowlist the same runs FAILED on Android: `tap Item 13` and `tapat Item 2 -360 0` share fingerprint
-`3ac6d42019bd4e9d` (`Scrollable#0/Pressable#2`, the un-hinted list row, BLE-729). That is the one allowlisted collision.
+Before the allowlist the same runs FAIL on Android on two collisions, both the un-hinted list row (BLE-729) and both
+allowlisted: `tap Item 13` and `tapat Item 2 -360 0` share `3ac6d42019bd4e9d` (`Scrollable#0/Pressable#2`), and
+`tap Like#1` / `tap Like#2` (the two `tap Like` steps, before and after the swipe, which are different rows) share
+`96c69e1482839c3a` (`Scrollable#0/Pressable#0/Pressable#0`). Every scripted step is its own control (route, step, occurrence);
+`tap New` (3 times, one chip) and, on iOS only, `tap Like` are declared `same-control`.
+
+iOS `tap Like` is not the Android tap: XCUITest's first match for the label "Like" is the whole list row (its label ends
+with ", Like"), so both steps tap the centre of row 0 at (0.5, 0.3), while Android taps the Like text at x=0.94.
+The summary was regenerated with the stricter `gate.py` over these same runs; the runs were not repeated.

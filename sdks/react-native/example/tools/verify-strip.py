@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """BLE-730: checks that a built JS bundle matches its variant.
 usage: verify-strip.py <withid|noid> <bundle-file> <example-dir>
-The testID literals of the example's sources (`testID="..."`, with a hyphen): at least one must be
-in a `withid` bundle (none means it was stripped by mistake), and none may be in a `noid` bundle,
+The testID literals of the example's sources (`testID="..."`, with a hyphen): ALL of them must be
+in a `withid` bundle (a missing one means it was stripped or renamed by mistake), and none may be in a `noid` bundle,
 (`tabBarButtonTestID` is only reported: react-navigation's own code has that name too)."""
 import pathlib
 import re
@@ -23,6 +23,6 @@ if variant == "noid":
     if found:
         sys.exit(f"verify-strip: the noid bundle still has testIDs: {found[:5]}")
 else:
-    if not found:
-        sys.exit("verify-strip: the withid bundle has none of the sources' testIDs (stripped by mistake?)")
+    if len(found) != len(ids):
+        sys.exit(f"verify-strip: the withid bundle lacks testIDs of the sources: {sorted(ids - set(found))[:5]}")
 print(f"verify-strip: {variant} bundle ok ({len(found)} of {len(ids)} testID literals present, tabBarButtonTestID={tab})")

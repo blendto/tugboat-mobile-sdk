@@ -143,8 +143,10 @@ bundle), runs the fixed tap script for 3 cold launches of each build on the phon
 an iOS simulator, and prints a verdict. It **passes** only when no two distinct controls
 share a fingerprint and every step keeps its fingerprint across launches. It also prints,
 without gating, the resolved-tap share per OS (a warning under 90%) and the share of steps
-whose `canonicalPath` and fingerprint match across the two OSes. It picks a free collector
-port, takes the shared device lock, and cleans up after itself.
+whose `canonicalPath` and fingerprint match across the two OSes. It fails when a run is missing, a launch ran fewer steps than the script, or a control tap
+resolved to nothing (unless allowlisted). It picks a free collector port, takes the shared device
+lock, and removes its collector, build output, simulator and lock. It leaves one thing behind: an
+example app that was already on the phone is replaced by the gate's build.
 
 Known exceptions are listed in `sdks/react-native/example/tools/gate-allowlist.txt`
 (`Text onPress` taps resolve to no control). A failure is a new collision or an unstable

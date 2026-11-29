@@ -32,7 +32,13 @@ noid    32 steps: canonicalPath equal 23 (71%), fingerprint equal 23 (71%)
           tap Navigate up            android ImageButton#0  |  ios Host#0/Control#0
 
 -- allowlisted exceptions that applied
+   allowed android/noid: 'tap Dismiss' resolved to no fingerprint or role in launch(es) 1,2,3
+   allowed android/withid: 'tap Dismiss' resolved to no fingerprint or role in launch(es) 1,2,3
+   allowed ios/noid: 'tap Dismiss' resolved to no fingerprint or role in launch(es) 1,2,3
+   allowed ios/withid: 'tap Dismiss' resolved to no fingerprint or role in launch(es) 1,2,3
    android/noid: allowed shared fingerprint 3ac6d42019bd4e9d: ['tap Item 13', 'tapat Item 2 -360 0']
+   android/noid: allowed shared fingerprint 96c69e1482839c3a: ['tap Like#1', 'tap Like#2']
    android/withid: allowed shared fingerprint 3ac6d42019bd4e9d: ['tap Item 13', 'tapat Item 2 -360 0']
+   android/withid: allowed shared fingerprint 96c69e1482839c3a: ['tap Like#1', 'tap Like#2']
 
 GATE PASS

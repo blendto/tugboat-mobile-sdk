@@ -6,8 +6,8 @@ module.exports = function collectorPort() {
   return {
     visitor: {
       StringLiteral(path) {
-        const m = /^(http:\/\/(?:127\.0\.0\.1|localhost)):3000$/.exec(path.node.value);
-        if (m) path.node.value = `${m[1]}:${PORT}`;
+        const m = /^(http:\/\/(?:127\.0\.0\.1|localhost)):3000(?=$|[/?#])/.exec(path.node.value);
+        if (m) path.node.value = `${m[1]}:${PORT}${path.node.value.slice(m[0].length)}`;
       },
     },
   };
