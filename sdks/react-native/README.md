@@ -151,15 +151,25 @@ A tab bar or a JS header sits outside the focused screen. To keep one fingerprin
 tab, pass `Tugboat.screenLayout` as the navigator's `screenLayout` option (React Navigation 7;
 Expo Router takes the same option on `<Stack>` and `<Tabs>`). It wraps each screen in a plain `View` with
 `nativeID="tugboat-route:<route key>"`, and a tap is rooted at the route of the nearest wrapper above
-the tapped view (the focused route when there is none). Set it on every navigator whose screens hold
-chrome you want rooted at them. The route key is then one string for a tab bar button on every
-tab; its fingerprint is too when the button has a `testID` (an unnamed button's path is its ordinal
-among the unnamed views of its scope, which the focused screen's own controls change):
+the tapped view (the focused route when there is none). The wrapper also scopes the unnamed ordinals
+(`Pressable#1`): the controls inside a screen do not count toward the ordinals of views outside it, so a tab
+bar button has one route key and one fingerprint on every tab, with or without a `testID`.
+
+**Set it on every navigator, down to the innermost** (the root stack, each tab navigator, each stack
+inside a tab):
 
 ```tsx
 <Stack.Navigator screenLayout={Tugboat.screenLayout}>…</Stack.Navigator>
 <Tab.Navigator screenLayout={Tugboat.screenLayout}>…</Tab.Navigator>
 ```
+
+Set on the outer navigator only, the screens inside a tab have no wrapper of their own, so every
+control in every tab is rooted at the outer wrapper's route (`Tabs`, not `Tabs/Home`) and two controls
+with the same path on different tabs share a fingerprint. Chrome of the root navigator (a root stack's
+header above the tabs) has no wrapper above it and follows the focused route. If your app already sets
+`screenLayout`, compose: `screenLayout: (p) => Tugboat.screenLayout({ ...p, children: yours(p) })`
+(the wrapper is a plain `View` with `flex: 1`; check a `formSheet` that fits its contents and a
+transparent modal).
 
 Network:
 - **Android:** `fetch` (Expo's `expo/fetch`, also imported directly), `XMLHttpRequest`

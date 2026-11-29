@@ -27,12 +27,19 @@ internal class CanonicalPath(val segments: List<String>, val inListItem: Boolean
  *   visible position + child index) adds `[item:<index>]` and scopes the
  *   ordinals of everything inside it. So does a view with a list row hint
  *   ([ViewTags.listItemIndex], a React Native row), which replaces its own segment.
+ * - A host's screen marker ([isMarker], React Native's `tugboat-route:` view) is no segment and no
+ *   kept view, but it is an ordinal scope like a list item without the segment: views inside a marker
+ *   do not count toward the ordinals of siblings outside it, so a tab bar button keeps its ordinal
+ *   whatever the focused screen holds. Without a route key provider nothing is a marker.
  *
  * The route root itself is not part of the path.
  */
 internal class CanonicalPathBuilder(private val names: ResourceNames) {
     /** The host's token mapper, read per call so a later `setViewTokenMapper` applies ([ViewTokens]). */
     var mapper: () -> ((View) -> String?)? = { null }
+
+    /** The host's route key provider (a screen marker's key), read per call. */
+    var routeKeys: () -> ((View) -> String?)? = { null }
 
     /** [target]'s path below [root], or null when [target] is not inside it. */
     fun build(root: View, target: View): CanonicalPath? {
@@ -49,6 +56,10 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
                 scope = view
                 // A hinted row (React Native) is the `[item:N]` segment itself; a native list's row adds its own.
                 if (ViewTags.listItemIndex(view) == null && isKept(view)) segments += segment(token(view), 0)
+                continue
+            }
+            if (isMarker(view)) {
+                scope = view
                 continue
             }
             if (!isKept(view) || isTransparent(view)) continue
@@ -69,6 +80,16 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
         if (!ViewRules.isKept(view, names)) return false
         val role = mappedToken(view)
         return (role != "View" && role != "Node") || names.entryName(view) != null
+    }
+
+    /** Whether [view] is a host screen marker: an ordinal scope, never a segment. A provider that throws counts as null. */
+    fun isMarker(view: View): Boolean {
+        val provider = routeKeys() ?: return false
+        return try {
+            provider(view) != null
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** The mapper's role token for [view] (a React Native view), or null. */
@@ -148,7 +169,7 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
         return ordinal
     }
 
-    /** The kept views and list items whose nearest scope is [scope], in child order. */
+    /** The kept views and list items whose nearest scope is [scope], in child order; a marker's contents are another scope. */
     private fun filteredChildren(scope: View): List<View> {
         val out = ArrayList<View>()
         collect(scope, out)
@@ -160,7 +181,7 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
         for (i in 0 until parent.childCount) {
             val child = parent.getChildAt(i)
             when {
-                ViewRules.isExcluded(child) -> Unit
+                ViewRules.isExcluded(child) || isMarker(child) -> Unit
                 itemIndex(child) != null || (isKept(child) && !isTransparent(child)) -> out += child
                 else -> collect(child, out)
             }

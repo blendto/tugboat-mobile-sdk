@@ -44,6 +44,7 @@ conformance/
     react_native_testid/usable.json accepted and rejected React Native testIDs (host tests only; not run by the engine)
     react_native_mask/transparent.json  <Tugboat.Sensitive> is transparent to the path: the same canonical path and fingerprint with and without it (host tests only; not run by the engine)
     react_native_list_item/rows.json React Native list rows: view trees with the native index hint, and the path of a tap in each (host tests only; not run by the engine)
+    react_native_route_marker/scope.json React Native screen markers scope ordinals: view trees with markers, and the path of a tap in each (host tests only; not run by the engine)
   collector/
     event/<name>.json               kind collector.event
     session_lifecycle/<name>.json   kind collector.sessionLifecycle

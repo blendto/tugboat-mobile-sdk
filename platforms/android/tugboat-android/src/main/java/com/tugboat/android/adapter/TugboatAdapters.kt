@@ -74,9 +74,11 @@ object TugboatAdapters {
      * The route key a host's screen marker view carries (React Native: the `nativeID`
      * `tugboat-route:<route key>`, read by the React Native module), null for any other view.
      * A tap is rooted at the route the nearest marker above the hit view names, through the
-     * `routePathsJson` of [reportNavigation]; a view with no marker above it, or one whose key
-     * is unknown, is rooted at the focused route. The marker is only read: it is no path segment
-     * and no kept view. A provider that throws counts as null. Null clears it.
+     * `routePathsJson` of [reportNavigation]; a marker whose key is unknown is skipped (the walk goes
+     * on to the next marker above), and with none left the tap is rooted at the focused route. The
+     * marker is no path segment and no kept view, but it is an ordinal scope: what is inside it does
+     * not count toward the ordinals of views outside it. A provider that throws counts as null.
+     * Null clears it.
      */
     @JvmStatic
     fun setViewRouteKeyProvider(provider: ((View) -> String?)?) {

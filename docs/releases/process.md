@@ -143,10 +143,9 @@ bundle), runs the fixed tap script for 3 cold launches of each build on the phon
 an iOS simulator, and prints a verdict. It **passes** only when no two distinct controls
 share a fingerprint, every step keeps its fingerprint across launches, and a tab-bar
 button (a `# tab-bar <step>` line of `script-main.txt`, tapped from two or more tabs) has one
-route key on every tab and, in the build with `testID`s, one fingerprint (BLE-738; without `testID`s a
-path is `Pressable#<ordinal>` among the unnamed views of its scope, which includes the focused screen's
-own controls, so that ordinal follows the tab; the example sets `Tugboat.screenLayout`
-on its navigators). It also prints,
+route key and one fingerprint on every tab, in both builds (BLE-738; a screen marker scopes ordinals,
+so the focused screen's own controls do not move an unnamed button's ordinal; the example sets
+`Tugboat.screenLayout` on every navigator). It also prints,
 without gating, the resolved-tap share per OS (a warning under 90%) and the share of steps
 whose `canonicalPath` and fingerprint match across the two OSes. It fails when a run is missing, a launch ran fewer steps than the script, or a control tap
 resolved to nothing (unless allowlisted). It picks a free collector port, takes the shared device

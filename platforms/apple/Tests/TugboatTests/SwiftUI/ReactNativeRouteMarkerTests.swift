@@ -6,7 +6,8 @@ import XCTest
 
 /// BLE-738: a tap is rooted at the nearest screen marker above the hit view (`Tugboat.screenLayout`: a
 /// `nativeID` `tugboat-route:<route key>`), so a tab bar keeps the route that encloses it on every tab.
-/// The marker is transparent to the path grammar: no segment, no kept view.
+/// The marker is no segment and no kept view, but an ordinal scope: what is inside it does not count
+/// toward the ordinals of siblings outside it.
 final class ReactNativeRouteMarkerTests: XCTestCase {
   private var hosted: HostedWindow?
   private let screens = ScreenTracker.shared
@@ -141,6 +142,127 @@ final class ReactNativeRouteMarkerTests: XCTestCase {
     XCTAssertNil(HostNavigation.shared.routePath(forKey: "tabs-route"))
     TugboatAdapters.reportNavigation(factsJSON: "[]", seedsJSON: "[]", focusedRoute: "Tabs", routePathsJSON: "nope")
     XCTAssertNil(HostNavigation.shared.routePath(forKey: "tabs-route"))
+  }
+
+  // MARK: The marker as an ordinal scope
+
+  /// Tabs (marker) > [Home screen (marker) with `screenPressables` unnamed Pressables, two unnamed tab buttons].
+  private func makeUnnamedTabs(screenPressables: Int, markers: Bool = true) -> (window: UIWindow, buttons: [UIView]) {
+    var buttons: [UIView] = []
+    let controller = UIViewController()
+    controller.view.backgroundColor = .white
+    let tabs = rn(in: controller.view, CGRect(x: 0, y: 0, width: 390, height: 844), marker: markers ? "tabs-route" : nil)
+    let screen = rn(in: tabs, CGRect(x: 0, y: 0, width: 390, height: 500), marker: markers ? "home-key" : nil)
+    for index in 0..<screenPressables {
+      _ = rn(in: screen, CGRect(x: 0, y: CGFloat(index) * 60, width: 200, height: 50), accessible: true)
+    }
+    for index in 0..<2 {
+      buttons.append(rn(in: tabs, CGRect(x: CGFloat(index) * 150, y: 700, width: 100, height: 50), accessible: true))
+    }
+    let window = HostedWindow(controller: controller)
+    hosted?.close()
+    hosted = window
+    return (window.window, buttons)
+  }
+
+  func testUnnamedTabButtonsKeepOneFingerprintEachOnEveryTabAndNoTwoShareOne() throws {
+    // The reviewer's table: the focused screen holds one, none or three unnamed Pressables; two unnamed tab buttons.
+    var fingerprints: [String] = []
+    for count in [1, 0, 3] {
+      let tree = makeUnnamedTabs(screenPressables: count)
+      report(count == 1 ? "Tabs/Home" : "Tabs/Feed")
+      let home = try anchor(tree.buttons[0], in: tree.window)
+      let feed = try anchor(tree.buttons[1], in: tree.window)
+      XCTAssertEqual(home.canonicalPath, "Pressable#0")
+      XCTAssertEqual(feed.canonicalPath, "Pressable#1")
+      XCTAssertEqual(home.routeKey, "Tabs")
+      fingerprints += [home.fingerprint, feed.fingerprint]
+    }
+    XCTAssertEqual(Set(fingerprints).count, 2)
+    XCTAssertEqual(fingerprints[0], fingerprints[2])
+    XCTAssertEqual(fingerprints[1], fingerprints[3])
+    XCTAssertNotEqual(fingerprints[0], fingerprints[1])
+  }
+
+  func testWithoutMarkersTheSamePressablesCountTogether() throws {
+    let tree = makeUnnamedTabs(screenPressables: 1, markers: false)
+    report("Tabs/Home")
+    XCTAssertEqual(try anchor(tree.buttons[0], in: tree.window).canonicalPath, "Pressable#1")
+    XCTAssertEqual(try anchor(tree.buttons[1], in: tree.window).canonicalPath, "Pressable#2")
+  }
+
+  func testAMarkerWhoseKeyIsUnreportedStillScopesOrdinals() throws {
+    let tree = makeUnnamedTabs(screenPressables: 2)
+    TugboatAdapters.reportNavigation(
+      factsJSON: "[]", seedsJSON: "[]", focusedRoute: "Tabs/Home", routePathsJSON: "{\"tabs-route\":\"Tabs\"}")
+    XCTAssertEqual(try anchor(tree.buttons[0], in: tree.window).canonicalPath, "Pressable#0")
+  }
+
+  private func build(_ node: [String: Any], in parent: UIView, frame: CGRect, taps: inout [UIView]) {
+    let marker = node["marker"] as? String
+    let id = node["testID"] as? String
+    let view = rn(in: parent, frame, id: id, marker: marker, accessible: node["role"] as? String == "Pressable")
+    if node["tap"] as? Bool == true { taps.append(view) }
+    let children = node["children"] as? [[String: Any]] ?? []
+    let height = max(frame.height / CGFloat(max(children.count, 1)), 4)
+    for (index, child) in children.enumerated() {
+      build(child, in: view, frame: CGRect(x: 0, y: CGFloat(index) * height, width: frame.width, height: height), taps: &taps)
+    }
+  }
+
+  func testTheSharedRouteMarkerFixtureGivesTheSamePathsAsTheAndroidHost() throws {
+    let url = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("conformance/fingerprint/react_native_route_marker/scope.json")
+    let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let cases = try XCTUnwrap(object["cases"] as? [[String: Any]])
+    XCTAssertGreaterThanOrEqual(cases.count, 8)
+    report("Tabs/Home")
+    for entry in cases {
+      let name = try XCTUnwrap(entry["name"] as? String)
+      let tree = try XCTUnwrap(entry["tree"] as? [String: Any])
+      var taps: [UIView] = []
+      let controller = UIViewController()
+      controller.view.backgroundColor = .white
+      // The root of the tree is the route root: not in the path.
+      build(tree, in: controller.view, frame: CGRect(x: 0, y: 0, width: 390, height: 844), taps: &taps)
+      hosted?.close()
+      let window = HostedWindow(controller: controller)
+      hosted = window
+      XCTAssertEqual(taps.count, 1, name)
+      guard let target = taps.first else { continue }
+      XCTAssertEqual(try anchor(target, in: window.window).canonicalPath, entry["path"] as? String, name)
+    }
+  }
+
+  func testAControlUnderAnOuterMarkerWithNoInnerMarkerIsRootedAtTheOuterRoute() throws {
+    // Partial adoption (`screenLayout` on the Stack only): the tab screens have no marker of their own, so
+    // everything inside them is rooted at `Tabs`, not `Tabs/Home`. README: set it on every navigator.
+    let controller = UIViewController()
+    controller.view.backgroundColor = .white
+    let tabs = rn(in: controller.view, CGRect(x: 0, y: 0, width: 390, height: 844), marker: "tabs-route")
+    let home = rn(in: tabs, CGRect(x: 0, y: 0, width: 390, height: 700))
+    let buy = rn(in: home, CGRect(x: 20, y: 100, width: 200, height: 50), id: "buy", accessible: true)
+    let tabBarButton = rn(in: tabs, CGRect(x: 20, y: 760, width: 100, height: 50), id: "tab-feed", accessible: true)
+    let window = HostedWindow(controller: controller)
+    hosted = window
+    report("Tabs/Home")
+    XCTAssertEqual(try anchor(buy, in: window.window).routeKey, "Tabs")
+    XCTAssertEqual(try anchor(tabBarButton, in: window.window).routeKey, "Tabs")
+  }
+
+  func testALeavingNestedScreenIsRootedAtTheNextKnownMarkerUp() throws {
+    // An unknown key is skipped and the walk goes on to the next marker above, not to the focused route.
+    let controller = UIViewController()
+    controller.view.backgroundColor = .white
+    let outer = rn(in: controller.view, CGRect(x: 0, y: 0, width: 390, height: 844), marker: "tabs-route")
+    let stale = rn(in: outer, CGRect(x: 0, y: 0, width: 390, height: 700), marker: "gone-key")
+    let inner = rn(in: stale, CGRect(x: 20, y: 100, width: 200, height: 50), id: "x", accessible: true)
+    let window = HostedWindow(controller: controller)
+    hosted = window
+    report("Tabs/Feed")
+    XCTAssertEqual(try anchor(inner, in: window.window).routeKey, "Tabs")
   }
 }
 #endif

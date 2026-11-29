@@ -82,6 +82,8 @@ android {
         val rnMaskFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_mask/transparent.json").canonicalFile
         // React Native list rows with their index hint and the path of a tap, shared with the Swift host.
         val rnListItemFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_list_item/rows.json").canonicalFile
+        // React Native screen markers scope ordinals (BLE-738), shared with the Swift host.
+        val rnRouteMarkerFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_route_marker/scope.json").canonicalFile
         // Evidence messages as the engine takes them, and the data it records (EvidenceConformanceTest).
         val evidenceFixtures = rootProject.projectDir.resolve("../../conformance/evidence").canonicalFile
         unitTests.all { test ->
@@ -100,6 +102,8 @@ android {
             test.inputs.file(rnMaskFixture)
             test.systemProperty("tugboat.reactNativeListItemFixture", rnListItemFixture.path)
             test.inputs.file(rnListItemFixture)
+            test.systemProperty("tugboat.reactNativeRouteMarkerFixture", rnRouteMarkerFixture.path)
+            test.inputs.file(rnRouteMarkerFixture)
             test.systemProperty("tugboat.evidenceFixtures", evidenceFixtures.path)
             test.inputs.dir(evidenceFixtures)
             // Full stack traces in the CI log: the short form names only the test class's topmost frame.

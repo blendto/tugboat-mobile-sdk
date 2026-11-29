@@ -97,6 +97,10 @@ const conformanceReactNativeMaskFile =
 /// Host-only (Android, Swift): React Native list rows with their index hint and the path of a tap.
 const conformanceReactNativeListItemFile =
     'fingerprint/react_native_list_item/rows.json';
+
+/// Host-only (Android, Swift): React Native screen markers scope ordinals (BLE-738).
+const conformanceReactNativeRouteMarkerFile =
+    'fingerprint/react_native_route_marker/scope.json';
 const conformanceInteractionPayloadVectorsFile =
     'interaction_payload_vectors.json';
 
@@ -185,6 +189,7 @@ List<File> listFixtureFiles(Directory root) {
             relative != conformanceReactNativeTestIdFile &&
             relative != conformanceReactNativeMaskFile &&
             relative != conformanceReactNativeListItemFile &&
+            relative != conformanceReactNativeRouteMarkerFile &&
             relative != conformancePresetsFile;
       })
       .toList();
