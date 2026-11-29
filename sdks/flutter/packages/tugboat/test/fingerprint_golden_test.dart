@@ -8,7 +8,7 @@ import 'package:tugboat/tugboat.dart';
 /// Guards fingerprint identity. Any change to a fixture's fingerprints, route
 /// keys or aliases fails here: bump [tugboatFingerprintSchemaVersion] and
 /// update the golden below in the same change.
-const _goldenSchemaVersion = 7;
+const _goldenSchemaVersion = 8;
 
 /// Observed schema 7 output of [_goldenTree] under the named route `/golden`
 /// and under an anonymous route.

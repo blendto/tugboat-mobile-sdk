@@ -5,7 +5,7 @@
   "description": "Cancelled gesture: no payload key at all. Frames and anchor still map.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "host": {
@@ -87,7 +87,7 @@
         "platform": "ios",
         "versionName": "1.0.0",
         "buildNumber": "1",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       }
     }
   }

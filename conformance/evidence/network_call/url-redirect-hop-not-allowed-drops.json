@@ -5,7 +5,7 @@
   "description": "An allow list must allow every hop: a hop outside it drops the body. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

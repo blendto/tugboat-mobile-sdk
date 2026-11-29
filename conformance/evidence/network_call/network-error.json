@@ -5,7 +5,7 @@
   "description": "A transport failure: outcome network_error, no statusCode. attemptCount 0 is omitted.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

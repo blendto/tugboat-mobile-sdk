@@ -5,7 +5,7 @@
   "description": "Without capabilities.nativeSceneInventory, scene.inventory is accepted and dropped.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": ["cpp"],
   "input": {

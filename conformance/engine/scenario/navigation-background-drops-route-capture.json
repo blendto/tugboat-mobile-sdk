@@ -5,7 +5,7 @@
   "description": "A route capture waits for its transition to settle (transitionMs + settleDelayMs, here 300 + 1000) and a backgrounding before that drops it (BLE-577): the push schedules navigation.deadline.1 at push time + 1300 ms; the app is paused at +500 ms, which cancels the deadline and the barrier timeout; no route capture is requested and no route_change is recorded, even if the deadline timer is delivered late. On resume the forced lifecycle capture is the only capture. Flutter matches: a route capture that has not settled is dropped when the app is backgrounded.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

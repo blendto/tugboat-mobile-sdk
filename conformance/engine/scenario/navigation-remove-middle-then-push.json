@@ -5,7 +5,7 @@
   "description": "React Native for [A,B,C] to [A,C,D]: remove B (naming the visible route C, so invisible: no route_change, no route epoch), then push D. The removal still drops B from the navigator stack, so D's route_change carries routeStack [A,C,D] and stackRevision 3, not [A,B,C,D] and 4.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

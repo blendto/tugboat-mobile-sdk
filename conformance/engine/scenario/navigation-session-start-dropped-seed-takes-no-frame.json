@@ -5,7 +5,7 @@
   "description": "A session_start seed with captureFrame that arrives after a live push is accepted and dropped like any late seed: no record and no capture request.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

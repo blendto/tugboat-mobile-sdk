@@ -5,7 +5,7 @@
   "description": "Dart's toUpperCase is a simple mapping: U+00DF stays (stra\u00dfe -> STRA\u00dfE).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "stra\u00dfe",

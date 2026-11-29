@@ -2,6 +2,9 @@ part of 'anchors.dart';
 
 /// Algorithm version for canonical-tree fingerprinting (denylist, tokenization).
 ///
+/// v8 (BLE-757): the React Native path grammar ships under this number. Flutter's
+/// own paths and hashes are unchanged from v7, so no aliases are emitted.
+///
 /// v7 (#139): overlay-host ordinals are not part of the path, and the
 /// `ListTileTheme` and `SwitchTheme` wrappers are transparent.
 ///
@@ -24,7 +27,7 @@ part of 'anchors.dart';
 /// v3: fixed `[item]` list-collapse (single token per row), generic-aware
 /// denylist matching + expanded denylist, and the verbose structural path
 /// skeleton moved out of the serialized `*Parts` (hash-only now).
-const int tugboatFingerprintSchemaVersion = 7;
+const int tugboatFingerprintSchemaVersion = 8;
 
 const _canonicalDenylist = <String>{
   'Padding',

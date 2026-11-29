@@ -5,7 +5,7 @@
   "description": "Dart has no cycle check for bodies: a self-containing list is followed until the depth limit.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",
