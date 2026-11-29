@@ -201,9 +201,11 @@ Network:
   direct `expo/fetch` import is recorded only through `Tugboat.wrapFetch`. The wrapper is installed only
   on iOS, with `captureNetwork` not `false`, when the global `fetch` is Expo's. With
   `EXPO_PUBLIC_USE_RN_FETCH=1` the global is React Native's `fetch`, which is recorded natively, so it is
-  not wrapped (one event per call, never two). `networkRoutes`, `networkUnmatchedRoutes` and `networkAllowHosts` apply to this path as to every
-  native call. `Tugboat.stop()` puts the original back. Device-checked
-  on the iOS simulator in Expo 58 (see the CHANGELOG).
+  not wrapped (one event per call, never two). `networkRoutes`, `networkUnmatchedRoutes` and
+  `networkAllowHosts` apply to this path as to every native call. `Tugboat.stop()` puts the original back.
+  Checked on the iOS simulator in Expo 58 with and without that flag (a `fetch`, a streamed direct import,
+  `XMLHttpRequest`, a refused connection and an aborted `fetch`: one event each); not checked on a device,
+  nor with axios itself (it runs on `XMLHttpRequest`).
 - **Each call is recorded once.** Network capture is native and sits below `fetch`, `XMLHttpRequest` and
   every library built on them, so there is one recorder per call and no JS-side adapter to double it. The
   one exception is Expo's `fetch` on iOS, above, which is recorded by the JavaScript wrapper and, by
