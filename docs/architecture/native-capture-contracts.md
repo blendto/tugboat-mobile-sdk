@@ -278,11 +278,18 @@ source.
 its `event`, time, `gesture`, `route`, `routeKey` and `beforeFrame` and
 `afterFrame`, and carries `redaction: "sensitive"`. It records no target
 fingerprint, no target anchor, no position, no end position, no delta and no
-scale. Two kinds of gesture need their own sentence:
+scale. `routeKey` is the visible route when the gesture began, read from the
+engine's own route state and never from an anchor the host sent, so its presence
+does not tell a tap that hit a target from one that hit a gap. Two kinds of
+gesture need their own sentence:
 
 - A scroll whose scrollable is inside a `sensitive` region carries no offsets,
   no scroll anchor and no scroll samples. The scroll's gesture is redacted
   whole, even when the pointer driving it was not itself inside the region.
+  The converse is not true: when only the pointer is inside a region and the
+  scrollable is an ordinary one (a sensitive row in a plain list), the
+  interaction is redacted but the scroll samples (offsets,
+  `scrollableFingerprint`) are kept.
 - A navigation that claims such a gesture as its cause names the interaction
   (`causeEventId`, `causedByInteractionId`, `causeGesture`) but carries no
   `causeTargetFingerprint`.
@@ -293,7 +300,8 @@ scale. Two kinds of gesture need their own sentence:
 | `redaction` | absent | `"sensitive"` |
 | `targetFingerprint`, `targetAnchor`, `fingerprintConfidence`, `targetResolutionFailureReason` | kept | dropped |
 | `payload.position`, `payload.endPosition`, `payload.delta`, `payload.scale` | kept | dropped |
-| `payload.startOffset`, `payload.endOffset`, scroll samples, scroll anchor | kept | dropped |
+| `payload.startOffset`, `payload.endOffset`, scroll anchor | kept | dropped |
+| Scroll samples (offsets, `scrollableFingerprint`) | kept | dropped when the scrollable is inside a region; kept when only the pointer is |
 | `payload.pointerCount`, `payload.overscrollCount`, `payload.pressDurationMs` | kept | kept (see the residuals) |
 | `route_change.causeTargetFingerprint` of a navigation the gesture caused | kept | dropped |
 
@@ -301,8 +309,11 @@ scale. Two kinds of gesture need their own sentence:
 geometry, because only it sees the tree (the engine is I/O-free and sees no
 tree, ADR 0009). It sends `sensitive: true` on the pointer `down` and `up`
 ([stateful design](../../core/session-engine/docs/stateful-engine.md) section
-9.1) and on a scroll `start`. Any contact of a multi-finger gesture that went
-down inside a region makes the whole gesture sensitive. An anchor the adapter
+9.1), on the `start` and `end` of a trackpad `input.panZoom`, and on a scroll
+`start`. A mark on any contact of a multi-finger gesture, on its `down` or its
+`up`, at any time before the gesture publishes, makes the whole gesture
+sensitive (the engine keeps the mark per gesture, so a late finger that lifts
+without moving still counts). `sensitive: null` is the same as absent. An anchor the adapter
 sends with a sensitive pointer is discarded by the engine, so an adapter that
 has already resolved one is not leaking by sending it; it should not spend the
 walk resolving it.
@@ -373,6 +384,10 @@ Content an adapter may leave visible, with the reason and the follow-up.
     sequence of them shows that someone tapped six times in four seconds.
     `pressDurationMs` (a tap's duration, when the host enables it) is kept
     too. Count and rhythm can hint at a PIN's length.
+  - *Exploration inventories.* In exploration mode a tap inside a region
+    still records the route's `scene_inventory`, which lists the elements on
+    that route, the keypad's keys included. It describes the screen, not the
+    tap, and is the inventory any tap on the route records.
   - *Marks the developer did not place.* Only a marked region redacts its
     gestures. A keypad that is not marked records its taps, key identity and
     position as any other tap.

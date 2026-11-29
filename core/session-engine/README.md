@@ -320,7 +320,7 @@ message `input`. The field-level vocabulary is in
 | `engine.config` | optional | `{}` | Query. `result.config` is the effective configuration: every `engine.configure` group except `host` (`limits`, `gesture`, `interaction`, `navigation`, `capture`, `collector`, `capabilities`), each field under its `engine.configure` name with its value, so a fresh handle reports the defaults below. Hosts read their timeouts from it (below). |
 | `engine.health` | none | `{}` | Query. `result.health.sinks` is `{pending, accepted, dropped}`, the fields of Dart's `TugboatHealth.sinks`: `pending` is what delivery holds now (queued, waiting for a retry, or in a request that has not finished, a replaced session's included), `accepted` and `dropped` are running totals over every session of the handle. `dropped` counts events and frames evicted at the bounds, backlog a new session or `engine.dispose` discarded, and requests of a replaced session the collector left to retry. SDK-local: never sent to the collector. |
 | `input.pointer` | mono | `{pointerId, phase, x, y, device, tap?, sensitive?}` | A pointer fact (section 9.1). `phase`: `down`, `move`, `up`, `cancel`; `device`: `touch`, `mouse`, `stylus`, `trackpad` (validated; it does not change classification, as in Dart). `x`, `y` are logical pixels in the adapter's surface space. `tap {anchor?, failureReason?, inventory?}` is allowed on `down` (exploration pre-tap evidence) and `up`. `sensitive` (boolean, `down` and `up` only) says the down point is inside a sensitive region: the gesture's `interaction` event then carries `redaction: "sensitive"` and no target fingerprint, anchor, position, end position, delta or scale, and discards any `tap` anchor (section 9.1; BLE-688). A `pointerId` must be unique per contact. |
-| `input.panZoom` | mono | `{pointerId, phase, x, y, panX?, panY?, scale?}` | A trackpad pan/zoom contact at `x, y`. `phase`: `start`, `update`, `end`. The cumulative `panX`, `panY`, and `scale` are required on `update` and not allowed otherwise. |
+| `input.panZoom` | mono | `{pointerId, phase, x, y, panX?, panY?, scale?, sensitive?}` | A trackpad pan/zoom contact at `x, y`. `phase`: `start`, `update`, `end`. The cumulative `panX`, `panY`, and `scale` are required on `update` and not allowed otherwise. `sensitive` (BLE-688) is allowed on `start` and `end` only. |
 | `scroll` | mono | `{scrollableId, phase, offset?, axis?, maxScrollExtent?, anchor?, sensitive?}` | `phase`: `start`, `update`, `end`, `overscroll`. `offset` and `axis` (`vertical`, `horizontal`) are required except on `overscroll`, which carries only the id; `maxScrollExtent` gives samples their `offsetNorm`; `anchor` (the scrollable's) is allowed on `start` only. `sensitive` (boolean, `start` only): the scrollable is inside a sensitive region, so the scroll records no offsets, anchor or samples and its gesture is redacted whole (BLE-688). `scrollableId` is stable for the scrollable's lifetime. |
 | `focus` | mono | `{kind}` | `text_input`, `other`, or `none`: what now holds primary focus. Tracked without a session too; records `focus_changed` (with `focusChanges`) only for transitions involving a text input. |
 | `systemInput` | mono | `{input}` | `back`, `volume_up`, `volume_down`, `volume_mute`, `power`, `media_play_pause`. Records `system_input` with the `systemInput` capability. |
@@ -390,12 +390,14 @@ per pointer gesture from the facts above, with Dart's controller rules:
   and `beforeFrame` stays absent (BLE-743). Without an observed boundary, with a
   frame of another boundary generation, or outside the boundary, the
   interaction has no positions. `cancelled` has no payload.
-- **Sensitive regions.** A pointer `down` or `up`, or a scroll `start`, with
-  `sensitive: true` (BLE-688) makes its gesture publish with `redaction:
-  "sensitive"` and without target fingerprint and anchor, position, end
-  position, delta, scale, scroll offsets and scroll samples; a discarded tap
-  anchor leaves only its `routeKey`, and a navigation that claims the gesture
-  has no `causeTargetFingerprint`. Section 9.1 has the rule.
+- **Sensitive regions.** A pointer `down` or `up`, a trackpad `input.panZoom`
+  `start` or `end`, or a scroll `start`, with `sensitive: true` (BLE-688) makes
+  its gesture publish with `redaction: "sensitive"` and without target
+  fingerprint and anchor, position, end position, delta, scale and scroll
+  offsets (and, for a marked scrollable, scroll samples); a mark on any contact
+  of a multi-finger gesture covers the whole gesture; a discarded tap anchor
+  leaves no trace and `routeKey` is the visible route; a navigation that
+  claims the gesture has no `causeTargetFingerprint`. Section 9.1 has the rule.
 - **Teardown.** `paused`, `hidden`, `detached`, `session.end`, and a
   replacing `session.start` cancel settles and outstanding captures,
   abandon pending pointers (a tap becomes `cancelled`; swipe, scroll, pan,
