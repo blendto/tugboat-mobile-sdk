@@ -78,6 +78,30 @@ Without it, a list works, with a weaker path:
 a list without the hint. Do not use `Tugboat.CellRenderer` or `Tugboat.ListItem` with them until
 they are covered, as a recycled row would keep an index that is no longer its own.
 
+## Scrolls
+
+Scrolls are recorded natively, with nothing to configure and nothing sent from JavaScript: the host
+adapter watches React Native's scroll views (`ScrollView`, `FlatList`, `SectionList`, horizontal lists,
+nested scrollers) for their offsets, and a scroll is `start`, `update`s, `end` (and `overscroll` at an
+edge). `start` carries the scroll view's anchor, built with the same path grammar as a tap, so a
+`FlatList` with `testID="feed"` is `Scrollable#feed`, and a vertical list inside a horizontal pager is
+`Scrollable#pager/Scrollable#page-0`. A horizontal list is `Scrollable` too, on both OSes (not
+`AndroidHorizontalScrollView`), so a carousel has the same path and fingerprint on Android and iOS. A
+list's anchor is the list, not a row, so it is the same with and without `Tugboat.CellRenderer`.
+
+Checked on a Nokia 5.4 and an iPhone simulator with the example's Scroll playground
+(`example/tools/script-scroll.txt`: an unhinted and a hinted `FlatList`, a carousel, the page, a nested
+vertical page and a nested horizontal pager): every swipe is one `scroll` event, and the fingerprints
+and paths are the same on both OSes. Run it with `SCRIPT=tools/script-scroll.txt tools/gate.sh`.
+
+- A swipe in the first second or so after a navigation can lose its `position` (and `beforeFrame`) on
+  Android: the route change is reported after the swipe. The scroll still has its anchor.
+- The same swipe does not scroll the same distance on both OSes (fling physics differ), and a swipe that
+  runs into the end of a list can carry an `overscrollCount` on one OS and not the other (seen once
+  on iOS for the page scroll, not on Android).
+- `FlashList` is not tested: it is not a dependency of the example. It is built on `ScrollView`, so its
+  scroll view should be recorded like any other, but its rows are not hinted (see "Lists").
+
 ## Expo
 
 Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).
