@@ -574,6 +574,9 @@ and frames included, is reported and dropped as before. The send comes first in
 the response's effects, so a host that runs them in order starts it before the
 cancels. Hosts must let the request finish (or time out) before they tear the
 HTTP client down.
+`engine.dispose` without `at` runs at monotonic time 0, so every lifecycle wait
+ever set still counts as blocking and the attempt is made; hosts that care about
+that distinction send `at` (the Android and Swift hosts always do).
 
 ### 7.5 Queues and bounds
 

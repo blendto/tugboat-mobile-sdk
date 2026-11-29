@@ -235,25 +235,6 @@ void enter_lifecycle(DeliveryContext& ctx) {
        std::move(keys), std::move(flight));
 }
 
-void send_final_session_end_impl(DeliveryContext& ctx) {
-  DeliveryState& d = ctx.delivery();
-  const LifecycleEntry* end = d.lifecycle.find_session_end();
-  if (d.phase == DeliveryPhase::kOff || end == nullptr ||
-      !lane_send_blocked(ctx, HttpLane::kLifecycle)) {
-    return;
-  }
-  const LifecycleBody body = lifecycle_body(ctx, *end);
-  const int64_t timeout_ms = d.config.json_timeout_ms;
-  ctx.out->effects.push_back(HttpSend{
-      "http-" + std::to_string(d.next_request++), HttpLane::kLifecycle,
-      "/v1/sessions", timeout_ms,
-      JsonBody{encode_json(collector_lifecycle_json(*d.host, body))},
-      body.session_id,
-      {lifecycle_delivery_key(body.session_id, body.event_type,
-                              dart_iso8601_utc(body.triggered_at_us))},
-      true});
-}
-
 void on_lifecycle_result(DeliveryContext& ctx, const TransportResult& result) {
   DeliveryState& d = ctx.delivery();
   const Verdict verdict = classify(result);
@@ -571,7 +552,22 @@ void begin_pass(DeliveryContext& ctx) {
 }  // namespace
 
 void send_final_session_end(DeliveryContext& ctx) {
-  send_final_session_end_impl(ctx);
+  DeliveryState& d = ctx.delivery();
+  const LifecycleEntry* end = d.lifecycle.find_session_end();
+  if (d.phase == DeliveryPhase::kOff || end == nullptr ||
+      !lane_send_blocked(ctx, HttpLane::kLifecycle)) {
+    return;
+  }
+  const LifecycleBody body = lifecycle_body(ctx, *end);
+  const int64_t timeout_ms = d.config.json_timeout_ms;
+  ctx.out->effects.push_back(HttpSend{
+      "http-" + std::to_string(d.next_request++), HttpLane::kLifecycle,
+      "/v1/sessions", timeout_ms,
+      JsonBody{encode_json(collector_lifecycle_json(*d.host, body))},
+      body.session_id,
+      {lifecycle_delivery_key(body.session_id, body.event_type,
+                              dart_iso8601_utc(body.triggered_at_us))},
+      true});
 }
 
 void request_pass(DeliveryContext& ctx) {

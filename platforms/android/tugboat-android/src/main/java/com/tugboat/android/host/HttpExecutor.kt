@@ -34,36 +34,43 @@ internal class HttpExecutor(
     @Volatile private var closed = false
 
     override fun send(request: HttpRequest, onResult: (TransportOutcome) -> Unit) {
-        if (request.finalAttempt) finalAttempts.incrementAndGet()
         val send = Send(request, onResult)
+        if (request.finalAttempt) {
+            startFinal(send)
+            return
+        }
         try {
             executor.execute(send)
         } catch (closedOrFailed: Throwable) {
-            runOrAbandon(send)
+            send.abandon()
         }
     }
 
-    /** A final attempt that lost the race with [close] still runs, on a thread of its own. */
-    private fun runOrAbandon(send: Send) {
-        if (send.request.finalAttempt) {
-            try {
-                daemon(send, "tugboat-io-final").start()
-                return
-            } catch (failure: Throwable) {
-                Log.w(TAG, "final attempt not started: ${failure.javaClass.simpleName}")
-            }
+    /**
+     * A final attempt (BLE-754) never runs on the executor: [close] calls `shutdownNow()`, which interrupts the
+     * executor's thread, and Android's okio-backed `HttpURLConnection` fails a socket read or write with
+     * `InterruptedIOException` on an interrupted thread. It gets a daemon thread of its own, bounded by the
+     * request's deadline, so closing the host cannot reach it.
+     */
+    private fun startFinal(send: Send) {
+        finalAttempts.incrementAndGet()
+        send.countsAsFinal = true
+        try {
+            daemon(send, "tugboat-io-final").start()
+        } catch (failure: Throwable) {
+            Log.w(TAG, "final attempt not started: ${failure.javaClass.simpleName}")
+            send.abandon()
         }
-        send.abandon()
     }
 
     /**
      * Requests that never started are answered with [TransportOutcome.Error].
      * A request already running keeps its deadline and answers normally, and
-     * so does a final attempt ([HttpRequest.finalAttempt]), queued or not.
+     * so does a final attempt ([HttpRequest.finalAttempt]), which is on its own thread.
      */
     override fun close() {
         closed = true
-        executor.shutdownNow().forEach { (it as? Send)?.let(::runOrAbandon) }
+        executor.shutdownNow().forEach { (it as? Send)?.abandon() }
         shutDownWatchdogWhenIdle()
     }
 
@@ -115,6 +122,9 @@ internal class HttpExecutor(
         val request: HttpRequest,
         private val onResult: (TransportOutcome) -> Unit,
     ) : Runnable {
+        /** Set by [startFinal], which counted this send in [finalAttempts]. */
+        @Volatile var countsAsFinal = false
+
         override fun run() = deliver(perform(request))
 
         fun abandon() = deliver(TransportOutcome.Error)
@@ -125,7 +135,7 @@ internal class HttpExecutor(
             } catch (failure: Throwable) {
                 Log.e(TAG, "transport result callback failed", failure)
             } finally {
-                if (request.finalAttempt) {
+                if (countsAsFinal) {
                     finalAttempts.decrementAndGet()
                     shutDownWatchdogWhenIdle()
                 }

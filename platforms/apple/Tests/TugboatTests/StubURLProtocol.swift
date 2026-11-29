@@ -9,6 +9,8 @@ final class StubURLProtocol: URLProtocol {
     case response(status: Int, headers: [String: String], body: Data)
     case failure(URLError.Code)
     case redirect(status: Int, location: String)
+    /// Answers `delay` seconds after the request starts, unless it was cancelled first.
+    case delayed(delay: TimeInterval, status: Int, body: Data)
     /// Never answers; only cancellation ends the request.
     case hang
   }
@@ -72,12 +74,25 @@ final class StubURLProtocol: URLProtocol {
       // When the session refuses the redirect, the 3xx is the final response.
       client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
       client.urlProtocolDidFinishLoading(self)
+    case let .delayed(delay, status, body):
+      DispatchQueue.global().asyncAfter(deadline: .now() + delay) { [weak self] in
+        guard let self = self, !self.cancelled.current,
+          let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: [:])
+        else { return }
+        client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client.urlProtocol(self, didLoad: body)
+        client.urlProtocolDidFinishLoading(self)
+      }
     case .hang:
       break
     }
   }
 
-  override func stopLoading() {}
+  private let cancelled = Locked(false)
+
+  override func stopLoading() {
+    cancelled.withLock { $0 = true }
+  }
 
   /// URLSession hands a protocol the body as a stream, not `httpBody`.
   private static func body(of request: URLRequest) -> Data {

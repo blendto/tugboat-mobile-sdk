@@ -283,6 +283,36 @@ final class HTTPExecutorTests: XCTestCase {
     XCTAssertEqual(outcome.current, .timeout)
   }
 
+  /// BLE-754: `Tugboat.stop()` calls `close()` and drops every owner of the executor; the final
+  /// `session_end` it just sent must still complete, not be cancelled by the executor's deinit.
+  func testARequestStillCompletesAfterCloseAndReleasingEveryOwner() {
+    StubURLProtocol.reset { _ in .delayed(delay: 0.5, status: 202, body: Data("{\"ok\":true}".utf8)) }
+    let answered = expectation(description: "answered once")
+    answered.assertForOverFulfill = true
+    let outcome = Locked<TransportOutcome?>(nil)
+    var local: HTTPExecutor? = makeExecutor(baseURL: "http://127.0.0.1:3000/")
+    weak var weakExecutor = local
+    local?.send(json("{}", timeoutMs: 20_000)) { result in
+      outcome.withLock { $0 = result }
+      answered.fulfill()
+    }
+    let deadline = Date().addingTimeInterval(Self.progress)
+    while StubURLProtocol.received.isEmpty && Date() < deadline {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+    }
+    XCTAssertEqual(StubURLProtocol.received.count, 1, "the request started")
+    local?.close()
+    local = nil
+    wait(for: [answered], timeout: Self.progress)
+    XCTAssertEqual(outcome.current, .http(status: 202, body: "{\"ok\":true}"))
+    // Once answered, nothing keeps the executor alive.
+    let released = Date().addingTimeInterval(Self.progress)
+    while weakExecutor != nil && Date() < released {
+      RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+    }
+    XCTAssertNil(weakExecutor)
+  }
+
   func testAnswersComeFromTheIOQueueExactlyOnce() {
     let answered = expectation(description: "answered")
     answered.assertForOverFulfill = true
