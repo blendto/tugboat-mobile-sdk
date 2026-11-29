@@ -63,9 +63,11 @@ Fabric view flattening is the reason the marks are a view of their own class: a 
 
 ## iOS: Simulator (iPhone 17, iOS 27.2). Not a device.
 
-`ios-simulator/` (its own README and `results.json`). 11 of 11 steps pass on the same lab, with the
+`ios-simulator/` (its own README and `results.json`). 15 of 15 steps pass on the same lab, with the
 same expectations, driven by an XCUITest and checked by `example/tools/maskcheck_ios.py`.
-Step 10 (fail closed) is `wholeFrame`; step 8 (inactive tab) has no cyan, as intended.
+Step 10 (fail closed) is `wholeFrame` with reason `walkExhausted`; step 8 (inactive tab) has no
+cyan, as intended. Steps 12 to 15 add a React Native `<Modal>` (presented by UIKit outside the
+root view): with a mark missing (step 14) the modal's unmarked magenta view is masked too.
 
 **A real leak was found and fixed.** The first iOS run failed 9 of 11 steps: the host masked a
 marked view at its own frame only, and React Native views do not clip, so the magenta child

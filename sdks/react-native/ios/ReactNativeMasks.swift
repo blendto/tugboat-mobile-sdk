@@ -162,8 +162,8 @@ final class ReactNativeMasks {
     // React Native content presented outside the root view (a `<Modal>`, a modally presented native-stack
     // screen) is in the same window but not under the root, and the walk stops below the root: so any
     // React Native view the walk reaches is outside it. Boxed whole while the rules cannot be trusted.
-    if unsafe, types.isManaged(view) { return .wholeView }
     if view is UIWindow, missingMark, findRoot(in: view, types: types) == nil { return .wholeFrame }
+    if unsafe, !(view is UIWindow), types.isManaged(view) { return .wholeView }
     if types.isText(view) { return .text }
     if types.isMedia(view) { return .media }
     return isUnknownLeaf(view, types: types) ? .media : nil
