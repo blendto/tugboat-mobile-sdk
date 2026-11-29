@@ -29,6 +29,15 @@ import XCTest
 @objc(RCTSafeAreaViewComponentView) class FakeRNSafeArea: FakeRNView {}
 /// A navigation bar button on iOS 27: a SwiftUI hosting view that is not a React Native view.
 final class FakeBarButtonHostingView: UIView {}
+/// A zero-size container that still passes touches to its subviews, as iOS 27's `_UIInheritedView` does.
+final class FakeZeroSizeContainer: UIView {
+  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    for view in subviews.reversed() {
+      if let hit = view.hitTest(view.convert(point, from: self), with: event) { return hit }
+    }
+    return nil
+  }
+}
 
 /// The React Native path grammar on iOS, with the worked examples of the design note as cases.
 final class ReactNativeIdentityTests: XCTestCase {
@@ -420,6 +429,58 @@ final class ReactNativeIdentityTests: XCTestCase {
     XCTAssertEqual(one.actions, ["tap"])
     guard case let .failed(reason) = tap(text, in: window) else { return XCTFail("a non-control area is no target") }
     XCTAssertEqual(reason, .noActionableCandidate)
+  }
+
+  /// A React Native `Pressable` as a bar item's custom view (`headerRight` of `react-native-screens`) on a real
+  /// `UINavigationController`: it resolves by the React Native rules, not by the UIControl rule.
+  func testAReactNativePressableInARealNavigationBarIsATarget() throws {
+    let first = UIViewController()
+    let second = UIViewController()
+    second.title = "Details"
+    let item = FakeRNView(frame: CGRect(x: 0, y: 0, width: 80, height: 36))
+    item.isAccessibilityElement = true
+    item.accessibilityIdentifier = "save"
+    let label = FakeRNParagraph(frame: CGRect(x: 0, y: 0, width: 80, height: 36))
+    item.addSubview(label)
+    second.navigationItem.rightBarButtonItem = UIBarButtonItem(customView: item)
+    let nav = UINavigationController(rootViewController: first)
+    nav.pushViewController(second, animated: false)
+    TugboatAdapters.setScreen(name: "Details", instanceId: "Details")
+    let window = HostedWindow(controller: nav)
+    hosted = window
+    window.settle(0.6)
+    try XCTSkipIf(label.window == nil || label.bounds.width == 0, "the bar did not host the custom view")
+    let outcome = tap(label, in: window.window, route: "Details")
+    guard case let .anchor(result) = outcome else {
+      return XCTFail("expected an anchor for \(outcome)")
+    }
+    XCTAssertTrue(result.canonicalPath.hasPrefix("Host#"), result.canonicalPath)
+    XCTAssertTrue(result.canonicalPath.hasSuffix("/Pressable#save"), result.canonicalPath)
+    XCTAssertEqual(result.tag, "save")
+    XCTAssertEqual(result.role, "button")
+    XCTAssertEqual(result.actions, ["tap"])
+  }
+
+  /// The same under a hosting view with the zero-size containers of iOS 27 between the host and the item, and a
+  /// native control beside it: the `Pressable` is `Host#0/Pressable#save`, the control is `Host#0/Control#0`.
+  func testAReactNativePressableUnderAHostingViewBeatsTheControlRule() throws {
+    var pressable: UIView!
+    var inner: UIView!
+    var control: UIView!
+    let window = makeWindow { root in
+      let bar = rn(FakeRNSafeArea.self, in: root, CGRect(x: 0, y: 0, width: 390, height: 60))
+      let host = plain(in: bar, CGRect(x: 0, y: 0, width: 390, height: 60), as: FakeBarButtonHostingView.self)
+      let zero = plain(in: host, CGRect(x: 0, y: 0, width: 0, height: 0), as: FakeZeroSizeContainer.self)
+      pressable = rn(in: zero, CGRect(x: 280, y: 10, width: 80, height: 40), id: "save", accessible: true)
+      inner = rn(FakeRNParagraph.self, in: pressable, CGRect(x: 0, y: 0, width: 80, height: 40))
+      control = plain(in: host, CGRect(x: 10, y: 10, width: 44, height: 44), as: UIControl.self)
+    }
+    for view in [pressable!, inner!] {
+      let result = try anchor(view, in: window)
+      XCTAssertEqual(result.canonicalPath, "Host#0/Pressable#save")
+      XCTAssertEqual(result.tag, "save")
+    }
+    XCTAssertEqual(try anchor(control, in: window).canonicalPath, "Host#0/Control#0")
   }
 
   private static func descendants(of view: UIView) -> [UIView] {

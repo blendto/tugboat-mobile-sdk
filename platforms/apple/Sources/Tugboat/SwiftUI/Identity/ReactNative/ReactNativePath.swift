@@ -96,15 +96,30 @@ enum ReactNativePath {
   ) -> ReactNativeResolution? {
     let surface = surface(of: hit, in: window)
     let chain = lineage(from: surface.root, to: hit, settings: settings)
-    guard let index = targetIndex(in: chain, rule: rule) else { return nil }
-    var nodes = Array(chain[...index])
+    var nodes: [ReactNativeNode]
+    var embeddedStart: UIView?
     var hosted: (control: ReactNativeNode, ordinal: Int)?
-    if let hostIndex = nodes.lastIndex(where: { $0.isHosting }), nodes[(hostIndex + 1)...].allSatisfy({ $0.role == nil }) {
-      // Native chrome under the tree (on iOS 27 a navigation bar is one hosting view for all its buttons):
-      // the target is the UIControl under the finger, `Host#<k>/Control#<n>`; no control, no target.
-      guard let found = hostedControl(hit: hit, host: nodes[hostIndex].view) else { return nil }
-      nodes = Array(nodes[...hostIndex])
-      hosted = (ReactNativeNode(view: found.view, role: nil, hostToken: "Control", name: nil, isTransparent: false), found.ordinal)
+    if chain.last?.view !== hit, let hostIndex = chain.lastIndex(where: { $0.isHosting }),
+      chain[(hostIndex + 1)...].allSatisfy({ $0.role == nil }),
+      let embedded = embeddedReactNative(hit: hit, host: chain[hostIndex].view, rule: rule, settings: settings)
+    {
+      // A React Native view under native chrome (a custom `headerLeft` / `headerRight`): the lineage is cut
+      // at the zero-size container, so the React Native rules apply from the first tagged view below the
+      // host. They take priority over the UIControl rule.
+      nodes = Array(chain[...hostIndex]) + embedded
+      embeddedStart = embedded.first?.view
+    } else {
+      guard let index = targetIndex(in: chain, rule: rule) else { return nil }
+      nodes = Array(chain[...index])
+      if rule == .tap, let hostIndex = nodes.lastIndex(where: { $0.isHosting }),
+        nodes[(hostIndex + 1)...].allSatisfy({ $0.role == nil })
+      {
+        // Native chrome under the tree (on iOS 27 a navigation bar is one hosting view for all its buttons):
+        // the target is the UIControl under the finger, `Host#<k>/Control#<n>`; no control, no target.
+        guard let found = hostedControl(hit: hit, host: nodes[hostIndex].view) else { return nil }
+        nodes = Array(nodes[...hostIndex])
+        hosted = (ReactNativeNode(view: found.view, role: nil, hostToken: "Control", name: nil, isTransparent: false), found.ordinal)
+      }
     }
     let target = hosted?.control ?? nodes[nodes.count - 1]
     let alias = settings.testIdInPath ? nodes.reversed().compactMap { $0.name }.first : nil
@@ -113,6 +128,11 @@ enum ReactNativePath {
     var scopeTagged: ReactNativeRole?
     var tagged: ReactNativeRole?
     for node in nodes {
+      if node.view === embeddedStart, let parent = node.view.superview {
+        scope = parent
+        scopeTagged = nil
+        tagged = nil
+      }
       if node.isKept, let token = node.token {
         let ordinal = ordinal(of: node, in: scope, tagged: scopeTagged, settings: settings)
         segments.append(segment(token: token, name: node.name, ordinal: ordinal))
@@ -123,6 +143,36 @@ enum ReactNativePath {
     }
     if let hosted = hosted { segments.append("Control#\(hosted.ordinal)") }
     return ReactNativeResolution(target: target, path: segments.joined(separator: "/"), alias: alias, isModal: surface.isModal)
+  }
+
+  // MARK: React Native views inside a hosting view
+
+  /// The nodes of a React Native subtree under `host` that holds `hit`, from its first React Native view down
+  /// to the target of `rule`, or nil when no React Native view lies between the host and the hit, or none of
+  /// them is a target. Views that are not React Native views (the zero-size containers of iOS 27 bar items)
+  /// above the first tagged view are walked through, not dropped.
+  static func embeddedReactNative(
+    hit: UIView, host: UIView, rule: TargetRule, settings: ReactNativeIdentity.Settings
+  ) -> [ReactNativeNode]? {
+    var views: [UIView] = []
+    var current: UIView? = hit
+    while let view = current, view !== host, views.count < ViewTree.maxDepth {
+      views.append(view)
+      current = view.superview
+    }
+    guard current === host else { return nil }
+    views.reverse()
+    guard let start = views.firstIndex(where: { ReactNativeViews.role(of: $0) != nil }) else { return nil }
+    var nodes: [ReactNativeNode] = []
+    var tagged: ReactNativeRole?
+    for view in views[start...] {
+      if isExcluded(view) { break }
+      let node = node(view, taggedAbove: tagged, settings: settings)
+      nodes.append(node)
+      tagged = node.role ?? tagged
+    }
+    guard let index = targetIndex(in: nodes, rule: rule) else { return nil }
+    return Array(nodes[...index])
   }
 
   // MARK: Controls inside a hosting view

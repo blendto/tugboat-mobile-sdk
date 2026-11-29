@@ -24,7 +24,10 @@ entry here must match it.
   `Host#<k>/Control#<n>` (ordinal among the host's controls), role `button` for button classes, actions
   `tap`: the back button and a right bar button get different fingerprints. A tap in a hosting view
   with no control under it (SwiftUI text, empty space, a SwiftUI `Button`, the navigation bar title) has no
-  target (`no_actionable_candidate`). A contract change in captured evidence for React Native apps
+  target (`no_actionable_candidate`). A React Native view inside a hosting view (a custom bar item such as
+  `headerRight`) follows the React Native rules and takes priority over the control rule
+  (`Host#0/Pressable#save`). A scroll anchor under a hosting view is unchanged (the rule applies to taps
+  only). A contract change in captured evidence for React Native apps
   on iOS only; native SwiftUI apps are unchanged.
 
 ## 0.1.1
