@@ -10,6 +10,7 @@ request cancels its previous runs; runs on `main` are never cancelled.
 | `flutter-adapter.yml` | `sdks/flutter/`, `conformance/`, root pubspec, its scripts | Format, analyze, Pigeon outputs, package tests (including the example's checklist and smoke test on the host renderer), pub publish dry-run |
 | `image-core.yml` | `core/`, `conformance/`, its scripts | C++ image core and session engine with ASan/UBSan, short fuzz runs |
 | `apple-runtime.yml` | `TugboatCaptureRuntime.podspec`, `Package.swift`, `platforms/apple/`, `core/image-processing/` | `pod lib lint` of TugboatCaptureRuntime |
+| `android-sdk-unit-tests.yml` | `platforms/android/`, `core/session-engine/`, `conformance/`, its workflow file | `:tugboat-android:testDebugUnitTest` (JVM unit tests, Robolectric; BLE-758) |
 | `version-bump-check.yml` | always (pull requests only) | Version policy, API surfaces, pins |
 
 When a workflow starts reading files outside its list, add them to its
@@ -29,8 +30,6 @@ nightly.
 | `android-runtime.yml` | `build-android-runtime.sh --runtime-only`: capture-runtime tests, capture-runtime-test unit tests and androidTest APK, release AAR, local Maven publish, `:sample:assembleDebug`; API dump; plugin compiled against the pinned and the in-repo runtime | Also `tugboat-android`, `tugboat-sample`, `tugboat-compose` and `tugboat-okhttp` (tests, release AARs, Compose and OkHttp version matrices) |
 | `android-runtime-device.yml` | `:capture-runtime-test` instrumented tests on API 26 and 34 emulators | Also `:tugboat-android` instrumented tests |
 | `apple-host.yml` | `test-apple-host.sh --runtime-only`: `TugboatCaptureRuntimeTests` on an iOS simulator | Also `swift build --target Tugboat`, every other test target (`TugboatTests`, `TugboatAccessibilityActivationTests`, `TugboatSessionEngineTests`), the SwiftUI sample build and its XCUITests, and TugboatAlamofire (on demand only; nightly is Android only) |
-
-Separately, `android-sdk-unit-tests.yml` runs `:tugboat-android:testDebugUnitTest` on every pull request that changes `platforms/android/**` or `core/session-engine/**` (no label needed; BLE-758).
 
 **Full tier: daily.** `nightly.yml` runs at 02:00 UTC on `main`, Android only
 for now: `device-suite.yml` (Android), `android-runtime.yml` and

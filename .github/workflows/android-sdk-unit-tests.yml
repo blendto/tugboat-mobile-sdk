@@ -9,6 +9,7 @@ on:
     paths:
       - 'platforms/android/**'
       - 'core/session-engine/**'
+      - 'conformance/**'
       - '.github/workflows/android-sdk-unit-tests.yml'
   workflow_dispatch:
 
@@ -23,7 +24,7 @@ jobs:
   tugboat-android:
     name: tugboat-android unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,12 +39,15 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      # The tests build the engine through the NDK (JNI), so the NDK and CMake are needed.
-      - name: Install NDK and CMake
+      # JVM tests cannot load libtugboat_engine, so no native build runs and the
+      # NDK and CMake are not installed. The platform and build tools are enough.
+      - name: Install Android platform and build tools
         run: |
-          yes | sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0"
-      # Robolectric jars (BLE-742): same cache and key as android-runtime.yml and
-      # react-native-ios.yml, so warm runs do not reach Maven Central (HTTP 429).
+          yes | sdkmanager --install "platforms;android-36" "build-tools;35.0.0"
+      # Robolectric jars (BLE-742). This job needs SDKs 26, 28, 29, 34 and 35, while
+      # react-native-ios.yml needs only 35 and shares the base key. A job-specific
+      # key lets this job save its own complete cache; the base key is a restore
+      # fallback, so any larger cache is still reused.
       - name: Restore Robolectric jars
         uses: actions/cache@v4
         with:
@@ -51,7 +55,12 @@ jobs:
             ~/.m2/repository/org/robolectric
             ~/.gradle/caches/modules-2/files-2.1/org.robolectric
             ~/.gradle/caches/modules-2/metadata-*/descriptors/org.robolectric
-          key: robolectric-4.14.1-sdk23-25-26-28-29-34-35-${{ runner.os }}
+          key: robolectric-4.14.1-sdk23-25-26-28-29-34-35-${{ runner.os }}-tugboat-android
+          restore-keys: |
+            robolectric-4.14.1-sdk23-25-26-28-29-34-35-${{ runner.os }}
       - name: tugboat-android unit tests
         working-directory: platforms/android
         run: ./gradlew --no-daemon :tugboat-android:testDebugUnitTest
+      - name: Robolectric jars after the tests (cache evidence)
+        if: always()
+        run: find ~/.m2/repository/org/robolectric ~/.gradle/caches/modules-2/files-2.1/org.robolectric -name '*.jar' -exec ls -l --time-style=+%F_%T {} + || echo "no Robolectric jars"
