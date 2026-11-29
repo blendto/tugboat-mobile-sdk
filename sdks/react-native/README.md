@@ -182,8 +182,14 @@ Network:
   (for example `react-native-worklets`) are recorded. No `EXPO_PUBLIC_USE_RN_FETCH`
   workaround is needed. If your app sets its own `OkHttpClientFactory` (for example
   for certificate pinning), `expo/fetch` is not recorded: see "Known gaps".
-- **iOS:** not yet checked with Expo; `expo/fetch` probably bypasses
-  `TugboatHTTPRequestHandler` (BLE-732 follow-up).
+- **iOS:** `fetch` from `expo/fetch` (Expo's global `fetch`, and also a direct
+  `import { fetch } from 'expo/fetch'`) is **not recorded**. It sends its requests through its own
+  `URLSession`, not through React Native's networking, so `TugboatHTTPRequestHandler` never sees them.
+  `EXPO_PUBLIC_USE_RN_FETCH=1` only replaces the global `fetch` with React Native's, so calls made
+  through the global are recorded with the flag set, but a direct `expo/fetch` import stays
+  unrecorded even with the flag. `XMLHttpRequest`, libraries built on it (axios) and React Native's
+  `fetch` are expected to be recorded on iOS in Expo, but this is not yet checked in an Expo iOS
+  build. Tracked as BLE-745.
 - **Each call is recorded once.** Network capture is native and sits below `fetch`, `XMLHttpRequest` and
   every library built on them, so there is one recorder per call and no JS-side adapter to double it. No
   mark is needed on a request: do not add `tugboat_dio`-style interceptors or a second native Tugboat
