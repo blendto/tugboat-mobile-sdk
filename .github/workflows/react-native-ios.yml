@@ -64,7 +64,7 @@ jobs:
   android-unit-tests:
     name: React Native Android unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -77,6 +77,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install NDK and CMake
+        run: |
+          yes | sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0"
+      # tugboat-android 0.1.4 is not on Maven Central yet: the library reads it from the
+      # git-ignored .local-maven (sdks/react-native/README.md).
+      - name: Publish the Android SDKs to .local-maven
+        working-directory: platforms/android
+        run: >
+          ./gradlew --no-daemon
+          :capture-runtime:publishAllPublicationsToLocalCaptureRepository
+          :tugboat-android:publishAllPublicationsToLocalCaptureRepository
+          :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
       - name: npm ci (example app)
         working-directory: sdks/react-native/example
         run: npm ci
