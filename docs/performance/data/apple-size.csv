@@ -1,4 +1,4 @@
-variant,binary_bytes,text_bytes,data_bytes
-base,73448,32768,16384
-runtime,150640,81920,16384
-tugboat,1742688,1409024,81920
+variant,binary_bytes,text_bytes,data_bytes,binary_bytes_strip_x
+base,71120,32768,16384,73448
+runtime,133064,81920,16384,150640
+tugboat,1641016,1425408,81920,1759072

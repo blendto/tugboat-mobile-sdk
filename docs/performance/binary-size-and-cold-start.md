@@ -1,8 +1,11 @@
 # Binary size and cold-start cost
 
-Measured 2026-11-29 on `main` at `fd4a6fbc` plus the measurement scripts in
+Measured 2026-11-29 on `main` at `ba167e9a` plus the measurement scripts in
 this change (BLE-632). Versions: `tugboat-android` 0.1.2, `capture-runtime`
-0.3.1, `Tugboat` (Swift) 0.1.1. Raw data is in [`data/`](data/).
+0.3.1, `Tugboat` (Swift) 0.1.1; the Android SDK artifacts are the in-repo
+sources at that commit (`tugboat-android` 0.1.2 is also on Maven Central; `main`
+has since gained engine changes that the numbers include). Raw data is in
+[`data/`](data/).
 
 Nothing here is a shipping claim for other apps: sizes depend on the host
 app's own dependencies and R8 settings, and the cold-start numbers come from
@@ -12,39 +15,54 @@ one low-end phone.
 
 | What an app adds | Android arm64-v8a | Android armeabi-v7a | iOS arm64 (binary) |
 | --- | --- | --- | --- |
-| Pixel runtime alone (`capture-runtime` / `TugboatCaptureRuntime`) | +136 KiB | +117 KiB | +75 KiB |
-| Native SDK (`tugboat-android` / `Tugboat`): host, engine, pixel runtime | +795 KiB | +708 KiB | +1.59 MiB |
+| Pixel runtime alone (`capture-runtime` / `TugboatCaptureRuntime`) | +136 KiB | +117 KiB | +61 KiB |
+| Native SDK (`tugboat-android` / `Tugboat`): host, engine, pixel runtime | +800 KiB | +713 KiB | +1.50 MiB |
 | `tugboat-compose` on top | +20 KiB | +20 KiB | n/a (SwiftUI adapter is in `Tugboat`) |
-| `tugboat-okhttp` on top | +2.3 KiB | +3.0 KiB | n/a (`TugboatAlamofire`: not measured) |
+| `tugboat-okhttp` on top | +4.8 KiB | +3.3 KiB | n/a (`TugboatAlamofire`: not measured) |
 
 Android figures are the per-ABI APK **download size** (`apkanalyzer apk
 download-size`) of a release build diffed against the same app without the
-piece. iOS figures are the stripped arm64 Mach-O of a Release link, which is
-uncompressed (an App Store download compresses it). Android's number is
-compressed and iOS's is not: do not compare the columns with each other.
+piece. iOS figures are the arm64 Mach-O of a Release link, stripped the way
+Xcode strips an app executable (`strip -u -r -T`, i.e. `STRIP_STYLE = all` plus
+Swift symbols), and uncompressed. The App Store encrypts `__TEXT`, which then
+barely compresses, so this is close to the real download cost of the code, but
+asset catalogs and other resources are not counted. Android's number is
+compressed and iOS's is not: do not compare the columns with each other. Keeping
+global symbols (`strip -x`, the framework style) would give +1.61 MiB for the
+native SDK, an upper bound (the earlier draft of this page used it).
 
-Cold start on a Nokia 5.4 (low-end Android), 12 cold-process launches, release
-build with R8:
+Cold start on a Nokia 5.4 (low-end Android), release build with R8, 24
+cold-process launches per app (two rounds of 12, alternating between the apps).
+The two apps are identical except for the Tugboat SDK: the same Compose Activity,
+the same OkHttp client (minus the Tugboat interceptor), the same loopback
+collector thread, the same `INTERNET` permission.
 
 | | median | p90 |
 | --- | --- | --- |
-| `Tugboat.start()` blocks the main thread | 11.8 ms | 14.6 ms |
-| From the `start` call to the first request carrying `session_start` | 23.9 ms | 32.5 ms |
-| `am start -W` TotalTime, app without the SDK | 229.5 ms | 268 ms |
-| `am start -W` TotalTime, app with the full SDK | 264.5 ms | 287 ms |
+| `Tugboat.start()` blocks the main thread | 12.6 ms | 13.9 ms |
+| `TugboatCompose.install()` (timed separately) | 0.1 ms | 0.2 ms |
+| From the `start` call to the first request carrying `session_start` | 24.7 ms | 34.4 ms |
+| `am start -W` TotalTime, app without the SDK | 261.5 ms | 313 ms |
+| `am start -W` TotalTime, same app with the SDK | 276.5 ms | 290 ms |
 
-The SDK adds about 35 ms to launch-to-displayed at the median (the difference
-of two medians over 12 launches each; the ranges overlap, so read it as "tens
-of milliseconds", not a precise figure). Most of that is not `start()` itself
-(12 ms): the Compose adapter, OkHttp and the in-process collector of the
-instrumented build are in the "full" app too.
+The launch-time difference is **+15 ms at the median, +3 ms on the mean**, and
+the two distributions overlap almost completely (237-352 ms without the SDK,
+237-324 ms with it; the first round of 12 differed by +1.5 ms at the median, the
+second by +27.5 ms). Read it as "about the cost of `start()`, 12 ms, and
+otherwise lost in the noise of this phone", not as a precise figure. An earlier
+version of this page compared an app with Compose, Material 3 and OkHttp against
+one with a plain Activity and reported +35 ms; that mostly measured Compose and
+was withdrawn.
 
 iOS Simulator (**simulator number, not a phone**; iPhone 17 simulator on an
 Apple-silicon Mac), 12 launches: `Tugboat.start()` median 4.6 ms, p90 5.9 ms
 (the first launch after install took 7.6 ms); first request with
-`session_start` median 23 ms, p90 495 ms (two launches at 495 and 684 ms; the
-engine hands the request to the network stack on its own thread). TODO: needs
-an older iPhone; no physical iPhone was available.
+`session_start` median 23 ms, p90 495 ms. Three of the 12 launches were slow
+(276.5, 495 and 684 ms; the other nine took 13-55 ms). That is unexplained: it
+could be the SDK's work on its own thread, the probe's `NWListener`, or the
+simulator and the Mac, which was busy with other work. It was not investigated
+further, so treat the p90 as unreliable. Not measured on a physical iPhone (see
+"Not measured yet").
 
 ## Method
 
@@ -80,15 +98,15 @@ Raw numbers, download bytes (arm64-v8a / armeabi-v7a / x86_64):
 | Variant | arm64-v8a | armeabi-v7a | x86_64 |
 | --- | --- | --- | --- |
 | base | 14,040 | 14,040 | 14,040 |
-| runtime | 153,381 | 134,106 | 153,874 |
-| android | 828,434 | 738,807 | 851,511 |
-| base-okhttp | 157,552 | 157,552 | 157,552 |
-| android-okhttp | 961,648 | 872,132 | 984,262 |
-| okhttp | 963,998 | 875,207 | 987,773 |
-| base-compose | 526,002 | 525,675 | 526,248 |
-| android-compose | 1,295,712 | 1,205,718 | 1,318,586 |
-| compose | 1,315,814 | 1,225,838 | 1,338,859 |
-| full | 1,449,956 | 1,360,641 | 1,474,495 |
+| runtime | 153,381 | 134,108 | 153,877 |
+| android | 833,670 | 743,627 | 855,658 |
+| base-okhttp | 157,550 | 157,550 | 157,550 |
+| android-okhttp | 964,860 | 876,222 | 988,363 |
+| okhttp | 969,750 | 879,614 | 992,599 |
+| base-compose | 526,005 | 525,676 | 526,247 |
+| android-compose | 1,300,368 | 1,210,451 | 1,322,448 |
+| compose | 1,320,441 | 1,230,593 | 1,342,666 |
+| full | 1,455,725 | 1,364,850 | 1,478,488 |
 
 By component (release AARs, compressed `.so` per ABI; `.so` uncompressed on
 arm64 from the APK): the engine library `libtugboat_engine.so` is 1,323,136
@@ -100,8 +118,9 @@ files: `capture-runtime` 394,230, `tugboat-android` 2,431,653,
 ABIs, a debug-symbol table and unshrunk classes, so they are not what an app
 pays).
 
-The OkHttp adapter's 2.3 KiB is small because R8 removes what the app does not
-reach. An early run showed 229 bytes: R8 had stripped the interceptor's
+The OkHttp adapter's few KiB (2.3 KiB in a first run, 4.8 KiB in the final one;
+R8 output moves by that much between builds) is small because R8 removes what
+the app does not reach. An early run showed 229 bytes: R8 had stripped the interceptor's
 methods, since the probe never made a request. The variants now reference a
 call behind a runtime check, so the interceptor stays; this is a limit of the
 method, and a real app with more call sites will keep the same code.
@@ -111,32 +130,44 @@ method, and a real app with more call sites will keep the same code.
 `tool/ci/measure-apple-size.sh` builds the package for iOS arm64 in Release
 (`xcodebuild`, no signing), then links three tiny apps from
 `platforms/apple/SizeProbe` with `swiftc -O`, dead-stripping, and strips them
-as an App Store build does:
+the way Xcode strips an app executable (`strip -u -r -T`):
 
 | Variant | Binary | `__TEXT` |
 | --- | --- | --- |
-| `base` (UIKit app) | 73,448 | 32,768 |
-| `runtime` (+ `TugboatCaptureRuntime`, image core) | 150,640 | 81,920 |
-| `tugboat` (+ `Tugboat`, session engine, runtime) | 1,742,688 | 1,409,024 |
+| `base` (UIKit app) | 71,120 | 32,768 |
+| `runtime` (+ `TugboatCaptureRuntime`, image core) | 133,064 | 81,920 |
+| `tugboat` (+ `Tugboat`, session engine, runtime) | 1,641,016 | 1,425,408 |
+
+(`data/apple-size.csv` also has the same binaries stripped with `-x` only:
+73,448 / 150,640 / 1,759,072 bytes.)
 
 Link-map contributions after dead-stripping: `Tugboat.o` (Swift host and
 SwiftUI adapter) about 769 KB, `TugboatSessionEngine.o` (the C++ engine) about
-605 KB, `TugboatCaptureRuntime.o` about 34 KB, the image-core bridge and core
+614 KB, `TugboatCaptureRuntime.o` about 34 KB, the image-core bridge and core
 under 4 KB. The Release link is a static one against the package's objects, so
 it is a faithful measure of what the linker keeps, not of an Xcode project's
 exact output (asset catalogs, resources and the privacy manifest are not
-counted; they are small).
+counted; they are small). The `tugboat` probe uses SwiftUI and a
+`UIHostingController` while `base` is UIKit only, so a little of the probe's own
+SwiftUI glue is counted as Tugboat.
 
 ### Cold start
 
-Android: `tool/ci/measure-android-startup.sh`. The `full` probe
-(`size-probe/src/variants/full`) reads the platform's process start time,
-brackets `Tugboat.start` with `System.nanoTime`, and runs a loopback collector
-inside the process that timestamps the first request whose body contains
-`session_start`. The `base` probe has no SDK. Each variant is launched 12 times
+Android: `tool/ci/measure-android-startup.sh`. The measured app is the `full`
+probe (`size-probe/src/variants/full`: Compose Activity, an `OkHttpClient` with
+the Tugboat interceptor, `tugboat-android`, `tugboat-compose`) against its twin
+`full-nosdk`, which is the same app without any Tugboat code: same Activity, same
+Compose and OkHttp, same loopback collector and thread, same `INTERNET`
+permission. Only the SDK differs, so the difference of the `am start -W`
+TotalTime is the SDK's cost. Both read the platform's process start time. In
+`full`, `Tugboat.start` and `TugboatCompose.install` are timed separately
+(`start_ms`, `install_ms`), and the collector timestamps the first request whose
+body contains `session_start`. Each app is launched 12 times per round, two
+rounds alternating between the apps (so slow drift of the phone lands on both),
 with `am force-stop` between launches and `am start -W` for the launch time.
-Median is the 6th/7th average, p90 is nearest-rank (the 11th of 12).
-"Cold" means a cold process: the OS file cache stays warm. Other apps are installed on the phone; none was launched during a run.
+Median is the average of the 12th and 13th of 24, p90 is nearest-rank (the 22nd
+of 24). "Cold" means a cold process: the OS file cache stays warm. Other apps are
+installed on the phone; none was launched during a run.
 
 The "first `session_start`" number is delivery to a collector on loopback, so
 it includes the engine's own work and one local TCP round, and excludes
@@ -147,10 +178,9 @@ iOS: `tool/ci/measure-apple-startup.sh`, same idea with a `Network`-framework
 loopback listener. The simulator uses the Mac's CPU; use these numbers for
 relative change over time only.
 
-Data: `data/android-nokia-5.4-startup.csv` (one row per launch),
-`data/apple-simulator-startup.txt`. The Android run was repeated once after
-another agent removed the device lock mid-run; the first run is discarded and
-the repeat is the one reported (the two runs gave similar medians).
+Data: `data/android-nokia-5.4-startup.csv` (one row per launch; `full-nosdk`
+rows have no Tugboat timings), `data/apple-simulator-startup.txt`. One earlier
+run was discarded.
 
 ## Regression check
 
@@ -173,12 +203,17 @@ the repeat is the one reported (the two runs gave similar medians).
 After an intended size change: run the measurement, then
 `tool/ci/check-binary-size.sh <mode> [csv] --update`, and commit the baseline.
 
-## Not measured
+## Not measured yet
 
-- **React Native package.** Not measured: the example app has no
-  `node_modules` here and a full React Native app build with and without the
-  package is a large job. The package is a TurboModule over `tugboat-android`
-  and the Swift host, so its native cost is at most the rows above plus the
-  module glue and a small JS bundle; measure it with the example app in a
-  follow-up.
-- AAB size through `bundletool`, `TugboatAlamofire`, and a physical iPhone.
+- **React Native package size.** `@tugboat-ai/react-native` is a TurboModule over
+  `tugboat-android` and the Swift host, and the iOS side is being vendored
+  (BLE-734), which changes what it adds to an iOS app. Needs a React Native app
+  built with and without the package.
+- **An older physical iPhone.** The iOS cold-start numbers are from the
+  simulator on an Apple-silicon Mac.
+- **AAB size through `bundletool`.** Android sizes are per-ABI APK download size
+  as a stand-in.
+- **`TugboatAlamofire`.** The iOS adapter has no size row.
+- Also open: `base` vs `android` and the other pairs have no cold-start
+  comparison (only the full app has one), and no Android device other than the
+  Nokia 5.4.

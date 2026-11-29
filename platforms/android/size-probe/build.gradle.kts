@@ -32,6 +32,8 @@ android {
     kotlinOptions { jvmTarget = "11" }
     sourceSets.getByName("main") {
         java.srcDir("src/variants/$probe/java")
+        // The SDK's own manifest adds INTERNET; its no-SDK twin declares it so the loopback collector can bind.
+        if (probe == "full-nosdk") manifest.srcFile("src/variants/full-nosdk/AndroidManifest.xml")
         if (usesTugboat) java.srcDir("src/tugboat/java")
         if (usesCompose) java.srcDir("src/composeActivity/java")
         if (probe == "full" || probe == "full-nosdk") java.srcDir("src/startup/java")

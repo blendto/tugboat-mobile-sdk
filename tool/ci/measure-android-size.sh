@@ -35,6 +35,7 @@ if [[ ! -f "$android/local.properties" ]]; then
   printf 'sdk.dir=%s\n' "$ANDROID_HOME" >"$android/local.properties"
 fi
 mkdir -p "$(dirname "$out")"
+out="$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"
 echo "variant,abi,file_bytes,download_bytes" >"$out"
 cd "$android"
 for v in $variants; do
