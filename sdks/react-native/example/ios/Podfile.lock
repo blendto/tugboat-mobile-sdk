@@ -1864,7 +1864,7 @@ PODS:
     - Yoga
   - SocketRocket (0.7.1):
     - ReactNativeDependencies
-  - TugboatReactNative (0.0.11):
+  - TugboatReactNative (0.0.12):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1886,10 +1886,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - TugboatReactNative/Engine (= 0.0.11)
-    - TugboatReactNative/ImageCore (= 0.0.11)
+    - TugboatReactNative/Engine (= 0.0.12)
+    - TugboatReactNative/ImageCore (= 0.0.12)
     - Yoga
-  - TugboatReactNative/Engine (0.0.11):
+  - TugboatReactNative/Engine (0.0.12):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1912,7 +1912,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - TugboatReactNative/ImageCore (0.0.11):
+  - TugboatReactNative/ImageCore (0.0.12):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2299,7 +2299,7 @@ SPEC CHECKSUMS:
   ReactNativeDependencies: a5164c3ebbe90d992022b5d9cbabbf770a6d7d05
   RNScreens: fdca179295dcb421672af2a9e2979a9cebeda720
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
-  TugboatReactNative: 64050e4ff7211f53ebfa48421c43153deb718524
+  TugboatReactNative: f2adc601394101bbe88597f3ceb278ed8b31b9d0
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e
 
 PODFILE CHECKSUM: 90210258944efa9bed1b628c0d0873556c7e613c

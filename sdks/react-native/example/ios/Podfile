@@ -9,7 +9,7 @@ require Pod::Executable.execute_command('node', ['-p',
 # ios/vendor/, which is generated from this repository (npm does it at pack time). The
 # example links the package by path, so generate it here: the app always builds the
 # in-repo SDKs.
-system('bash', File.expand_path('../../../scripts/vendor-ios.sh', __dir__)) || raise('vendor-ios.sh failed')
+system('bash', File.expand_path('../../scripts/vendor-ios.sh', __dir__)) || raise('vendor-ios.sh failed')
 
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
