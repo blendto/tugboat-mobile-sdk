@@ -152,7 +152,9 @@ tab, pass `Tugboat.screenLayout` as the navigator's `screenLayout` option (React
 Expo Router takes the same option on `<Stack>` and `<Tabs>`). It wraps each screen in a plain `View` with
 `nativeID="tugboat-route:<route key>"`, and a tap is rooted at the route of the nearest wrapper above
 the tapped view (the focused route when there is none). Set it on every navigator whose screens hold
-chrome you want rooted at them:
+chrome you want rooted at them. The route key is then one string for a tab bar button on every
+tab; its fingerprint is too when the button has a `testID` (an unnamed button's path is its ordinal
+among the unnamed views of its scope, which the focused screen's own controls change):
 
 ```tsx
 <Stack.Navigator screenLayout={Tugboat.screenLayout}>…</Stack.Navigator>

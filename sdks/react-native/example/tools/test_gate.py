@@ -221,6 +221,15 @@ class TabBarTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("changes fingerprint or route key across tabs", out)
 
+    def test_without_testids_only_the_route_key_must_match(self):
+        events = [event(0, "tap Tab", "Tabs", "Pressable#0", "fp-a", "tap"),
+                  event(1, "tap Home", "Tabs", "Pressable#9", "fp-home", "tap"),
+                  event(2, "tap Tab", "Tabs", "Pressable#5", "fp-b", "tap")]
+        code, out = self.verdict(self.STEPS, events=events)
+        self.assertEqual(code, 1, out)  # the withid launches still fail: one fingerprint per tab-bar button
+        self.assertIn("android-withid-1", out)
+        self.assertNotIn("android-noid-1: tab-bar", out)
+
     def test_a_tab_bar_step_tapped_once_fails(self):
         code, out = self.verdict(["tap Tab", "tap Home"])
         self.assertEqual(code, 1, out)

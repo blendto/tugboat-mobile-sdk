@@ -20,7 +20,7 @@ Per os and variant:
   5. every step keeps the same fingerprint across the launches;
   6. a `noid` launch has no testID in any event path;
   7. a tab-bar step (a `# tab-bar <step>` line of the script: the same button tapped while different
-     tabs are focused, BLE-738) has one fingerprint and one route key on every occurrence, in every launch.
+     tabs are focused, BLE-738) has one route key on every occurrence, and with testIDs (`withid`) one fingerprint, in every launch.
 REPORT (never fails): resolved-tap share per os (warns below 90%); the share of steps whose
 canonicalPath and fingerprint match between the two OSes.
 
@@ -210,8 +210,14 @@ def check(osn, variant, runs, allow, fails, notes, script, tab_bar=frozenset()):
             b = os.path.basename(d)
             if len(seen) < 2:
                 fails.append(f"{b}: tab-bar step '{step}' is tapped {len(seen)} time(s); it must be tapped from two tabs")
-            elif len(set(seen)) > 1:
-                fails.append(f"{b}: tab-bar step '{step}' changes fingerprint or route key across tabs: {seen}")
+            else:
+                # The route key is the same in both variants. The fingerprint is compared only with testIDs:
+                # without one a path is `Pressable#<ordinal>` among the unnamed views of its scope, and the
+                # focused screen's own unnamed controls are in that scope, so the ordinal follows the tab.
+                key = seen if variant == "withid" else [(None, r) for _, r in seen]
+                if len(set(key)) > 1:
+                    what = "fingerprint or route key" if variant == "withid" else "route key"
+                    fails.append(f"{b}: tab-bar step '{step}' changes {what} across tabs: {seen}")
     # 6. a noid build has no testID in any path
     if variant == "noid":
         for d, st, ev in runs:

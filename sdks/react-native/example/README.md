@@ -70,7 +70,7 @@ builds with and without `testID`s, 3 cold launches each of the fixed tap script
 (`tools/script-main.txt`) on the phone and an iOS simulator, a pass or fail verdict from
 `tools/gate.py`, and the cross-OS and resolved-tap reports. The last steps of the script tap each
 tab-bar button from two or more tabs; a `# tab-bar <step>` comment line declares such a step, and the
-gate fails when its fingerprint or route key changes with the focused tab (BLE-738; the example's
+gate fails when its route key (and, with `testID`s, its fingerprint) changes with the focused tab (BLE-738; the example's
 navigators set `screenLayout={Tugboat.screenLayout}`). Known exceptions live in
 `tools/gate-allowlist.txt`. See `docs/releases/process.md`. Two build-time switches back it:
 `STRIP_TESTID=1` (no `testID`s) and `TUGBOAT_COLLECTOR_PORT=<port>` (the collector URL in the
