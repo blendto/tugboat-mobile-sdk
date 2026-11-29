@@ -51,6 +51,22 @@ class ReactNativeMasksTest {
     fun reset() {
         ReactNativeMasks.reset()
         ReactNativeMasks.setVersionVerifiedForTesting(true)
+        ReactNativeMasks.resetWarningForTesting()
+    }
+
+    @Test
+    fun anUnverifiedVersionWarnsOnceNamingTheVersionAndTheEffect() {
+        val messages = ArrayList<String>()
+        ReactNativeMasks.warn = { messages += it }
+        val unverified = mapOf<String, Any?>("major" to 0, "minor" to 89, "patch" to 0)
+        ReactNativeMasks.warnIfUnverified(unverified)
+        assertTrue("a verified version says nothing", messages.isEmpty())
+        ReactNativeMasks.setVersionVerifiedForTesting(false)
+        ReactNativeMasks.warnIfUnverified(unverified)
+        ReactNativeMasks.warnIfUnverified(unverified)
+        assertEquals("one warning per process", 1, messages.size)
+        assertTrue(messages[0], messages[0].contains("React Native 0.89 is not verified for Tugboat masks"))
+        assertTrue(messages[0], messages[0].contains("the app view is masked whole"))
     }
 
     @Test

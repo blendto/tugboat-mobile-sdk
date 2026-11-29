@@ -4,6 +4,7 @@ import type { ViewProps } from 'react-native';
 import NativeTugboat from './NativeTugboat';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter } from './navigation';
+import { unverifiedVersionWarning } from './maskVersion';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -40,6 +41,7 @@ export interface TugboatConfig {
 }
 
 let warned = false;
+let warnedVersion = false;
 
 const supported = Platform.OS === 'android' || Platform.OS === 'ios';
 
@@ -97,6 +99,19 @@ function SensitiveNative(props: ViewProps) {
   return React.createElement(Native, { ...props, markId, collapsable: false });
 }
 
+// One warning per process when this React Native version is not one the masks are verified on:
+// native then masks the app view whole, so recordings are blank and nothing else says why.
+function warnIfMasksUnverified(): void {
+  if (warnedVersion || !supported) return;
+  warnedVersion = true;
+  try {
+    const text = unverifiedVersionWarning((Platform.constants as any)?.reactNativeVersion);
+    if (text != null) console.warn(text);
+  } catch {
+    // never throws into the app
+  }
+}
+
 // What the adapter tells native about navigation (see NavigationReporter).
 const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
   call('navigation', () =>
@@ -106,6 +121,7 @@ const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
 
 export const Tugboat = {
   start(config: TugboatConfig): void {
+    warnIfMasksUnverified();
     call('start', () => NativeTugboat!.start({ ...config, sdkVersion: SDK_VERSION }));
     // After the native call: a reload's new context clears its navigation inside `start`.
     try {

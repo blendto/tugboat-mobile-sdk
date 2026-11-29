@@ -84,7 +84,10 @@ enum WindowMasks {
       case .wholeFrame:
         acc.fail(.walkLimitExceeded)
       case .wholeView:
-        _ = box(view, .representable, into: &acc)
+        // The host could not place a mask here: the view's bounds, reported as `walkExhausted`.
+        acc.stats.failClosedViews += 1
+        acc.stats.hostWholeViews += 1
+        acc.addBox(view: view)
       case .text:
         acc.stats.uiKitText += 1
         acc.add(view: view)

@@ -41,6 +41,7 @@ extension MaskResult {
       return MaskCoverage(mode: .wholeFrame, reasons: [MaskResult.reason(for: fallback)])
     }
     let present: [MaskCoverage.Reason: Bool] = [
+      .walkExhausted: stats.hostWholeViews > 0,
       .representable: stats.representableBoxes > 0,
       .webView: stats.webViewBoxes > 0,
       .renderer: stats.rendererBoxes > 0,

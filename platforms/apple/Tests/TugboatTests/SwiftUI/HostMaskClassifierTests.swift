@@ -80,6 +80,23 @@ final class HostMaskClassifierTests: XCTestCase {
     XCTAssertFalse(asked.contains { $0 === child }, "nothing below a whole-view answer is walked")
   }
 
+  func testWholeViewIsReportedAsWalkExhaustedAndWholeFrameWhenItCoversTheFrame() {
+    var whole: UIView?
+    var small: UIView?
+    let window = makeWindow { root in
+      small = box(root, CGRect(x: 20, y: 100, width: 50, height: 50))
+      whole = box(root, CGRect(x: 0, y: 0, width: 4000, height: 4000))
+    }
+    TugboatAdapters.setMaskClassifier { $0 === small ? .wholeView : nil }
+    var masks = WindowMasks.compute(window)
+    XCTAssertEqual(masks.coverage.reasons, [.walkExhausted], "the engine's reason, not `representable`")
+    XCTAssertEqual(masks.coverage.mode, .precise, "a small box is a precise frame")
+    TugboatAdapters.setMaskClassifier { $0 === whole ? .wholeView : nil }
+    masks = WindowMasks.compute(window)
+    XCTAssertEqual(masks.coverage.reasons, [.walkExhausted])
+    XCTAssertEqual(masks.coverage.mode, .wholeFrame, "a box over the whole window is a whole frame")
+  }
+
   func testWholeFrameMasksTheWholeFrameAsWalkExhausted() {
     var trigger: UIView?
     let window = makeWindow { root in

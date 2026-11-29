@@ -136,6 +136,52 @@ final class ReactNativeMasksTests: XCTestCase {
 
   func testAViewThatIsNotTheWindowIsNeverAskedForTheWholeFrame() {
     masks.expect("a")
+    managed = false
     XCTAssertNil(classify(Plain()))
+  }
+
+  // React Native content presented outside the root view (a `<Modal>`, a modally presented native-stack
+  // screen): the walk reaches its views without passing the root, so a managed view it reaches is one.
+
+  func testAReactViewReachedOutsideTheRootIsBoxedWholeWhileAMarkIsMissing() {
+    XCTAssertNil(classify(Plain()), "verified, no mark missing: the normal rules")
+    masks.expect("a")
+    XCTAssertEqual(classify(Plain()), .wholeView, "a presented container")
+    XCTAssertEqual(classify(Text()), .wholeView, "text in a presented screen is covered by the box")
+    managed = false
+    XCTAssertNil(classify(Plain()), "a view React Native does not manage is not a presented React view")
+    managed = true
+    masks.created("a", view: UIView())
+    XCTAssertNil(classify(Plain()), "the mark was placed: the normal rules again")
+  }
+
+  func testAReactViewReachedOutsideTheRootIsBoxedWholeOnAnUnverifiedVersion() {
+    masks.setVersion(["major": 0, "minor": 89])
+    XCTAssertEqual(classify(Plain()), .wholeView)
+    XCTAssertEqual(classify(Image()), .wholeView)
+    masks.setVersion(nil)
+    XCTAssertEqual(classify(Plain()), .wholeView, "an unknown version fails closed")
+  }
+
+  // The one-time warning
+
+  func testAnUnverifiedVersionWarnsOnceNamingTheVersionAndTheEffect() {
+    var messages: [String] = []
+    masks.onUnverifiedVersion = { messages.append($0) }
+    masks.setVersion(["major": 0, "minor": 88, "patch": 1])
+    XCTAssertTrue(messages.isEmpty, "a verified version says nothing")
+    masks.setVersion(["major": 0, "minor": 89, "patch": 0])
+    masks.setVersion(["major": 0, "minor": 90])
+    XCTAssertEqual(messages.count, 1, "one warning per process")
+    XCTAssertTrue(messages[0].contains("React Native 0.89 is not verified for Tugboat masks"), messages[0])
+    XCTAssertTrue(messages[0].contains("the app view is masked whole"), messages[0])
+  }
+
+  func testAnUnknownVersionWarnsToo() {
+    var messages: [String] = []
+    masks.onUnverifiedVersion = { messages.append($0) }
+    masks.setVersion(nil)
+    XCTAssertEqual(messages.count, 1)
+    XCTAssertTrue(messages[0].contains("React Native unknown"), messages[0])
   }
 }

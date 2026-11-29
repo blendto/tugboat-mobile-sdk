@@ -44,6 +44,7 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         }
         // Read at start; a later `start` in the same process changes it for paths built from then on.
         identity.testIdInPath = config.getMap("identity")?.bool("testIdInPath", true) ?: true
+        ReactNativeMasks.warnIfUnverified()
         Tugboat.start(
             application,
             TugboatConfig(

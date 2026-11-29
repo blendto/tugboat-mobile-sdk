@@ -27,6 +27,8 @@ import XCTest
 }
 @objc(RCTScrollViewComponentView) class FakeRNScroll: FakeRNView {}
 @objc(RCTSafeAreaViewComponentView) class FakeRNSafeArea: FakeRNView {}
+/// The React Native module's `<Tugboat.Sensitive>` view: a mask, matched by class name.
+@objc(TugboatSensitiveViewComponentView) class FakeRNSensitive: FakeRNView {}
 /// A navigation bar button on iOS 27: a SwiftUI hosting view that is not a React Native view.
 final class FakeBarButtonHostingView: UIView {}
 /// A zero-size container that still passes touches to its subviews, as iOS 27's `_UIInheritedView` does.
@@ -485,6 +487,69 @@ final class ReactNativeIdentityTests: XCTestCase {
 
   private static func descendants(of view: UIView) -> [UIView] {
     view.subviews.flatMap { [$0] + descendants(of: $0) }
+  }
+
+  // MARK: Masks are transparent to the path
+
+  /// Builds one node of `conformance/fingerprint/react_native_mask/transparent.json`, wrapped in a
+  /// `<Tugboat.Sensitive>` view when `wrap` and the node says `sensitive`.
+  private func build(
+    _ node: [String: Any], in parent: UIView, _ frame: CGRect, wrap: Bool, targets: inout [UIView]
+  ) {
+    var container = parent
+    var nodeFrame = frame
+    if wrap, node["sensitive"] as? Bool == true {
+      let mask = rn(FakeRNSensitive.self, in: parent, frame, id: node["sensitiveTestID"] as? String)
+      container = mask
+      nodeFrame = mask.bounds
+    }
+    let id = node["testID"] as? String
+    let view: UIView
+    switch node["role"] as? String {
+    case "Text": view = rn(FakeRNParagraph.self, in: container, nodeFrame, id: id)
+    case "Image": view = rn(FakeRNImage.self, in: container, nodeFrame, id: id)
+    case "Scrollable": view = rn(FakeRNScroll.self, in: container, nodeFrame, id: id)
+    case "TextInput": view = rn(FakeRNTextInput.self, in: container, nodeFrame, id: id)
+    case "Pressable": view = rn(FakeRNView.self, in: container, nodeFrame, id: id, accessible: true)
+    default: view = rn(FakeRNView.self, in: container, nodeFrame, id: id)
+    }
+    if node["target"] as? Bool == true { targets.append(view) }
+    let children = node["children"] as? [[String: Any]] ?? []
+    let height = nodeFrame.height / CGFloat(max(children.count, 1))
+    for (index, child) in children.enumerated() {
+      build(
+        child, in: view, CGRect(x: 0, y: CGFloat(index) * height, width: nodeFrame.width, height: height),
+        wrap: wrap, targets: &targets)
+    }
+  }
+
+  func testASensitiveWrapperIsNeitherASegmentNorAnExcludedSubtreeAndNeverChangesTheFingerprint() throws {
+    // The fixture is shared with Android (`ReactNativeIdentityTest`).
+    let url = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("conformance/fingerprint/react_native_mask/transparent.json")
+    let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let cases = try XCTUnwrap(object["cases"] as? [[String: Any]])
+    XCTAssertGreaterThanOrEqual(cases.count, 4)
+    for entry in cases {
+      let name = try XCTUnwrap(entry["name"] as? String)
+      let tree = try XCTUnwrap(entry["tree"] as? [String: Any])
+      var anchors: [TargetAnchor] = []
+      for wrap in [false, true] {
+        var targets: [UIView] = []
+        let window = makeWindow { root in
+          build(tree, in: root, CGRect(x: 0, y: 0, width: 390, height: 600), wrap: wrap, targets: &targets)
+        }
+        XCTAssertEqual(targets.count, 1, "\(name): one target")
+        let anchor = try scrollAnchor(try XCTUnwrap(targets.first), in: window)
+        XCTAssertEqual(anchor.canonicalPath, entry["canonicalPath"] as? String, "\(name) (wrapped=\(wrap))")
+        anchors.append(anchor)
+        hosted?.close()
+        hosted = nil
+      }
+      XCTAssertEqual(anchors[0].fingerprint, anchors[1].fingerprint, "\(name): the wrapper changed the fingerprint")
+    }
   }
 
   func testNoRoleTokenEverNamesAReactClass() throws {

@@ -67,6 +67,8 @@ struct MaskStats: Equatable {
   /// both a representable and a web view box below.
   var failClosedViews = 0
   var representableBoxes = 0
+  /// Views the host framework (`setMaskClassifier`) masked whole; reported as `walkExhausted`.
+  var hostWholeViews = 0
   var webViewBoxes = 0
   /// Renderer views and renderer layers.
   var rendererBoxes = 0

@@ -5,9 +5,9 @@ import UIKit
 /// expects (the iOS half of `ReactNativeMasks.kt`). Native reads every rectangle at capture
 /// time; JavaScript only says that a mark exists (`expect`, `release`), never where it is.
 ///
-/// The ladder when a mark cannot be placed: the view, then the React root view, then the whole
-/// frame. A mark is missing when JavaScript expects an id and no native view was ever created for
-/// it (`created`). A view created and since detached draws nothing and is not missing.
+/// The ladder when a mark cannot be placed: the view, then the React root view and any React Native
+/// view presented outside it (a `<Modal>`), then the whole frame. A mark is missing when JavaScript
+/// expects an id and no native view was ever created for it (`created`). A view created and since detached draws nothing and is not missing.
 ///
 /// This file imports nothing from the Swift host, so the example's unit tests compile it on its own;
 /// `TugboatRN` maps `ReactNativeMaskAnswer` to `TugboatHostMask`.
@@ -78,11 +78,29 @@ final class ReactNativeMasks {
     return major == 0 && verifiedMinors.contains(minor)
   }
 
+  /// "0.88": the version as the warning names it ("unknown" when React Native did not say).
+  static func describe(_ version: [AnyHashable: Any]?) -> String {
+    guard let major = (version?["major"] as? NSNumber)?.intValue,
+      let minor = (version?["minor"] as? NSNumber)?.intValue
+    else { return "unknown" }
+    return "\(major).\(minor)"
+  }
+
+  /// Called once per process with the warning text when the version is not verified (tests replace it).
+  var onUnverifiedVersion: (String) -> Void = { message in NSLog("TugboatRN: %@", message) }
+  private var warned = false
+
   func setVersion(_ version: [AnyHashable: Any]?) {
     let verified = ReactNativeMasks.isVerified(version)
     lock.lock()
     versionVerified = verified
+    let warn = !verified && !warned
+    if warn { warned = true }
     lock.unlock()
+    if warn {
+      onUnverifiedVersion(
+        "React Native \(ReactNativeMasks.describe(version)) is not verified for Tugboat masks; the app view is masked whole")
+    }
   }
 
   /// JavaScript rendered a `<Tugboat.Sensitive>` with `id`. Any thread.
@@ -137,9 +155,14 @@ final class ReactNativeMasks {
 
   /// The classifier for `TugboatAdapters.setMaskClassifier`. Main thread; nothing here throws.
   func classify(_ view: UIView, types: ReactNativeViewTypes = ReactViewTypes()) -> ReactNativeMaskAnswer? {
+    let unsafe = !isVersionVerified || missingMark
     if types.isRoot(view) {
-      return (!isVersionVerified || missingMark) ? .wholeView : nil
+      return unsafe ? .wholeView : nil
     }
+    // React Native content presented outside the root view (a `<Modal>`, a modally presented native-stack
+    // screen) is in the same window but not under the root, and the walk stops below the root: so any
+    // React Native view the walk reaches is outside it. Boxed whole while the rules cannot be trusted.
+    if unsafe, types.isManaged(view) { return .wholeView }
     if view is UIWindow, missingMark, findRoot(in: view, types: types) == nil { return .wholeFrame }
     if types.isText(view) { return .text }
     if types.isMedia(view) { return .media }
@@ -169,6 +192,8 @@ final class ReactNativeMasks {
     reset()
     lock.lock()
     versionVerified = false
+    warned = false
+    onUnverifiedVersion = { message in NSLog("TugboatRN: %@", message) }
     lock.unlock()
   }
 }

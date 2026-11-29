@@ -1,5 +1,6 @@
 package com.tugboat.reactnative
 
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ProgressBar
@@ -12,6 +13,7 @@ import com.facebook.react.views.view.ReactViewGroup
 import com.tugboat.android.adapter.HostMask
 import com.tugboat.android.adapter.TugboatAdapterApi
 import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * What the mask walk is told about React Native (`TugboatAdapters.setMaskClassifier`), and the
@@ -38,6 +40,16 @@ internal object ReactNativeMasks {
         val major = (version["major"] as? Number)?.toInt()
         val minor = (version["minor"] as? Number)?.toInt()
         return major == 0 && minor != null && minor in verifiedMinors
+    }
+
+    /** Where the one-per-process warning goes (tests replace it). */
+    var warn: (String) -> Unit = { Log.w("TugboatRN", it) }
+    private val warned = AtomicBoolean(false)
+
+    /** At `start`: one warning per process when the React Native version is not verified. */
+    fun warnIfUnverified(version: Map<String, Any?> = ReactNativeVersion.VERSION) {
+        if (versionVerified || !warned.compareAndSet(false, true)) return
+        warn("React Native ${version["major"]}.${version["minor"]} is not verified for Tugboat masks; the app view is masked whole")
     }
 
     /** JavaScript rendered a `<Tugboat.Sensitive>` with [id]. Any thread. */
@@ -73,6 +85,12 @@ internal object ReactNativeMasks {
 
     /** True when JavaScript expects a mark no native view was ever created for. */
     fun missingMark(): Boolean = synchronized(lock) { expected.any { it !in created } }
+
+    /** Tests only. */
+    fun resetWarningForTesting() {
+        warned.set(false)
+        warn = { Log.w("TugboatRN", it) }
+    }
 
     /** Tests only. */
     fun setVersionVerifiedForTesting(verified: Boolean) {
