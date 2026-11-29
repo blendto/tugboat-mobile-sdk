@@ -158,16 +158,20 @@ final class RnExampleUITests: XCTestCase {
   /// folds the Like text into it), so the button has no element of its own: tap the row at the button's place,
   /// near its right edge (x = 0.94 of the row, as on Android), not at the row's centre, which is the row's own
   /// tap. `firstMatch` would be row 0 even when it is scrolled away, and XCUITest then scrolls it back into view
-  /// and taps during that scroll's momentum, which lands as a scroll: pick a hittable row and wait until it has
-  /// stopped moving.
+  /// and taps during that scroll's momentum, which lands as a scroll: pick a hittable row below the chip bar and
+  /// wait until it has stopped moving.
   private func tapLike() {
     let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", ", Like"))
+    // A row that is hittable can still sit partly under the chip bar above the list, where a tap at its
+    // button lands on a chip: take only rows that start below the bar.
+    let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Popular")).firstMatch
     var row: XCUIElement?
     var last = CGRect.null
     var still = 0
     let deadline = Date().addingTimeInterval(15)
     while still < 3 && Date() < deadline {
-      let hittable = rows.allElementsBoundByIndex.first { $0.exists && $0.isHittable }
+      let top = bar.exists ? bar.frame.maxY : 0
+      let hittable = rows.allElementsBoundByIndex.first { $0.exists && $0.isHittable && $0.frame.minY >= top }
       if let hittable = hittable {
         let now = hittable.frame
         still = (row != nil && now == last) ? still + 1 : 0
