@@ -5,7 +5,8 @@
  * native recorder (`TugboatHTTPRequestHandler`) cannot either. This is the one capture path done in
  * JavaScript: a wrapper around the global `fetch` that tells the Swift host a call began and how it
  * ended (`Tugboat.beginNetworkCall`). The request is never touched: the arguments go through
- * unchanged and the caller gets the original promise, so the original `Response` or error object.
+ * unchanged and the caller gets a promise derived from the original (same `Response`, same error object, and an
+ * unhandled rejection stays unhandled).
  *
  * Only scheme, host and path cross the bridge, never the query, fragment or user info.
  */
@@ -97,20 +98,25 @@ export function wrapWithBridge<F extends AnyFetch>(original: F, bridge: FetchBri
       finish(id, bridge, 'network_error', 0);
       throw e;
     }
-    if (id !== null) {
+    if (id !== null && result != null && typeof result.then === 'function') {
+      const callId = id;
+      // Records the outcome, then hands back the same `Response` or rethrows the same error object.
+      // Returning this derived promise (not `result`) keeps an unhandled rejection unhandled: attaching
+      // handlers to `result` and returning it would mark the app's own promise as handled.
       try {
-        const callId = id;
-        // Reads the outcome only: the caller gets `result` itself. The handlers swallow, so this
-        // derived promise never rejects.
-        result.then(
+        return result.then(
           (response: any) => {
             const status = response?.status;
             finish(callId, bridge, 'response', typeof status === 'number' ? status : 0);
+            return response;
           },
-          () => finish(callId, bridge, signalOf(args)?.aborted === true ? 'cancelled' : 'network_error', 0),
+          (error: unknown) => {
+            finish(callId, bridge, signalOf(args)?.aborted === true ? 'cancelled' : 'network_error', 0);
+            throw error;
+          },
         );
       } catch {
-        // not a promise, or then() failed: nothing to report
+        // then() itself failed: the caller gets the original result, nothing is reported
       }
     }
     return result;

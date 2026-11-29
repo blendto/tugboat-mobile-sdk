@@ -58,7 +58,37 @@ test('the wrapper never sends a query across the bridge', async () => {
 
 // ---- item 4: the request is not touched
 
-test('arguments, this and the original promise and Response pass through unchanged', async () => {
+test('a fire-and-forget rejecting fetch still reaches the unhandled-rejection tracker', async () => {
+  const { events, bridge } = recorder();
+  const error = new Error('offline');
+  const f = wrapWithBridge(() => Promise.reject(error), bridge);
+  const seen: unknown[] = [];
+  const listener = (reason: unknown) => seen.push(reason);
+  const saved = process.listeners('unhandledRejection');
+  process.removeAllListeners('unhandledRejection');
+  process.on('unhandledRejection', listener);
+  try {
+    f('https://a.test/x'); // no then, catch or await
+    await settle();
+    await settle();
+  } finally {
+    process.removeListener('unhandledRejection', listener);
+    for (const l of saved) process.on('unhandledRejection', l as (...a: any[]) => void);
+  }
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0], error);
+  assert.equal(events[1][2], 'network_error');
+});
+
+test('the path goes to native whole, so networkRoutes and networkUnmatchedRoutes apply to it there', () => {
+  const { events, bridge } = recorder();
+  const f = wrapWithBridge(() => Promise.resolve({ status: 200 }), bridge);
+  f('https://a.test/orders/123?x=1');
+  // No pattern is applied in JavaScript: native `route(of:)` maps `/orders/123` to `/orders/:id` or drops it.
+  assert.equal(events[0][3], 'https://a.test/orders/123');
+});
+
+test('arguments and this pass through; the caller gets the same Response from a derived promise', async () => {
   const { bridge } = recorder();
   const response = { status: 200, clone: () => assert.fail('clone must not be called'), body: {} };
   const seen: unknown[] = [];
@@ -71,8 +101,8 @@ test('arguments, this and the original promise and Response pass through unchang
   const init = { method: 'GET', headers: { a: 'b' } };
   const owner = {};
   const result = f.call(owner, 'https://a.test/x', init);
-  assert.equal(result, promise);
-  assert.equal(await result, response);
+  assert.notEqual(result, promise); // derived promise: the app's promise is not marked handled
+  assert.equal(await result, response); // but it is the same Response object
   assert.deepEqual(seen, [owner, 'https://a.test/x', init]);
   assert.deepEqual(init, { method: 'GET', headers: { a: 'b' } });
 });

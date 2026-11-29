@@ -25,6 +25,8 @@ public final class TugboatRN: NSObject {
   private static weak var starter: AnyObject?
   // Calls of Expo's `fetch` that JavaScript began and has not ended (see `beginFetchCall`).
   private static var fetchCalls: [String: TugboatNetworkCall] = [:]
+  // Ids of `fetchCalls` in the order they began, so a full map drops its oldest call.
+  private static var fetchOrder: [String] = []
   private static let maxOpenFetchCalls = 1024
 
   /// `config` is what JavaScript passed to `Tugboat.start`; `owner` is the calling module instance.
@@ -79,7 +81,7 @@ public final class TugboatRN: NSObject {
     let reloaded = startedFromJs && starter !== owner
     startedFromJs = true
     starter = owner
-    if reloaded { fetchCalls.removeAll() }  // the earlier context's calls never end
+    if reloaded { fetchCalls.removeAll(); fetchOrder.removeAll() }  // the earlier context's calls never end
     lock.unlock()
     // A reload recreates the JavaScript context and runs `start` again: the session this adapter started
     // ends and a new one begins, and `start` below is then ignored (the configuration is kept). Called first
@@ -119,6 +121,7 @@ public final class TugboatRN: NSObject {
     startedFromJs = false
     starter = nil
     fetchCalls.removeAll()
+    fetchOrder.removeAll()
     lock.unlock()
     Tugboat.stop()
   }
@@ -232,8 +235,11 @@ public final class TugboatRN: NSObject {
     let call = Tugboat.beginNetworkCall(method: method, route: route)
     lock.lock()
     // A call that never ends (a request with no timeout that never answers) must not grow this without bound.
-    if fetchCalls.count >= maxOpenFetchCalls { fetchCalls.removeAll() }
+    while fetchCalls.count >= maxOpenFetchCalls, !fetchOrder.isEmpty {
+      fetchCalls.removeValue(forKey: fetchOrder.removeFirst())
+    }
     fetchCalls[id] = call
+    fetchOrder.append(id)
     lock.unlock()
   }
 
@@ -241,6 +247,7 @@ public final class TugboatRN: NSObject {
   @objc public static func endFetchCall(_ id: String, outcome: String, statusCode: Int) {
     lock.lock()
     let call = fetchCalls.removeValue(forKey: id)
+    if call != nil, let index = fetchOrder.firstIndex(of: id) { fetchOrder.remove(at: index) }
     lock.unlock()
     guard let call = call else { return }
     switch outcome {
