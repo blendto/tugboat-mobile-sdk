@@ -30,6 +30,13 @@
   the row count from the row, and the row is not counted in its siblings' ordinals. It is stored in
   the new view tag `R.id.tugboat_list_item_index`. The row wrapper is never a fallback tap target (a
   tap on its empty area resolves to the nearest kept ancestor, as on iOS). BLE-729.
+- `TugboatAdapters.setViewRouteKeyProvider` and `reportNavigation(factsJson, seedsJson, focusedRoute,
+  routePathsJson)` (new `@TugboatAdapterApi` seams, no change for apps that do not set them): a host
+  marks each screen container with its route key, and a tap is rooted at the route of the nearest
+  marker above the hit view, else at the focused route. A tab bar or a JS header, which sits outside
+  the focused leaf screen, keeps the route that encloses it, so one control has one fingerprint on
+  every tab. The marker is only read: no path segment, no kept view. React Native sends it as
+  `nativeID` `tugboat-route:<route key>` (`Tugboat.screenLayout`). BLE-738.
 
 ## 0.1.4
 

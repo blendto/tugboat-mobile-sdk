@@ -86,9 +86,10 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         Tugboat.stop()
     }
 
-    override fun reportNavigation(facts: String, seeds: String, focusedRoute: String?) = guarded("reportNavigation") {
-        TugboatAdapters.reportNavigation(facts, seeds, focusedRoute)
-    }
+    override fun reportNavigation(facts: String, seeds: String, focusedRoute: String?, routePaths: String) =
+        guarded("reportNavigation") {
+            TugboatAdapters.reportNavigation(facts, seeds, focusedRoute, routePaths)
+        }
 
     // `<Tugboat.Sensitive>` says a mark exists; native reads the rectangles at draw time.
     override fun expectMask(id: String) = guarded("expectMask") { ReactNativeMasks.expect(id) }

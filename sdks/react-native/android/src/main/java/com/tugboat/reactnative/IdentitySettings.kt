@@ -26,3 +26,15 @@ internal fun pathName(
     } else {
         com.tugboat.android.adapter.ReactNativeIdentity.usableTestId(view.getTag(com.facebook.react.R.id.react_test_id) as? String)
     }
+
+/** The `nativeID` prefix of the view `Tugboat.screenLayout` puts around each screen (`navigation.ts`). */
+internal const val ROUTE_MARKER_PREFIX = "tugboat-route:"
+
+/**
+ * The route key [view] marks: the part of its `nativeID` after [ROUTE_MARKER_PREFIX], null for any other
+ * view. Read only: the marker is no path segment and no name (it has no `testID`).
+ */
+internal fun routeKeyOf(view: android.view.View): String? =
+    (view.getTag(com.facebook.react.R.id.view_tag_native_id) as? String)
+        ?.takeIf { it.startsWith(ROUTE_MARKER_PREFIX) && it.length > ROUTE_MARKER_PREFIX.length }
+        ?.substring(ROUTE_MARKER_PREFIX.length)
