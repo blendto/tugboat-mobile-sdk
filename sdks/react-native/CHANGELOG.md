@@ -33,8 +33,11 @@
   client factory at process start instead of `NetworkingModule.setCustomClientBuilder`, so an
   app's own custom builder is no longer replaced. Not recorded: image loads (Fresco,
   `expo-image`), the shared `getOkHttpClient()` client, the development server's client and
-  `expo-file-system` transfers. With `captureNetwork: false` the clients record nothing and are
-  the default ones. An app that sets its own client factory (certificate pinning) replaces ours:
+  `expo-file-system` transfers. With `captureNetwork: false` the clients record nothing and equal
+  the defaults, except third-party `createClient()` callers without a context
+  (`react-native-worklets`), which get React Native's 10 MB HTTP disk cache (bounded,
+  shared directory). Keep rules ship with the package (`consumer-rules.pro`) so the
+  client checks hold in minified release builds. An app that sets its own client factory (certificate pinning) replaces ours:
   `start` logs it and falls back to `setCustomClientBuilder`, so React Native's `fetch` and
   XHR are still recorded but `expo/fetch` (Expo's global `fetch`) is not. `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS
   `expo/fetch` is not yet recorded.

@@ -185,8 +185,12 @@ Known gaps in 0.0.13 (Android unless noted):
   non-ASCII) is not recorded.
 - Android network: the package installs `OkHttpClientProvider.setOkHttpClientFactory`
   at process start and never removes it (clients are cached on first use); with
-  `captureNetwork: false` it records nothing and the clients it builds are the
-  default ones. The slot is single. A factory set before ours is wrapped. A factory
+  `captureNetwork: false` it records nothing and the clients it builds equal the
+  defaults, except for third-party `OkHttpClientProvider.createClient()` callers that
+  pass no context (`react-native-worklets`): they get React Native's HTTP disk cache
+  (10 MB, `cacheDir/http-cache`, shared with `fetch` and XHR), which they would not
+  have by default. The package ships `consumer-rules.pro` (keep rules) so the client
+  checks hold in minified release builds. The slot is single. A factory set before ours is wrapped. A factory
   your app (or another library) sets later, usually for certificate pinning, replaces
   ours (the package starts first): at `Tugboat.start` the package then logs a
   `TugboatRN` warning and records React Native's `fetch` and `XMLHttpRequest` through

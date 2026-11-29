@@ -60,3 +60,26 @@ jobs:
         run: python3 -W ignore sdks/react-native/example/tools/test_gate.py
       - name: Tap identity gate on the committed runs
         run: python3 sdks/react-native/example/tools/gate.py docs/performance/data/ble-730-rn-tap-gate
+
+  android-unit-tests:
+    name: React Native Android unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: npm ci (example app)
+        working-directory: sdks/react-native/example
+        run: npm ci
+      - name: Library JVM unit tests (compiles the Android Kotlin)
+        working-directory: sdks/react-native/example/android
+        run: ./gradlew --no-daemon :tugboat-ai_react-native:testDebugUnitTest
