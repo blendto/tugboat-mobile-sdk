@@ -133,11 +133,20 @@ final class RnExampleUITests: XCTestCase {
 
   /// The element whose accessibility label is `text` (or starts with `text, `, as a tab with an icon does).
   private func textElement(_ text: String) -> XCUIElement {
+    // Android's "Navigate up" is the native header's back button, unlabelled alike on iOS.
+    if text == "Navigate up" {
+      let back = app.navigationBars.buttons.element(boundBy: 0)
+      XCTAssertTrue(back.waitForExistence(timeout: 15), "no back button")
+      return back
+    }
     let query = app.descendants(matching: .any).matching(
       NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label ENDSWITH %@", text, text + ", ", ", " + text))
-    let found = query.firstMatch
-    XCTAssertTrue(found.waitForExistence(timeout: 15), "text not found on screen: \(text)")
-    return found
+    if query.firstMatch.waitForExistence(timeout: 8) { return query.firstMatch }
+    // A tab written "🏠, Home" on Android: iOS may name it only "Home" (the bottom-most match is the tab bar).
+    let word = text.components(separatedBy: ", ").last ?? text
+    let loose = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word))
+    XCTAssertTrue(loose.firstMatch.waitForExistence(timeout: 15), "text not found on screen: \(text)")
+    return loose.allElementsBoundByIndex.last ?? loose.firstMatch
   }
 
   /// Memory and time while scrolling the Browse feed, on a running app.
