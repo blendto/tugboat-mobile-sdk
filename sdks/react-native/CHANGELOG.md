@@ -12,7 +12,7 @@
   view when Fabric's mount registry holds it, not by its id.
 - Android: the tap's alias is the nearest usable `testID` above the target (never a resource-id
   name); a `Modal`'s paths start with `Window#modal`; a `View` or `Node` (a `WebView`, a map)
-  without a `testID` is not a path segment or tap target; a native view inside a `Text`,
+  without a `testID` is not a path segment (and, unless clickable, not a tap target); the scene inventory follows the same rule; a native view inside a `Text`,
   `Image`, `TextInput`, `Switch` or `ScrollView` is part of it.
 - `identity.testIdInPath` on `Tugboat.start` (default true). False: no `testID` enters a
   path or gives the tap an alias; every segment is `Role#<ordinal>`. Android only; iOS

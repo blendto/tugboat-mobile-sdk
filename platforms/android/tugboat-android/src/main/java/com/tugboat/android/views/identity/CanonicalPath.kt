@@ -69,9 +69,6 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
         return (role != "View" && role != "Node") || names.entryName(view) != null
     }
 
-    /** True when the host set a token mapper (React Native). */
-    val hasMapper: Boolean get() = mapper() != null
-
     /** The mapper's role token for [view] (a React Native view), or null. */
     fun mappedToken(view: View): String? = ViewTokens.mapped(mapper(), view)
 

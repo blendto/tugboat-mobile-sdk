@@ -18,7 +18,12 @@
     on it is a tap on the component.
   - A path in a window other than the activity's (a `Modal`, a dialog) starts with `Window#modal`.
   - A `View` or `Node` is a path segment only with a usable `testID`; a React Native
-    `WebView`, `SurfaceView` or `VideoView` without one is no segment and not a tap target.
+    `WebView`, `SurfaceView` or `VideoView` without one is no segment, and a tap on it that is not
+    clickable falls to the nearest kept view.
+  - The scene inventory uses the same kept and transparent rules as the path: an untagged React
+    Native view of an unlisted class (an `ImageView` or `TextView` subclass, or one that is only
+    context-clickable or `Checkable`) is no inventory entry, so no entry carries an ancestor's
+    fingerprint.
   Native Views and Compose are unchanged, and the fingerprint schema version is unchanged.
 - `ReactNativeIdentity.usableTestId`: a `testID` built from data is not a usable name: four or
   more digits in a row, an all-digit value, a UUID, sixteen or more hex digits in a row, an `@`,
