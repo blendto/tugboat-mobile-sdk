@@ -100,13 +100,12 @@ How iOS differs from Android:
   controller is a route (`trackHostingControllers: false`). The first screen named
   is the session's initial route (`session_start`, with a frame of its own, as on
   Android), and an app that never names one reports no routes.
-- A `testID` is the view's `accessibilityIdentifier`. The host treats a view with
-  one as a tap target and a `Named#<ordinal>` path segment (the name never enters
-  the path), and the name is the anchor's `tag`, so `tagFingerprint` is the alias.
-  Android (0.0.12) puts a usable `testID` in the path as `<Role>#<testID>` (`Pressable#pay`,
-  roles `View`, `Text`, `Image`, `Scrollable`, `TextInput`, `Switch`, `Pressable`, `Node`);
-  iOS does not yet, so fingerprints differ between platforms until its path grammar ships.
-  `identity.testIdInPath` has no effect on iOS yet.
+- A `testID` is the view's `accessibilityIdentifier`. Like Android (0.0.12), iOS puts a usable
+  `testID` in the path as `<Role>#<testID>` (`Pressable#pay`, roles `View`, `Text`, `Image`,
+  `Scrollable`, `TextInput`, `Switch`, `Pressable`, `Node`), and the name is the anchor's `tag`, so
+  `tagFingerprint` is the alias. `identity.testIdInPath` applies on iOS too. A native navigation bar
+  button is `Host#<k>/Control#<n>`; a React Native `Pressable` in the bar (`headerLeft` /
+  `headerRight`) resolves by the same rules as any other, e.g. `Host#0/Pressable#save`.
 - React Native's paragraph and image views draw their own pixels and are masked
   whole (the host's `setViewRoleClassifier`); `UITextField`/`UITextView` inside
   text inputs are masked as in any app. `<Tugboat.Sensitive>` masks its view and

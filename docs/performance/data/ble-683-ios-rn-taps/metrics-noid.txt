@@ -1,0 +1,42 @@
+
+### noid: 3 launches; steps=[32, 32, 32] events=[32, 32, 32]
+taps=93 (control taps=87); control taps resolved to an actionable view: 84 (97%)
+dead taps (plain text) that still resolved to something actionable: 0
+confidence low=90 medium=0  (97% low)
+native-chrome taps (Navigate up): 6
+fingerprints shared by more than one intended target: 0 of 28 distinct
+step stability over launches: 32 stable, 0 unstable of 32
+tagFingerprint present on 0 of 96
+launch 1 detail:
+  tap Product catalog        3b8c28b2db1e1fb2 low    button     Scrollable#0/Pressable#0
+  tap Popular                83ed88ba0b711e95 low    button     Pressable#2
+  tap Bags                   e26ccc2150523aad low    button     Scrollable#0/Pressable#1
+  tap Grid view              f944f751d0dff80b low    button     Pressable#3
+  tap Add                    b797cb01eb248aa9 low    button     Scrollable#1/Pressable#0
+  tap 🏠, Home                65e738a7549e9343 low    button     Pressable#5
+  tap Shopping cart          b4e6283f4f757f30 low    button     Scrollable#0/Pressable#1
+  tap +                      049935d595dec479 low    button     Scrollable#0/Pressable#1
+  tap −                      f2fcdf5b6824ea23 low    button     Scrollable#0/Pressable#0
+  tap Apply                  95355b8401cd106e low    button     Scrollable#0/Pressable#7
+  tap Order summary          3045ceec8c148e72 low    -          Scrollable#0/Text#9
+  tap Navigate up            a96af8705935283d low    button     Host#0/Control#0
+  tap Realistic screen       38e00d360ff0d057 low    button     Scrollable#0/Pressable#4
+  tap ＋                      43f7993844aba863 low    button     Pressable#0
+  tap New                    4b7088ede0d7b238 low    button     Pressable#5
+  tap Banner                 1af3a19f38e2c360 low    button     Pressable#1
+  tap New                    4b7088ede0d7b238 low    button     Pressable#5
+  tap Dismiss                8fa21f54d6e2516f low    -          Text#2
+  tap New                    4b7088ede0d7b238 low    button     Pressable#5
+  tap ♡                      8af0d3243df9e6cb low    button     Pressable#2
+  tap Item 1                 bb2f7791f8a6f954 low    button     Scrollable#0/Pressable#1
+  tapat Item 2 -360 0        3ac6d42019bd4e9d low    button     Scrollable#0/Pressable#2
+  tap Like                   f29a98204f5fe1dc low    button     Scrollable#0/Pressable#0
+  swipe 360 1200 360 400 300 2b05290a40015722 low    scrollable Scrollable#0
+  tap Item 13                aa6e45bb8b256071 low    button     Scrollable#0/Pressable#13
+  tap Like                   f29a98204f5fe1dc low    button     Scrollable#0/Pressable#0
+  tap Menu                   42443f82c531c7a5 low    button     Pressable#3
+  tap Settings               0a0eff5b712573a5 low    button     Window#modal/Pressable#0
+  tapxy 160 232              None -      -          None
+  tap Navigate up            b70255abc6f53db5 low    button     Host#0/Control#0
+  tap 🛍, Catalog             f60bc95f96df86d7 low    button     Pressable#1
+  tap 👤, Profile             b0a91c632e5ac96b low    button     Pressable#7

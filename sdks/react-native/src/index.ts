@@ -29,8 +29,7 @@ export interface TugboatConfig {
      * the tap an alias. A `testID` that looks built from data (`item-8841`, a
      * UUID, an email, an all-digit or over-long value) is never used. Set false
      * if your `testID`s can carry user data: no `testID` then enters a path
-     * (use `<Tugboat.Tag id>` instead). Read at `start`. Android only for now;
-     * iOS ignores it until its path grammar ships (BLE-683).
+     * (use `<Tugboat.Tag id>` instead). Read at `start`. Android and iOS.
      */
     testIdInPath?: boolean;
   };

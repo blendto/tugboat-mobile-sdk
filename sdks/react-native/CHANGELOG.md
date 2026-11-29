@@ -29,6 +29,12 @@
 
 ## 0.0.12
 
+- iOS: taps resolve from the native view tree with the shared path grammar, as on Android
+  (`Pressable#<testID>`, `Scrollable#0/Pressable#1`, `toolkit: "react-native"`), and
+  `identity.testIdInPath` is read on iOS. The fingerprints of iOS taps change. A native navigation bar
+  button (the back button) is `Host#0/Control#<n>`; a tap on the bar title or on a native view that is
+  not a control has no target. A React Native `Pressable` in the bar (a custom `headerLeft` or
+  `headerRight`) resolves by the React Native rules, e.g. `Host#0/Pressable#save`.
 - Android: a tap's path uses portable role names, the same names iOS will use, in
   place of Android class names: `Pressable#pay` (a view with `testID="pay"`),
   `Pressable#0`, `Pressable#pay/Text#0`. Roles: `View`, `Text`, `Image`, `Scrollable`,
@@ -42,8 +48,7 @@
   without a `testID` is not a path segment (and, unless clickable, not a tap target); the scene inventory follows the same rule; a native view inside a `Text`,
   `Image`, `TextInput`, `Switch` or `ScrollView` is part of it.
 - `identity.testIdInPath` on `Tugboat.start` (default true). False: no `testID` enters a
-  path or gives the tap an alias; every segment is `Role#<ordinal>`. Android only; iOS
-  ignores it until its path grammar ships.
+  path or gives the tap an alias; every segment is `Role#<ordinal>`. Android and iOS.
 - A `testID` that looks built from data (`item-8841`, a UUID, an email, an all-digit value,
   sixteen or more hex digits in a row, or longer than 64 UTF-8 bytes) is no longer used as a path name or tag, on Android.
 - Needs `tugboat-android` 0.1.3, which this version pins.

@@ -82,6 +82,73 @@ final class RnExampleUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
   }
 
+  /// BLE-683: the fixed tap script of `tools/script-main.txt` (BLE-726) on iOS, steps found by visible
+  /// text so one script serves builds with and without `testID`s. The script path comes from the
+  /// `TEST_RUNNER_TUGBOAT_TAP_SCRIPT` environment variable. Each step prints `STEP<TAB>time<TAB>step`,
+  /// which `tools/run-matrix-ios.sh` turns into `steps.tsv` for `tools/metrics.py`.
+  /// Coordinates in the script are Android pixels on a 720 x 1560 screen, scaled to this screen.
+  func testTapScript() throws {
+    let path = try XCTUnwrap(ProcessInfo.processInfo.environment["TUGBOAT_TAP_SCRIPT"], "TEST_RUNNER_TUGBOAT_TAP_SCRIPT is not set")
+    let script = try String(contentsOfFile: path, encoding: .utf8)
+    app.launch()
+    Thread.sleep(forTimeInterval: 7)
+    let window = app.windows.firstMatch
+    let size = window.frame.size
+    func point(_ x: Double, _ y: Double) -> XCUICoordinate {
+      window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x / 720 * size.width, dy: y / 1560 * size.height))
+    }
+    for raw in script.split(separator: "\n") {
+      let line = raw.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init)?
+        .trimmingCharacters(in: .whitespaces) ?? ""
+      if line.isEmpty { continue }
+      let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+      let rest = parts.count > 1 ? parts[1] : ""
+      print("STEP\t\(Date().timeIntervalSince1970)\t\(line)")
+      switch parts[0] {
+      case "tap":
+        textElement(rest).tap()
+      case "tapat":
+        let pieces = rest.split(separator: " ").map(String.init)
+        let text = pieces.dropLast(2).joined(separator: " ")
+        let dx = (Double(pieces[pieces.count - 2]) ?? 0) / 720 * size.width
+        let dy = (Double(pieces[pieces.count - 1]) ?? 0) / 1560 * size.height
+        textElement(text).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: dx, dy: dy)).tap()
+      case "tapxy":
+        let v = rest.split(separator: " ").compactMap { Double($0) }
+        point(v[0], v[1]).tap()
+      case "swipe":
+        let v = rest.split(separator: " ").compactMap { Double($0) }
+        point(v[0], v[1]).press(forDuration: 0.1, thenDragTo: point(v[2], v[3]))
+      case "wait":
+        Thread.sleep(forTimeInterval: Double(rest) ?? 1)
+      default:
+        break
+      }
+      Thread.sleep(forTimeInterval: 1.2)
+    }
+    Thread.sleep(forTimeInterval: 3)
+    XCUIDevice.shared.press(.home)  // backgrounds the app so the session flushes
+    Thread.sleep(forTimeInterval: 5)
+  }
+
+  /// The element whose accessibility label is `text` (or starts with `text, `, as a tab with an icon does).
+  private func textElement(_ text: String) -> XCUIElement {
+    // Android's "Navigate up" is the native header's back button, unlabelled alike on iOS.
+    if text == "Navigate up" {
+      let back = app.navigationBars.buttons.element(boundBy: 0)
+      XCTAssertTrue(back.waitForExistence(timeout: 15), "no back button")
+      return back
+    }
+    let query = app.descendants(matching: .any).matching(
+      NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label ENDSWITH %@", text, text + ", ", ", " + text))
+    if query.firstMatch.waitForExistence(timeout: 8) { return query.firstMatch }
+    // A tab written "🏠, Home" on Android: iOS may name it only "Home" (the bottom-most match is the tab bar).
+    let word = text.components(separatedBy: ", ").last ?? text
+    let loose = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word))
+    XCTAssertTrue(loose.firstMatch.waitForExistence(timeout: 15), "text not found on screen: \(text)")
+    return loose.allElementsBoundByIndex.last ?? loose.firstMatch
+  }
+
   /// Memory and time while scrolling the Browse feed, on a running app.
   func testScrollPerformance() {
     app.launch()

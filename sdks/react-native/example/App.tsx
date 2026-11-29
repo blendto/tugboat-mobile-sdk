@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { Tugboat } from '@tugboat-ai/react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -69,7 +69,20 @@ export default function App() {
           <Stack.Navigator>
             <Stack.Screen name="Tabs" component={Tabs} options={{ title: 'Tugboat Replay Demo' }} />
             <Stack.Screen name="Browse" component={BrowseScreen} options={{ title: 'Browse feed' }} />
-            <Stack.Screen name="Cart" component={CartScreen} options={{ title: 'Your cart' }} />
+            <Stack.Screen
+              name="Cart"
+              component={CartScreen}
+              options={{
+                title: 'Your cart',
+                // A React Native Pressable as a native header button: the regression gate for taps in a
+                // navigation bar (BLE-683; iOS `Host#0/Pressable#cart-header-help`).
+                headerRight: () => (
+                  <Pressable testID="cart-header-help" accessibilityRole="button" accessibilityLabel="Help" onPress={() => {}}>
+                    <Text>Help</Text>
+                  </Pressable>
+                ),
+              }}
+            />
             <Stack.Screen name="Shipping" component={ShippingScreen} />
             <Stack.Screen name="Payment" component={PaymentScreen} />
             <Stack.Screen name="ScrollPlayground" component={ScrollPlaygroundScreen} options={{ title: 'Scroll playground' }} />

@@ -12,6 +12,24 @@ entry here must match it.
   `setHostNamesScreens(true)` a tap's route key is the host's route, else `rn:root` (low
   confidence). BLE-687.
 
+- `TugboatAdapters.setReactNativeIdentity(testIdInPath:)` (new SPI for the React Native adapter; no change
+  for apps that do not call it). With it on, a tap resolves from the native view tree under the React
+  Native root with the shared path grammar (`docs/design/capture-and-fingerprint.md`, "React Native
+  canonicalization"): role tokens (`Pressable`, `View`, `Text`, `Image`, `Scrollable`, `TextInput`,
+  `Switch`, `Node`), `testID` names with the usable-`testID` floor, transparent UIKit internals,
+  `Window#modal` for presented controllers and other windows, `toolkit: "react-native"`. A tap with no
+  target is `no_actionable_candidate`. A scroll anchor is the scroll view's own component, not a
+  `Pressable` above it. Inside a hosting view (native chrome under the tree; on iOS 27 a navigation bar is one
+  hosting view for all its buttons) a tap resolves to the `UIControl` under the finger,
+  `Host#<k>/Control#<n>` (ordinal among the host's controls), role `button` for button classes, actions
+  `tap`: the back button and a right bar button get different fingerprints. A tap in a hosting view
+  with no control under it (SwiftUI text, empty space, a SwiftUI `Button`, the navigation bar title) has no
+  target (`no_actionable_candidate`). A React Native view inside a hosting view (a custom bar item such as
+  `headerRight`) follows the React Native rules and takes priority over the control rule
+  (`Host#0/Pressable#save`). A scroll anchor under a hosting view is unchanged (the rule applies to taps
+  only). A contract change in captured evidence for React Native apps
+  on iOS only; native SwiftUI apps are unchanged.
+
 ## 0.1.1
 
 - `Tugboat.restart()` (new public API): ends the running session (`session_end`) and starts a new one on

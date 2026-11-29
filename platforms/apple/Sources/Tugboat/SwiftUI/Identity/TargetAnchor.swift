@@ -1,9 +1,10 @@
 /// A resolved target, serialized as the engine's `targetAnchor`
-/// (conformance/README.md) plus `toolkit: "swiftui"` (design note 6). The
-/// toolkit is never a hash input. Visible text and accessibility labels are
-/// never part of it.
+/// (conformance/README.md) plus `toolkit`: `swiftui`, or `react-native` for a
+/// React Native target (design note 6). The toolkit is never a hash input.
+/// Visible text and accessibility labels are never part of it.
 struct TargetAnchor: Equatable {
-  static let toolkit = "swiftui"
+  static let swiftUIToolkit = "swiftui"
+  static let reactNativeToolkit = "react-native"
 
   let widgetType: String
   let role: String?
@@ -16,6 +17,7 @@ struct TargetAnchor: Equatable {
   let relativePosition: String?
   let enabled: Bool?
   let actions: [String]
+  var toolkit: String = TargetAnchor.swiftUIToolkit
 
   var json: JSONObject {
     var out = JSONObject()
@@ -44,7 +46,7 @@ struct TargetAnchor: Equatable {
     if !actions.isEmpty {
       out.set("actions", .array(actions.map { .string($0) }))
     }
-    out.set("toolkit", TargetAnchor.toolkit)
+    out.set("toolkit", toolkit)
     return out
   }
 
