@@ -300,7 +300,7 @@ export class NavigationReporter {
   private custom: NavigationModel | null = null;
   /** What the engine was told (hidden navigators keep their last reported stack). */
   private reported: NavigationModel | null = null;
-  /** The latest state of every navigator: what a new session is seeded with. */
+  /** The latest state of every navigator (its focused route path is what taps anchor to). */
   private current: NavigationModel | null = null;
 
   private readonly sink: NavigationSink;
@@ -328,10 +328,16 @@ export class NavigationReporter {
    * before a root `useEffect` calls `start`): send the current seeds and route again. The seeds go
    * out as facts too, so the new session's engine has its stack and visible route now; the engine
    * drops a seed for a navigator that already has a stack.
+   *
+   * The seeds are the model the engine has been told ([reported]), not [current]: a hidden navigator
+   * is seeded at the stack last reported for it, the stack its own diff starts from when it becomes
+   * visible. Seeding it at its newer stack would make that diff push routes the engine already has
+   * (`[X, Y, Y]`), or pop ones it does not. This holds for any session start, including a native one
+   * (an activation, a restart) that replays the kept seeds without JavaScript knowing.
    */
   afterStart(): void {
-    if (this.current == null) return;
-    const seeds = seedsOf(this.current);
+    if (this.reported == null || this.current == null) return;
+    const seeds = seedsOf(this.reported);
     this.sink(seeds, seeds, this.current.focusedPath);
   }
 
@@ -342,8 +348,10 @@ export class NavigationReporter {
       focusedPath: focusedFrom.focusedPath,
     };
     const facts = diffModels(this.reported, next);
-    this.reported = reportedAfter(this.reported, next);
+    const reported = reportedAfter(this.reported, next);
+    this.reported = reported;
     this.current = next;
-    this.sink(facts, seedsOf(next), next.focusedPath);
+    // Seeds are what the engine was told, hidden navigators at their last reported stack (see afterStart).
+    this.sink(facts, seedsOf(reported), next.focusedPath);
   }
 }

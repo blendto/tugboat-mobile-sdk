@@ -373,3 +373,63 @@ test('afterStart before any report sends nothing', () => {
   new NavigationReporter(() => calls++).afterStart();
   assert.equal(calls, 0);
 });
+
+// A minimal engine: per-navigator stacks; a seed is dropped for a navigator that has one (a native
+// session start replays the kept seeds, `native.seeds`); a push appends.
+function engineStacks(native: { seeds: NavigationFact[] }, live: NavigationFact[][]) {
+  const stacks = new Map<string, string[]>();
+  const apply = (f: NavigationFact) => {
+    const s = stacks.get(f.navigatorId);
+    if (f.kind === 'session_start') {
+      if (s == null) stacks.set(f.navigatorId, f.routes!.map((r) => r.instanceId));
+    } else if (f.kind === 'push') stacks.set(f.navigatorId, [...(s ?? []), f.route!.instanceId]);
+    else if (f.kind === 'pop') stacks.set(f.navigatorId, (s ?? []).filter((id) => id !== f.departing!.instanceId));
+  };
+  return {
+    stacks,
+    restart: () => {
+      stacks.clear();
+      native.seeds.forEach(apply); // what native replays at a session start
+    },
+    facts: () => live.splice(0).flat().forEach(apply),
+  };
+}
+
+test('hidden stacks do not drift after a restart: JavaScript start or native-only', () => {
+  for (const restartWith of ['afterStart', 'native-only'] as const) {
+    const native = { seeds: [] as NavigationFact[] };
+    const live: NavigationFact[][] = [];
+    const reporter = new NavigationReporter((facts, seeds) => {
+      native.seeds = seeds;
+      live.push(facts);
+    });
+    const engine = engineStacks(native, live);
+    const send = (state: any) => {
+      reporter.containerState(state);
+      engine.facts();
+    };
+    send(feedState({ tab: 0, feed: [route('X')] })); // Feed is hidden at [X]
+    engine.restart();
+    send(feedState({ tab: 0, feed: [route('X'), route('Y')] })); // pushes Y while hidden: nothing is sent
+    // A session restart: native replays the kept seeds; a JavaScript start also sends them as facts.
+    if (restartWith === 'afterStart') {
+      live.length = 0;
+      reporter.afterStart();
+      engine.stacks.clear();
+      engine.restart();
+    } else engine.restart();
+    send(feedState({ tab: 1, feed: [route('X'), route('Y')] })); // reveal Feed
+    assert.deepEqual(engine.stacks.get('feed-nav'), ['X-key', 'Y-key'], restartWith);
+  }
+});
+
+test('a seed replayed after a restart names a hidden navigator at its last reported stack', () => {
+  const native = { seeds: [] as NavigationFact[] };
+  const reporter = new NavigationReporter((_facts, seeds) => (native.seeds = seeds));
+  reporter.containerState(feedState({ tab: 0, feed: [route('X')] }));
+  reporter.containerState(feedState({ tab: 0, feed: [route('X'), route('Y')] }));
+  const feed = native.seeds.find((s) => s.navigatorId === 'feed-nav')!;
+  assert.deepEqual(feed.routes!.map((r) => r.instanceId), ['X-key']);
+  reporter.containerState(feedState({ tab: 1, feed: [route('X'), route('Y')] }));
+  assert.deepEqual(native.seeds.find((s) => s.navigatorId === 'feed-nav')!.routes!.map((r) => r.instanceId), ['X-key', 'Y-key']);
+});
