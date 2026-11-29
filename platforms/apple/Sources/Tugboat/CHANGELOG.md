@@ -5,6 +5,10 @@ entry here must match it.
 
 ## 0.1.3
 
+The final CocoaPods trunk release of `Tugboat` (it includes the 0.1.2 changes below; 0.1.2 was never
+published). CocoaPods trunk turns read-only on 2 December 2026. It pins `TugboatSessionEngine` 0.1.1,
+the last trunk release of the engine pod. React Native uses the copy vendored in its npm package.
+
 - `TugboatAdapters.setMaskClassifier(_:)` and `TugboatHostMask` (new `@_spi(TugboatAdapters)` API): a host
   framework adapter (React Native) tells the screenshot mask walk how to mask a view it owns, once per
   visible view per capture on the main thread. `.text` and `.media` mask the view's frame, `.wholeView`
@@ -17,6 +21,8 @@ entry here must match it.
   change for an app that does not call it.
 
 ## 0.1.2
+
+Never published on its own: folded into 0.1.3, the final CocoaPods trunk release.
 
 - `TugboatAdapters.reportNavigation(factsJSON:seedsJSON:focusedRoute:)` and `clearHostNavigation()`
   (`@_spi(TugboatAdapters)`, for the React Native adapter): a host that names its own routes sends

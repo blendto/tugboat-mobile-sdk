@@ -4,7 +4,7 @@
 # target in Package.swift.
 Pod::Spec.new do |s|
   s.name             = 'TugboatSessionEngine'
-  s.version          = '0.1.0'
+  s.version          = '0.1.1'
   s.summary          = 'Tugboat session engine (C++ core, C ABI).'
   s.homepage         = 'https://github.com/blendto/tugboat-mobile-sdk'
   s.license          = { :type => 'AGPL-3.0-only', :file => 'LICENSE' }
