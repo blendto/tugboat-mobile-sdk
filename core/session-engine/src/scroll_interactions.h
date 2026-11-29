@@ -35,6 +35,7 @@ struct ScrollTracker {
   OptString before_frame;
   std::optional<Anchor> anchor;
   bool pointer_linked = false;
+  bool sensitive = false;  // the scrollable lies inside a sensitive region
   int64_t overscroll_count = 0;
   std::optional<int64_t> last_sample_mono_us;
   std::optional<int64_t> last_screenshot_mono_us;
@@ -73,7 +74,8 @@ void record_scroll(Turn& turn, const ScrollFact& fact);
 
 // Links a scroll start to the earliest pending pointer (Dart
 // `_linkScrollStartToActiveGestures`). Returns whether one owned it.
-bool link_scroll_start(EngineState* state, const std::string& start_id);
+bool link_scroll_start(EngineState* state, const std::string& start_id,
+                       bool sensitive);
 
 // A new pointer or scroll makes waiting scroll-end delays stale: their
 // completions resolve without a frame. Returns their start ids, to publish

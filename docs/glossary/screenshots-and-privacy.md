@@ -33,4 +33,6 @@ contract.
 (`text`, `media`, `region`), the add-only `sensitive` override and its
 inheritance, and the fail-closed rule, shared by Flutter, Views, Compose,
 SwiftUI and React Native (see the "Privacy model" section of
-`docs/architecture/native-capture-contracts.md`).
+`docs/architecture/native-capture-contracts.md`). A mask hides pixels only; a
+gesture that starts inside a `sensitive` region also records no target and no
+position (`redaction: "sensitive"`).

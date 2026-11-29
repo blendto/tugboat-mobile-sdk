@@ -36,6 +36,12 @@ constexpr char kReactNativeMaskFile[] =
 constexpr char kReactNativeListItemFile[] =
     "fingerprint/react_native_list_item/rows.json";
 
+// Whether a gesture's down point lies inside a sensitive region, per toolkit
+// host (BLE-688): marked node, marked ancestor, padding, sibling, overlay,
+// undecidable. Read by the host children's tests; the engine neither reads nor
+// runs it.
+constexpr char kSensitiveHitFile[] = "fingerprint/sensitive_hit/cases.json";
+
 }  // namespace conformance
 
 #endif  // TUGBOAT_SESSION_ENGINE_TESTS_CONFORMANCE_FILES_H

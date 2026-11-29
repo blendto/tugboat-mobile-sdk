@@ -261,6 +261,7 @@ int main(int argc, char** argv) {
           relative != conformance::kReactNativeTestIdFile &&
           relative != conformance::kReactNativeMaskFile &&
           relative != conformance::kReactNativeListItemFile &&
+          relative != conformance::kSensitiveHitFile &&
           relative != conformance::kPresetsFile &&
           relative.find(filter) != std::string::npos) {
         files.emplace_back(std::move(relative), entry.path());

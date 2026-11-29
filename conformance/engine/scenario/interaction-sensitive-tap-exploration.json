@@ -1,0 +1,675 @@
+{
+  "fixtureFormat": 1,
+  "kind": "engine.scenario",
+  "name": "interaction-sensitive-tap-exploration",
+  "description": "BLE-688, exploration mode (sceneInventory). The adapter attaches the tap's evidence on the primary down; with sensitive:true the engine discards the anchor and the failure reason and keeps only what names the route: the scene_inventory the evidence carries (it describes the route, not the target). The event's routeKey is never read from the evidence (the anchor here carries a different one); it comes from the engine's visible route, and this scenario has none. A sensitive tap whose down carried no evidence publishes no targetResolutionFailureReason either.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "configure": {
+      "host": {
+        "$preset": "default-host"
+      },
+      "interaction": {
+        "settleDelayMs": 0,
+        "claimWindowMs": 0
+      },
+      "capabilities": {
+        "sceneInventory": true
+      }
+    },
+    "steps": [
+      {
+        "send": {
+          "type": "session.start",
+          "at": {
+            "monoUs": 5000000,
+            "wallUs": 1781827200000000
+          },
+          "input": {
+            "viewport": {
+              "width": 412.0,
+              "height": 915.0
+            },
+            "platform": "android",
+            "sessionEpoch": 0,
+            "idSeed": "b0688a0000000000000000000000000000000000000000000000000000000002"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-e915863f-934f-4ac3-8e07-ffe6ebbf538e",
+                "atMs": 0,
+                "type": "session_start",
+                "stream": "semantic",
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-0",
+              "trigger": "initial",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5000000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-0",
+              "atMonoUs": 10000000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5000000
+          },
+          "input": {
+            "requestId": "capture-0",
+            "outcome": "failed"
+          }
+        },
+        "note": "The initial capture fails, so the scenario starts without a frame.",
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-0"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5010000
+          },
+          "input": {
+            "pointerId": 90,
+            "phase": "down",
+            "x": 5.0,
+            "y": 5.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5030000
+          },
+          "input": {
+            "pointerId": 90,
+            "phase": "up",
+            "x": 5.0,
+            "y": 5.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.schedule",
+              "timerId": "interaction.sweep",
+              "atMonoUs": 5030000
+            },
+            {
+              "type": "capture.request",
+              "requestId": "capture-1",
+              "trigger": "interaction",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5030000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-1",
+              "atMonoUs": 10030000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5050000
+          },
+          "input": {
+            "requestId": "capture-1",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-boundary",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-boundary",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-boundary",
+              "frame": {
+                "id": "frame-3",
+                "atMs": 50,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-boundary",
+                "masked": true,
+                "trigger": "interaction",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-29765adf-2955-4c7e-97f0-a4ca10119c0c",
+                "atMs": 10,
+                "type": "interaction",
+                "stream": "semantic",
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+                "afterFrame": "frame-3",
+                "data": {
+                  "interactionSchema": 2,
+                  "gesture": "tap",
+                  "targetResolutionFailureReason": "no_target_at_point"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-1"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5100000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "down",
+            "x": 100.0,
+            "y": 200.0,
+            "device": "touch",
+            "sensitive": true,
+            "tap": {
+              "anchor": {
+                "widgetType": "FilledButton",
+                "role": "button",
+                "fingerprint": "fp-pin-5",
+                "fingerprintConfidence": "high",
+                "fingerprintParts": {
+                  "routeKey": "/anchor-key"
+                },
+                "canonicalPath": "Scaffold/Keypad/FilledButton"
+              },
+              "inventory": {
+                "inventoryHash": "inv-pin",
+                "routeKey": "/pin",
+                "elements": [
+                  {
+                    "fingerprint": "fp-pin-5",
+                    "role": "button"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5150000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "up",
+            "x": 100.0,
+            "y": 200.0,
+            "device": "touch",
+            "sensitive": true
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-00e60756-58e9-4d2c-a868-ea13a2aacd43",
+                "atMs": 150,
+                "type": "scene_inventory",
+                "stream": "semantic",
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+                "data": {
+                  "inventoryHash": "inv-pin",
+                  "routeKey": "/pin",
+                  "elements": [
+                    {
+                      "fingerprint": "fp-pin-5",
+                      "role": "button"
+                    }
+                  ]
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-2",
+              "trigger": "interaction",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5150000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-2",
+              "atMonoUs": 10150000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5200000
+          },
+          "input": {
+            "requestId": "capture-2",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-explore-1",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-explore-1",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-explore-1",
+              "frame": {
+                "id": "frame-6",
+                "atMs": 200,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-explore-1",
+                "masked": true,
+                "trigger": "interaction",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-00a6b4f7-f897-477c-9f7b-8cd3d92c608b",
+                "atMs": 100,
+                "type": "interaction",
+                "stream": "semantic",
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+                "beforeFrame": "frame-3",
+                "afterFrame": "frame-6",
+                "data": {
+                  "interactionSchema": 2,
+                  "gesture": "tap",
+                  "redaction": "sensitive"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-2"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5300000
+          },
+          "input": {
+            "pointerId": 2,
+            "phase": "down",
+            "x": 100.0,
+            "y": 200.0,
+            "device": "touch",
+            "sensitive": true
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5350000
+          },
+          "input": {
+            "pointerId": 2,
+            "phase": "up",
+            "x": 100.0,
+            "y": 200.0,
+            "device": "touch",
+            "sensitive": true
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-3",
+              "trigger": "interaction",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5350000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-3",
+              "atMonoUs": 10350000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5400000
+          },
+          "input": {
+            "requestId": "capture-3",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-explore-2",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-explore-2",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-explore-2",
+              "frame": {
+                "id": "frame-9",
+                "atMs": 400,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-explore-2",
+                "masked": true,
+                "trigger": "interaction",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-4a6af2bc-94dd-4415-a77d-1ffce2e00b28",
+                "atMs": 300,
+                "type": "interaction",
+                "stream": "semantic",
+                "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+                "beforeFrame": "frame-6",
+                "afterFrame": "frame-9",
+                "data": {
+                  "interactionSchema": 2,
+                  "gesture": "tap",
+                  "redaction": "sensitive"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-3"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "finalSnapshot": {
+      "schemaVersion": 10,
+      "session": {
+        "id": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+        "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+        "startedAt": "2026-06-19T00:00:00.000Z",
+        "platform": "android",
+        "viewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "width": 412.0,
+          "height": 915.0
+        },
+        "truncated": false,
+        "appInfo": {
+          "name": "Example App",
+          "version": "2.4.0",
+          "buildNumber": "240",
+          "installationId": "inst-0001",
+          "appId": "com.example.app",
+          "packageName": "com.example.app"
+        }
+      },
+      "frames": [
+        {
+          "id": "frame-3",
+          "atMs": 50,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-boundary",
+          "masked": true,
+          "trigger": "interaction",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+        },
+        {
+          "id": "frame-6",
+          "atMs": 200,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-explore-1",
+          "masked": true,
+          "trigger": "interaction",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+        },
+        {
+          "id": "frame-9",
+          "atMs": 400,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-explore-2",
+          "masked": true,
+          "trigger": "interaction",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+        }
+      ],
+      "events": [
+        {
+          "id": "event-e915863f-934f-4ac3-8e07-ffe6ebbf538e",
+          "atMs": 0,
+          "type": "session_start",
+          "stream": "semantic",
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8"
+        },
+        {
+          "id": "event-29765adf-2955-4c7e-97f0-a4ca10119c0c",
+          "atMs": 10,
+          "type": "interaction",
+          "stream": "semantic",
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+          "afterFrame": "frame-3",
+          "data": {
+            "interactionSchema": 2,
+            "gesture": "tap",
+            "targetResolutionFailureReason": "no_target_at_point"
+          }
+        },
+        {
+          "id": "event-00e60756-58e9-4d2c-a868-ea13a2aacd43",
+          "atMs": 150,
+          "type": "scene_inventory",
+          "stream": "semantic",
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+          "data": {
+            "inventoryHash": "inv-pin",
+            "routeKey": "/pin",
+            "elements": [
+              {
+                "fingerprint": "fp-pin-5",
+                "role": "button"
+              }
+            ]
+          }
+        },
+        {
+          "id": "event-00a6b4f7-f897-477c-9f7b-8cd3d92c608b",
+          "atMs": 100,
+          "type": "interaction",
+          "stream": "semantic",
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+          "beforeFrame": "frame-3",
+          "afterFrame": "frame-6",
+          "data": {
+            "interactionSchema": 2,
+            "gesture": "tap",
+            "redaction": "sensitive"
+          }
+        },
+        {
+          "id": "event-4a6af2bc-94dd-4415-a77d-1ffce2e00b28",
+          "atMs": 300,
+          "type": "interaction",
+          "stream": "semantic",
+          "captureSessionId": "session-921f4bff-3e9c-4e99-88e6-a50d16c011f8",
+          "beforeFrame": "frame-6",
+          "afterFrame": "frame-9",
+          "data": {
+            "interactionSchema": 2,
+            "gesture": "tap",
+            "redaction": "sensitive"
+          }
+        }
+      ]
+    }
+  }
+}

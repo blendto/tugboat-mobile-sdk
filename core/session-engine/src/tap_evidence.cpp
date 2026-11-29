@@ -72,8 +72,12 @@ void resolve_tap_evidence(Turn& turn, Transaction& tx,
                           const std::optional<TapEvidence>& up_evidence) {
   if (!turn.state->config.capabilities.scene_inventory) {
     if (up_evidence) {
-      tx.target_anchor = up_evidence->anchor;
-      tx.failure_reason = up_evidence->failure_reason;
+      // BLE-688: a sensitive tap discards the evidence's anchor and failure
+      // reason; `routeKey` then comes from the engine's visible route.
+      if (!tx.sensitive) {
+        tx.target_anchor = up_evidence->anchor;
+        tx.failure_reason = up_evidence->failure_reason;
+      }
     }
     return;
   }
@@ -85,8 +89,12 @@ void resolve_tap_evidence(Turn& turn, Transaction& tx,
     return;
   }
   const TapEvidence& evidence = *tx.pre_tap_evidence;
-  tx.target_anchor = evidence.anchor;
-  tx.failure_reason = evidence.failure_reason;
+  // A sensitive tap discards the anchor and failure reason; the scene
+  // inventory describes the route, not the target, and is kept.
+  if (!tx.sensitive) {
+    tx.target_anchor = evidence.anchor;
+    tx.failure_reason = evidence.failure_reason;
+  }
   if (evidence.inventory) {
     const TapInventory& inventory = *evidence.inventory;
     record_scene_inventory(turn, inventory.route_key, inventory.inventory_hash,

@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
+#include <string>
 #include <variant>
 #include <vector>
 
@@ -25,6 +27,8 @@ struct PointerDownSignal {
   int64_t pointer = 0;
   Point position;
   std::optional<TapEvidence> tap;
+  bool sensitive = false;
+  std::optional<std::string> route_key;  // host's key for the marked region
 };
 
 struct MarkSwipeSignal {
@@ -36,6 +40,8 @@ struct MarkClusterSignal {
   Gesture gesture = Gesture::kPan;
   double scale = 1;
   int64_t pointer_count = 2;
+  // Any contact of the cluster lies inside a sensitive region.
+  bool sensitive = false;
 };
 
 // A secondary pointer joined another pointer's cluster gesture.
@@ -47,6 +53,8 @@ struct PointerUpSignal {
   int64_t pointer = 0;
   Point position;
   std::optional<TapEvidence> tap;
+  bool sensitive = false;
+  std::optional<std::string> route_key;
 };
 
 struct PointerCancelSignal {
@@ -63,18 +71,22 @@ using PointerSignals = std::vector<PointerSignal>;
 class PointerTracker {
  public:
   void down(int64_t pointer, Point position, std::optional<TapEvidence> tap,
-            PointerSignals* out);
+            bool sensitive, PointerSignals* out,
+            std::optional<std::string> route_key = std::nullopt);
   void move(const GestureConfig& config, int64_t pointer, Point position,
             PointerSignals* out);
   void up(const GestureConfig& config, int64_t pointer, Point position,
-          std::optional<TapEvidence> tap, PointerSignals* out);
+          std::optional<TapEvidence> tap, bool sensitive, PointerSignals* out,
+          std::optional<std::string> route_key = std::nullopt);
   void cancel(int64_t pointer, Point position, PointerSignals* out);
 
-  void pan_zoom_start(int64_t pointer, Point position, PointerSignals* out);
+  void pan_zoom_start(int64_t pointer, Point position, bool sensitive,
+                      PointerSignals* out);
   void pan_zoom_update(const GestureConfig& config, int64_t pointer,
                        Point position, Point pan, double scale,
                        PointerSignals* out);
-  void pan_zoom_end(int64_t pointer, Point position, PointerSignals* out);
+  void pan_zoom_end(int64_t pointer, Point position, bool sensitive,
+                    PointerSignals* out);
 
   // Forgets every contact (Dart `InputCapture.reset`).
   void reset();
@@ -92,6 +104,9 @@ class PointerTracker {
     int64_t classified_count = 1;
     double scale = 1;
     double base_scale = 1;
+    // Sticky: any contact of the cluster was marked sensitive, on its down
+    // or its up, at any time before the gesture publishes (BLE-688).
+    bool sensitive = false;
 
     bool has(int64_t pointer) const;
     void remove(int64_t pointer);
@@ -102,6 +117,7 @@ class PointerTracker {
     int64_t pointer = 0;
     std::optional<Gesture> classified;
     Point end_position;
+    bool sensitive = false;  // sticky, as for a cluster
   };
 
   bool tracking(int64_t pointer) const { return down_.count(pointer) != 0; }
@@ -116,13 +132,19 @@ class PointerTracker {
   void refresh_baseline();
   void classify_cluster_now(const GestureConfig& config, PointerSignals* out);
   void apply_classification(PointerSignals* out);
+  // Sticky mark; on an already classified cluster, emits it at once.
+  void mark_cluster_sensitive(bool marked, PointerSignals* out);
   void complete_cluster(PointerSignals* out);
   void forget(int64_t pointer);
+  bool member_marked(int64_t pointer) const {
+    return sensitive_.count(pointer) != 0;
+  }
 
   std::map<int64_t, Point> down_;
   std::map<int64_t, Point> positions_;
   std::vector<int64_t> order_;
   std::map<int64_t, bool> swiped_;
+  std::set<int64_t> sensitive_;  // contacts that went down inside a region
   std::optional<Cluster> cluster_;
   std::optional<PanZoom> pan_zoom_;
 };

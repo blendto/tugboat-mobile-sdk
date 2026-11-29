@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "name_table.h"
+#include "text.h"
 
 namespace tugboat {
 namespace engine {
@@ -64,6 +65,39 @@ bool read_point(const ObjectReader& r, const char* x_key, const char* y_key,
   return r.req_double(x_key, &out->x) && r.req_double(y_key, &out->y);
 }
 
+// `sensitive` is a boolean, allowed only when [phase_allows] is true.
+bool decode_sensitive(const ObjectReader& r, bool phase_allows, bool* out) {
+  std::optional<bool> sensitive;
+  if (!r.opt_bool("sensitive", &sensitive)) return false;
+  if (!sensitive) return true;
+  if (!phase_allows) return r.reject("sensitive", "not allowed on this phase");
+  *out = *sensitive;
+  return true;
+}
+
+// Same bound as a network evidence `route`.
+constexpr size_t kMaxRouteKeyUnits = 256;
+
+// `routeKey` (BLE-688): the host's route key for the marked region, a
+// non-empty string of at most `kMaxRouteKeyUnits` UTF-16 units. Allowed
+// only on the phases that allow `sensitive`, and only with `sensitive: true`.
+bool decode_route_key(const ObjectReader& r, bool phase_allows, bool sensitive,
+                      std::optional<std::string>* out) {
+  std::optional<std::string> key;
+  if (!r.opt_string("routeKey", &key)) return false;
+  if (!key) return true;
+  if (!phase_allows) return r.reject("routeKey", "not allowed on this phase");
+  if (!sensitive) {
+    return r.reject("routeKey", "only allowed with sensitive: true");
+  }
+  if (key->empty()) return r.reject("routeKey", "must not be empty");
+  if (utf16_longer_than(*key, kMaxRouteKeyUnits)) {
+    return r.reject("routeKey", "too long");
+  }
+  *out = std::move(*key);
+  return true;
+}
+
 bool decode_tap_field(const ObjectReader& r, PointerFact* out, Error* error) {
   const Value* tap = nullptr;
   if (!r.opt_object("tap", &tap)) return false;
@@ -97,22 +131,33 @@ bool decode_pointer_fact(const Value& input, const std::string& path,
                          PointerFact* out, Error* error) {
   const ObjectReader r(input, path, error);
   PointerDevice device = PointerDevice::kTouch;
-  return r.check_keys({"pointerId", "phase", "x", "y", "device", "tap"}) &&
+  const auto marks_allowed = [&] {
+    return out->phase == PointerPhase::kDown || out->phase == PointerPhase::kUp;
+  };
+  return r.check_keys(
+             {"pointerId", "phase", "x", "y", "device", "tap", "sensitive",
+              "routeKey"}) &&
          r.req_int("pointerId", &out->pointer_id) &&
          read_named(r, "phase", kPointerPhases, &out->phase) &&
          read_point(r, "x", "y", &out->position) &&
          read_named(r, "device", kPointerDevices, &device) &&
-         decode_tap_field(r, out, error);
+         decode_tap_field(r, out, error) &&
+         decode_sensitive(r, marks_allowed(), &out->sensitive) &&
+         decode_route_key(r, marks_allowed(), out->sensitive, &out->route_key);
 }
 
 bool decode_pan_zoom_fact(const Value& input, const std::string& path,
                           PanZoomFact* out, Error* error) {
   const ObjectReader r(input, path, error);
-  if (!r.check_keys({"pointerId", "phase", "x", "y", "panX", "panY",
-                     "scale"}) ||
+  if (!r.check_keys({"pointerId", "phase", "x", "y", "panX", "panY", "scale",
+                     "sensitive", "routeKey"}) ||
       !r.req_int("pointerId", &out->pointer_id) ||
       !read_named(r, "phase", kPanZoomPhases, &out->phase) ||
-      !read_point(r, "x", "y", &out->position)) {
+      !read_point(r, "x", "y", &out->position) ||
+      !decode_sensitive(r, out->phase != PanZoomPhase::kUpdate,
+                        &out->sensitive) ||
+      !decode_route_key(r, out->phase != PanZoomPhase::kUpdate,
+                        out->sensitive, &out->route_key)) {
     return false;
   }
   if (out->phase != PanZoomPhase::kUpdate) {
@@ -127,14 +172,23 @@ bool decode_scroll_fact(const Value& input, const std::string& path,
                         ScrollFact* out, Error* error) {
   const ObjectReader r(input, path, error);
   if (!r.check_keys({"scrollableId", "phase", "offset", "axis",
-                     "maxScrollExtent", "anchor"}) ||
+                     "maxScrollExtent", "anchor", "sensitive", "routeKey"}) ||
       !read_non_empty(r, "scrollableId", &out->scrollable_id) ||
       !read_named(r, "phase", kScrollPhases, &out->phase)) {
     return false;
   }
   if (out->phase == ScrollPhase::kOverscroll) {
-    return reject_present(r, {"offset", "axis", "maxScrollExtent", "anchor"},
-                          "not allowed on overscroll");
+    return reject_present(
+        r,
+        {"offset", "axis", "maxScrollExtent", "anchor", "sensitive",
+         "routeKey"},
+        "not allowed on overscroll");
+  }
+  if (!decode_sensitive(r, out->phase == ScrollPhase::kStart,
+                        &out->sensitive) ||
+      !decode_route_key(r, out->phase == ScrollPhase::kStart, out->sensitive,
+                        &out->route_key)) {
+    return false;
   }
   if (out->phase != ScrollPhase::kStart &&
       !reject_present(r, {"anchor"}, "only allowed on start")) {

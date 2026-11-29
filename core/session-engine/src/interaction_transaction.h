@@ -79,6 +79,9 @@ struct ScrollFacts {
   double end_offset = 0;
   int64_t overscroll_count = 0;
   std::optional<Anchor> anchor;
+  // The scrollable lies inside a sensitive region: offsets and anchor are
+  // not kept (BLE-688).
+  bool sensitive = false;
 };
 
 struct Transaction {
@@ -94,7 +97,7 @@ struct Transaction {
   void mark_swipe();
   // Dart `markCluster`: only pan, zoom, and swipe classify a cluster.
   void mark_cluster(Gesture cluster_gesture, double cluster_scale,
-                    int64_t cluster_pointer_count);
+                    int64_t cluster_pointer_count, bool cluster_sensitive);
   // Dart `discardPreTapEvidence`.
   void discard_pre_tap_evidence();
 
@@ -123,6 +126,14 @@ struct Transaction {
   std::optional<TapFailureReason> failure_reason;
   // Resolved only once the gesture stays a tap.
   std::optional<Anchor> target_anchor;
+
+  // BLE-688: the gesture began, ended or scrolled inside a sensitive region.
+  // It then keeps no target anchor, position, end position, delta, scale or
+  // scroll offsets, and carries `redaction: "sensitive"`.
+  bool sensitive = false;
+  // The host's route key for the marked region, from the first pointer fact
+  // that sent one; a sensitive tap's `routeKey`, else the visible route.
+  std::optional<std::string> sensitive_route_key;
 };
 
 using TransactionPtr = std::shared_ptr<Transaction>;

@@ -1,0 +1,102 @@
+{
+  "kind": "interaction.sensitiveHit",
+  "spec": "docs/architecture/native-capture-contracts.md, Gestures inside a sensitive region (BLE-688)",
+  "rule": "A host sends `sensitive: true` on a pointer down (and up) when the down point lies inside a sensitive region, and on a scroll start when the scrollable does. The region is the node the developer marked, with everything under it. A point is inside when it falls in the marked node's bounds, padding included; a point in a sibling's bounds is outside. When the host cannot decide (no hit test, no geometry for the point, a detached or opaque view), the answer is true: redacting too much is the safe error. Read by the host children's tests (Flutter, Android Views and Compose, Apple, React Native); the engine neither reads nor runs it.",
+  "roles": "A node is named by its id. 'bounds' is [left, top, right, bottom] in the same coordinate space as 'point'. 'sensitive: true' means the developer marked the node. 'children' nest. 'point' is the down point; the node it names with 'expect' is not the answer, 'sensitive' is. 'allowed' lists the answers a host may give when the toolkit cannot tell which of two overlapping nodes the touch reached.",
+  "cases": [
+    {
+      "name": "marked-node",
+      "tree": {
+        "id": "root",
+        "bounds": [0, 0, 400, 800],
+        "children": [
+          { "id": "pin-key-5", "bounds": [100, 500, 200, 600], "sensitive": true }
+        ]
+      },
+      "point": [150, 550],
+      "sensitive": true
+    },
+    {
+      "name": "marked-ancestor",
+      "tree": {
+        "id": "root",
+        "bounds": [0, 0, 400, 800],
+        "children": [
+          {
+            "id": "keypad",
+            "bounds": [0, 400, 400, 800],
+            "sensitive": true,
+            "children": [
+              { "id": "key-5", "bounds": [100, 500, 200, 600] }
+            ]
+          }
+        ]
+      },
+      "point": [150, 550],
+      "sensitive": true
+    },
+    {
+      "name": "padding-inside-the-mark",
+      "tree": {
+        "id": "root",
+        "bounds": [0, 0, 400, 800],
+        "children": [
+          {
+            "id": "keypad",
+            "bounds": [0, 400, 400, 800],
+            "sensitive": true,
+            "padding": [16, 16, 16, 16],
+            "children": [
+              { "id": "key-1", "bounds": [16, 416, 116, 516] }
+            ]
+          }
+        ]
+      },
+      "point": [8, 408],
+      "sensitive": true
+    },
+    {
+      "name": "sibling-outside-the-mark",
+      "tree": {
+        "id": "root",
+        "bounds": [0, 0, 400, 800],
+        "children": [
+          { "id": "keypad", "bounds": [0, 400, 400, 700], "sensitive": true },
+          { "id": "pay-button", "bounds": [0, 700, 400, 800] }
+        ]
+      },
+      "point": [200, 750],
+      "sensitive": false
+    },
+    {
+      "name": "overlay-above-the-region",
+      "description": "A control drawn above the marked region, covering part of it. A toolkit that hit-tests the touch reaches the overlay and answers false; a toolkit that only compares geometry with the marked node's bounds answers true. Both are allowed: the second redacts more, never less.",
+      "tree": {
+        "id": "root",
+        "bounds": [0, 0, 400, 800],
+        "children": [
+          { "id": "keypad", "bounds": [0, 400, 400, 800], "sensitive": true },
+          { "id": "help-fab", "bounds": [300, 700, 400, 800], "overlay": true }
+        ]
+      },
+      "point": [350, 750],
+      "sensitive": false,
+      "allowed": [false, true]
+    },
+    {
+      "name": "undecidable-answers-true",
+      "description": "The host has no hit test for the point (a platform view, a detached node, a point with no geometry). It must answer true.",
+      "tree": {
+        "id": "root",
+        "bounds": [0, 0, 400, 800],
+        "children": [
+          { "id": "keypad", "bounds": [0, 400, 400, 800], "sensitive": true },
+          { "id": "web-view", "bounds": [0, 0, 400, 400], "opaque": true }
+        ]
+      },
+      "point": [200, 200],
+      "undecidable": true,
+      "sensitive": true
+    }
+  ]
+}
