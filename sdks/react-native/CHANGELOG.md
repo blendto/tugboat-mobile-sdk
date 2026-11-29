@@ -5,7 +5,7 @@
 - Scroll facts (BLE-685): checked on Android (Nokia 5.4) and iOS (simulator) for `ScrollView`, `FlatList`
   with and without `Tugboat.CellRenderer`, horizontal lists and nested scrollers. The hosts already
   record them natively; no JavaScript change. Same fingerprints and paths on both OSes (a horizontal
-  list is `Scrollable`). README "Scrolls" lists what is not covered (`FlashList` is untested).
+  list is `Scrollable`). README "Scrolls" lists what is not covered (`FlashList` and `SectionList` are untested).
 - `<Tugboat.Sensitive>` is a native view of its own class that view flattening never removes, and a
   mask that cannot be placed masks more, never less (BLE-644). New Architecture only (the only one
   React Native 0.88 has). JavaScript sends marks, not rectangles: each mounted `<Tugboat.Sensitive>`

@@ -8,8 +8,9 @@
 #   a fresh capture collector, and prints the verdict of tools/gate.py. Exit: 0 pass, 1 fail, 2 could not run.
 #   Needs: Android = a device on adb ($ANDROID_SERIAL, default the Nokia 5.4); iOS = Xcode with a simulator
 #   ($SIM_NAME, default "iPhone 17"; it boots its own and shuts it down; one that is already booted is left alone).
-#   SCRIPT=tools/script-scroll.txt runs the BLE-685 scroll step set instead of the tap script (one swipe per scroller kind; gate.py then checks
-#   one scroll event per swipe, and the same fingerprints across launches).
+#   SCRIPT=tools/script-scroll.txt runs the BLE-685 scroll step set instead of the tap script (one swipe
+#   per scroller kind; gate.py then checks one scroll event per swipe, and the same fingerprints across
+#   launches). SCRIPT is relative to the directory you run gate.sh from (run it from example/).
 #   --no-prepare skips the in-repo Android SDK publish to .local-maven and `pod install`.
 #   Takes the shared device lock (~/.cache/tugboat-android-device.lock) while it uses the device.
 #   Cleans up: collectors, the adb reverse (restored when tcp:3000 was reversed before), the app it installed,
