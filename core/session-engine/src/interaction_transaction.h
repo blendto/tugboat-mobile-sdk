@@ -131,6 +131,9 @@ struct Transaction {
   // It then keeps no target anchor, position, end position, delta, scale or
   // scroll offsets, and carries `redaction: "sensitive"`.
   bool sensitive = false;
+  // The host's route key for the marked region, from the first pointer fact
+  // that sent one; a sensitive tap's `routeKey`, else the visible route.
+  std::optional<std::string> sensitive_route_key;
 };
 
 using TransactionPtr = std::shared_ptr<Transaction>;

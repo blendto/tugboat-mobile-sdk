@@ -61,6 +61,7 @@ void pointer_down(Turn& turn, const PointerDownSignal& signal) {
   const TransactionPtr tx =
       std::make_shared<Transaction>(std::move(origin), signal.pointer);
   tx->sensitive = signal.sensitive;
+  if (signal.sensitive) tx->sensitive_route_key = signal.route_key;
   interactions.registry.add_pending(tx);
   // Exploration mode keeps the primary pointer's pre-tap evidence.
   if (state.config.capabilities.scene_inventory && primary) {
@@ -76,7 +77,10 @@ void pointer_up(Turn& turn, const PointerUpSignal& signal) {
   const TransactionPtr tx =
       state.interactions.registry.take_pending(signal.pointer);
   if (tx == nullptr) return;
-  if (signal.sensitive) tx->sensitive = true;
+  if (signal.sensitive) {
+    tx->sensitive = true;
+    if (!tx->sensitive_route_key) tx->sensitive_route_key = signal.route_key;
+  }
   tx->released_at_ms = turn.now_ms();
   tx->released_frame_sequence = state.captures.sequence();
   const bool scroll_linked = !tx->scroll_start_ids.empty();

@@ -189,7 +189,11 @@ void test_tracker_cluster_mark_is_sticky() {
     tracker.down(1, {100, 400}, std::nullopt, false, &out);
     tracker.down(2, {200, 400}, std::nullopt, false, &out);
     tracker.move(config, 2, {300, 400}, &out);
+    out.clear();
     tracker.up(config, 2, {300, 400}, std::nullopt, true, &out);
+    // The mark reaches the gesture at once, before any lift, so a pause or
+    // cancel from here on still publishes it redacted.
+    CHECK(last_cluster_sensitive(out));
     tracker.up(config, 1, {100, 400}, std::nullopt, false, &out);
     CHECK(final_up_sensitive(out));
     CHECK(last_cluster_sensitive(out));
@@ -213,7 +217,9 @@ void test_tracker_cluster_mark_is_sticky() {
     tracker.down(1, {100, 400}, std::nullopt, false, &out);
     tracker.down(2, {200, 400}, std::nullopt, false, &out);
     tracker.move(config, 2, {300, 400}, &out);
+    out.clear();
     tracker.down(3, {150, 400}, std::nullopt, true, &out);
+    CHECK(last_cluster_sensitive(out));  // at once, not at the lift
     tracker.up(config, 3, {150, 400}, std::nullopt, false, &out);
     tracker.up(config, 2, {300, 400}, std::nullopt, false, &out);
     tracker.up(config, 1, {100, 400}, std::nullopt, false, &out);
