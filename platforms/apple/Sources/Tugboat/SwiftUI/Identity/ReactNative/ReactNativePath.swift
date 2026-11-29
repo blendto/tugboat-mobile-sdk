@@ -39,6 +39,9 @@ struct ReactNativeNode {
 
   var token: String? { role?.rawValue ?? hostToken }
 
+  /// A SwiftUI hosting view that React Native does not manage: native chrome.
+  var isHosting: Bool { role == nil && hostToken == "Host" }
+
   var isKept: Bool {
     if isTransparent { return false }
     if let role = role { return role.isKeptAlways || name != nil }
@@ -75,7 +78,8 @@ struct ReactNativeResolution {
 ///   subview order. A view that is not a React Native view keeps its UIKit host token and rules.
 /// - **Excluded** with its subtree: hidden, transparent, zero-size, SDK-owned.
 /// - **Target.** The nearest `Pressable`, `TextInput` or `Switch` at or above the hit view; else the
-///   nearest kept view; else none.
+///   nearest kept view; else none. Under a hosting view (native chrome) the target is the `UIControl`
+///   under the finger, `Host#<k>/Control#<n>`; a hit in a hosting view with no control has no target.
 enum ReactNativePath {
   /// Which node of the lineage is the anchor's target.
   enum TargetRule {
@@ -93,13 +97,22 @@ enum ReactNativePath {
     let surface = surface(of: hit, in: window)
     let chain = lineage(from: surface.root, to: hit, settings: settings)
     guard let index = targetIndex(in: chain, rule: rule) else { return nil }
-    let target = chain[index]
-    let alias = settings.testIdInPath ? chain[...index].reversed().compactMap { $0.name }.first : nil
+    var nodes = Array(chain[...index])
+    var hosted: (control: ReactNativeNode, ordinal: Int)?
+    if let hostIndex = nodes.lastIndex(where: { $0.isHosting }), nodes[(hostIndex + 1)...].allSatisfy({ $0.role == nil }) {
+      // Native chrome under the tree (on iOS 27 a navigation bar is one hosting view for all its buttons):
+      // the target is the UIControl under the finger, `Host#<k>/Control#<n>`; no control, no target.
+      guard let found = hostedControl(hit: hit, host: nodes[hostIndex].view) else { return nil }
+      nodes = Array(nodes[...hostIndex])
+      hosted = (ReactNativeNode(view: found.view, role: nil, hostToken: "Control", name: nil, isTransparent: false), found.ordinal)
+    }
+    let target = hosted?.control ?? nodes[nodes.count - 1]
+    let alias = settings.testIdInPath ? nodes.reversed().compactMap { $0.name }.first : nil
     var segments: [String] = surface.isModal ? [ReactNativeIdentity.modalWindowSegment] : []
     var scope = surface.root
     var scopeTagged: ReactNativeRole?
     var tagged: ReactNativeRole?
-    for node in chain[...index] {
+    for node in nodes {
       if node.isKept, let token = node.token {
         let ordinal = ordinal(of: node, in: scope, tagged: scopeTagged, settings: settings)
         segments.append(segment(token: token, name: node.name, ordinal: ordinal))
@@ -108,7 +121,50 @@ enum ReactNativePath {
       }
       tagged = node.role ?? tagged
     }
+    if let hosted = hosted { segments.append("Control#\(hosted.ordinal)") }
     return ReactNativeResolution(target: target, path: segments.joined(separator: "/"), alias: alias, isModal: surface.isModal)
+  }
+
+  // MARK: Controls inside a hosting view
+
+  /// The outermost visible `UIControl` at or above `hit` below `host`, with its 0-based ordinal among the
+  /// host's controls in subview order (back button before the bar's right buttons). The navigation bar's
+  /// title control is not a control tap. Zero-size containers between the host and the control (iOS 27
+  /// bar buttons) are walked through.
+  static func hostedControl(hit: UIView, host: UIView) -> (view: UIView, ordinal: Int)? {
+    var found: UIView?
+    var current: UIView? = hit
+    var depth = 0
+    while let view = current, view !== host, depth < ViewTree.maxDepth {
+      if isHostedControl(view) { found = view }
+      current = view.superview
+      depth += 1
+    }
+    guard current === host, let control = found else { return nil }
+    var count = 0
+    return countControls(below: host, until: control, depth: 0, into: &count) ? (control, count) : nil
+  }
+
+  private static func isHostedControl(_ view: UIView) -> Bool {
+    view is UIControl && !isNavigationBarTitle(view) && !view.isHidden && view.alpha > 0.01
+      && view.bounds.width > 0 && view.bounds.height > 0
+  }
+
+  static func isNavigationBarTitle(_ view: UIView) -> Bool {
+    String(describing: type(of: view)).contains("NavigationBarTitle")
+  }
+
+  private static func countControls(below parent: UIView, until target: UIView, depth: Int, into count: inout Int) -> Bool {
+    guard depth < ViewTree.maxDepth else { return false }
+    for child in parent.subviews where !child.isHidden && child.alpha > 0.01 {
+      if child === target { return true }
+      if isHostedControl(child) {
+        count += 1
+      } else if countControls(below: child, until: target, depth: depth + 1, into: &count) {
+        return true
+      }
+    }
+    return false
   }
 
   // MARK: Surface
@@ -155,6 +211,7 @@ enum ReactNativePath {
       return ReactNativeNode(view: view, role: nil, hostToken: nil, name: nil, isTransparent: true)
     }
     let kind = ViewKind.of(view, insideHosting: false)
+    if isNavigationBarTitle(view) { return ReactNativeNode(view: view, role: nil, hostToken: nil, name: nil, isTransparent: true) }
     let host = kind == .named ? nil : kind.token
     return ReactNativeNode(view: view, role: nil, hostToken: host, name: nil, isTransparent: false)
   }

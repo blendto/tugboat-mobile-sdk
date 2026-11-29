@@ -59,14 +59,6 @@ private struct ReactNativeAnchorFacts {
     case nil:
       // A view React Native does not manage (a UIKit control in a native header): the host's own vocabulary.
       let kind = ViewKind.of(view, insideHosting: false)
-      if kind == .hosting {
-        // A hosting view in a React Native tree is native chrome (on iOS 27 the navigation bar's back and
-        // other bar buttons are hosted). A tap that ends there is a tap on a native control: `Host#<k>`,
-        // `button`, `tap`, as Android's native header button is a clickable view with its host token.
-        let live = view.isUserInteractionEnabled
-        (role, enabled, actions) = ("button", live, live ? ["tap"] : [])
-        break
-      }
       (role, enabled, actions) = (kind.anchorRole(of: view), kind.isTarget ? ViewKind.isEnabled(view) : nil, kind.actions(of: view))
     }
   }

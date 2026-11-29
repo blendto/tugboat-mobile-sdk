@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -338,23 +339,91 @@ final class ReactNativeIdentityTests: XCTestCase {
     XCTAssertEqual(try scrollAnchor(enhanced.superview!, in: window).canonicalPath, "Scrollable#feed")
   }
 
-  func testANativeBarButtonIsAHostControlTarget() throws {
-    var back: UIView!
-    var more: UIView!
+  /// A real `UINavigationController` (iOS 27: one hosting view for the whole bar) with a back button and two
+  /// right bar buttons: each button is its own target, the title is none.
+  func testRealNavigationBarButtonsAreDistinctControlTargets() throws {
+    let first = UIViewController()
+    first.title = "List"
+    let second = UIViewController()
+    second.title = "Details"
+    second.navigationItem.rightBarButtonItems = [
+      UIBarButtonItem(title: "Edit", style: .plain, target: nil, action: nil),
+      UIBarButtonItem(title: "Share", style: .plain, target: nil, action: nil),
+    ]
+    let nav = UINavigationController(rootViewController: first)
+    nav.pushViewController(second, animated: false)
+    TugboatAdapters.setScreen(name: "Details", instanceId: "Details")
+    let window = HostedWindow(controller: nav)
+    hosted = window
+    window.settle(0.6)
+    let controls = Self.descendants(of: nav.navigationBar).filter {
+      $0 is UIControl && !$0.isHidden && $0.bounds.width > 0 && $0.bounds.height > 0
+    }
+    let buttons = controls.filter { view in
+      !String(describing: type(of: view)).contains("Title") && !controls.contains { $0 !== view && view.isDescendant(of: $0) }
+    }
+    let title = controls.first { String(describing: type(of: $0)).contains("Title") }
+    try XCTSkipIf(buttons.count < 3, "the navigation bar did not build three bar buttons: \(buttons.count)")
+    let anchors = try buttons.map { try anchor($0, in: window.window) }
+    XCTAssertEqual(Set(anchors.map { $0.fingerprint }).count, buttons.count, "\(anchors.map { $0.canonicalPath })")
+    XCTAssertEqual(Set(anchors.map { $0.canonicalPath }).count, buttons.count)
+    for anchor in anchors {
+      XCTAssertTrue(anchor.canonicalPath.contains("/Control#"), anchor.canonicalPath)
+      XCTAssertEqual(anchor.role, "button")
+      XCTAssertEqual(anchor.actions, ["tap"])
+      XCTAssertEqual(anchor.enabled, true)
+    }
+    if let title = title {
+      guard case let .failed(reason) = tap(title, in: window.window) else {
+        return XCTFail("the navigation bar title is not a control tap")
+      }
+      XCTAssertEqual(reason, .noActionableCandidate)
+    }
+  }
+
+  /// A hosted SwiftUI view under React Native: only a UIKit control is a target. Text, empty space and a
+  /// SwiftUI `Button` (no UIControl behind it) resolve to no target, as a dead tap does.
+  func testAHostedSwiftUIViewWithTextAndAButtonHasNoControlTarget() throws {
+    let content = VStack {
+      Text("Hello").frame(width: 200, height: 40)
+      Button("Go") {}.frame(width: 200, height: 40)
+    }
+    let window = HostedWindow(content)
+    hosted = window
+    TugboatAdapters.setScreen(name: "Home", instanceId: "Home")
+    let resolver = AnchorResolver(tags: TagRegistry(), screens: screens)
+    for point in [CGPoint(x: 195, y: 422), CGPoint(x: 195, y: 460), CGPoint(x: 20, y: 20), CGPoint(x: 195, y: 800)] {
+      guard case let .failed(reason) = resolver.tapEvidence(in: window.window, at: point) else {
+        return XCTFail("a hosted SwiftUI tap at \(point) is no control tap")
+      }
+      XCTAssertEqual(reason, .noActionableCandidate)
+    }
+  }
+
+  func testAControlInAHostingViewIsAHostControlTarget() throws {
+    var first: UIView!
+    var second: UIView!
+    var text: UIView!
     let window = makeWindow { root in
       let bar = rn(FakeRNSafeArea.self, in: root, CGRect(x: 0, y: 0, width: 390, height: 60))
-      back = plain(in: bar, CGRect(x: 10, y: 10, width: 44, height: 44), as: FakeBarButtonHostingView.self)
-      more = plain(in: bar, CGRect(x: 330, y: 10, width: 44, height: 44), as: FakeBarButtonHostingView.self)
-      _ = plain(in: back, CGRect(x: 0, y: 0, width: 44, height: 44))  // the hosted content
+      let host = plain(in: bar, CGRect(x: 0, y: 0, width: 390, height: 60), as: FakeBarButtonHostingView.self)
+      let wrapper = plain(in: host, CGRect(x: 0, y: 0, width: 390, height: 60))
+      first = plain(in: wrapper, CGRect(x: 10, y: 10, width: 44, height: 44), as: UIControl.self)
+      second = plain(in: wrapper, CGRect(x: 330, y: 10, width: 44, height: 44), as: UIControl.self)
+      text = plain(in: host, CGRect(x: 100, y: 10, width: 100, height: 40))
     }
-    let first = try anchor(back, in: window)
-    XCTAssertEqual(first.canonicalPath, "Host#0")
-    XCTAssertEqual(first.role, "button")
-    XCTAssertEqual(first.actions, ["tap"])
-    XCTAssertEqual(first.enabled, true)
-    let second = try anchor(more, in: window)
-    XCTAssertEqual(second.canonicalPath, "Host#1")
-    XCTAssertNotEqual(first.fingerprint, second.fingerprint)
+    let one = try anchor(first, in: window)
+    let two = try anchor(second, in: window)
+    XCTAssertEqual(one.canonicalPath, "Host#0/Control#0")
+    XCTAssertEqual(two.canonicalPath, "Host#0/Control#1")
+    XCTAssertNotEqual(one.fingerprint, two.fingerprint)
+    XCTAssertEqual(one.actions, ["tap"])
+    guard case let .failed(reason) = tap(text, in: window) else { return XCTFail("a non-control area is no target") }
+    XCTAssertEqual(reason, .noActionableCandidate)
+  }
+
+  private static func descendants(of view: UIView) -> [UIView] {
+    view.subviews.flatMap { [$0] + descendants(of: $0) }
   }
 
   func testNoRoleTokenEverNamesAReactClass() throws {
