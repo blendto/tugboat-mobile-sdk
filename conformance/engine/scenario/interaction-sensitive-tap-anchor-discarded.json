@@ -2,7 +2,7 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "interaction-sensitive-tap-anchor-discarded",
-  "description": "BLE-688. An anchor (or a failure reason) the adapter sends with a sensitive pointer is discarded: the event has no targetAnchor, no targetFingerprint, no fingerprintConfidence and no targetResolutionFailureReason. The route key the anchor's fingerprintParts carried is kept (it names the route). The mark may be on the down only, or on the up only: either makes the gesture sensitive.",
+  "description": "BLE-688. An anchor (or a failure reason) the adapter sends with a sensitive pointer is discarded: the event has no targetAnchor, no targetFingerprint, no fingerprintConfidence and no targetResolutionFailureReason. The routeKey in the anchor's fingerprintParts (here the deliberately different \"/anchor-key\") is never used: a sensitive tap's routeKey comes from the engine's visible route, and this scenario has none, so the event has no routeKey either way (a tap that hit a target and one that hit a gap look the same). The mark may be on the down only, or on the up only: either makes the gesture sensitive.",
   "contract": {
     "sessionSchemaVersion": 10,
     "fingerprintSchemaVersion": 7
@@ -268,7 +268,7 @@
                 "fingerprint": "fp-pin-5",
                 "fingerprintConfidence": "high",
                 "fingerprintParts": {
-                  "routeKey": "/pin"
+                  "routeKey": "/anchor-key"
                 },
                 "canonicalPath": "Scaffold/Keypad/FilledButton"
               }
@@ -357,8 +357,7 @@
                 "data": {
                   "interactionSchema": 2,
                   "gesture": "tap",
-                  "redaction": "sensitive",
-                  "routeKey": "/pin"
+                  "redaction": "sensitive"
                 }
               },
               "userId": null
@@ -752,8 +751,7 @@
           "data": {
             "interactionSchema": 2,
             "gesture": "tap",
-            "redaction": "sensitive",
-            "routeKey": "/pin"
+            "redaction": "sensitive"
           }
         },
         {

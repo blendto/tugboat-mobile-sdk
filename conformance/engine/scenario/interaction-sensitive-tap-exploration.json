@@ -2,7 +2,7 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "interaction-sensitive-tap-exploration",
-  "description": "BLE-688, exploration mode (sceneInventory). The adapter attaches the tap's evidence on the primary down; with sensitive:true the engine discards the anchor and the failure reason and keeps only what names the route: the evidence's routeKey (from the anchor's fingerprintParts, else the inventory) and the scene_inventory the evidence carries, which describes the route, not the target. A sensitive tap whose down carried no evidence publishes no targetResolutionFailureReason either.",
+  "description": "BLE-688, exploration mode (sceneInventory). The adapter attaches the tap's evidence on the primary down; with sensitive:true the engine discards the anchor and the failure reason and keeps only what names the route: the scene_inventory the evidence carries (it describes the route, not the target). The event's routeKey is never read from the evidence (the anchor here carries a different one); it comes from the engine's visible route, and this scenario has none. A sensitive tap whose down carried no evidence publishes no targetResolutionFailureReason either.",
   "contract": {
     "sessionSchemaVersion": 10,
     "fingerprintSchemaVersion": 7
@@ -253,7 +253,7 @@
                 "fingerprint": "fp-pin-5",
                 "fingerprintConfidence": "high",
                 "fingerprintParts": {
-                  "routeKey": "/pin"
+                  "routeKey": "/anchor-key"
                 },
                 "canonicalPath": "Scaffold/Keypad/FilledButton"
               },
@@ -394,8 +394,7 @@
                 "data": {
                   "interactionSchema": 2,
                   "gesture": "tap",
-                  "redaction": "sensitive",
-                  "routeKey": "/pin"
+                  "redaction": "sensitive"
                 }
               },
               "userId": null
@@ -653,8 +652,7 @@
           "data": {
             "interactionSchema": 2,
             "gesture": "tap",
-            "redaction": "sensitive",
-            "routeKey": "/pin"
+            "redaction": "sensitive"
           }
         },
         {

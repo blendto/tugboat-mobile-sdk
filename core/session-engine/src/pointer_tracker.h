@@ -75,11 +75,13 @@ class PointerTracker {
           std::optional<TapEvidence> tap, bool sensitive, PointerSignals* out);
   void cancel(int64_t pointer, Point position, PointerSignals* out);
 
-  void pan_zoom_start(int64_t pointer, Point position, PointerSignals* out);
+  void pan_zoom_start(int64_t pointer, Point position, bool sensitive,
+                      PointerSignals* out);
   void pan_zoom_update(const GestureConfig& config, int64_t pointer,
                        Point position, Point pan, double scale,
                        PointerSignals* out);
-  void pan_zoom_end(int64_t pointer, Point position, PointerSignals* out);
+  void pan_zoom_end(int64_t pointer, Point position, bool sensitive,
+                    PointerSignals* out);
 
   // Forgets every contact (Dart `InputCapture.reset`).
   void reset();
@@ -97,6 +99,9 @@ class PointerTracker {
     int64_t classified_count = 1;
     double scale = 1;
     double base_scale = 1;
+    // Sticky: any contact of the cluster was marked sensitive, on its down
+    // or its up, at any time before the gesture publishes (BLE-688).
+    bool sensitive = false;
 
     bool has(int64_t pointer) const;
     void remove(int64_t pointer);
@@ -107,6 +112,7 @@ class PointerTracker {
     int64_t pointer = 0;
     std::optional<Gesture> classified;
     Point end_position;
+    bool sensitive = false;  // sticky, as for a cluster
   };
 
   bool tracking(int64_t pointer) const { return down_.count(pointer) != 0; }
@@ -123,6 +129,9 @@ class PointerTracker {
   void apply_classification(PointerSignals* out);
   void complete_cluster(PointerSignals* out);
   void forget(int64_t pointer);
+  bool member_marked(int64_t pointer) const {
+    return sensitive_.count(pointer) != 0;
+  }
 
   std::map<int64_t, Point> down_;
   std::map<int64_t, Point> positions_;

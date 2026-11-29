@@ -42,6 +42,7 @@ struct PanZoomFact {
   Point position;
   Point pan;
   double scale = 1;
+  bool sensitive = false;  // start and end only (BLE-688)
 };
 
 // `scroll {scrollableId, phase, offset?, axis?, maxScrollExtent?, anchor?}`.

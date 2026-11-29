@@ -2,7 +2,7 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "interaction-sensitive-fact-validation",
-  "description": "BLE-688. `sensitive` is a boolean, allowed on input.pointer down and up and on a scroll start, nowhere else. On a pointer move or cancel, on a scroll update, end or overscroll, or with any value that is not a boolean, the message is invalid_message and the engine state does not change. Plain true and false are accepted.",
+  "description": "BLE-688. `sensitive` is a boolean, allowed on input.pointer down and up, on input.panZoom start and end, and on a scroll start, nowhere else (a null is treated as absent, on any phase). On a pointer move or cancel, on a panZoom update, on a scroll update, end or overscroll, or with any value that is not a boolean, the message is invalid_message and the engine state does not change. Plain true and false are accepted.",
   "contract": {
     "sessionSchemaVersion": 10,
     "fingerprintSchemaVersion": 7
@@ -215,9 +215,12 @@
           },
           "input": {
             "pointerId": 1,
-            "phase": "start",
+            "phase": "update",
             "x": 1.0,
             "y": 1.0,
+            "panX": 0.0,
+            "panY": 10.0,
+            "scale": 1.0,
             "sensitive": true
           }
         },
@@ -226,6 +229,72 @@
             "status": "invalid_message",
             "path": "$.input.sensitive"
           }
+        }
+      },
+      {
+        "send": {
+          "type": "input.panZoom",
+          "at": {
+            "monoUs": 5010000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "start",
+            "x": 1.0,
+            "y": 1.0,
+            "sensitive": "true"
+          }
+        },
+        "expect": {
+          "error": {
+            "status": "invalid_message",
+            "path": "$.input.sensitive"
+          }
+        }
+      },
+      {
+        "send": {
+          "type": "input.panZoom",
+          "at": {
+            "monoUs": 5010000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "update",
+            "x": 1.0,
+            "y": 1.0,
+            "panX": 0.0,
+            "panY": 10.0,
+            "scale": 1.0,
+            "sensitive": false
+          }
+        },
+        "expect": {
+          "error": {
+            "status": "invalid_message",
+            "path": "$.input.sensitive"
+          }
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5010000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "move",
+            "x": 1.0,
+            "y": 1.0,
+            "device": "touch",
+            "sensitive": null
+          }
+        },
+        "note": "sensitive: null is treated as absent, on any phase.",
+        "expect": {
+          "records": [],
+          "effects": []
         }
       },
       {

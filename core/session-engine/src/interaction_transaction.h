@@ -131,9 +131,6 @@ struct Transaction {
   // It then keeps no target anchor, position, end position, delta, scale or
   // scroll offsets, and carries `redaction: "sensitive"`.
   bool sensitive = false;
-  // The route key of a redacted tap's discarded evidence (the key names the
-  // route, not the target).
-  OptString redacted_route_key;
 };
 
 using TransactionPtr = std::shared_ptr<Transaction>;
