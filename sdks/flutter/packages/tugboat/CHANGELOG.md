@@ -1,3 +1,18 @@
+## 0.12.18
+
+### Added
+
+- `CollectorHttpSink` honours `Retry-After` on a 429 or 503 (delta-seconds or
+  IMF-fixdate): that delivery lane (lifecycle, events or frames) does not send
+  again until the wait ends, measured on a monotonic clock. The wait is capped by
+  `TugboatCollectorConfig.maxRetryAfter` (default 60 s); once the session is
+  ending the lifecycle lane uses `maxEndingRetryAfter` (default 10 s), and a
+  longer lifecycle wait already running shrinks to it. Other lanes are
+  unaffected. A missing or unparseable value, or any other status, keeps the
+  flush-trigger pacing. The native engine and hosts already did this; the
+  Flutter sink lost it in the 0.11 sink rewrite. Contract change: a
+  rate-limited collector now receives fewer requests.
+
 ## 0.12.17
 
 ### Added
