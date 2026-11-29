@@ -19,8 +19,12 @@ entry here must match it.
   `Switch`, `Node`), `testID` names with the usable-`testID` floor, transparent UIKit internals,
   `Window#modal` for presented controllers and other windows, `toolkit: "react-native"`. A tap with no
   target is `no_actionable_candidate`. A scroll anchor is the scroll view's own component, not a
-  `Pressable` above it. A native bar button (a hosting view, on iOS 27 the back button) is a tap target:
-  `Host#<k>`, role `button`, actions `tap`. A contract change in captured evidence for React Native apps
+  `Pressable` above it. Inside a hosting view (native chrome under the tree; on iOS 27 a navigation bar is one
+  hosting view for all its buttons) a tap resolves to the `UIControl` under the finger,
+  `Host#<k>/Control#<n>` (ordinal among the host's controls), role `button` for button classes, actions
+  `tap`: the back button and a right bar button get different fingerprints. A tap in a hosting view
+  with no control under it (SwiftUI text, empty space, a SwiftUI `Button`, the navigation bar title) has no
+  target (`no_actionable_candidate`). A contract change in captured evidence for React Native apps
   on iOS only; native SwiftUI apps are unchanged.
 
 ## 0.1.1

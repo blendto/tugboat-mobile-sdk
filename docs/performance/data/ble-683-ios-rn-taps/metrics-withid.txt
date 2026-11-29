@@ -19,7 +19,7 @@ launch 1 detail:
   tap −                      f3db9f76004eafe2 medium button     Scrollable#cart-screen/Pressable#cart-minus-canvas-weekender
   tap Apply                  9adb7a3a89eff515 medium button     Scrollable#cart-screen/Pressable#cart-promo-apply
   tap Order summary          e89ced0d82d2de83 low    -          Scrollable#cart-screen/Text#6
-  tap Navigate up            72e66edff020a19b low    button     Host#0
+  tap Navigate up            a96af8705935283d low    button     Host#0/Control#0
   tap Realistic screen       86ca07ac99f2a94d medium button     Scrollable#home-screen/Pressable#home-realistic
   tap ＋                      43f7993844aba863 low    button     Pressable#0
   tap New                    4b7088ede0d7b238 low    button     Pressable#5
@@ -37,6 +37,6 @@ launch 1 detail:
   tap Menu                   42443f82c531c7a5 low    button     Pressable#3
   tap Settings               0a0eff5b712573a5 low    button     Window#modal/Pressable#0
   tapxy 160 232              None -      -          None
-  tap Navigate up            7c95154fbd416362 low    button     Host#0
+  tap Navigate up            b70255abc6f53db5 low    button     Host#0/Control#0
   tap 🛍, Catalog             a05f1e186fde35a9 medium button     Pressable#tab-catalog
   tap 👤, Profile             a21c020f25174340 medium button     Pressable#tab-profile

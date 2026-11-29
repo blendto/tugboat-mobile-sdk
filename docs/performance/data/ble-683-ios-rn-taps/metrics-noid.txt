@@ -19,7 +19,7 @@ launch 1 detail:
   tap −                      f2fcdf5b6824ea23 low    button     Scrollable#0/Pressable#0
   tap Apply                  95355b8401cd106e low    button     Scrollable#0/Pressable#7
   tap Order summary          3045ceec8c148e72 low    -          Scrollable#0/Text#9
-  tap Navigate up            72e66edff020a19b low    button     Host#0
+  tap Navigate up            a96af8705935283d low    button     Host#0/Control#0
   tap Realistic screen       38e00d360ff0d057 low    button     Scrollable#0/Pressable#4
   tap ＋                      43f7993844aba863 low    button     Pressable#0
   tap New                    4b7088ede0d7b238 low    button     Pressable#5
@@ -37,6 +37,6 @@ launch 1 detail:
   tap Menu                   42443f82c531c7a5 low    button     Pressable#3
   tap Settings               0a0eff5b712573a5 low    button     Window#modal/Pressable#0
   tapxy 160 232              None -      -          None
-  tap Navigate up            7c95154fbd416362 low    button     Host#0
+  tap Navigate up            b70255abc6f53db5 low    button     Host#0/Control#0
   tap 🛍, Catalog             f60bc95f96df86d7 low    button     Pressable#1
   tap 👤, Profile             b0a91c632e5ac96b low    button     Pressable#7

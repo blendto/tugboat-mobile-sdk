@@ -50,6 +50,11 @@
 
 ## 0.0.11
 
+- iOS: taps resolve from the native view tree with the shared path grammar, as on Android
+  (`Pressable#<testID>`, `Scrollable#0/Pressable#1`, `toolkit: "react-native"`), and
+  `identity.testIdInPath` is read on iOS. The fingerprints of iOS taps change. A native navigation bar
+  button (the back button) is `Host#0/Control#<n>`; a tap on the bar title or on a native view that is
+  not a control has no target.
 - iOS: the package compiles the Swift host, the session engine, the capture runtime
   and the privacy manifest itself (`ios/vendor/`, generated at pack time). It no
   longer depends on the `Tugboat` pod, so installing needs no CocoaPods trunk entry
