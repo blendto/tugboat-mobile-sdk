@@ -12,6 +12,8 @@ public enum TugboatViewRole
   case image
 extension TugboatAdapters
   public static func setScreen(name: String, instanceId: String)
+  public static func reportNavigation(factsJSON: String, seedsJSON: String, focusedRoute: String?)
+  public static func clearHostNavigation()
   public static func setSceneInventorySource(_ source: SceneInventorySource?)
   public static func sendSceneInventory(_ inputJSON: String, resample: Bool = false)
   public static func setHostNamesScreens(_ enabled: Bool)

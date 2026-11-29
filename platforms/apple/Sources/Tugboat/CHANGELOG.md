@@ -3,6 +3,15 @@
 The version is `TugboatVersion.current` in `TugboatVersion.swift`; the newest
 entry here must match it.
 
+## 0.1.2
+
+- `TugboatAdapters.reportNavigation(factsJSON:seedsJSON:focusedRoute:)` and `clearHostNavigation()`
+  (`@_spi(TugboatAdapters)`, for the React Native adapter): a host that names its own routes sends
+  the engine's `navigation` facts, the `session_start` seeds of every navigator and the route path
+  every tap anchor is rooted at. The seeds are kept and replayed at every session start. With
+  `setHostNamesScreens(true)` a tap's route key is the host's route, else `rn:root` (low
+  confidence). BLE-687.
+
 ## 0.1.1
 
 - `Tugboat.restart()` (new public API): ends the running session (`session_end`) and starts a new one on

@@ -283,11 +283,13 @@ Design:
 - **Diff.** Per navigator, by route keys: a key added on top is `push`, the top
   removed is `pop`, the top replaced is `replace`, a non-top key removed is
   `remove`. A `reset` goes out as the equivalent facts, in order.
-- **Seeds on every session start.** The tracker sends `navigation session_start`
-  (visible chain last, stateful-engine.md section 8.1) at `ready` **and every
-  time native reports `sessionStarted`** (activation, a new request id, a
-  restart), not only once at container ready. Otherwise a second session has no
-  stack.
+- **Seeds on every session start.** *(As built, BLE-687.)* JavaScript sends the seeds
+  (`navigation session_start`, visible chain last, stateful-engine.md section 8.1) with
+  every report, and **native keeps them and replays them at every session start**
+  (activation, a new request id, a restart), not only once at container ready.
+  Native keeping the model, instead of JavaScript answering a `sessionStarted` event,
+  needs no event emitter and no round trip, and the stack is the current one whenever
+  a session begins. A new JavaScript context (a reload) clears the kept seeds.
 - **Late navigators send `push`.** The engine drops a `session_start` seed once
   a session has had a live navigation (section 8.1). A lazy tab, an auth switch
   that mounts a new navigator, or a navigator in a brownfield screen mounts after
@@ -305,8 +307,20 @@ Design:
 - **`overlayKind`** from `getCurrentOptions().presentation` of the focused route
   (`modal`, `transparentModal`, `formSheet`; else `page`). `transitionMs` follows
   the engine defaults until measured **[spike]**.
-- **Tab switch** sends no navigation fact today, as SwiftUI tabs do (decision log:
-  the engine's visible route does not move). Q13.
+- **Tab switch** *(Q13, built in BLE-687)*: a tab or drawer navigator is modelled as a
+  stack of its focused route, so a switch is a `replace` on that navigator, departing
+  the old tab's route. Fixture `navigation-rn-tab-switch-replace-claims-tap`.
+  Limit: a nested stack in the newly focused tab that already existed sends nothing,
+  so the engine's visible route is the tab route until that stack changes.
+- **`overlayKind` as built:** `formSheet` and `pageSheet` are `sheet`, `transparentModal`
+  and `containedTransparentModal` are `dialog`, everything else `page`.
+- **Order of `onPress` against its `up`:** the navigation fact arrives after the
+  pointer-up (stateful-engine.md section 9.3 item 6), so it is `delayed_likely`.
+- **`setScreen`** *(Q5)* runs on the same model as one `custom` navigator (a new
+  `instanceId` is a push, a seen one a pop to it, the same id with a new name a
+  `replace`), so it needs no resumed activity.
+- **Expo Router:** the `__root` route name is dropped from every path (`__root/index` is
+  `index`), and the dev menu's fragment is filtered natively like `react-native-screens`.
 - **No native duplicates.** `react-native-screens` creates real fragments and
   view controllers. Native fragment and view-controller navigation tracking is
   suppressed under the RN root (section 8).
