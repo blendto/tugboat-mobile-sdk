@@ -192,7 +192,8 @@ Known gaps in 0.0.13 (Android unless noted):
   `TugboatRN` warning and records React Native's `fetch` and `XMLHttpRequest` through
   `NetworkingModule.setCustomClientBuilder`, as 0.0.11 did, replacing an app's own
   custom builder. `expo/fetch` is not recorded in that case, because the app's factory
-  builds its client. Otherwise an app's own custom builder is not replaced and still applies.
+  builds its client; in Expo the global `fetch` is `expo/fetch`, so only XHR and axios
+  are recorded there (device-checked). Otherwise an app's own custom builder is not replaced and still applies.
 - `<Tugboat.Sensitive>` is a real view on Android and iOS; on other platforms it
   renders its children only (no wrapper view, `style` ignored).
 - If the native module is not linked, calls warn once ("the native module is not

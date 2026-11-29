@@ -35,8 +35,8 @@
   `expo-image`), the shared `getOkHttpClient()` client, the development server's client and
   `expo-file-system` transfers. With `captureNetwork: false` the clients record nothing and are
   the default ones. An app that sets its own client factory (certificate pinning) replaces ours:
-  `start` logs it and falls back to `setCustomClientBuilder`, so `fetch` and XHR are still
-  recorded but `expo/fetch` is not. `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS
+  `start` logs it and falls back to `setCustomClientBuilder`, so React Native's `fetch` and
+  XHR are still recorded but `expo/fetch` (Expo's global `fetch`) is not. `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS
   `expo/fetch` is not yet recorded.
 - Not yet: a tab bar or JavaScript header is rooted at the focused leaf route, not its
   enclosing route.
