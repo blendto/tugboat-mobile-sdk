@@ -204,7 +204,6 @@ bool decode_error_body(const ObjectReader& r, std::optional<ErrorBody>* out,
   return true;
 }
 
-
 // An array of strings under `key`: nullopt when absent or null.
 bool read_string_list(const ObjectReader& r, const char* key,
                       std::optional<std::vector<std::string>>* out) {

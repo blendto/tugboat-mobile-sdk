@@ -13,7 +13,13 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
   engine applies them: `host[/path]` globs, deny wins, an allow list must allow every redirect hop). Defaults
   keep every error body; existing calls compile unchanged. `instrumentedSession` reads each task's
   redirect hops from its metrics; `data(for:)` sees the request URL, the final URL, and the hops its metrics
-  report.
+  report. The host is `URL.host`, so an internationalized name is its punycode form (an ASCII pattern can
+  name it); the path is sent raw and the engine normalises it as Flutter does.
+- `Tugboat.instrumentedSession(configuration:delegate:delegateQueue:errorBodyUrlRules:routeResolver:)`: the
+  rules are a function read for every task when it finishes, for a host that changes them after the session
+  exists (React Native).
+- `TugboatAdapters.errorBodyUrlOptions(denyUrls:urls:)` (`@_spi(TugboatAdapters)`): the lists from untyped
+  option values; a value that is not an array of strings keeps no error body (fails closed).
 - `TugboatAdapters.beginNetworkCall(method:route:errorBodyDenyUrls:errorBodyUrls:)` and
   `TugboatAdapters.complete(_:statusCode:attemptCount:errorResponseBody:requestUrls:)` (new
   `@_spi(TugboatAdapters)` API): the same for an HTTP-client adapter (`TugboatAlamofire`).

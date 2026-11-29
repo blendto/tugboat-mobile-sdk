@@ -18,23 +18,46 @@ struct ErrorBodyUrlRules: Sendable, Equatable {
     self.denyUrls = denyUrls
     self.urls = urls
   }
+
+  /// The two lists from untyped option values (React Native hands over `NSArray`s, or whatever the
+  /// app wrote). Unset (`nil` or `NSNull`) lists restrict nothing. A value that is not an array of
+  /// strings fails CLOSED, never open: no URL is allowed, so no error body is kept, and `malformed`
+  /// says so (the host warns). A privacy control must not be silently ignored by a typo.
+  static func options(denyUrls: Any?, urls: Any?) -> (denyUrls: [String], urls: [String]?, malformed: Bool) {
+    func list(_ value: Any?) -> (items: [String]?, malformed: Bool) {
+      if value == nil || value is NSNull { return (nil, false) }
+      if let strings = value as? [String] { return (strings, false) }
+      if let array = value as? [Any] {
+        let strings = array.compactMap { $0 as? String }
+        return strings.count == array.count ? (strings, false) : (nil, true)
+      }
+      return (nil, true)
+    }
+    let deny = list(denyUrls)
+    let allow = list(urls)
+    if deny.malformed || allow.malformed { return ([], [], true) }
+    return (deny.items ?? [], allow.items, false)
+  }
 }
 
-/// The only parts of a URL the rules ever see: the lowercased host and the
-/// percent-encoded path, with dot segments resolved and runs of `/`
-/// collapsed (as `tugboat_dio` reads a Dio URL). The query, fragment,
-/// user-info and port are never read.
+/// The only parts of a URL the rules ever see: the host in ASCII form and the raw
+/// percent-encoded path. The session engine normalises the path exactly as `tugboat_dio` reads a
+/// Dio URL (escapes of unreserved characters decoded, dot segments resolved before runs of `/`
+/// collapse, brackets encoded; evidence-messages.md section 5), so every host agrees. The query,
+/// fragment, user-info and port are never read.
 struct RequestHostPath: Sendable, Equatable {
   let host: String
   let path: String
 
   /// nil when the URL has no host (it cannot be judged, which fails closed).
+  /// `URL.host` gives an internationalized name in punycode (`xn--bcher-kva.example`), as OkHttp and
+  /// Dart do for such a URL, so an ASCII pattern can name it; `URLComponents.host` would give Unicode.
   init?(_ url: URL) {
-    guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-      let host = components.host, !host.isEmpty
+    guard let host = url.host, !host.isEmpty,
+      let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
     else { return nil }
     self.host = host.lowercased()
-    self.path = Self.normalized(components.percentEncodedPath)
+    self.path = components.percentEncodedPath
   }
 
   /// The distinct hosts and paths of `urls` in order (a task reports the same
@@ -50,25 +73,6 @@ struct RequestHostPath: Sendable, Equatable {
     return out.isEmpty ? nil : out
   }
 
-  /// Dot segments resolved (RFC 3986 `remove_dot_segments`), runs of `/`
-  /// collapsed; `/` when empty.
-  static func normalized(_ path: String) -> String {
-    let raw = path.split(separator: "/", omittingEmptySubsequences: false)
-    var kept: [Substring] = []
-    for segment in raw where !segment.isEmpty {
-      if segment == "." { continue }
-      if segment == ".." {
-        if !kept.isEmpty { kept.removeLast() }
-        continue
-      }
-      kept.append(segment)
-    }
-    let last = raw.last.map(String.init) ?? ""
-    let trailingSlash = last.isEmpty || last == "." || last == ".."
-    var out = "/" + kept.joined(separator: "/")
-    if trailingSlash && !kept.isEmpty { out += "/" }
-    return out
-  }
 }
 
 enum ErrorBodyUrlJSON {

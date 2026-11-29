@@ -4,7 +4,10 @@
 
 - `networkErrorBodyDenyUrls` and `networkErrorBodyUrls` start options (BLE-623, Android and iOS): which
   request URLs may keep an error body, with the rules of `tugboat_dio`'s `errorBodyDenyUrls` and
-  `errorBodyUrls`, applied by the shared engine. By default every error body is kept (as before). Pins
+  `errorBodyUrls`, applied by the shared engine. By default every error body is kept (as before). The rules
+  are read for every request on both platforms (a later `start` with a tightened list applies), and a value
+  that is not an array of strings (or has a non-string entry) keeps no error body at all, with one warning
+  (JavaScript and both native sides). Pins
   `tugboat-okhttp` 0.1.2, which must be published to Maven Central first.
 
 - Scroll facts (BLE-685): checked on Android (Nokia 5.4) and iOS (simulator) for `ScrollView`, `FlatList`

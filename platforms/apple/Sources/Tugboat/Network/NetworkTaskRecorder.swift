@@ -43,15 +43,27 @@ final class NetworkTaskRecorder: @unchecked Sendable {
 
   private let routeResolver: TugboatRouteResolver
   private let channel: EvidenceChannel
-  private let urlRules: ErrorBodyUrlRules?
+  /// The error-body URL rules, read once for each recorded task (so a provider can change them).
+  private let urlRulesProvider: @Sendable () -> ErrorBodyUrlRules?
   private let lock = NSLock()
 
   init(
     routeResolver: @escaping TugboatRouteResolver, errorBodyDenyUrls: [String] = [], errorBodyUrls: [String]? = nil,
     channel: EvidenceChannel = .shared
   ) {
+    let rules = ErrorBodyUrlRules(denyUrls: errorBodyDenyUrls, urls: errorBodyUrls)
     self.routeResolver = routeResolver
-    self.urlRules = ErrorBodyUrlRules(denyUrls: errorBodyDenyUrls, urls: errorBodyUrls)
+    self.urlRulesProvider = { rules }
+    self.channel = channel
+  }
+
+  /// Rules read for every task, when it is recorded (React Native passes the rules of its latest `start`).
+  init(
+    routeResolver: @escaping TugboatRouteResolver, rulesProvider: @escaping @Sendable () -> ErrorBodyUrlRules?,
+    channel: EvidenceChannel = .shared
+  ) {
+    self.routeResolver = routeResolver
+    self.urlRulesProvider = rulesProvider
     self.channel = channel
   }
 
@@ -71,7 +83,10 @@ final class NetworkTaskRecorder: @unchecked Sendable {
   func task(_ task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
     let durationUs = Self.durationUs(metrics)
     let completed = task.state == .completed
-    let transactionUrls = urlRules == nil ? [] : metrics.transactionMetrics.map { $0.request.url }
+    // Always kept (a few URLs): the rules are read when the task is recorded, which may differ from now.
+    // URLSession delivers `didFinishCollecting` before `didCompleteWithError` (probed on macOS: 300 of 300
+    // runs), so the middle hops of a redirect chain are known when `record` runs.
+    let transactionUrls = metrics.transactionMetrics.map { $0.request.url }
     withState(of: task) {
       $0.durationUs = durationUs
       $0.transactionUrls = transactionUrls
@@ -92,6 +107,7 @@ final class NetworkTaskRecorder: @unchecked Sendable {
     guard Self.isRecordable(task), channel.admit() != nil, let request = task.originalRequest,
       let route = NetworkRoute.resolve(routeResolver, request)
     else { return }
+    let urlRules = urlRulesProvider()
     let call = TugboatNetworkCall.begin(
       method: NetworkRoute.method(request), route: route, channel: channel, startedBeforeNowUs: durationUs,
       urlRules: urlRules)

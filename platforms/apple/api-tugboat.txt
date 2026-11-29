@@ -3,6 +3,7 @@ public enum TugboatAdapters
   public static var isAcceptingEvidence: Bool
   public static func beginNetworkCall(method: String, route: String?) -> TugboatNetworkCall
   public static func beginNetworkCall( method: String, route: String?, errorBodyDenyUrls: [String], errorBodyUrls: [String]? ) -> TugboatNetworkCall
+  public static func errorBodyUrlOptions( denyUrls: Any?, urls: Any? ) -> (denyUrls: [String], urls: [String]?, malformed: Bool)
   public static func complete( _ call: TugboatNetworkCall, statusCode: Int?, attemptCount: Int?, errorResponseBody: Any?, requestUrls: [URL?] )
   public static func route(for request: URLRequest, _ resolver: TugboatRouteResolver) -> String?
   public static func errorResponseBody(bytes: Data, contentType: String?) -> Any?
@@ -70,6 +71,7 @@ public enum SwiftUIAccessibilityIdentity: Equatable
 public typealias TugboatRouteResolver = (URLRequest) throws -> String?
 extension Tugboat
   public static func instrumentedSession( configuration: URLSessionConfiguration = .default, delegate: URLSessionDelegate? = nil, delegateQueue: OperationQueue? = nil, errorBodyDenyUrls: [String] = [], errorBodyUrls: [String]? = nil, routeResolver: @escaping TugboatRouteResolver ) -> URLSession
+  public static func instrumentedSession( configuration: URLSessionConfiguration = .default, delegate: URLSessionDelegate? = nil, delegateQueue: OperationQueue? = nil, errorBodyUrlRules: @escaping @Sendable () -> (denyUrls: [String], urls: [String]?), routeResolver: @escaping TugboatRouteResolver ) -> URLSession
   public static func data( for request: URLRequest, session: URLSession = .shared, delegate: URLSessionTaskDelegate? = nil, route: String?, errorBodyDenyUrls: [String] = [], errorBodyUrls: [String]? = nil ) async throws -> (Data, URLResponse)
 
 ## Public/Tugboat.swift

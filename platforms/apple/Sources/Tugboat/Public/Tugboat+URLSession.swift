@@ -74,6 +74,29 @@ extension Tugboat {
     return URLSession(configuration: configuration, delegate: proxy, delegateQueue: delegateQueue)
   }
 
+  /// `instrumentedSession` with error-body URL rules read **for every task**, when it finishes,
+  /// instead of fixed when the session is made. For a host that can change the rules after the
+  /// session exists (React Native: a later `start` with a tightened deny list applies at once).
+  /// `errorBodyUrlRules` returns the current `errorBodyDenyUrls` and `errorBodyUrls`, as for the
+  /// other overload; an empty deny list and a nil allow list keep every error body.
+  public static func instrumentedSession(
+    configuration: URLSessionConfiguration = .default,
+    delegate: URLSessionDelegate? = nil,
+    delegateQueue: OperationQueue? = nil,
+    errorBodyUrlRules: @escaping @Sendable () -> (denyUrls: [String], urls: [String]?),
+    routeResolver: @escaping TugboatRouteResolver
+  ) -> URLSession {
+    let proxy = InstrumentedSessionDelegate(
+      wrapping: delegate,
+      recorder: NetworkTaskRecorder(
+        routeResolver: routeResolver,
+        rulesProvider: {
+          let rules = errorBodyUrlRules()
+          return ErrorBodyUrlRules(denyUrls: rules.denyUrls, urls: rules.urls)
+        }))
+    return URLSession(configuration: configuration, delegate: proxy, delegateQueue: delegateQueue)
+  }
+
   /// `session.data(for: request, delegate: delegate)`, recorded as one
   /// `network_call` with its error body: the `async` counterpart of an
   /// instrumented session, for any session (`URLSession.shared` included).

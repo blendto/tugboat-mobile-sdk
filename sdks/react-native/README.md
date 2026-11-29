@@ -174,9 +174,13 @@ Network:
   allows none); unset (default) allows every URL not denied. The request URL and every redirect hop must be
   allowed. An unusable pattern (a scheme, port, query, space, non-ASCII character, `//`, ...) in
   `networkErrorBodyDenyUrls` drops every error body; in `networkErrorBodyUrls` it is skipped. Only the host and
-  path are compared (never the query, and never recorded). The call, its status, and its duration are recorded
-  whatever the rules say. Read at `start`; on iOS the HTTP session React Native's handler makes keeps the rules
-  it was made with, so call `start` before the first request.
+  path are compared (never the query, and never recorded), read as Flutter reads them: escapes of
+  unreserved characters are decoded (`/%61dmin` is `/admin`), `.` and `..` segments are resolved, runs of `/`
+  collapse, and an internationalized host is its punycode name (`xn--bcher-kva.example`, never
+  `bücher.example`: write the punycode name in a pattern). The call, its status, and its duration are recorded
+  whatever the rules say. The rules are read for every request, on both platforms, so a later `start` with a
+  tightened list applies from then on. A value that is not an array of strings (a plain string, a non-string
+  entry) keeps no error body at all until it is fixed, with one warning: a typo never leaks one.
 - A development build allows cleartext HTTP, so a local collector at
   `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
 

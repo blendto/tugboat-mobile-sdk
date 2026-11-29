@@ -29,6 +29,16 @@ public enum TugboatAdapters {
       urlRules: ErrorBodyUrlRules(denyUrls: errorBodyDenyUrls, urls: errorBodyUrls))
   }
 
+  /// The error-body URL lists from untyped option values (React Native's
+  /// `networkErrorBodyDenyUrls` / `networkErrorBodyUrls`). Unset lists restrict
+  /// nothing. A value that is not an array of strings fails closed: `urls` is
+  /// empty, so no body is kept, and `malformed` is true (the host warns once).
+  public static func errorBodyUrlOptions(
+    denyUrls: Any?, urls: Any?
+  ) -> (denyUrls: [String], urls: [String]?, malformed: Bool) {
+    ErrorBodyUrlRules.options(denyUrls: denyUrls, urls: urls)
+  }
+
   /// Completes a call begun with error-body URL rules. `requestUrls` are the
   /// request URL and every redirect hop; only each one's host and path are
   /// read. A nil URL, or an empty list, cannot be judged, so no body is kept.

@@ -49,14 +49,17 @@ export interface TugboatConfig {
    * An unusable entry (a scheme, port, query, space, non-ASCII character, ...)
    * drops every error body, so a typo never leaks one. Every redirect hop is
    * checked too. The same rules as `tugboat_dio`'s `errorBodyDenyUrls`.
-   * Default: none. Read at `start`. Android and iOS.
+   * Default: none. Read for every request, so a later `start` applies from then on. A value that
+   * is not an array of strings keeps no error body at all (with one warning). An internationalized
+   * host is matched as its punycode name. Android and iOS.
    */
   networkErrorBodyDenyUrls?: string[];
   /**
    * When set, only URLs matching one of these `host[/path]` globs keep an error
    * body (an empty list keeps none; every redirect hop must match). Default
    * (unset): every URL not denied. Same syntax as `networkErrorBodyDenyUrls`;
-   * the same as `tugboat_dio`'s `errorBodyUrls`. Read at `start`. Android and iOS.
+   * the same as `tugboat_dio`'s `errorBodyUrls`. Read for every request; a value that is not an
+   * array of strings keeps no error body at all. Android and iOS.
    */
   networkErrorBodyUrls?: string[];
 }

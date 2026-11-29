@@ -79,6 +79,26 @@ final class TugboatAlamofireErrorBodyUrlsTests: XCTestCase {
     XCTAssertTrue(urls.contains(["host": "api.example.test", "path": "/final"]))
   }
 
+  /// A redirect chain: the request, the middle hop and the final URL, and the rules; a hop
+  /// that matches the deny list is among them (the engine drops the body).
+  func testARedirectChainIsSentInOrderWithRawPathsAndTheRules() throws {
+    AlamofireStubProtocol.reset([
+      "/start": [.redirect(location: "/hop")], "/hop": [.redirect(location: "/final")],
+      "/final": [.http(500, "text/plain", "boom")],
+    ])
+    let input = run("/start", deny: ["api.example.test/hop"], allow: ["api.example.test/*"])
+    XCTAssertEqual(input["errorBodyDenyUrls"] as? [String], ["api.example.test/hop"])
+    XCTAssertEqual(input["errorBodyUrls"] as? [String], ["api.example.test/*"])
+    let urls = try XCTUnwrap(input["requestUrls"] as? [[String: String]])
+    // Every URL must pass the rules, so the order does not matter.
+    XCTAssertEqual(
+      urls.sorted { $0["path"]! < $1["path"]! },
+      [
+        ["host": "api.example.test", "path": "/final"], ["host": "api.example.test", "path": "/hop"],
+        ["host": "api.example.test", "path": "/start"],
+      ])
+  }
+
   func testASuccessSendsNoRules() {
     AlamofireStubProtocol.reset(["/orders": [.http(200)]])
     let input = run("/orders", deny: ["api.example.test"])

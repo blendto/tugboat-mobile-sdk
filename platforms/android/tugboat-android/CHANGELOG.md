@@ -2,12 +2,15 @@
 
 ## 0.1.5
 
-- `NetworkCall.complete` and `fail` accept `errorBodyUrlRules: ErrorBodyUrlRules?` and `requestUrls:
-  List<RequestUrl>?` (BLE-623): the engine keeps the error body only for URLs the rules allow, with
-  `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls` semantics. For HTTP-client adapters
-  (`tugboat-okhttp` 0.1.2 uses them); apps that finish calls themselves can too. Both default to null
-  (every body is kept) and the existing overloads are unchanged. Needs the engine's `evidence.networkCall`
-  URL rules (engine 0.1.2, compiled from this repository).
+- `NetworkCall.complete` and `fail` have new overloads that also take `errorBodyUrlRules: ErrorBodyUrlRules?`
+  and `requestUrls: List<RequestUrl>?` (BLE-623): the engine keeps the error body only for URLs the rules
+  allow, with `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls` semantics. For HTTP-client adapters
+  (`tugboat-okhttp` 0.1.2 uses them); apps that finish calls themselves can too. The existing `complete` and
+  `fail` (with their defaults) are untouched and binary compatible, so `tugboat-okhttp` 0.1.0 and 0.1.1 keep
+  working against this version (`tool/ci/verify-android-published-adapters.sh` checks it against the
+  published AARs). `RequestUrl` takes the ASCII host and the raw percent-encoded path; the engine
+  normalises the path as Flutter does. Needs the engine's `evidence.networkCall` URL rules (engine 0.1.2,
+  compiled from this repository).
 
 - `TugboatAdapters.setMaskClassifier` (new adapter seam, no change for apps that do not set it): a
   host framework tells the mask walk how to treat a view: `Text`, `Media`, `WholeView` (the view over

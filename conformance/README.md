@@ -34,6 +34,7 @@ conformance/
   README.md
   change_ids.json                   section 11 change ids (not a fixture)
   retry_after_vectors.json          shared Retry-After parser vectors (not a fixture)
+  url_path_vectors.json             raw URL to the host and path the error-body URL rules compare (not a fixture)
   capture_id_vectors.json           shared session/event id format vectors (not a fixture)
   interaction_payload_vectors.json  shared tap pressDurationMs / routeKey vectors (not a fixture)
   fingerprint/
@@ -350,7 +351,11 @@ The `url-*` network-call fixtures (BLE-623) add three optional input keys,
 list `runners: ["cpp"]` because the `tugboat` package's recorder has no URL input; Flutter's
 rules live in `tugboat_dio`, whose `error_body_url_conformance_test.dart` runs the same files
 against its `ErrorBodyUrlPolicy`. The Swift host runs them through the adapter path
-(`EvidenceConformanceTests.testUrlRuleFixturesThroughTheAdapterPath`).
+(`EvidenceConformanceTests.testUrlRuleFixturesThroughTheAdapterPath`). In `requestUrls`, `host` is
+the ASCII (punycode) host and `path` the **raw** percent-encoded path a host sends: the engine
+normalises it as Dart does, so the `url-raw-*` fixtures (`/%61dmin`, `%2e%2e`, `//..`, `[`)
+start from what a host reads off the URL. `url_path_vectors.json` (not a fixture) pins raw URL
+to host and path for the engine, Dart, OkHttp and Swift.
 
 Both runners evaluate the input in a fresh session that started at
 `monoUs` 0. A network call begins at `startMonoUs` and finishes at

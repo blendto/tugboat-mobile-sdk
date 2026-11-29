@@ -28,15 +28,85 @@ final class ErrorBodyUrlRulesTests: XCTestCase {
     XCTAssertEqual(hostPath.path, "/v1/orders")
   }
 
-  func testDotSegmentsAreResolvedAndRunsOfSlashesCollapsed() {
-    XCTAssertEqual(RequestHostPath.normalized(""), "/")
-    XCTAssertEqual(RequestHostPath.normalized("/"), "/")
-    XCTAssertEqual(RequestHostPath.normalized("/a//b/./c"), "/a/b/c")
-    XCTAssertEqual(RequestHostPath.normalized("/a/b/../c"), "/a/c")
-    XCTAssertEqual(RequestHostPath.normalized("/a/b/"), "/a/b/")
-    XCTAssertEqual(RequestHostPath.normalized("/a/b/.."), "/a/")
-    XCTAssertEqual(RequestHostPath.normalized("/../a"), "/a")
-    XCTAssertEqual(RequestHostPath.normalized("/a%2Fb"), "/a%2Fb", "escapes stay as the encoded path has them")
+  /// `conformance/url_path_vectors.json`: the host (ASCII, punycode for an internationalized name)
+  /// and the raw percent-encoded path this host sends the engine for each raw URL. The engine
+  /// normalises the path to Dart's form (its own test checks every `swiftPath` normalises to `path`),
+  /// so a deny rule that works in Flutter works here too.
+  func testRawURLsReadAsPinnedInTheSharedVectors() throws {
+    let file = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("conformance/url_path_vectors.json")
+    let doc = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    let vectors = try XCTUnwrap(doc["vectors"] as? [[String: String]])
+    XCTAssertGreaterThanOrEqual(vectors.count, 15)
+    for vector in vectors {
+      let name = vector["name"] ?? "?"
+      let url = try XCTUnwrap(URL(string: try XCTUnwrap(vector["url"])), name)
+      let read = try XCTUnwrap(RequestHostPath(url), name)
+      XCTAssertEqual(read.host, vector["host"], "\(name) host")
+      XCTAssertEqual(read.path, vector["swiftPath"] ?? vector["rawPath"] ?? vector["path"], "\(name) path")
+    }
+  }
+
+  func testAnInternationalizedHostIsReadInPunycode() throws {
+    let unicode = try XCTUnwrap(RequestHostPath(try XCTUnwrap(URL(string: "https://b\u{00FC}cher.example/admin"))))
+    XCTAssertEqual(unicode.host, "xn--bcher-kva.example")
+    let ascii = try XCTUnwrap(RequestHostPath(try XCTUnwrap(URL(string: "https://xn--bcher-kva.example/admin"))))
+    XCTAssertEqual(ascii, unicode)
+    XCTAssertEqual(try XCTUnwrap(RequestHostPath(try XCTUnwrap(URL(string: "http://[::1]:8080/x")))).host, "::1")
+  }
+
+  func testMalformedOptionsFailClosed() {
+    // Unset: nothing restricted.
+    XCTAssertEqual(ErrorBodyUrlRules.options(denyUrls: nil, urls: nil).denyUrls, [])
+    XCTAssertNil(ErrorBodyUrlRules.options(denyUrls: NSNull(), urls: NSNull()).urls)
+    let good = ErrorBodyUrlRules.options(denyUrls: ["a.test/x"] as NSArray, urls: ["b.test"] as NSArray)
+    XCTAssertEqual(good.denyUrls, ["a.test/x"])
+    XCTAssertEqual(good.urls, ["b.test"])
+    XCTAssertFalse(good.malformed)
+    // A string, a number, a non-string entry: allow no URL, so no body is kept.
+    for bad: Any in ["api.example.com/auth/*", 7, ["ok.test", 3] as NSArray, [NSNull()] as NSArray] {
+      for options in [
+        ErrorBodyUrlRules.options(denyUrls: bad, urls: nil), ErrorBodyUrlRules.options(denyUrls: ["ok.test"], urls: bad),
+      ] {
+        XCTAssertTrue(options.malformed)
+        XCTAssertEqual(options.urls, [], "an empty allow list keeps no body")
+        XCTAssertNotNil(ErrorBodyUrlRules(denyUrls: options.denyUrls, urls: options.urls))
+      }
+    }
+  }
+
+  func testRulesAreReadForEveryTaskFromAProvider() throws {
+    NetworkStubProtocol.reset(["/orders": .ok(500, "text/plain", "boom")])
+    final class Deny: @unchecked Sendable { var list: [String] = [] }
+    let deny = Deny()
+    let provider: @Sendable () -> ErrorBodyUrlRules? = { ErrorBodyUrlRules(denyUrls: deny.list, urls: nil) }
+    let delegate = RecordingSessionDelegate(completed: expectation(description: "first"))
+    let recorder = NetworkTaskRecorder(
+      routeResolver: { $0.url?.path }, rulesProvider: provider, channel: fixture.channel)
+    let session = URLSession(
+      configuration: NetworkStubProtocol.configuration(),
+      delegate: InstrumentedSessionDelegate(wrapping: delegate, recorder: recorder), delegateQueue: nil)
+    session.dataTask(with: URLRequest(url: URL(string: base + "/orders")!)).resume()
+    wait(for: [delegate.completed], timeout: 10)
+    fixture.drain()
+    XCTAssertNil(fixture.sink.posts.first?.input["errorBodyDenyUrls"], "no rules yet: nothing sent")
+    // The deny list tightens on the live session: the next task obeys it.
+    deny.list = ["api.example.test"]
+    let second = RecordingSessionDelegate(completed: expectation(description: "second"))
+    let session2 = URLSession(
+      configuration: NetworkStubProtocol.configuration(),
+      delegate: InstrumentedSessionDelegate(wrapping: second, recorder: recorder), delegateQueue: nil)
+    session2.dataTask(with: URLRequest(url: URL(string: base + "/orders")!)).resume()
+    wait(for: [second.completed], timeout: 10)
+    let deadline = Date().addingTimeInterval(30)
+    while fixture.sink.posts.count < 2 && Date() < deadline {
+      fixture.drain()
+      Thread.sleep(forTimeInterval: 0.01)
+    }
+    XCTAssertEqual(fixture.sink.posts.count, 2)
+    XCTAssertEqual(fixture.sink.posts.last?.input["errorBodyDenyUrls"] as? [String], ["api.example.test"])
   }
 
   func testAURLWithoutAHostCannotBeJudged() {
@@ -93,6 +163,15 @@ final class ErrorBodyUrlRulesTests: XCTestCase {
     XCTAssertNil(result.input["requestUrls"])
     XCTAssertNil(result.input["errorBodyDenyUrls"])
     XCTAssertEqual(result.recorded?["errorResponseBody"] as? String, "boom")
+  }
+
+  func testRawPathsAreSentAndTheEngineNormalisesThem() throws {
+    NetworkStubProtocol.reset(["/%61dmin/users": .ok(500, "text/plain", "boom")])
+    let result = try run("/%61dmin/users", deny: ["api.example.test/admin/*"])
+    XCTAssertEqual(
+      result.input["requestUrls"] as? NSArray, [["host": "api.example.test", "path": "/%61dmin/users"]],
+      "the host sends the raw path")
+    XCTAssertNil(result.recorded?["errorResponseBody"], "the engine reads /%61dmin/users as /admin/users")
   }
 
   func testADenyMatchDropsTheBody() throws {
