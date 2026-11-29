@@ -29,6 +29,14 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
   they survive a session ending and a new activation or `restart()`, and a session still delivering its
   last events after `stop()` is counted until its engine is gone. `completion` runs once, on the main queue,
   in any state (zero before the first session). Nothing is sent to the collector. BLE-678.
+- `TugboatAdapters.reportNavigation(factsJSON:seedsJSON:focusedRoute:routePathsJSON:)` (new
+  `@_spi(TugboatAdapters)` overload, no change for apps that do not call it): a host marks each screen
+  container with its route key (React Native: the `nativeID` `tugboat-route:<route key>`, from
+  `Tugboat.screenLayout`), and a tap is rooted at the route of the nearest marker above the hit view,
+  else at the focused route. A tab bar or a JS header, which sits outside the focused leaf screen, keeps
+  the route that encloses it, so one control has one fingerprint on every tab. The marker is no path segment
+  and no kept view, but it scopes the unnamed ordinals: what is inside a screen does not count toward the
+  ordinals of views outside it. BLE-738.
 
 ## 0.1.3
 

@@ -7,6 +7,8 @@ import XCTest
 
 // Stand-ins for React Native's Fabric component views, matched by class name as the host does.
 @objc(RCTViewComponentView) class FakeRNView: UIView {
+  /// `RCTViewComponentView.nativeId`: the `nativeID` prop.
+  @objc var nativeId: String?
   override required init(frame: CGRect) { super.init(frame: frame) }
   required init?(coder: NSCoder) { fatalError() }
 }

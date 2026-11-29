@@ -147,6 +147,18 @@ export default function RootLayout() {
 Screens are named by route file name: `index`, `detail/[id]` (Expo Router's `__root`
 prefix is dropped). The development build's dev menu is not a screen.
 
+A tab bar or a JS header sits outside the focused screen. To keep one fingerprint for it on every
+tab, pass `Tugboat.screenLayout` as the navigator's `screenLayout` option (React Navigation 7;
+Expo Router takes the same option on `<Stack>` and `<Tabs>`). It wraps each screen in a plain `View` with
+`nativeID="tugboat-route:<route key>"`, and a tap is rooted at the route of the nearest wrapper above
+the tapped view (the focused route when there is none). Set it on every navigator whose screens hold
+chrome you want rooted at them:
+
+```tsx
+<Stack.Navigator screenLayout={Tugboat.screenLayout}>…</Stack.Navigator>
+<Tab.Navigator screenLayout={Tugboat.screenLayout}>…</Tab.Navigator>
+```
+
 Network:
 - **Android:** `fetch` (Expo's `expo/fetch`, also imported directly), `XMLHttpRequest`
   and libraries built on it (axios) are each recorded once. Expo's client is built

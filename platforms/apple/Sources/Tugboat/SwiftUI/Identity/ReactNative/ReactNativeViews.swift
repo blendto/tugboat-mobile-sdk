@@ -117,6 +117,31 @@ enum ReactNativeViews {
     return nil
   }
 
+  /// The `nativeID` prefix of the view `Tugboat.screenLayout` puts around each screen.
+  static let routeMarkerPrefix = "tugboat-route:"
+  private static let nativeIdSelector = NSSelectorFromString("nativeId")
+
+  /// The route key `view` marks (its `nativeID` after `routeMarkerPrefix`), nil for any other view.
+  /// Read only: a marker has no `testID`, so it is neither a path segment nor a kept view.
+  static func routeKey(of view: UIView) -> String? {
+    guard role(of: view) != nil, view.responds(to: nativeIdSelector),
+      let id = view.perform(nativeIdSelector)?.takeUnretainedValue() as? String,
+      id.hasPrefix(routeMarkerPrefix), id.count > routeMarkerPrefix.count
+    else { return nil }
+    return String(id.dropFirst(routeMarkerPrefix.count))
+  }
+
+  /// The route path of the nearest screen marker at or above `view` that names a route the host
+  /// reported; nil with no marker or an unknown key.
+  static func markedRoute(above view: UIView, routePath: (String) -> String?) -> String? {
+    var current: UIView? = view
+    while let candidate = current {
+      if let key = routeKey(of: candidate), let path = routePath(key) { return path }
+      current = candidate.superview
+    }
+    return nil
+  }
+
   private static let accessibilityElementSelector = NSSelectorFromString("accessibilityElement")
 
   private static func accessibilityElement(of view: UIView) -> UIView? {
