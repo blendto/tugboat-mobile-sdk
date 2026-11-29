@@ -1,0 +1,10 @@
+# BLE-685 scroll step set: the Scroll playground, one swipe per scroller kind. Coordinates are Android
+# pixels on a 720 x 1560 screen (the iOS driver scales them). The order matters: the page scroll
+# brings the nested scrollers into view.
+tap Scroll playground
+swipe 360 580 360 380 300      # FlatList, no row hints
+swipe 360 960 360 780 300      # FlatList with Tugboat.CellRenderer
+swipe 600 1220 150 1220 300    # horizontal carousel
+swipe 360 1380 360 500 300     # the page (outer vertical ScrollView)
+swipe 300 1440 300 1330 300    # nested vertical page
+swipe 600 1400 100 1400 300    # nested horizontal pager

@@ -1,5 +1,6 @@
 import React from 'react';
 import { FlatList, ScrollView, Text, View } from 'react-native';
+import { Tugboat } from '@tugboat-ai/react-native';
 import { Page, Section, colors, s } from '../ui';
 
 const rows = Array.from({ length: 30 }, (_, i) => `Feed row ${i}`);
@@ -11,9 +12,14 @@ export default function ScrollPlaygroundScreen() {
       <Text style={s.muted}>
         Try scrolling each section. Dead swipes on the static block should not scroll anything.
       </Text>
-      <Section title="Long vertical feed (nested scroll)">
-        <View style={{ height: 220 }}>
+      <Section title="FlatList, no row hints (nested scroll)">
+        <View style={{ height: 150 }}>
           <FlatList testID="scroll-vertical" nestedScrollEnabled data={rows} keyExtractor={r => r} renderItem={({ item }) => <Text style={[s.body, { paddingVertical: 10 }]}>{item}</Text>} />
+        </View>
+      </Section>
+      <Section title="FlatList with Tugboat.CellRenderer (BLE-729 row hints)">
+        <View style={{ height: 150 }}>
+          <FlatList testID="scroll-hinted" nestedScrollEnabled CellRendererComponent={Tugboat.CellRenderer} data={rows} keyExtractor={r => r} renderItem={({ item }) => <Text style={[s.body, { paddingVertical: 10 }]}>{item}</Text>} />
         </View>
       </Section>
       <Section title="Horizontal carousel">
@@ -33,7 +39,7 @@ export default function ScrollPlaygroundScreen() {
       <Section title="Nested: carousel of vertical lists">
         <ScrollView testID="scroll-nested" horizontal pagingEnabled nestedScrollEnabled>
           {[0, 1, 2].map(p => (
-            <View key={p} style={{ width: 280, height: 160, marginRight: 8 }}>
+            <View key={p} style={{ width: 280, height: 120, marginRight: 8 }}>
               <ScrollView nestedScrollEnabled testID={`scroll-nested-page-${p}`}>
                 {Array.from({ length: 15 }, (_, i) => (
                   <Text key={i} style={[s.body, { paddingVertical: 8 }]}>Page {p} item {i}</Text>

@@ -47,8 +47,9 @@ Opt in once per list, with the cell renderer:
 <FlatList CellRendererComponent={Tugboat.CellRenderer} data={data} renderItem={...} />
 ```
 
-It works the same for `VirtualizedList` and `SectionList` (a section list's index counts
-its section headers and footers, as `VirtualizedList` does). To do it by hand, make the root of
+It works the same for `VirtualizedList` (a section list's index counts its section headers and
+footers, as `VirtualizedList` does). `SectionList` is built on `VirtualizedList` and should work
+the same, but it is not tested with the hint. To do it by hand, make the root of
 the row `<Tugboat.ListItem index={index}>`. Wrap the row and style a child: on Android the native
 view does not apply `View`'s border (`borderWidth`, `borderColor`), `overflow`, `pointerEvents`,
 `hitSlop` or `accessible` props, so a row styled on `Tugboat.ListItem` itself can render differently
@@ -77,6 +78,30 @@ Without it, a list works, with a weaker path:
 `FlashList` and other list components need their own hint and are not covered yet; they behave as
 a list without the hint. Do not use `Tugboat.CellRenderer` or `Tugboat.ListItem` with them until
 they are covered, as a recycled row would keep an index that is no longer its own.
+
+## Scrolls
+
+Scrolls are recorded natively, with nothing to configure and nothing sent from JavaScript: the host
+adapter watches React Native's scroll views (`ScrollView`, `FlatList`, horizontal lists, nested
+scrollers) for their offsets, and a scroll is `start`, `update`s, `end` (and `overscroll` at an
+edge). `start` carries the scroll view's anchor, built with the same path grammar as a tap, so a
+`FlatList` with `testID="feed"` is `Scrollable#feed`, and a vertical list inside a horizontal pager is
+`Scrollable#pager/Scrollable#page-0`. A horizontal list is `Scrollable` too, on both OSes (not
+`AndroidHorizontalScrollView`), so a carousel has the same path and fingerprint on Android and iOS. A
+list's anchor is the list, not a row, so it is the same with and without `Tugboat.CellRenderer`.
+
+Checked on a Nokia 5.4 and an iPhone simulator with the example's Scroll playground
+(`example/tools/script-scroll.txt`: an unhinted and a hinted `FlatList`, a carousel, the page, a nested
+vertical page and a nested horizontal pager): every swipe is one `scroll` event, and the fingerprints
+and paths are the same on both OSes. Run it from `sdks/react-native/example`:
+`SCRIPT=tools/script-scroll.txt tools/gate.sh` (`SCRIPT` is relative to the directory you run it from).
+
+- A swipe in the first second or so after a navigation can lose its `position` (and `beforeFrame`) on
+  Android: the route change is reported after the swipe. The scroll still has its anchor.
+- `FlashList` is not tested: it is not a dependency of the example. It is built on `ScrollView`, so its
+  scroll view should be recorded like any other, but its rows are not hinted (see "Lists").
+- `SectionList` is not tested. It is built on `VirtualizedList` and should be recorded like a `FlatList`,
+  but no run in the example covers it.
 
 ## Expo
 
