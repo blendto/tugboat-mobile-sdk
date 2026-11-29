@@ -71,7 +71,9 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             // Raw values: a wrong type (or a non-string entry) must keep no error body, not be ignored.
             val raw = config.toHashMap()
             val rules = TugboatNetwork.rulesOf(raw["networkErrorBodyDenyUrls"], raw["networkErrorBodyUrls"])
-            TugboatNetwork.enable(hosts.toSet(), rules)
+            // `networkRoutes` / `networkUnmatchedRoutes` (BLE-671), raw for the same reason.
+            val routes = RoutePatterns.of(raw["networkRoutes"], raw["networkUnmatchedRoutes"])
+            TugboatNetwork.enable(hosts.toSet(), rules, routes)
         } else {
             TugboatNetwork.disable()
         }

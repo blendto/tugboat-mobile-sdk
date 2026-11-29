@@ -34,6 +34,7 @@ conformance/
   README.md
   change_ids.json                   section 11 change ids (not a fixture)
   retry_after_vectors.json          shared Retry-After parser vectors (not a fixture)
+  network/route_patterns.json       React Native `networkRoutes`: raw path to the recorded route (host tests only; not a fixture)
   url_path_vectors.json             raw URL to the host and path the error-body URL rules compare (not a fixture)
   capture_id_vectors.json           shared session/event id format vectors (not a fixture)
   interaction_payload_vectors.json  shared tap pressDurationMs / routeKey vectors (not a fixture)
@@ -63,7 +64,7 @@ One case per file. The file name stem equals the fixture `name`, and the
 directory is fixed by `kind`. A runner loads every `*.json` under
 `conformance/` recursively except the shared inputs `change_ids.json`,
 `retry_after_vectors.json`, `capture_id_vectors.json`,
-`interaction_payload_vectors.json`, and `engine/presets.json`.
+`interaction_payload_vectors.json`, `network/route_patterns.json`, and `engine/presets.json`.
 
 ## Interaction payload vectors
 

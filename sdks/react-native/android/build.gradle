@@ -33,6 +33,11 @@ android {
         unitTests {
             includeAndroidResources = true
             returnDefaultValues = true
+            // The shared fixtures (`conformance/`): the repository root, from the real (not the
+            // node_modules symlink) location of this module.
+            all {
+                systemProperty "tugboat.conformance", new File(projectDir.canonicalFile, "../../../conformance").canonicalPath
+            }
         }
     }
 }

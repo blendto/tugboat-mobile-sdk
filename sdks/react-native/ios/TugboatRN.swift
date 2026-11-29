@@ -17,6 +17,8 @@ public final class TugboatRN: NSObject {
   private static var allowHosts: Set<String> = []
   private static var errorBodyDenyUrls: [String] = []
   private static var errorBodyUrls: [String]?
+  // `networkRoutes` / `networkUnmatchedRoutes` (BLE-671): read for every request.
+  private static var routes = ReactNativeRoutes.none
   // The module instance (one per JavaScript context) that last called `start`, until `stop`. A reload
   // creates a new instance and runs `start` again; a repeated `start` in the same context does not restart.
   private static var startedFromJs = false
@@ -59,8 +61,15 @@ public final class TugboatRN: NSObject {
     if urlOptions.malformed {
       NSLog("[TugboatRN] networkErrorBodyDenyUrls and networkErrorBodyUrls must be arrays of strings: no error body is kept.")
     }
+    // `networkRoutes` / `networkUnmatchedRoutes` (BLE-671): the route a call is recorded with. Unset: the
+    // URL path, as before. A pattern that is refused, or an option of the wrong type, records no unmatched
+    // path (fail closed), with one warning.
+    let routePatterns = ReactNativeRoutes.from(
+      networkRoutes: config["networkRoutes"], networkUnmatchedRoutes: config["networkUnmatchedRoutes"])
+    if let warning = routePatterns.warning { NSLog("[TugboatRN] \(warning)") }
     lock.lock()
     capture = (config["captureNetwork"] as? Bool) ?? true
+    routes = routePatterns
     allowHosts = Set(hosts.map { $0.lowercased() })
     errorBodyDenyUrls = denyUrls
     errorBodyUrls = allowUrls
@@ -188,8 +197,9 @@ public final class TugboatRN: NSObject {
   }
 
   /// A session that records each task as `network_call`, with React Native's
-  /// own handler as delegate. The route is the URL path (percent-encoded),
-  /// never the URL or query; empty `networkAllowHosts` records every host.
+  /// own handler as delegate. The route is the `networkRoutes` pattern the URL path matches, else
+  /// the URL path (percent-encoded; `networkUnmatchedRoutes: 'drop'` records nothing), never the URL
+  /// or query; empty `networkAllowHosts` records every host.
   @objc public static func instrumentedSession(
     configuration: URLSessionConfiguration, delegate: URLSessionDelegate, queue: OperationQueue
   ) -> URLSession {
@@ -211,10 +221,11 @@ public final class TugboatRN: NSObject {
     guard let url = request.url else { return nil }
     lock.lock()
     let hosts = allowHosts
+    let patterns = routes
     lock.unlock()
     if !hosts.isEmpty, !hosts.contains((url.host ?? "").lowercased()) { return nil }
     let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
-    return path.isEmpty ? "/" : path
+    return patterns.route(path.isEmpty ? "/" : path)
   }
 
   // MARK: React Native views
