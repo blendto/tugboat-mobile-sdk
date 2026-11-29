@@ -13,7 +13,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Runs `http.send` effects with `HttpURLConnection` on one IO thread (the
- * engine keeps at most one request in flight). Headers and bodies match the
+ * engine keeps at most one request in flight). The one exception is a final
+ * attempt (BLE-754), which runs on its own daemon thread so [close] never
+ * interrupts it. Headers and bodies match the
  * Flutter `CollectorHttpSink`. `timeoutMs` is a total deadline
  * ([RequestDeadline]). Every failure, including an `Error`, becomes a
  * [TransportOutcome]; nothing is thrown to the caller. Every outcome is one
