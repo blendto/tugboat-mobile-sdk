@@ -18,7 +18,9 @@ Per os and variant:
      (route, step text, occurrence number): the second `tap Like` is `tap Like#2`. A step written more
      than once that really is one control is declared with `same-control`;
   5. every step keeps the same fingerprint across the launches;
-  6. a `noid` launch has no testID in any event path.
+  6. a `noid` launch has no testID in any event path;
+  7. a tab-bar step (a `# tab-bar <step>` line of the script: the same button tapped while different
+     tabs are focused, BLE-738) has one fingerprint and one route key on every occurrence, in every launch.
 REPORT (never fails): resolved-tap share per os (warns below 90%); the share of steps whose
 canonicalPath and fingerprint match between the two OSes.
 
@@ -80,6 +82,16 @@ def script_steps(path):
     return out
 
 
+def tab_bar_steps(path):
+    """The steps the script declares as tab-bar buttons: `# tab-bar tap 🏠, Home` lines (comments to the drivers)."""
+    out = set()
+    for line in open(path):
+        m = re.match(r"#\s*tab-bar\s+(.+?)\s*$", line)
+        if m:
+            out.add(m.group(1))
+    return out
+
+
 def load(base, oses, variants, launches):
     """The expected matrix: ({(os, variant): [(dir, steps, events)]}, [descriptions of missing runs])."""
     out, missing = {}, []
@@ -97,8 +109,9 @@ def load(base, oses, variants, launches):
     return out, missing
 
 
-def names(osn, variant, st, allow):
-    """The control name of each step: the text, plus #n when the text repeats and is not `same-control`."""
+def names(osn, variant, st, allow, tab_bar=frozenset()):
+    """The control name of each step: the text, plus #n when the text repeats and is not `same-control`
+    (a tab-bar step is one control by declaration)."""
     total = defaultdict(int)
     for s in st:
         total[s] += 1
@@ -106,7 +119,7 @@ def names(osn, variant, st, allow):
     out = []
     for s in st:
         seen[s] += 1
-        if total[s] == 1:
+        if total[s] == 1 or s in tab_bar:
             out.append(s)
         elif allowed(allow, "same-control", osn, variant, s):
             out.append(s)
@@ -125,7 +138,7 @@ def has_test_id(path):
     return False
 
 
-def check(osn, variant, runs, allow, fails, notes, script):
+def check(osn, variant, runs, allow, fails, notes, script, tab_bar=frozenset()):
     tag = f"{osn}/{variant}"
     if len(runs) < 2:
         fails.append(f"{tag}: {len(runs)} launch(es); stability needs at least 2")
@@ -167,7 +180,7 @@ def check(osn, variant, runs, allow, fails, notes, script):
     # 4. no two distinct controls share a fingerprint
     by_fp = defaultdict(set)
     for _, st, ev in runs:
-        for n, e in zip(names(osn, variant, st, allow), ev):
+        for n, e in zip(names(osn, variant, st, allow, tab_bar), ev):
             if e["fp"]:
                 by_fp[e["fp"]].add(((e["route"] or "-"), n))
     for fp, members in sorted(by_fp.items()):
@@ -190,6 +203,15 @@ def check(osn, variant, runs, allow, fails, notes, script):
                 notes.append("allowed " + msg)
             else:
                 fails.append(msg)
+    # 7. a tab-bar button is one control on every tab: one fingerprint and one route key
+    for step in sorted(tab_bar):
+        for d, st, ev in runs:
+            seen = [(e["fp"], e["route"]) for s, e in zip(st, ev) if s == step]
+            b = os.path.basename(d)
+            if len(seen) < 2:
+                fails.append(f"{b}: tab-bar step '{step}' is tapped {len(seen)} time(s); it must be tapped from two tabs")
+            elif len(set(seen)) > 1:
+                fails.append(f"{b}: tab-bar step '{step}' changes fingerprint or route key across tabs: {seen}")
     # 6. a noid build has no testID in any path
     if variant == "noid":
         for d, st, ev in runs:
@@ -240,6 +262,7 @@ def cross_os(data, variant):
 
 def main(base, allowlist, script_path, oses, variants, launches):
     script = script_steps(script_path)
+    tab_bar = tab_bar_steps(script_path)
     data, missing = load(base, oses, variants, launches)
     allow = load_allowlist(allowlist)
     fails, notes = list(missing), []
@@ -247,7 +270,7 @@ def main(base, allowlist, script_path, oses, variants, launches):
     if not script:
         fails.append(f"{script_path}: no steps")
     for (osn, variant), runs in sorted(data.items()):
-        check(osn, variant, runs, allow, fails, notes, script)
+        check(osn, variant, runs, allow, fails, notes, script, tab_bar)
         print(f"{osn:8} {variant:7} launches={len(runs)} steps={[len(s) for _, s, _ in runs]} events={[len(e) for _, _, e in runs]}")
     print("\n-- report: resolved taps (control taps whose target is an actionable view)")
     for (osn, variant), runs in sorted(data.items()):

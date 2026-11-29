@@ -34,3 +34,12 @@ tapxy 160 232
 tap Navigate up
 tap 🛍, Catalog
 tap 👤, Profile
+# BLE-738: a tab-bar button keeps one fingerprint and route key whichever tab is focused. Each button is
+# tapped from two or more tabs (the Home tab button from Catalog and from Profile, and so on).
+# tab-bar tap 🏠, Home
+# tab-bar tap 🛍, Catalog
+# tab-bar tap 👤, Profile
+tap 🏠, Home
+tap 👤, Profile
+tap 🛍, Catalog
+tap 🏠, Home

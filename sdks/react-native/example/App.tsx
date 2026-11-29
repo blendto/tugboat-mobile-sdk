@@ -57,6 +57,7 @@ const icon = (glyph: string) => () => <Text>{glyph}</Text>;
 function Tabs() {
   return (
     <Tab.Navigator
+      screenLayout={Tugboat.screenLayout}
       screenOptions={{ headerShown: false }}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarIcon: icon('🏠'), tabBarButtonTestID: 'tab-home' }} />
       <Tab.Screen name="Catalog" component={CatalogScreen} options={{ tabBarIcon: icon('🛍'), tabBarButtonTestID: 'tab-catalog' }} />
@@ -73,7 +74,8 @@ export default function App() {
     <SafeAreaProvider>
       <CartProvider>
         <NavigationContainer ref={navigationRef}>
-          <Stack.Navigator>
+          {/* screenLayout: a tab bar is rooted at the `Tabs` route on every tab (BLE-738). */}
+          <Stack.Navigator screenLayout={Tugboat.screenLayout}>
             <Stack.Screen name="Tabs" component={Tabs} options={{ title: 'Tugboat Replay Demo' }} />
             <Stack.Screen name="Browse" component={BrowseScreen} options={{ title: 'Browse feed' }} />
             <Stack.Screen
