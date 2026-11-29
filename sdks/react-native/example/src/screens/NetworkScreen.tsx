@@ -21,6 +21,12 @@ const CALLS: Call[] = [
   { id: 'xhr-404', label: 'XHR 404', client: 'xhr', method: 'GET', url: b => `${b}/status/404` },
   { id: 'xhr-500', label: 'XHR 500', client: 'xhr', method: 'GET', url: b => `${b}/status/500` },
   { id: 'xhr-fail', label: 'XHR failing host', client: 'xhr', method: 'GET', url: () => FAILING_URL },
+  // Route patterns (BLE-671): `networkRoutes` in src/tugboat.ts. The first two are recorded as
+  // `/orders/:id` and `/users/:userId/addresses` (never the id, the email or the query); the third matches
+  // no pattern, so it is recorded as its path, the default (`networkUnmatchedRoutes: 'path'`).
+  { id: 'route-orders', label: 'fetch /orders/:id', client: 'fetch', method: 'GET', url: b => `${b}/orders/8841?email=ada@example.com&token=t0k3n` },
+  { id: 'route-addresses', label: 'XHR /users/:userId/addresses', client: 'xhr', method: 'GET', url: b => `${b}/users/u-77/addresses` },
+  { id: 'route-unmatched', label: 'fetch unmatched path', client: 'fetch', method: 'GET', url: b => `${b}/anything/reset/abc123` },
 ];
 
 const body = JSON.stringify({ hello: 'tugboat', sentAt: 'now' });

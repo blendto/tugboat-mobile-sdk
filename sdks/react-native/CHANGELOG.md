@@ -2,6 +2,20 @@
 
 ## 0.0.14
 
+- `networkRoutes` and `networkUnmatchedRoutes` start options (BLE-671, Android and iOS): the route a network
+  call is recorded with. `networkRoutes` is a list of path patterns (`['/orders/:id']`): `:name` matches one
+  path segment, the first match wins, and the call is recorded with the PATTERN as its route, so an id, an
+  email or a token in a path never leaves the device. `networkUnmatchedRoutes` is `'path'` (default, as
+  before: the URL path) or `'drop'` (record nothing for a path no pattern matches). Matching runs in native
+  code for every request (no JavaScript per request) on the path after the engine's normalisation (dot
+  segments resolved, runs of `/` collapsed, unreserved `%` escapes decoded); the query is never read. A
+  segment with other `%` escapes matches `:name`, which records a path the engine would otherwise refuse. A
+  pattern with a `?`, `#` or `%`, a host or another character a path does not keep as typed is refused with
+  one warning, and unmatched paths are then not recorded; a `networkRoutes` that is not an array of strings
+  and an unknown `networkUnmatchedRoutes` fail closed the same way. Both platforms and `npm test` run the
+  same cases (`conformance/network/route_patterns.json`). Capture itself stays native (README, "Network
+  capture is native, on purpose"). No native SDK change: `tugboat-android` 0.1.5 and `tugboat-okhttp` 0.1.2.
+
 - `networkErrorBodyDenyUrls` and `networkErrorBodyUrls` start options (BLE-623, Android and iOS): which
   request URLs may keep an error body, with the rules of `tugboat_dio`'s `errorBodyDenyUrls` and
   `errorBodyUrls`, applied by the shared engine. By default every error body is kept (as before). The rules

@@ -48,10 +48,11 @@ explicit coverage gaps, never as a substitute frame.
 ## Suggested order
 
 Superseded on 2026-11-27: React Native now ships first (see
-[react-native.md](react-native.md)). Its network evidence is captured in
-JavaScript by wrapping `XMLHttpRequest` rather than "for free" from the native
-stack (row 6), so one route resolver serves both OSes and each call is
-recorded once (BLE-648, BLE-671). The original order, kept for context:
+[react-native.md](react-native.md)). Its network evidence is captured natively,
+"for free" from the native stack (row 6): a JavaScript `XMLHttpRequest` wrapper was
+proposed on 2026-11-27 and dropped on 2026-11-29 (BLE-671), and the app chooses routes
+with `networkRoutes` path patterns that native code applies. The original order, kept
+for context:
 
 1. Native host for Flutter: durable outbox, launch source, exit reason.
    This improves existing customers before any new SDK ships.
