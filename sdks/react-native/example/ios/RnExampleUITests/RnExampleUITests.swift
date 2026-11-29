@@ -124,7 +124,11 @@ final class RnExampleUITests: XCTestCase {
       print("STEP\t\(Date().timeIntervalSince1970)\t\(line)")
       switch parts[0] {
       case "tap":
-        textElement(rest).tap()
+        if rest == "Like" {
+          tapLike()
+        } else {
+          textElement(rest).tap()
+        }
       case "tapat":
         let pieces = rest.split(separator: " ").map(String.init)
         let text = pieces.dropLast(2).joined(separator: " ")
@@ -147,6 +151,25 @@ final class RnExampleUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
     XCUIDevice.shared.press(.home)  // backgrounds the app so the session flushes
     Thread.sleep(forTimeInterval: 5)
+  }
+
+  /// BLE-749: taps the Like button inside a list row. The row is one accessible element whose label ends with
+  /// ", Like" (the row is a TouchableOpacity, so iOS folds the Like text into it), so the button has no element
+  /// of its own: tap the row at the button's place, near its right edge (x = 0.94 of the row, as on Android),
+  /// not at the row's centre, which is the row's own tap. XCUITest scrolls the row into view before it taps,
+  /// and a tap during that scroll's momentum lands as a scroll: wait until the row has stopped moving.
+  private func tapLike() {
+    let row = textElement("Like")
+    var last = row.frame
+    var still = 0
+    let deadline = Date().addingTimeInterval(5)
+    while still < 3 && Date() < deadline {
+      Thread.sleep(forTimeInterval: 0.25)
+      let now = row.frame
+      still = (now == last && row.isHittable) ? still + 1 : 0
+      last = now
+    }
+    row.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
   }
 
   /// The element whose accessibility label is `text` (or starts with `text, `, as a tab with an icon does).
