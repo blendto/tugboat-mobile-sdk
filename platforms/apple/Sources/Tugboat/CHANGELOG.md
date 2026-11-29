@@ -11,6 +11,10 @@ entry here must match it.
   every tap anchor is rooted at. The seeds are kept and replayed at every session start. With
   `setHostNamesScreens(true)` a tap's route key is the host's route, else `rn:root` (low
   confidence). BLE-687.
+- Session engine: a route removal that reveals no new route (the departing route is not the visible
+  one, or a route the engine never saw) still drops the routes it names from the navigator's stack,
+  with no `route_change`. Before, the next push reported a stale `routeStack` and `stackRevision`,
+  and an unknown departing route removed the visible one. BLE-739.
 
 - `TugboatAdapters.setReactNativeIdentity(testIdInPath:)` (new SPI for the React Native adapter; no change
   for apps that do not call it). With it on, a tap resolves from the native view tree under the React

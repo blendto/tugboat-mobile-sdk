@@ -1,3 +1,20 @@
+## 0.12.14
+
+### Fixed
+
+- A route removal that reveals no new route (a route below the visible one, the
+  bottom route, or a removal that names the visible route) now drops the routes
+  it names from the navigator's stack. It still records no `route_change`, route
+  epoch or capture. Before, the removed route stayed in `routeStack` and
+  `stackRevision` drifted, so the next push reported `[A, B, C, D]` instead of
+  `[A, C, D]`. An unknown removed route changes nothing.
+- `NavigatorObserver.didRemove` reports the route below the removed one. For a
+  route in the middle of the stack that read as a pop back to the lower route,
+  changing the visible route to a screen that was not showing. A removal of a
+  route other than the visible one is now invisible. Fingerprints are unchanged.
+  The session engine, which the Android, Swift and React Native SDKs use and
+  Flutter does not yet, applies the same rule (BLE-739).
+
 ## 0.12.13
 
 ### Changed

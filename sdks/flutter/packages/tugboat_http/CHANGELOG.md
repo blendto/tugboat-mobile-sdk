@@ -1,3 +1,10 @@
+## 0.12.14
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.14 (an invisible route removal
+  leaves the stack). No `tugboat_http` change; its `tugboat` floor is now `^0.12.14`.
+
 ## 0.12.13
 
 ### Changed

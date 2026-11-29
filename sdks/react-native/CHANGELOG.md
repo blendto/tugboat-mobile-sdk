@@ -24,6 +24,10 @@
   build's dev menu fragment is no longer a screen (Android; iOS has no such fragment).
 - Native module: `setScreen` is replaced by `reportNavigation(facts, seeds, focusedRoute)`.
   Needs `tugboat-android` 0.1.4, which this version pins.
+- Session engine: a route removal that reveals no new route (the departing route is not the visible
+  one, or a route the engine never saw) still drops the routes it names from the navigator's stack,
+  with no `route_change`. Before, the next push reported a stale `routeStack` and `stackRevision`,
+  and an unknown departing route removed the visible one. BLE-739.
 - Not yet: a tab bar or JavaScript header is rooted at the focused leaf route, not its
   enclosing route.
 
