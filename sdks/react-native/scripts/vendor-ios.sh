@@ -43,6 +43,10 @@ cp "$root"/platforms/apple/Sources/TugboatImageCoreBridge/*.{h,mm} "$dest/image-
 # published runtime's sources would need a runtime version bump).
 sed -i.bak '/^import TugboatImageCoreBridge$/d' "$dest/capture-runtime/CaptureRuntime.swift"
 rm -f "$dest/capture-runtime/CaptureRuntime.swift.bak"
+if grep -rq 'import TugboatImageCoreBridge' "$dest/capture-runtime"; then
+  echo "vendor-ios: 'import TugboatImageCoreBridge' is still present under capture-runtime/ after the sed; the import line changed, update the sed." >&2
+  exit 1
+fi
 
 # Session engine (C++17, C ABI) and the double-conversion it vendors.
 cp -R "$root/core/session-engine/src" "$root/core/session-engine/include" "$dest/session-engine/"

@@ -26,8 +26,7 @@
     "CHANGELOG.md",
     "!android/build",
     "!android/.gradle",
-    "!android/.cxx",
-    "scripts/vendor-ios.sh"
+    "!android/.cxx"
   ],
   "scripts": {
     "prepack": "bash scripts/vendor-ios.sh",

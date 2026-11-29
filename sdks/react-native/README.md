@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.11: Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.11 (unreleased; npm has 0.0.8): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -89,8 +89,8 @@ The module (`ios/`) calls the Swift host through `TugboatRN.swift`. The npm pack
 ships the host, the session engine (C++17), the capture runtime and the privacy
 manifest under `ios/vendor/`, and `TugboatReactNative.podspec` compiles them as one
 pod. `pod install` is all an app needs: iOS has no separate native install and no
-CocoaPods trunk dependency. It builds with default static linking and with
-`use_frameworks! :linkage => :static`.
+CocoaPods trunk dependency. Only two linking modes are tested: default static
+linking and `use_frameworks! :linkage => :static`. Dynamic frameworks are untested.
 
 Do not mix this package with the `Tugboat`, `TugboatSessionEngine` or
 `TugboatCaptureRuntime` pods from CocoaPods trunk in one app: both would define the
@@ -138,7 +138,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.11 (Android unless noted):
+Known gaps in 0.0.11, unreleased (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
   `Tugboat.setScreen(name, instanceId?)`. A `testID` is the view's tag and
   fingerprint name. A content provider installs the observation before the first
