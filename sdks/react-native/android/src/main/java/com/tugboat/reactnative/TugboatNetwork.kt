@@ -13,7 +13,8 @@ import okhttp3.Request
 /**
  * Records `fetch`, `XMLHttpRequest` and Expo's `expo/fetch`: all of them build their
  * OkHttp client from `OkHttpClientProvider`, so one client factory reaches them. The
- * route is the URL path, never the URL or query.
+ * route is the URL path, or the `networkRoutes` pattern the path matches (BLE-671, [RoutePatterns]),
+ * never the URL or query.
  *
  * [installFactory] runs at process start (`TugboatInitProvider`) and is never undone:
  * React Native and Expo cache their client on first use, so a factory installed later
@@ -40,6 +41,10 @@ internal object TugboatNetwork {
     /** The error-body URL rules from `start` (BLE-623), or null: keep every error body. Read per call. */
     @Volatile
     private var errorBodyRules: ErrorBodyUrlRules? = null
+
+    /** `networkRoutes` / `networkUnmatchedRoutes` from `start` (BLE-671). Read per call. */
+    @Volatile
+    private var routes: RoutePatterns = RoutePatterns.NONE
 
     private var factory: OkHttpClientFactory? = null
     private var factoryFailed = false
@@ -70,10 +75,12 @@ internal object TugboatNetwork {
      * `TugboatOkHttpInterceptor` (null [errorBodyUrls]: any URL; both unset: every body).
      */
     @Synchronized
-    fun enable(hosts: Set<String>, rules: ErrorBodyUrlRules? = null) {
+    fun enable(hosts: Set<String>, rules: ErrorBodyUrlRules? = null, routePatterns: RoutePatterns = RoutePatterns.NONE) {
         // OkHttp lower-cases hosts.
         allowHosts = hosts.map { it.lowercase() }.toSet()
         errorBodyRules = rules
+        routes = routePatterns
+        routePatterns.warning?.let { Log.w(TAG, it) }
         if (factoryIsOurs()) clearFallback() else setFallback()
     }
 
@@ -114,6 +121,7 @@ internal object TugboatNetwork {
     fun disable() {
         allowHosts = null
         errorBodyRules = null
+        routes = RoutePatterns.NONE
         clearFallback()
     }
 
@@ -192,13 +200,17 @@ internal object TugboatNetwork {
 
     private fun route(request: Request): String? = route(allowHosts, request)
 
-    /** The path to record for [request], or null: capture off ([hosts] null), WebSocket, or another host. */
-    internal fun route(hosts: Set<String>?, request: Request): String? {
+    /**
+     * The route to record for [request]: the matching `networkRoutes` pattern, else the path
+     * (`networkUnmatchedRoutes: 'path'`); null: capture off ([hosts] null), WebSocket, another host,
+     * or a path no pattern matches with `'drop'`.
+     */
+    internal fun route(hosts: Set<String>?, request: Request, patterns: RoutePatterns = routes): String? {
         hosts ?: return null
         // A WebSocket handshake (the development server's connection) is not a fetch or XHR call.
         if (request.header("Upgrade").equals("websocket", ignoreCase = true)) return null
         if (hosts.isNotEmpty() && request.url.host !in hosts) return null
-        return request.url.encodedPath
+        return patterns.route(request.url.encodedPath)
     }
 
     /** Reads `OkHttpClientProvider.factory` (internal in React Native): the factory or null, or a failure. */

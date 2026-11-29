@@ -18,6 +18,9 @@ export function init(): void {
     captureDiagnostics: true,
     // Focus facts (`focus {kind}`) for the text input lab's device checks (BLE-686); off by default.
     captureFocusChanges: true,
+    // Route patterns (BLE-671), matched in native code: a call to /orders/8841 is recorded as
+    // /orders/:id. A path no pattern matches is recorded as its path (`networkUnmatchedRoutes: 'path'`, the default).
+    networkRoutes: ['/orders/:id', '/users/:userId/addresses'],
   });
 }
 

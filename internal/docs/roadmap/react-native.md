@@ -26,8 +26,13 @@ Design note (decisions recorded 2026-11-27):
    New Architecture only (React Native 0.76+). Pure React Native apps
    ("React Native owns its root"); brownfield support comes later. No
    exploration scene inventory in this release.
-2. **Network evidence** right after: `fetch` / `XMLHttpRequest` capture in
-   JavaScript (BLE-671, BLE-648).
+2. **Network evidence** right after: `fetch` / `XMLHttpRequest` capture, **native**
+   (decided Nov 29, BLE-671): the OkHttp client factory on Android and
+   `TugboatHTTPRequestHandler` on iOS, not a JavaScript wrapper. A wrapper cannot see
+   `expo/fetch`, needs a request header to avoid double recording (which reaches
+   customers' servers), and a JS route resolver cannot run on a network thread. The app
+   chooses routes with `networkRoutes` path patterns that native code applies
+   (`networkUnmatchedRoutes`: `'path'` or `'drop'`); no JavaScript runs per request.
 3. Error and crash reporting last.
 
 ## Gates and prerequisites

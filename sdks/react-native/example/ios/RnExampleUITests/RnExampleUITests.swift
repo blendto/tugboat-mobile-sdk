@@ -80,6 +80,20 @@ final class RnExampleUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
   }
 
+  /// BLE-671: the three route-pattern calls of the Network screen (`networkRoutes` in `src/tugboat.ts`):
+  /// two recorded as `/orders/:id` and `/users/:userId/addresses`, one unmatched (its path).
+  func testRoutePatterns() {
+    app.launch()
+    tap("home-network")
+    for id in ["route-orders", "route-addresses", "route-unmatched"] {
+      tap("network-\(id)")
+      Thread.sleep(forTimeInterval: 0.6)
+    }
+    Thread.sleep(forTimeInterval: 8)
+    back()
+    Thread.sleep(forTimeInterval: 3)
+  }
+
   func testSevenTaps() {
     app.launch()
     sevenTaps()

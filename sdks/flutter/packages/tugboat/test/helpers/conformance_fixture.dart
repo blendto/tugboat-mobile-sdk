@@ -101,6 +101,10 @@ const conformanceReactNativeListItemFile =
 /// Host-only (Android, Swift): React Native screen markers scope ordinals (BLE-738).
 const conformanceReactNativeRouteMarkerFile =
     'fingerprint/react_native_route_marker/scope.json';
+
+/// Host-only (React Native Android, Swift, `npm test`): the route a network call is recorded with
+/// from `networkRoutes` (BLE-671).
+const conformanceNetworkRoutePatternsFile = 'network/route_patterns.json';
 const conformanceInteractionPayloadVectorsFile =
     'interaction_payload_vectors.json';
 
@@ -190,6 +194,7 @@ List<File> listFixtureFiles(Directory root) {
             relative != conformanceReactNativeMaskFile &&
             relative != conformanceReactNativeListItemFile &&
             relative != conformanceReactNativeRouteMarkerFile &&
+            relative != conformanceNetworkRoutePatternsFile &&
             relative != conformancePresetsFile;
       })
       .toList();

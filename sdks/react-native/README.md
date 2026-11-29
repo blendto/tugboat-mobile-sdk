@@ -188,6 +188,44 @@ Network:
   every library built on them, so there is one recorder per call and no JS-side adapter to double it. No
   mark is needed on a request: do not add `tugboat_dio`-style interceptors or a second native Tugboat
   adapter to the same app.
+- **Network capture is native, on purpose.** Calls are recorded by the OkHttp client factory on Android
+  and by `TugboatHTTPRequestHandler` on iOS, not by a JavaScript `XMLHttpRequest` wrapper. A wrapper
+  cannot see `expo/fetch` (Expo's global `fetch`); it would need a request header to avoid recording a call
+  twice, and a header reaches your servers (CORS, signed requests); and nothing may block a network
+  thread on the JavaScript thread. So no JavaScript runs per request, and the route is chosen by patterns
+  native code applies.
+- **Which route a call is recorded with** (Android and iOS): by default the URL path, so an id, an email
+  or a token in a path (`/reset/<token>`) is recorded as it is. `networkRoutes` lists path patterns
+  instead; `:name` matches exactly one path segment, the first pattern that matches wins, and the call is
+  recorded with the PATTERN as its route:
+
+  ```ts
+  Tugboat.start({
+    // ...
+    networkRoutes: ['/orders/:id', '/users/:userId/addresses'],
+    networkUnmatchedRoutes: 'drop', // optional: 'path' (default) or 'drop'
+  });
+  ```
+
+  `GET /orders/8841?email=ada@example.com` is recorded as `GET /orders/:id`: the id, the email and the
+  query never leave the device. A path no pattern matches is recorded as its path (`'path'`, the default
+  and the behaviour before this option) or not at all (`'drop'`, the stricter choice for an app whose paths
+  can carry user data; with no `networkRoutes` it records no network call). Matching runs in native code
+  for every request, on the path after the engine's normalisation (the one the error-body URL rules use:
+  escapes of unreserved characters decoded, `.` and `..` segments resolved, runs of `/` collapsed, one
+  trailing `/` ignored); the query is never read. Literal segments match exactly, with case. A segment
+  that holds other `%` escapes is still one segment and matches `:name`: that is how a path with
+  percent-encoded characters (`/reset/a%40b.com`) is recorded, which the engine otherwise refuses.
+  A pattern is a path of plain segments. One with a `?`, `#` or `%`, a host or scheme (it must start
+  with `/`), an empty, `.` or `..` segment, a `:name` that is not a letter or `_` followed by letters,
+  digits and `_`, a character a path does not keep as typed (a space, a non-ASCII character, `[`, `]`,
+  `{`, ...), or more than 256 characters, is refused: it is skipped with one warning, and unmatched paths
+  are then not recorded (as with `'drop'`), so a refused pattern never records the raw path it was written
+  to replace. A well-formed pattern that matches nothing (`/order/:id` for `/orders/...`) does not turn
+  that on: its paths are recorded as their path, so check the collector after you add a route. The same holds for a `networkRoutes` that is not an array of strings and a
+  `networkUnmatchedRoutes` that is neither `'path'` nor `'drop'`. Read for every request; a later `start`
+  applies from then on. The same cases (`conformance/network/route_patterns.json`) run on Android, iOS and
+  in `npm test`.
 - **Which URLs keep an error body** (Android and iOS): by default a failed call (status 400 or more) keeps a
   bounded copy of its response body. `networkErrorBodyDenyUrls` and `networkErrorBodyUrls` choose which
   request URLs may, with the rules of `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls`:
@@ -248,8 +286,8 @@ How iOS differs from Android:
   `captureNetwork` is on (after `Tugboat.start`), with the same session setup (no
   custom session configuration or interceptor, which RN lets an app set through
   `RCTSetCustomNSURLSessionConfigurationProvider`). `captureNetwork: false` leaves
-  the default handler alone. Route is the URL path, percent-encoded, never the
-  query.
+  the default handler alone. Route is the `networkRoutes` pattern the URL path matches, else the URL
+  path, percent-encoded (see "Which route a call is recorded with"), never the query.
 - Tap targets: only a view with a `testID` is a target (Android targets any
   clickable view), so a `Pressable` without one resolves to its nearest named
   ancestor. A named target's anchor carries `actions: ["tap"]` and `enabled` (the
@@ -309,7 +347,8 @@ Known gaps in 0.0.14 (Android unless noted):
   the first screen is up (`Tugboat.start` runs from JavaScript) adopts that screen on
   Android, so a first `setScreen` and the launch correlation are not missed.
 - Network: a call whose URL path has percent-encoded characters (spaces,
-  non-ASCII) is not recorded.
+  non-ASCII) is not recorded, unless a `networkRoutes` pattern matches it (the pattern is
+  then the route, and it has no `%`).
 - Android network: the package installs `OkHttpClientProvider.setOkHttpClientFactory`
   at process start and never removes it (clients are cached on first use); with
   `captureNetwork: false` it records nothing and the clients it builds equal the

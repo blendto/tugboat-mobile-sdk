@@ -7,6 +7,7 @@ import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter, routeMarker } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
+import { failClosedNetworkRoutes } from './networkRoutes';
 import { readSinkHealth } from './health';
 import type { TugboatSinkHealth } from './health';
 
@@ -66,11 +67,37 @@ export interface TugboatConfig {
    * array of strings keeps no error body at all. Android and iOS.
    */
   networkErrorBodyUrls?: string[];
+  /**
+   * The routes a network call is recorded with, as path patterns: `['/orders/:id',
+   * '/users/:userId/addresses']`. `:name` matches exactly one path segment; every other segment
+   * matches literally (case-sensitive); the first pattern that matches wins; the call is recorded
+   * with the PATTERN as its route, so an id, an email or a token in the path never leaves the device.
+   * Matched in native code for every request (no JavaScript runs per request), on the path after
+   * the engine's normalisation (dot segments resolved, runs of `/` collapsed, unreserved `%` escapes
+   * decoded); the query is never read. A segment that holds other `%` escapes is still one segment
+   * and matches `:name`, which is how a path with `%` is recorded (the engine refuses a `%` in a
+   * route otherwise). A pattern is a path of plain segments: one with a `?`, `#` or `%`, a host or
+   * scheme, an empty, `.` or `..` segment, or a character a path does not keep as typed is refused
+   * with one warning, and unmatched paths are then not recorded (as with `networkUnmatchedRoutes:
+   * 'drop'`) so a refused pattern never records the raw path it was meant to replace. A well-formed
+   * pattern that matches nothing does not: its paths are recorded as their path. A value that is not
+   * an array of strings is refused the same way. Default: none (every path is its own route). Read
+   * for every request; a later `start` applies from then on. Android and iOS.
+   */
+  networkRoutes?: string[];
+  /**
+   * What happens to a path no `networkRoutes` pattern matches: `'path'` (default, as before) records
+   * the URL path as its route, `'drop'` records nothing for that call. `'drop'` with no
+   * `networkRoutes` records no network calls. Any other value is treated as `'drop'`, with one
+   * warning. Android and iOS.
+   */
+  networkUnmatchedRoutes?: 'path' | 'drop';
 }
 
 let warned = false;
 let warnedVersion = false;
 let warnedErrorBodyUrls = false;
+let warnedNetworkRoutes = false;
 
 const supported = Platform.OS === 'android' || Platform.OS === 'ios';
 
@@ -213,6 +240,17 @@ export const Tugboat = {
       safe = checked.config;
       if (checked.warning != null && !warnedErrorBodyUrls) {
         warnedErrorBodyUrls = true;
+        console.warn(checked.warning);
+      }
+    } catch {
+      // never throws into the app
+    }
+    try {
+      // A malformed route option records no unmatched path (fail closed); native also checks the patterns.
+      const checked = failClosedNetworkRoutes(safe);
+      safe = checked.config;
+      if (checked.warning != null && !warnedNetworkRoutes) {
+        warnedNetworkRoutes = true;
         console.warn(checked.warning);
       }
     } catch {

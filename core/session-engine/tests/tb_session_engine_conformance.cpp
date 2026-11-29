@@ -262,6 +262,7 @@ int main(int argc, char** argv) {
           relative != conformance::kReactNativeMaskFile &&
           relative != conformance::kReactNativeListItemFile &&
           relative != conformance::kReactNativeRouteMarkerFile &&
+          relative != conformance::kNetworkRoutePatternsFile &&
           relative != conformance::kPresetsFile &&
           relative.find(filter) != std::string::npos) {
         files.emplace_back(std::move(relative), entry.path());

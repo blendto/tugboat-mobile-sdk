@@ -40,6 +40,11 @@ constexpr char kReactNativeListItemFile[] =
 constexpr char kReactNativeRouteMarkerFile[] =
     "fingerprint/react_native_route_marker/scope.json";
 
+// The route a React Native network call is recorded with, from `networkRoutes` and
+// `networkUnmatchedRoutes` (BLE-671). Read by the React Native hosts' tests and `npm test`; the
+// engine neither reads nor runs it.
+constexpr char kNetworkRoutePatternsFile[] = "network/route_patterns.json";
+
 }  // namespace conformance
 
 #endif  // TUGBOAT_SESSION_ENGINE_TESTS_CONFORMANCE_FILES_H

@@ -14,7 +14,7 @@ mapping table (PR #190).
 Scope of release 1 of `@tugboat/react-native`: session replay and fingerprints
 (sessions, navigation, masked frames, taps, scrolls and text input with stable
 fingerprints, the same on Android and iOS). Network evidence is release 2
-(BLE-648, BLE-671). Error reporting is release 3. The exploration scene inventory
+(BLE-648, BLE-671; recorded natively, section 9). Error reporting is release 3. The exploration scene inventory
 is later (Q10, decided): 0.1.0 ships without it. Brownfield is unknown, so
 release 1 is pure React Native (Q6, decided). The network, inventory and pager
 sections fix the seams the later steps need.
@@ -42,7 +42,7 @@ marked [memory] or [spike] is a fact until the spike passes.
 | 5 | A new JS context ends a session the RN adapter started and starts a new one. Brownfield is excluded from release 1 unless a waiting client needs it. |
 | 6 | One npm package, autolinked. The Expo plugin only enforces minimums in release 1. Published native artifacts (BLE-638, BLE-639) are a blocker. |
 | 7 | The identity token is a portable role from host component names, never component function names. `testID` is the alias. |
-| 8 | Network is recorded in JS by wrapping `XMLHttpRequest` (release 2). It contradicts the roadmap's "native network for free" row. |
+| 8 | Network is recorded **natively** (decided Nov 29, BLE-671; supersedes the JS `XMLHttpRequest` wrapper this row first proposed): the OkHttp client factory on Android, `TugboatHTTPRequestHandler` on iOS. The roadmap's "native network for free" row stands. The app chooses routes with `networkRoutes` path patterns that native code applies; no JavaScript runs per request. Section 9. |
 | 9 | Release 0.1.0 ships without the exploration scene inventory (Q10, decided). Its design is kept under "Later" (section 11). |
 | 10 | Pager pages use an explicit `[page:N]` segment. Its format is fixed now because it is in the fingerprint. |
 | 11 | A gated spike (section 15) comes before BLE-644. Nothing marked [spike] ships until it passes. |
@@ -108,7 +108,7 @@ Rules:
 | Pixels | Native pixel runtime | Raw pixels never enter JS. |
 | `scene.watch`, `scene.frame` | Later (section 11) | Not in 0.1.0. |
 | `scene.inventory` | Later (section 11) | Not in 0.1.0. |
-| `evidence.networkCall` | JS (release 2) | Section 9. |
+| `evidence.networkCall` | Native (OkHttp factory, `TugboatHTTPRequestHandler`); JS sends `networkRoutes` at `start` | Section 9. |
 | Lifecycle, launch, exit, delivery, outbox | Native host | ADR 0009. |
 
 ### 2.4 Tap timing
@@ -519,67 +519,84 @@ native fingerprints, mixed navigation); that is the later full "claim" (Q6).
 
 ## 9. Network evidence (release 2, BLE-648 / BLE-671)
 
-Recorded in **JS**, with one route resolver for both OSes.
+Recorded **natively**, on both OSes. Decided Nov 29 (BLE-671, advisor and project
+lead). This section first proposed a JS `XMLHttpRequest` wrapper with one route
+resolver for both OSes; that is superseded, and the contradiction it recorded with
+`internal/docs/roadmap/native-capabilities.md` row 6 ("native network for free") is
+resolved in the roadmap's favour.
 
-**Contradiction recorded.** `internal/docs/roadmap/native-capabilities.md` row 6
-says RN gets OS-level network "for free" (an OkHttp interceptor and
-`URLProtocol`, because `fetch` uses them). This note proposes JS wrapping instead.
-The two cannot both record the same request. Reconcile before release 2: either
-the native capability is off for RN-originated traffic, or JS wrapping is
-dropped. The reason for JS: one app-owned route resolver and one set of
-semantics on both OSes.
+### 9.1 Why native
 
-`fetch` and axios's RN adapter sit on `XMLHttpRequest` **[memory]**. The adapter
-wraps `XMLHttpRequest.prototype.open`, `send` and the `loadend` family at
-`install`. Known gaps **[memory]**: `expo/fetch`, and libraries that call native
-networking directly.
+- It is shipped and device-checked on both OSes (0.0.8 on): `fetch`, XHR and axios
+  once each, and `expo/fetch` on Android. On Android the OkHttp client factory
+  (`OkHttpClientProvider.setOkHttpClientFactory`, installed at process start) builds
+  every client React Native and Expo use; on iOS `TugboatHTTPRequestHandler` outranks
+  `RCTHTTPRequestHandler`.
+- A JS wrapper cannot see `expo/fetch`, which is the global `fetch` in Expo.
+- A JS wrapper next to native capture records a call twice unless one side marks it.
+  The only mark that crosses from JS to native is a request header, which reaches the
+  customer's servers (CORS-strict endpoints, signed requests) and cannot be stripped
+  on iOS. Rejected (Q9, decided: no).
+- After BLE-726 tap identity is native too. "JavaScript sends hints, native records"
+  is the rule for the whole adapter, so identity in JS is no longer a reason to put
+  network in JS.
+- A JS route resolver cannot be called from native. The OkHttp interceptor runs on a
+  network thread and would block on the JS thread; on iOS the route is chosen at task
+  completion. Not viable.
 
-### 9.1 JS API (matches `tugboat_dio` and the native helpers)
+### 9.2 Routes: declarative patterns, applied natively (BLE-671)
+
+By default the route is the URL path, so an id, an email or a token in a path
+(`/reset/<token>`) leaves the device and the app can stop it only by host. The other
+SDKs record only a route the app chose. `Tugboat.start` therefore takes:
 
 ```ts
-Tugboat.network.install({
-  routeResolver: ({ method, url }) =>
-    url.startsWith('https://api.example.com/orders') ? '/orders' : null,
-  errorBodyUrls: [],        // same policy and defaults as tugboat_dio
-  errorBodyDenyUrls: [],
+Tugboat.start({
+  networkRoutes: ['/orders/:id', '/users/:userId/addresses'],
+  networkUnmatchedRoutes: 'path', // default; 'drop' records nothing for an unmatched path
 });
-
-const call = Tugboat.beginNetworkCall('POST', '/orders');
-call.complete({ statusCode: 201, attemptCount: 1, errorResponseBody });
-call.fail({ failure: 'network_error' /* or 'cancelled' */, statusCode });
 ```
 
-As built (BLE-623): the adapter records through the native HTTP stacks, not a
-JavaScript install, and the two lists are `Tugboat.start` options named
-`networkErrorBodyDenyUrls` and `networkErrorBodyUrls`, applied by the engine with
-`tugboat_dio`'s exact rules.
+- `:name` matches exactly one path segment; other segments match literally and with
+  case; the first matching pattern wins; the call is recorded with the PATTERN as its
+  route. The query is never read.
+- Matching runs in native code for every request (Kotlin `RoutePatterns`, Swift
+  `ReactNativeRoutes`), on the path after the engine's own normalisation for the
+  error-body URL rules (`normalize_url_path`, BLE-623: unreserved escapes decoded, dot
+  segments resolved, runs of `/` collapsed). The engine exports no normaliser (its C
+  ABI takes the raw path, and the route must be chosen before the engine sees the
+  call), so each host carries a small port, checked against
+  `conformance/url_path_vectors.json`. Both hosts and `npm test` run one shared file,
+  `conformance/network/route_patterns.json`.
+- A segment with other `%` escapes is one segment and matches `:name`. That is the fix
+  for a path the engine refuses (it refuses `%` in a route): a matching pattern records
+  it per route.
+- A pattern with a `?`, `#` or `%`, a host, an empty or dot segment or a character a
+  path does not keep as typed is refused with one warning. Because the app meant the
+  pattern to hide a path, a refused pattern (or a malformed option) also turns on
+  `'drop'` for unmatched paths: a refused pattern never records the raw path (fail closed, as for
+  `networkErrorBodyDenyUrls`). JavaScript guards only the option types.
+- `networkUnmatchedRoutes` defaults to `'path'`, the shipped behaviour. `'drop'` is the
+  stricter choice and the project lead's to make (Flutter and the native SDKs record
+  nothing until the app supplies a route).
 
-Semantics, as `tugboat_dio` and `Tugboat.beginNetworkCall`:
+### 9.3 Error bodies (BLE-623)
 
-- The resolver runs once per request at `send`, only while evidence is accepted.
-  It sees the method and URL string, never headers or bodies.
-- The result is trimmed. `null`, `undefined`, empty or a throw: **record nothing**.
-  The route rules are the engine's.
-- One call per request, finished once; later terminal calls are no-ops.
-- `load` with a status is `complete`; `error` or `timeout` is `fail` network_error;
-  `abort` is `fail` cancelled.
-- Error body only for status 400 or more and `responseType` `''`, `text` or
-  `json`, cut to 64 KiB before it crosses, bounded again by the engine. The URL
-  policy checks the request URL and `responseURL`.
-- No request body, success body, header, cookie or query is read.
-- `attemptCount` is omitted by the wrapper. Times: JS `performance.now()` at
-  `send` and `loadend`, mapped by the batch offset. One `evidence.networkCall`
-  message at the end.
+`networkErrorBodyDenyUrls` and `networkErrorBodyUrls` are `Tugboat.start` options
+passed to both native adapters and applied by the engine with `tugboat_dio`'s exact
+rules (`errorBodyDenyUrls` / `errorBodyUrls`). They are read for every request. Defaults
+are unchanged (every error body kept); a value that is not an array of strings keeps
+no body. Error body only for status 400 or more, cut to 64 KiB by the adapter and
+bounded again by the engine; no request body, success body, header, cookie or query is
+read.
 
-### 9.2 Request mark
+### 9.4 Documented gaps (no issue)
 
-Every request the wrapper sees is marked, whether or not it was recorded, so a
-native adapter with its own resolver does not record what the app chose not to.
-Mechanism proposed: a request header (`x-tugboat-js`) the native adapters skip
-and strip where the stack allows. **Defer, lean no (Q9):** a header added to
-customers' servers can break CORS-strict endpoints and signed requests (signature
-over headers), and on iOS it cannot be stripped. Reconcile with the roadmap first;
-prefer a native side channel that adds nothing to the request.
+- A path with percent-encoded characters is not recorded unless a pattern matches it.
+- An app's own `OkHttpClientFactory` (Android) or session configuration provider (iOS)
+  bypasses or is bypassed by the adapter, as the README says.
+- `expo/fetch` on iOS is unchecked and probably not recorded; a manual
+  `beginNetworkCall` API is not built (build it when a customer asks).
 
 ## 10. Identity: canonicalization for `toolkit: react-native`
 
@@ -965,7 +982,8 @@ changes to the note:
    from release 2 into 0.0.1 (the user's narrowed goal; decision 8 and section 9 currently
    say release 2), the JS wrapper is the smaller change (one resolver, both OSes, iOS
    native path not yet tested); if the native interceptor is chosen, JS wrapping must stay
-   off. The roadmap contradiction is not resolved by this spike.
+   off. The roadmap contradiction is not resolved by this spike. **Resolved Nov 29
+   (BLE-671): native; no JS wrapper (section 9).**
 8. **Time-to-working.** A custom Fabric view, the identity walk and the network hooks
    all built and ran on 0.88 (the iOS probe needed fixes to my own probe code, not to
    RN); the risk is the untested legs below, not these.
