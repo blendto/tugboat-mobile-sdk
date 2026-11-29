@@ -253,6 +253,11 @@ enum ReactNativePath {
   static func node(
     _ view: UIView, taggedAbove: ReactNativeRole?, settings: ReactNativeIdentity.Settings
   ) -> ReactNativeNode {
+    // `<Tugboat.Sensitive>` is a mask, never a name: no segment, no ordinal, no `testID`, and it does not
+    // change the role of the views below it.
+    if ReactNativeViews.isMark(view) {
+      return ReactNativeNode(view: view, role: nil, hostToken: nil, name: nil, isTransparent: true)
+    }
     if let role = ReactNativeViews.role(of: view) {
       let name = settings.testIdInPath ? ReactNativeTestID.usable(ReactNativeViews.rawTestID(of: view)) : nil
       return ReactNativeNode(view: view, role: role, hostToken: nil, name: name, isTransparent: false)

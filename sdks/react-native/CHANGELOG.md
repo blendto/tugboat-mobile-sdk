@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.0.14
+
+- `<Tugboat.Sensitive>` is a native view of its own class that view flattening never removes, and a
+  mask that cannot be placed masks more, never less (BLE-644). New Architecture only (the only one
+  React Native 0.88 has). JavaScript sends marks, not rectangles: each mounted `<Tugboat.Sensitive>`
+  tells native its id (`expectMask`, `releaseMask`), and native reads the view's rectangles at draw time.
+  A mark JavaScript expects but native never created a view for masks the React root view; if no root
+  view can be found, the whole frame. A view created and since detached draws nothing.
+- Android: React Native's own text, input and image views are classified by type (R8 renames class names);
+  a React Native view with no children that is not a plain view (a map, an SVG) is masked at its bounds as
+  media; the React root view is masked whole on a React Native version this package is not tested on
+  (0.88 only for now). Needs `tugboat-android` 0.1.5, which this version pins.
+- iOS: the same marks, the same ladder, and the same verified-version rule (needs `Tugboat` 0.1.3). A
+  `<Tugboat.Sensitive>` now masks every visible native view below it, not only its own frame: React Native
+  children overflow their parent, and an overflowing child was not masked before.
+- iOS: React Native content presented outside the root view in the same window (a `<Modal>`, a modally
+  presented native-stack screen) is masked whole too while a mark is missing or the React Native version
+  is not verified.
+- One warning per process, in JavaScript (`start`) and natively, when the React Native version is not
+  verified: "React Native X.Y is not verified for Tugboat masks; the app view is masked whole". Verified
+  is 0.88 only; a minor becomes verified when the mask lab passes on it.
+- A `<Modal>` or portal rendered inside `<Tugboat.Sensitive>` is not covered by that mark (it is not a
+  native descendant): wrap the modal's content in its own `<Tugboat.Sensitive>`.
+- `<Tugboat.Sensitive>` never changes identity: it is neither a path segment nor an excluded subtree.
+
 ## 0.0.13
 
 - Navigation (BLE-687): the container state (React Navigation, Expo Router) is diffed in

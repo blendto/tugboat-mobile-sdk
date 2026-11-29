@@ -80,6 +80,23 @@ public enum TugboatViewRole {
   case image
 }
 
+/// What a host framework says a view it owns must be masked as, when the
+/// adapter cannot know it from the view's class alone (React Native: a view
+/// whose pixels are native, or a screen whose masks are missing). An answer
+/// only adds coverage; it never removes a mask the Swift host would add.
+@_spi(TugboatAdapters)
+public enum TugboatHostMask {
+  /// The view draws text: masked at its frame, subviews not walked.
+  case text
+  /// The view draws media (an image, a vector view): masked at its frame, subviews not walked.
+  case media
+  /// The view and everything below it: masked over the view's whole bounds, subviews not walked.
+  case wholeView
+  /// The host cannot say what is on screen: the whole frame is masked
+  /// (reported as `walkExhausted`).
+  case wholeFrame
+}
+
 #if canImport(UIKit)
 import UIKit
 
@@ -208,6 +225,17 @@ extension TugboatAdapters {
   /// `Tugboat.start`; read for each tap. `nil` turns it off. Any thread.
   public static func setReactNativeIdentity(testIdInPath: Bool?) {
     ReactNativeIdentity.set(testIdInPath.map { ReactNativeIdentity.Settings(testIdInPath: $0) })
+  }
+
+  /// Asks the host, once per visible view per capture (main thread), how a
+  /// view must be masked; nil from the classifier leaves the view to the
+  /// Swift host's own rules. An answer only ever adds coverage: it is applied
+  /// after the `markSensitive` check and before the host's own kind rules, and
+  /// never un-masks anything. `.wholeFrame` masks the whole screenshot. Nil
+  /// clears the classifier. Any thread to set; the classifier itself runs on
+  /// the main thread and must be cheap.
+  public static func setMaskClassifier(_ classifier: ((UIView) -> TugboatHostMask?)?) {
+    HostViewSeams.setMaskClassifier(classifier)
   }
 
   /// Masks `view`'s frame in every screenshot, as `.tugboatSensitive()`

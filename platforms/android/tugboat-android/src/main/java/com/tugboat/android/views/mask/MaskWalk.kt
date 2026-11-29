@@ -3,9 +3,13 @@ package com.tugboat.android.views.mask
 import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
+import com.tugboat.android.adapter.HostMask
+import com.tugboat.android.adapter.TugboatAdapterApi
+import com.tugboat.android.adapter.TugboatAdapters
 import com.tugboat.android.toolkit.MaskCoverageReason
 import com.tugboat.android.toolkit.RegionMasks
 import com.tugboat.android.toolkit.SensitiveRects
+import com.tugboat.android.views.AdapterGuard
 import com.tugboat.android.views.identity.ViewGeometry
 import com.tugboat.android.views.identity.ViewTags
 import com.tugboat.android.views.region.RegionHost
@@ -46,12 +50,15 @@ internal class MaskWalk(private val decor: View) {
         val marked = sensitive || ViewTags.isSensitive(view)
         val region = Regions.regionOf(view)
         val regionMasks = region?.let { RegionHost(view, it) }?.let(::regionMasks)
-        val source = if (region == null) WindowMasks.sourceOf(view) else null
+        val host = if (region == null) hostMask(view) else null
+        if (host == HostMask.WholeFrame) return failFrame()
+        val source = if (region == null) WindowMasks.sourceOf(view) ?: hostSource(host) else null
         val isSource = source != null || regionMasks is RegionMasks.WholeHost
         val bounds = if (isSource || marked) ViewGeometry.boundsIn(decor, view) else null
         val step = SensitiveRects.step(marked, isSource, bounds, cover)
         if (step.addsRect && bounds != null) add(bounds)
         if (regionMasks != null) return applyRegion(view, regionMasks)
+        if (host == HostMask.WholeView) return hostWholeView()
         if (source == MaskSource.FailClosed) return failClosed(view)
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) collect(view.getChildAt(i), marked, step.childCover)
@@ -80,6 +87,39 @@ internal class MaskWalk(private val decor: View) {
                 for (rect in masks.rects) ViewGeometry.mapRect(decor, view, rect)?.let(::add)
             }
         }
+    }
+
+    /**
+     * The host framework's answer for [view] ([TugboatAdapters.setMaskClassifier]); a failure in
+     * its classifier masks the whole frame, because the walk cannot tell what the view is.
+     */
+    @OptIn(TugboatAdapterApi::class)
+    private fun hostMask(view: View): HostMask? {
+        val classifier = TugboatAdapters.maskClassifier ?: return null
+        return try {
+            classifier(view)
+        } catch (failure: Throwable) {
+            AdapterGuard.report("host mask classifier", failure)
+            HostMask.WholeFrame
+        }
+    }
+
+    private fun hostSource(host: HostMask?): MaskSource? =
+        when (host) {
+            HostMask.Text -> MaskSource.Text
+            HostMask.Media, HostMask.WholeView -> MaskSource.Media
+            else -> null
+        }
+
+    /** The host framework could not place a mask: the whole frame, like an unreadable region. */
+    private fun failFrame() {
+        wholeFrameReason = MaskCoverageReason.WalkExhausted
+    }
+
+    /** The host framework masked this view whole; its bounds were added in [collect]. */
+    private fun hostWholeView() {
+        wholeHost = true
+        reasons += MaskCoverageReason.WalkExhausted
     }
 
     /** A Compose host no region reads is masked whole, like a region's default. */

@@ -52,8 +52,9 @@ WebSocket sinks retire.
 React Native computes target identity in JavaScript from the React tree
 (component type, `testID`, navigation route), so an RN app's iOS and
 Android builds produce the same fingerprints. JavaScript sends identity
-parts and mask rectangles to native. Raw pixels, the engine, and transport
-stay native; raw pixels never enter JavaScript.
+parts and mask marks to native, never rectangles: native reads each mask's
+rectangles from its own view when the frame is drawn. Raw pixels, the engine,
+and transport stay native; raw pixels never enter JavaScript.
 
 Anchors gain a `toolkit` field (`flutter`, `view`, `compose`, `uikit`,
 `swiftui`, `react-native`). It is not a hash input, so existing Flutter
@@ -176,13 +177,24 @@ could not confirm, and the rules it adds.
    its evidence may be stored or sent. Whether outbox files are encrypted
    at rest is decided before the outbox is on by default. This is a sink
    behaviour change.
-4. **React Native masks keep a native view.** The React Native mask
-   components are native views that cannot be flattened (for example,
-   `collapsable={false}`). React Native's view flattening can otherwise
-   remove a mask view from the native hierarchy and expose what it covered.
-   If a mask's native view cannot be found, the frame is masked whole.
-   Device tests run with the New Architecture (Fabric) both on and off and
-   check that masked regions are masked in the captured frame.
+4. **React Native masks keep a native view and fail closed.** The React
+   Native mask component (`<Tugboat.Sensitive>`) is a native view of its own
+   class, which React Native's view flattening never removes (it flattens
+   plain views only; `collapsable={false}` is belt and braces). Flattening
+   could otherwise remove a mask view from the native hierarchy and expose
+   what it covered. JavaScript sends a mark, an id; native reads the mask's
+   rectangles from that view at draw time, never from JavaScript. This is
+   the New Architecture (Fabric) only, the only architecture React Native
+   0.82 and later has. A mark that cannot be placed masks more, never less:
+   the element, then the React root view, then the whole frame. A mark is
+   missing when JavaScript expects an id and no native instance was ever
+   created for it; a view that was created and has since been detached draws
+   nothing and is not missing. A React Native version the adapter is not
+   tested on, and a native view it cannot classify, mask the React root view
+   whole, and so does any React Native content presented outside it in the
+   same window (an iOS `Modal`). The mark follows the native tree: a `Modal`
+   rendered inside a `Sensitive` is not covered by it. Device tests run with Fabric on and check,
+   in the captured frame, that masked regions are masked.
 5. **Flutter reaches the engine through the host.** The Dart adapter talks
    to the native host through Pigeon, never to the engine or the pixel
    runtime through `dart:ffi`. iOS release builds can strip the symbols

@@ -62,6 +62,14 @@ enum ReactNativeViews {
 
   private static let cache = Locked([ObjectIdentifier: ClassRole]())
 
+  /// The React Native module's `<Tugboat.Sensitive>` view, by class name: a mask that identity never names.
+  private static let markClassName = "TugboatSensitiveViewComponentView"
+
+  static func isMark(_ view: UIView) -> Bool {
+    guard let mark = NSClassFromString(markClassName) else { return false }
+    return view.isKind(of: mark)
+  }
+
   /// The role token of `view`, or nil when it is not a React Native view. A view that is none of the
   /// fixed classes and is an accessibility element is a `Pressable` (React Native has no separate
   /// button host); `Text`, `Switch` and the others come first in the precedence.

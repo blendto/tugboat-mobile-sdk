@@ -1,4 +1,5 @@
 #import <React/RCTBridgeModule.h>
+#import <React/RCTVersion.h>
 #import <TugboatSpec/TugboatSpec.h>
 
 #if __has_include(<TugboatReactNative/TugboatReactNative-Swift.h>)
@@ -18,6 +19,9 @@ RCT_EXPORT_MODULE(Tugboat)
 
 - (void)start:(NSDictionary *)config
 {
+  // The mask rules are verified on one React Native minor; the version is read here, before `start`
+  // installs them.
+  [TugboatRN setReactNativeVersion:RCTGetReactNativeVersion()];
   [TugboatRN start:config ?: @{} owner:self];
 }
 
@@ -39,6 +43,17 @@ RCT_EXPORT_MODULE(Tugboat)
 - (void)reportNavigation:(NSString *)facts seeds:(NSString *)seeds focusedRoute:(NSString *)focusedRoute
 {
   [TugboatRN reportNavigation:facts seeds:seeds focusedRoute:focusedRoute];
+}
+
+// `<Tugboat.Sensitive>` says a mark exists or is gone; native reads the rectangles itself. Any thread.
+- (void)expectMask:(NSString *)id
+{
+  [TugboatRN expectMask:id];
+}
+
+- (void)releaseMask:(NSString *)id
+{
+  [TugboatRN releaseMask:id];
 }
 
 - (void)setUserId:(NSString *)userId

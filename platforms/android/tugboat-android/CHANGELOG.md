@@ -1,5 +1,13 @@
 # tugboat-android
 
+## 0.1.5
+
+- `TugboatAdapters.setMaskClassifier` (new adapter seam, no change for apps that do not set it): a
+  host framework tells the mask walk how to treat a view: `Text`, `Media`, `WholeView` (the view over
+  its bounds, nothing below it walked) or `WholeFrame`. An answer only adds coverage; a classifier that
+  throws masks the whole frame (`walkExhausted`). React Native uses it for its own text, input and image
+  views, for views it cannot classify, and for its root view (BLE-644).
+
 ## 0.1.4
 
 - `TugboatAdapters.reportNavigation(factsJson, seedsJson, focusedRoute)` and

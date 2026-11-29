@@ -6,7 +6,6 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.util.Log
-import android.view.View
 import com.tugboat.android.adapter.ReactNativeIdentity
 import com.tugboat.android.adapter.TugboatAdapterApi
 import com.tugboat.android.adapter.TugboatAdapters
@@ -24,9 +23,12 @@ class TugboatInitProvider : ContentProvider() {
             val application = context?.applicationContext as? Application ?: return true
             TugboatAdapters.install(application)
             // A usable testID is the view's name: path name, alias, `tag`.
-            TugboatAdapters.setViewNameProvider(::testId)
+            TugboatAdapters.setViewNameProvider { pathName(it) }
             // React Native views (by the Fabric mount registry) take portable role tokens (View, Text, ...), the same on both OSes.
             TugboatAdapters.setViewTokenMapper(ReactNativeIdentity.mapper(::isReactNativeView))
+            // React Native's text, inputs and images by type, views it cannot classify, its root view (an
+            // unverified version, a missing mark): what the mask walk adds to the platform's own rules.
+            TugboatAdapters.setMaskClassifier(ReactNativeMasks.classifier)
             // react-native-screens hosts each screen in a fragment, and a development build's dev menu is
             // one (Expo); JavaScript names the screens, and the dev menu is not one.
             TugboatAdapters.setFragmentFilter {
@@ -42,14 +44,6 @@ class TugboatInitProvider : ContentProvider() {
         }
         return true
     }
-
-    /** None when `identity.testIdInPath` is off or the `testID` looks built from data. */
-    private fun testId(view: View): String? =
-        if (!identity.testIdInPath) {
-            null
-        } else {
-            ReactNativeIdentity.usableTestId(view.getTag(com.facebook.react.R.id.react_test_id) as? String)
-        }
 
     override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor? = null
     override fun getType(uri: Uri): String? = null

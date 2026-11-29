@@ -15,6 +15,11 @@ export interface Spec extends TurboModule {
    * start. `focusedRoute`: the route path every tap anchor is rooted at.
    */
   reportNavigation(facts: string, seeds: string, focusedRoute: string | null): void;
+  // `<Tugboat.Sensitive>` tells native that a mark with this id is rendered (`expectMask`) or gone
+  // (`releaseMask`). Native reads the mask rectangles itself; JavaScript never sends one. A mark
+  // whose native view was never created masks the React root view (or the whole frame).
+  expectMask(id: string): void;
+  releaseMask(id: string): void;
   setUserId(id: string | null): void;
   setTraits(traits: Object): void;
 }

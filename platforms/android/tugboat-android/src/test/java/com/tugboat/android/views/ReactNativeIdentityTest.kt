@@ -20,7 +20,9 @@ import com.tugboat.android.views.identity.FallbackNames
 import com.tugboat.android.views.identity.ResourceNames
 import com.tugboat.android.views.inventory.SceneInventoryBuilder
 import org.junit.After
+import com.tugboat.android.tugboatSensitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.json.JSONObject
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -34,9 +36,11 @@ import java.io.File
 class ReactNativeIdentityTest {
     /** The `testID` of a view, as the React Native module reads it, here from `View.tag`. */
     private var testIdInPath = true
+    /** `<Tugboat.Sensitive>` wrappers: the React Native module never names a mask (`pathName`). */
+    private val masks = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<View, Boolean>())
     private val names = FallbackNames(ResourceNames { null }) {
         { view: View ->
-            if (testIdInPath) ReactNativeIdentity.usableTestId(view.tag as? String) else null
+            if (testIdInPath && view !in masks) ReactNativeIdentity.usableTestId(view.tag as? String) else null
         }
     }
     private val reactViews = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<View, Boolean>())
@@ -367,6 +371,59 @@ class ReactNativeIdentityTest {
         val array = inventory.getJSONArray("elements")
         val fingerprints = (0 until array.length()).map { array.getJSONObject(it).getString("fingerprint") }
         assertEquals(listOf(anchors.anchorFor(pay, root)!!.fingerprint), fingerprints)
+    }
+
+    // Masks are transparent to the path
+
+    /** One fixture node as the views React Native would create; [wrap] puts `sensitive` nodes in a mask. */
+    private fun build(node: JSONObject, wrap: Boolean, targets: MutableList<View>): View {
+        val view: View = when (node.getString("role")) {
+            "Text" -> tagged(ReactTextView(context))
+            "Image" -> tagged(ReactImageView(context))
+            "TextInput" -> tagged(ReactEditText(context))
+            "Scrollable" -> tagged(ReactScrollView(context))
+            "Pressable" -> pressable()
+            else -> group()
+        }
+        if (node.has("testID")) view.tag = node.getString("testID")
+        val children = node.optJSONArray("children")
+        for (i in 0 until (children?.length() ?: 0)) {
+            (view as ViewGroup).addView(build(children!!.getJSONObject(i), wrap, targets), FrameLayout.LayoutParams(100, 100))
+        }
+        if (node.optBoolean("target")) targets += view
+        if (!wrap || !node.optBoolean("sensitive")) return view
+        val mask = group().tugboatSensitive()
+        masks += mask
+        if (node.has("sensitiveTestID")) mask.tag = node.getString("sensitiveTestID")
+        (mask as ViewGroup).addView(view, FrameLayout.LayoutParams(100, 100))
+        return mask
+    }
+
+    @Test
+    fun aSensitiveWrapperIsNeitherASegmentNorAnExcludedSubtreeAndNeverChangesTheFingerprint() {
+        // The fixture is shared with the Swift host: conformance/fingerprint/react_native_mask/transparent.json.
+        val fixture = JSONObject(File(System.getProperty("tugboat.reactNativeMaskFixture")!!).readText())
+        val cases = fixture.getJSONArray("cases")
+        assertTrue(cases.length() >= 4)
+        TugboatAdapters.setViewTokenMapper(reactMapper)
+        installProvider()
+        for (i in 0 until cases.length()) {
+            val case = cases.getJSONObject(i)
+            val name = case.getString("name")
+            val resolved = listOf(false, true).map { wrap ->
+                val targets = ArrayList<View>()
+                val root = FrameLayout(context).apply {
+                    addView(build(case.getJSONObject("tree"), wrap, targets), FrameLayout.LayoutParams(100, 100))
+                }
+                layOut(root)
+                assertEquals("$name: one target", 1, targets.size)
+                val anchor = AnchorResolver(names, FixedRoutes(root, "Tabs/Home")).anchorFor(targets[0], root)
+                assertEquals("$name (wrapped=$wrap)", case.getString("canonicalPath"), paths.build(root, targets[0])!!.value)
+                anchor?.fingerprint
+            }
+            assertEquals("$name: the wrapper changed the fingerprint", resolved[0], resolved[1])
+        }
+        assertFalse("a wrapper is a mask, never a name", masks.any { names.entryName(it) != null })
     }
 
     // The testID filter
