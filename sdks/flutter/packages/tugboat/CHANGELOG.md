@@ -12,6 +12,13 @@
   flush-trigger pacing. The native engine and hosts already did this; the
   Flutter sink lost it in the 0.11 sink rewrite. Contract change: a
   rate-limited collector now receives fewer requests.
+- Teardown: `endSession` does not wait for a held lifecycle post. At dispose, a
+  `session_end` still queued behind a lifecycle wait gets one immediate
+  best-effort attempt that ignores the wait (as 0.12.15 sent it once); events
+  and frames on a waiting lane are dropped. A new session clears the waits.
+  `maxEndingRetryAfter` is clamped to `maxRetryAfter`. An ended session whose
+  sink is not disposed resends `session_end` at the ending cap while the
+  collector keeps answering `Retry-After`.
 
 ## 0.12.17
 

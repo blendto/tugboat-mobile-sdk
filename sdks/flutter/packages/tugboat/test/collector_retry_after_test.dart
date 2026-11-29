@@ -39,10 +39,11 @@ class _FakeStopwatch implements Stopwatch {
 TugboatCollectorConfig _config({
   Duration maxRetryAfter = const Duration(seconds: 60),
   Duration maxEndingRetryAfter = const Duration(seconds: 10),
+  Duration eventFlushInterval = const Duration(hours: 1),
 }) => TugboatCollectorConfig(
   baseUrl: 'http://collector.test',
   apiKey: 'pmk_test',
-  eventFlushInterval: const Duration(hours: 1),
+  eventFlushInterval: eventFlushInterval,
   maxRetryAfter: maxRetryAfter,
   maxEndingRetryAfter: maxEndingRetryAfter,
   appInfo: const TugboatCollectorAppInfo(
@@ -98,13 +99,18 @@ class _Collector {
     Duration maxRetryAfter = const Duration(seconds: 60),
     Duration maxEndingRetryAfter = const Duration(seconds: 10),
     DateTime? wall,
+    // The timer path runs on the real clock with caps of a few hundred
+    // milliseconds: `fake_async` is not a direct dev dependency.
+    bool realClock = false,
+    Duration eventFlushInterval = const Duration(hours: 1),
   }) {
     sink = CollectorHttpSink(
       config: _config(
         maxRetryAfter: maxRetryAfter,
         maxEndingRetryAfter: maxEndingRetryAfter,
+        eventFlushInterval: eventFlushInterval,
       ),
-      stopwatchFactory: () => watch,
+      stopwatchFactory: realClock ? null : () => watch,
       wallClock: () => wall ?? DateTime.utc(2026, 6, 19),
       identityDebounceDuration: const Duration(hours: 1),
       client: MockClient((request) async {
@@ -208,7 +214,10 @@ void main() {
       c.sink.recordEvent(_event(0));
       await c.sink.flush();
       c.answers.remove('/v1/events/batch');
-      c.advance(const Duration(seconds: 7));
+      c.advance(const Duration(seconds: 6));
+      await c.sink.flush();
+      expect(c.count('/v1/events/batch'), 1);
+      c.advance(const Duration(seconds: 1));
       await c.sink.flush();
       expect(c.count('/v1/events/batch'), greaterThan(1));
       c.sink.dispose();
@@ -333,6 +342,128 @@ void main() {
       c.advance(const Duration(seconds: 10));
       await c.sink.flush();
       expect(c.count('/v1/sessions:session_start'), 2);
+      c.sink.dispose();
+    });
+  });
+
+  group('timer path (real clock, millisecond caps)', () {
+    const tick = Duration(milliseconds: 500);
+
+    test('session_end is resent at the ending cap', () async {
+      final c = _Collector(
+        maxEndingRetryAfter: const Duration(milliseconds: 150),
+        realClock: true,
+      );
+      await c.start();
+      c.answers['/v1/sessions'] = () => (429, {'retry-after': '120'});
+      await c.sink.endSession();
+      expect(c.count('/v1/sessions:session_end'), 1);
+      c.answers.remove('/v1/sessions');
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(c.count('/v1/sessions:session_end'), 1);
+      await Future<void>.delayed(tick);
+      expect(c.count('/v1/sessions:session_end'), 2);
+      c.sink.dispose();
+    });
+
+    test(
+      'held session_start, then events, then session_end, in order',
+      () async {
+        final c = _Collector(
+          maxEndingRetryAfter: const Duration(milliseconds: 200),
+          realClock: true,
+        );
+        c.answers['/v1/sessions'] = () => (429, {'retry-after': '60'});
+        c.sink.startSession(_session());
+        await c.sink.flush();
+        c.answers.remove('/v1/sessions');
+        c.sink.recordEvent(_event(0));
+        await c.sink.endSession();
+        expect(c.posts, ['/v1/sessions:session_start']);
+        await Future<void>.delayed(tick);
+        expect(c.posts, [
+          '/v1/sessions:session_start',
+          '/v1/sessions:session_start',
+          '/v1/events/batch',
+          '/v1/sessions:session_end',
+        ]);
+        c.sink.dispose();
+      },
+    );
+
+    test('the events lane stays quiet until its wait ends', () async {
+      final c = _Collector(
+        maxRetryAfter: const Duration(milliseconds: 300),
+        eventFlushInterval: const Duration(milliseconds: 40),
+        realClock: true,
+      );
+      await c.start();
+      c.answers['/v1/events/batch'] = () => (429, {'retry-after': '3600'});
+      c.sink.recordEvent(_event(0));
+      await c.sink.flush();
+      expect(c.count('/v1/events/batch'), 1);
+      c.answers.remove('/v1/events/batch');
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(c.count('/v1/events/batch'), 1);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // The resend, plus the upload diagnostic the 429 queued.
+      expect(c.count('/v1/events/batch'), greaterThanOrEqualTo(2));
+      c.sink.dispose();
+    });
+  });
+
+  group('dispose with a waiting lifecycle lane', () {
+    test(
+      'session_end gets one immediate attempt that ignores the wait',
+      () async {
+        final c = _Collector();
+        await c.start();
+        c.answers['/v1/sessions'] = () => (429, {'retry-after': '120'});
+        await c.sink.endSession();
+        expect(c.count('/v1/sessions:session_end'), 1);
+        c.answers.remove('/v1/sessions');
+        c.sink.dispose();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(c.count('/v1/sessions:session_end'), 2);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(c.count('/v1/sessions:session_end'), 2);
+      },
+    );
+
+    test('queued events on a waiting lane are dropped at dispose', () async {
+      final c = _Collector();
+      await c.start();
+      c.answers['/v1/events/batch'] = () => (429, {'retry-after': '60'});
+      c.sink.recordEvent(_event(0));
+      await c.sink.flush();
+      c.answers.remove('/v1/events/batch');
+      c.sink.recordEvent(_event(1));
+      c.sink.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(c.count('/v1/events/batch'), 1);
+      expect(c.count('/v1/sessions:session_end'), 0);
+    });
+
+    test('no waiting lane and no queued session_end: nothing extra', () async {
+      final c = _Collector();
+      await c.start();
+      c.sink.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(c.posts, isEmpty);
+    });
+
+    test('the ending cap never exceeds maxRetryAfter', () async {
+      final c = _Collector(
+        maxRetryAfter: const Duration(seconds: 3),
+        maxEndingRetryAfter: const Duration(seconds: 30),
+      );
+      await c.start();
+      c.answers['/v1/sessions'] = () => (429, {'retry-after': '120'});
+      await c.sink.endSession();
+      c.answers.remove('/v1/sessions');
+      c.advance(const Duration(seconds: 3));
+      await c.sink.flush();
+      expect(c.count('/v1/sessions:session_end'), 2);
       c.sink.dispose();
     });
   });

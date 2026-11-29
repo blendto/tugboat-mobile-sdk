@@ -555,6 +555,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
 
   @override
   void dispose() {
+    final finalEnd = _finalSessionEndRequest();
     _disposed = true;
     _clearLaneWaits();
     _cancelFlushTimer();
@@ -563,7 +564,16 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     _traitsDirty = false;
     _userTrigger = null;
     _traitsTrigger = null;
-    _client.close();
+    if (finalEnd == null) {
+      _client.close();
+    } else {
+      // Closing the client now would cancel the attempt.
+      unawaited(
+        finalEnd()
+            .then<void>((_) {}, onError: (Object _) {})
+            .whenComplete(_client.close),
+      );
+    }
     _discardBacklog();
     _pendingLifecycle.clear();
     _sessionStopwatch = null;
@@ -574,6 +584,35 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     _session = null;
     _collectorSessionId = null;
     _sessionEpoch += 1;
+  }
+
+  /// At [dispose], a `session_end` still queued behind a lifecycle
+  /// `Retry-After` wait gets one immediate best-effort attempt that ignores
+  /// the wait (as 0.12.15 tried it once). Returns the send, built from the
+  /// state before dispose clears it, or null when there is nothing to send.
+  /// Its answer is not applied and it is not retried; other queued events
+  /// and frames are dropped.
+  Future<http.Response> Function()? _finalSessionEndRequest() {
+    final session = _session;
+    if (_disposed || session == null || !_laneBlocked(_Lane.lifecycle)) {
+      return null;
+    }
+    final pending = _pendingLifecycle
+        .where(
+          (p) =>
+              p.eventType ==
+              TugboatCollectorSessionEventType.sessionEnd.wireValue,
+        )
+        .firstOrNull;
+    if (pending == null) return null;
+    final body = _lifecycleBody(
+      session,
+      pending.eventType,
+      pending.triggeredAt,
+      pending.atMs,
+      null,
+    );
+    return () => _postJson('/v1/sessions', body);
   }
 
   bool _isCurrentEpoch(int epoch) => !_disposed && epoch == _sessionEpoch;
@@ -658,20 +697,12 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     final session = _session;
     if (session == null) return _SendResult.accepted;
 
-    final sessionId = _sessionIdForLifecycle(eventType, session.id);
-    final traits = _traits;
-
-    final body = mapTugboatSessionLifecycleToCollectorSession(
-      eventType: eventType,
-      sessionId: sessionId,
-      sessionStartedAt: session.startedAt,
-      triggeredAt: triggeredAt,
-      atMs: atMs,
-      config: _config,
-      userId: _userId,
-      traits: traits,
-      traitsId: traits == null ? _traitsId : null,
-      activeLocale: activeLocale,
+    final body = _lifecycleBody(
+      session,
+      eventType,
+      triggeredAt,
+      atMs,
+      activeLocale,
     );
 
     try {
@@ -689,6 +720,28 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
       if (_isCurrentEpoch(epoch)) _noteRequestError('/v1/sessions', error);
       return _SendResult.retry;
     }
+  }
+
+  Map<String, Object?> _lifecycleBody(
+    TugboatSession session,
+    String eventType,
+    DateTime triggeredAt,
+    int atMs,
+    TugboatLocaleInfo? activeLocale,
+  ) {
+    final traits = _traits;
+    return mapTugboatSessionLifecycleToCollectorSession(
+      eventType: eventType,
+      sessionId: _sessionIdForLifecycle(eventType, session.id),
+      sessionStartedAt: session.startedAt,
+      triggeredAt: triggeredAt,
+      atMs: atMs,
+      config: _config,
+      userId: _userId,
+      traits: traits,
+      traitsId: traits == null ? _traitsId : null,
+      activeLocale: activeLocale,
+    );
   }
 
   String _sessionIdForLifecycle(String eventType, String localSessionId) =>
@@ -1341,7 +1394,10 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     return false;
   }
 
-  Duration _retryAfterCap(_Lane lane) => lane == _Lane.lifecycle && _ending
+  Duration _retryAfterCap(_Lane lane) =>
+      lane == _Lane.lifecycle && _ending ? _endingCap : _config.maxRetryAfter;
+
+  Duration get _endingCap => _config.maxEndingRetryAfter < _config.maxRetryAfter
       ? _config.maxEndingRetryAfter
       : _config.maxRetryAfter;
 
@@ -1382,7 +1438,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     final notBefore = _laneNotBefore[_Lane.lifecycle];
     if (notBefore == null) return;
     final now = _laneClock.elapsed;
-    final cap = _config.maxEndingRetryAfter;
+    final cap = _endingCap;
     if (notBefore - now <= cap) return;
     _armLaneWait(_Lane.lifecycle, cap);
   }
@@ -1449,9 +1505,9 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
 
 enum _SendResult { accepted, retry, drop }
 
-/// Wall-clock time spent per step of one flush pass.
 enum _Lane { lifecycle, events, frames }
 
+/// Wall-clock time spent per step of one flush pass.
 class _FlushTiming {
   final Stopwatch _total = Stopwatch()..start();
   final Map<String, Duration> _steps = {};
