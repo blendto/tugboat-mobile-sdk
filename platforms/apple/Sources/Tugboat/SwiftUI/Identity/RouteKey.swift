@@ -26,7 +26,8 @@ struct RouteKey: Equatable {
     let controller = hostingController(of: view)
     let root = controller?.viewIfLoaded ?? window
     if let name = screen?.name, !name.isEmpty {
-      return RouteKey(value: name, confidence: .high, root: root)
+      // `rn:root`: a host that names its routes has not named one yet.
+      return RouteKey(value: name, confidence: name == HostNavigation.rootRoute ? .low : .high, root: root)
     }
     if let controller = controller {
       let erased = String(reflecting: type(of: controller)).contains("AnyView")

@@ -105,6 +105,37 @@ extension TugboatAdapters {
     }
   }
 
+  /// The host reports its own navigation (React Native, from the container
+  /// state). `factsJSON` is a JSON array of engine `navigation` fact inputs
+  /// (stateful-engine.md 8.1) to send now; they are dropped when no session
+  /// runs. `seedsJSON` is a JSON array of `session_start` facts for every
+  /// navigator, the visible chain last: kept, and replayed at every session
+  /// start (an activation, a restart), so the session has its stack whenever it
+  /// begins. `focusedRoute` is the route every tap anchor is rooted at
+  /// (`rn:root` until set). Needs `setHostNamesScreens(true)`. Any thread; the
+  /// work runs on the main thread in call order.
+  public static func reportNavigation(factsJSON: String, seedsJSON: String, focusedRoute: String?) {
+    let run = {
+      HostNavigation.shared.report(factsJSON: factsJSON, seedsJSON: seedsJSON, focusedRoute: focusedRoute)
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
+  /// Forgets what `reportNavigation` kept (a new JavaScript context starts
+  /// over). Any thread; the change runs on the main thread in call order.
+  public static func clearHostNavigation() {
+    let run = { HostNavigation.shared.clear() }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
   /// Installs (or, with nil, removes) where the scene inventory comes from. The
   /// host then sends the source's inventory after each captured frame and runs
   /// the engine's settled re-sample with it, for sessions that start afterwards:

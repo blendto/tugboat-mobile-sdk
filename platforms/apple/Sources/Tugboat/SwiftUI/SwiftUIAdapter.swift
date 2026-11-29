@@ -88,6 +88,12 @@ final class SwiftUIAdapter {
     }
     screens.beginSession()
     seedSessionStartNavigation()
+    HostNavigation.shared.setPosting { [weak self] inputs in
+      guard let self = self else { return }
+      let at = self.clock.now()
+      inputs.forEach { self.batcher.add(AdapterFact(type: FactTypes.navigation, input: $0, at: at)) }
+      self.batcher.requestFrame()
+    }
     screens.isRecording = true
     hostingControllers.isRecording = trackHostingControllers
     screens.onEvent = { [weak self] in self?.batcher.requestFrame() }
@@ -117,12 +123,17 @@ final class SwiftUIAdapter {
     batcher.close()
     screens.isRecording = false
     hostingControllers.isRecording = false
+    HostNavigation.shared.setPosting(nil)
     screens.onEvent = nil
   }
 
   private func seedSessionStartNavigation() {
     let at = clock.now()
     screens.sessionStartFacts(at: at).forEach(batcher.add)
+    // The host's own seeds, the visible chain last.
+    HostNavigation.shared.seedInputs.forEach {
+      batcher.add(AdapterFact(type: FactTypes.navigation, input: $0, at: at))
+    }
     if trackHostingControllers, let fact = hostingControllers.sessionStartFact(at: at) {
       batcher.add(fact)
     }
