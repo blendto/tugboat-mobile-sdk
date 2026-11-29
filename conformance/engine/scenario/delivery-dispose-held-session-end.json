@@ -1,0 +1,353 @@
+{
+  "fixtureFormat": 1,
+  "kind": "engine.scenario",
+  "name": "delivery-dispose-held-session-end",
+  "description": "engine.dispose while a session_end waits behind a lifecycle Retry-After wait (the 429 on session_start held the lane; the end drain finished and queued session_end behind it): dispose sends session_end once, immediately, ignoring the wait (BLE-754, Flutter 0.12.16). The attempt has no answer timer and is not retried, and what is still queued (session_start, events, frames) is reported and dropped as in delivery-engine-dispose. engineOnly: the Dart scenario runner has no engine.dispose step (C6).",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "engineOnly": [
+    "C6",
+    "C22"
+  ],
+  "input": {
+    "configure": {
+      "host": {
+        "$preset": "default-host",
+        "configuredUserId": "user-configured"
+      },
+      "collector": {
+        "enabled": true
+      }
+    },
+    "steps": [
+      {
+        "send": {
+          "type": "session.start",
+          "at": {
+            "monoUs": 5000000,
+            "wallUs": 1781827200000000
+          },
+          "input": {
+            "viewport": {
+              "width": 412.0,
+              "height": 915.0
+            },
+            "platform": "android",
+            "sessionEpoch": 0,
+            "idSeed": "a0c2e4c7b713bfcc093cfd9dcf5b22a02008bd3d5182a2a7b24a83416127bfc1"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-19441ff3-c20c-4756-aeb1-891149a74365",
+                "atMs": 0,
+                "type": "session_start",
+                "stream": "semantic",
+                "captureSessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e"
+              },
+              "userId": "user-configured"
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.schedule",
+              "timerId": "delivery.flush",
+              "atMonoUs": 8000000
+            },
+            {
+              "type": "http.send",
+              "requestId": "http-0",
+              "lane": "lifecycle",
+              "path": "/v1/sessions",
+              "timeoutMs": 15000,
+              "jsonBody": "{\"sessionId\":\"session-a8dee0c3-069c-452d-8fac-5a3e429e045e\",\"eventType\":\"session_start\",\"atMs\":0,\"triggeredAt\":\"2026-06-19T00:00:00.000Z\",\"userId\":\"user-configured\",\"appInfo\":{\"version\":\"2.4.0\",\"buildNumber\":\"240\",\"installationId\":\"inst-0001\",\"appId\":\"com.example.app\",\"packageName\":\"com.example.app\"},\"device\":{\"id\":\"device-0001\",\"platform\":\"android\",\"manufacturer\":\"Google\",\"model\":\"Pixel 8\",\"osVersion\":\"15\",\"networkType\":\"wifi\",\"screenSize\":{\"width\":412.0,\"height\":915.0},\"screenDensity\":2.625,\"screenDpi\":420,\"screenPixelDensity\":2.625},\"ipInfo\":{\"ip\":\"203.0.113.7\"},\"locale\":{\"language\":\"en\",\"country\":\"US\",\"timezone\":\"Europe/Lisbon\"}}",
+              "sessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e",
+              "deliveryKeys": [
+                "session-a8dee0c3-069c-452d-8fac-5a3e429e045e/l/session_start/2026-06-19T00:00:00.000Z"
+              ],
+              "isSessionEnd": false
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "delivery.answer.http-0",
+              "atMonoUs": 25000000
+            },
+            {
+              "type": "capture.request",
+              "requestId": "capture-0",
+              "trigger": "initial",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5000000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-0",
+              "atMonoUs": 10000000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5000000
+          },
+          "input": {
+            "requestId": "capture-0",
+            "outcome": "failed"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-0"
+            }
+          ]
+        }
+      },
+      {
+        "note": "http-0 (session_start) answered 429",
+        "send": {
+          "type": "transport.result",
+          "at": {
+            "monoUs": 7000000,
+            "wallUs": 1781827202000000
+          },
+          "input": {
+            "requestId": "http-0",
+            "outcome": "http",
+            "status": 429,
+            "retryAfter": "60"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "collector-request-14089baa-8f20-4a8d-a6a2-af55d446b61f",
+                "atMs": 2000,
+                "type": "capture_diagnostic",
+                "stream": "semantic",
+                "captureSessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e",
+                "data": {
+                  "component": "collector_request",
+                  "path": "/v1/sessions",
+                  "result": "failed",
+                  "statusCode": 429
+                }
+              },
+              "userId": "user-configured"
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "delivery.answer.http-0"
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "delivery.retryAfter.lifecycle",
+              "atMonoUs": 67000000
+            }
+          ]
+        }
+      },
+      {
+        "note": "flush: nothing to send",
+        "send": {
+          "type": "transport.flush",
+          "at": {
+            "monoUs": 8000000,
+            "wallUs": 1781827203000000
+          },
+          "input": {}
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "session.end",
+          "at": {
+            "monoUs": 10000000,
+            "wallUs": 1781827205000000
+          },
+          "input": {}
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-21076bc4-40f0-49f8-acbf-7795fdf527a8",
+                "atMs": 5000,
+                "type": "session_end",
+                "stream": "semantic",
+                "captureSessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e"
+              },
+              "userId": "user-configured"
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "delivery.retryAfter.lifecycle"
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "delivery.retryAfter.lifecycle",
+              "atMonoUs": 20000000
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "delivery.endDrain",
+              "atMonoUs": 15000000
+            }
+          ]
+        },
+        "note": "session.end clamps the 60 s lifecycle wait to 10 s (timer at 20 s); the end drain (5 s) is still running"
+      },
+      {
+        "note": "delivery.endDrain: session_end joins the lifecycle lane behind session_start, which the 429 wait still holds",
+        "send": {
+          "type": "timer.fired",
+          "at": {
+            "monoUs": 15000000,
+            "wallUs": 1781827210000000
+          },
+          "input": {
+            "timerId": "delivery.endDrain"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "note": "engine.dispose before the wait ends: one immediate session_end attempt (http-1) that ignores the wait; no answer timer, no retry",
+        "send": {
+          "type": "engine.dispose",
+          "at": {
+            "monoUs": 16000000,
+            "wallUs": 1781827211000000
+          },
+          "input": {}
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "health",
+              "component": "collector_delivery",
+              "counters": {
+                "undeliveredLifecycle": 2,
+                "undeliveredEvents": 1,
+                "undeliveredFrames": 0,
+                "inFlightLifecycle": 0,
+                "inFlightEvents": 0,
+                "inFlightFrames": 0
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "http.send",
+              "requestId": "http-1",
+              "lane": "lifecycle",
+              "path": "/v1/sessions",
+              "timeoutMs": 15000,
+              "jsonBody": "{\"sessionId\":\"session-a8dee0c3-069c-452d-8fac-5a3e429e045e\",\"eventType\":\"session_end\",\"atMs\":5000,\"triggeredAt\":\"2026-06-19T00:00:05.000Z\",\"userId\":\"user-configured\"}",
+              "sessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e",
+              "deliveryKeys": [
+                "session-a8dee0c3-069c-452d-8fac-5a3e429e045e/l/session_end/2026-06-19T00:00:05.000Z"
+              ],
+              "isSessionEnd": true
+            },
+            {
+              "type": "timer.cancel",
+              "timerId": "delivery.flush"
+            },
+            {
+              "type": "timer.cancel",
+              "timerId": "delivery.retryAfter.lifecycle"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "finalSnapshot": {
+      "schemaVersion": 10,
+      "session": {
+        "id": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e",
+        "captureSessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e",
+        "startedAt": "2026-06-19T00:00:00.000Z",
+        "platform": "android",
+        "viewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "width": 412.0,
+          "height": 915.0
+        },
+        "truncated": false,
+        "appInfo": {
+          "name": "Example App",
+          "version": "2.4.0",
+          "buildNumber": "240",
+          "installationId": "inst-0001",
+          "appId": "com.example.app",
+          "packageName": "com.example.app"
+        }
+      },
+      "frames": [],
+      "events": [
+        {
+          "id": "event-19441ff3-c20c-4756-aeb1-891149a74365",
+          "atMs": 0,
+          "type": "session_start",
+          "stream": "semantic",
+          "captureSessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e"
+        },
+        {
+          "id": "collector-request-14089baa-8f20-4a8d-a6a2-af55d446b61f",
+          "atMs": 2000,
+          "type": "capture_diagnostic",
+          "stream": "semantic",
+          "captureSessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e",
+          "data": {
+            "component": "collector_request",
+            "path": "/v1/sessions",
+            "result": "failed",
+            "statusCode": 429
+          }
+        },
+        {
+          "id": "event-21076bc4-40f0-49f8-acbf-7795fdf527a8",
+          "atMs": 5000,
+          "type": "session_end",
+          "stream": "semantic",
+          "captureSessionId": "session-a8dee0c3-069c-452d-8fac-5a3e429e045e"
+        }
+      ]
+    }
+  }
+}

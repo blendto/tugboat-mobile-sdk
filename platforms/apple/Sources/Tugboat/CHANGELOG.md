@@ -8,6 +8,14 @@ entry here must match it.
 Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.3 stays the last trunk release, and
 `Tugboat.podspec` stays at 0.1.3. It ships vendored in the React Native package.
 
+- Stopping the SDK makes one last, immediate attempt at a `session_end` that only a lifecycle `Retry-After`
+  wait was holding back (BLE-754), as Flutter 0.12.16 does. `stop()` already waits up to 25 seconds for the
+  `session_end` to settle, so the attempt matters when the wait outlasts that (repeated 429 or 503 answers) or
+  when the host disables itself after internal errors; before, that post was never sent. The attempt ignores
+  the wait, is not retried, does not block the stop, and its answer is not used. The request keeps running
+  after `stop()` returns and the host is released (the HTTP executor stays alive until it completes or its
+  deadline passes). Other queued events and frames are still dropped. Needs the engine's `engine.dispose`
+  rule (engine 0.1.2). No API change.
 - `Tugboat.instrumentedSession` and `Tugboat.data(for:session:delegate:route:)` accept `errorBodyDenyUrls`
   and `errorBodyUrls` (BLE-623): which request URLs may keep an error body, with `tugboat_dio`'s rules (the
   engine applies them: `host[/path]` globs, deny wins, an allow list must allow every redirect hop). Defaults

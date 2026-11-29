@@ -9,6 +9,11 @@ internal data class HttpRequest(
     val body: HttpBody,
     /** Sent after the collector headers; the durable outbox adds `Tugboat-Delivery-Key`. */
     val headers: Map<String, String> = emptyMap(),
+    /**
+     * The one `http.send` `engine.dispose` returns (BLE-754): a `session_end` held behind a `Retry-After` wait,
+     * sent once at shutdown. It must survive [HttpSender.close], and its answer is ignored.
+     */
+    val finalAttempt: Boolean = false,
 )
 
 internal sealed interface HttpBody {

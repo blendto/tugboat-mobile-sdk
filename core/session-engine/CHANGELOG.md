@@ -12,6 +12,12 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- `engine.dispose` makes one immediate attempt at a `session_end` that only a lifecycle `Retry-After`
+  wait holds back (BLE-754), as Flutter 0.12.16 does. Before, the post queued behind the wait (at most
+  `maxEndingRetryAfterMs`) and was lost if the host stopped first. The attempt is the first effect of
+  the `engine.dispose` response, ignores the wait, has no answer deadline, is not retried and does
+  not block dispose. Other queued events and frames are still dropped. Pinned by
+  `delivery-dispose-held-session-end`.
 - `evidence.networkCall` accepts `errorBodyDenyUrls`, `errorBodyUrls`, and `requestUrls`
   (BLE-623): the per-URL error-body rules of `tugboat_dio` 0.11.3, applied once in the engine so
   OkHttp, URLSession, Alamofire, and React Native match Flutter exactly: `host[/path]` globs, deny

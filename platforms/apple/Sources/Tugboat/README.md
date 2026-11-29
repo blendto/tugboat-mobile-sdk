@@ -640,9 +640,12 @@ own session, which is not linked to this SDK's session.
 - A non-`ok` status is logged. The message is dropped and its frame handles
   are released.
 - Shutting down (`close`, or three `internal_error`s in a row) first submits
-  `engine.dispose` so the engine can report undelivered work; from its
-  response `frame.release` runs but no `http.send`, `timer.schedule`, or
-  `capture.request` starts.
+  `engine.dispose` so the engine can report undelivered work. From its
+  response `frame.release` runs. If a `session_end` is held only by a
+  `Retry-After` wait, one `http.send` also starts: a single immediate final
+  attempt that dispose does not block on. Requests already in flight keep
+  their executor until they finish, even after `close`. No `timer.schedule`
+  or `capture.request` starts.
   Then timers are cancelled, IO closed, the handle destroyed, and frames
   freed. Posts after that (or after `close`)
   release their frame handles.

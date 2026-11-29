@@ -50,6 +50,11 @@ void request_lifecycle_drain(DeliveryContext& ctx);
 // request ids are ignored (principle 4).
 void apply_transport_result(DeliveryContext& ctx,
                             const TransportResult& result);
+// `engine.dispose` (BLE-754, Flutter 0.12.16): a `session_end` queued behind
+// a lifecycle `Retry-After` wait gets one immediate `http.send` that ignores
+// the wait. Nothing tracks it: no answer deadline, no retry, and its answer is
+// ignored. Call before the reset clears the lane.
+void send_final_session_end(DeliveryContext& ctx);
 // Abandons the pass for a reset: the request in flight is orphaned, and the
 // frames this pass took are released except the ones it is uploading.
 void abandon_pass(DeliveryContext& ctx);

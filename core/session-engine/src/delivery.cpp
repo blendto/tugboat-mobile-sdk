@@ -357,6 +357,9 @@ int64_t delivery_pending_count(const DeliveryState& d) {
 
 void delivery_dispose(const At& at, EngineState* state, Output* out) {
   DeliveryContext ctx{state, at, out};
+  // BLE-754: one immediate attempt at a `session_end` held by a lifecycle
+  // `Retry-After` wait. It is not tracked; dispose does not block on it.
+  send_final_session_end(ctx);
   reset(ctx);
   // The host destroys the engine next: nothing it uploads matters any more.
   FlushCursor& pass = state->delivery.pass;

@@ -271,8 +271,12 @@ final class EngineHost {
   }
 
   /// Lets the engine report undelivered work before its handle goes. Its
-  /// effects are allow-listed: only `frame.release` runs; no IO, timer, or
-  /// capture starts. An error answer is logged and otherwise ignored.
+  /// effects are allow-listed: `frame.release` runs, and so does the one
+  /// `http.send` it may carry, a `session_end` held behind a lifecycle
+  /// `Retry-After` wait that gets a last immediate attempt (BLE-754). That
+  /// request is queued before `http.close()`, which lets it finish, and its
+  /// answer is not posted back to the engine. No timer or capture starts. An
+  /// error answer is logged and otherwise ignored.
   private func dispose() {
     let message = EngineMessage(type: HostMessages.engineDispose, inputJSON: "{}", at: clock.now())
     let response = transport.submit(Data(message.json.utf8))
@@ -282,8 +286,13 @@ final class EngineHost {
     }
     guard let parsed = try? EffectParser.parse(response.json) else { return }
     for effect in parsed {
-      if case .frameRelease = effect {
+      switch effect {
+      case .frameRelease:
         effects.dispatch(effect)
+      case .httpSend(let request):
+        http.send(request) { _ in }
+      default:
+        break
       }
     }
   }
