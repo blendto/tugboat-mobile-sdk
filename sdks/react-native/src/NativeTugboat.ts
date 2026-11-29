@@ -31,5 +31,7 @@ export interface Spec extends TurboModule {
   setTraits(traits: Object): void;
 }
 
-// `get`, not `getEnforcing`: the module does not exist on other platforms.
-export default TurboModuleRegistry.get<Spec>('Tugboat');
+// `get`, not `getEnforcing`: the module does not exist on other platforms. `TurboModuleRegistry` itself
+// is undefined under react-native-web, which Expo Router loads a root layout under when it builds its
+// server manifest (`web.output: "server"`, the default template): importing this file must not throw there.
+export default TurboModuleRegistry?.get<Spec>('Tugboat') ?? null;

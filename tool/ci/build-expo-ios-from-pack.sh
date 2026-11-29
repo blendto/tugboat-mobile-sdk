@@ -67,6 +67,14 @@ export default function RootLayout() {
 TSX
 echo "::endgroup::"
 
+# A Release build bundles the JavaScript in an Xcode phase. The default template has
+# `web.output: "server"`, so Expo Router also loads the root layout under react-native-web to
+# build its server manifest; importing the package there used to throw (BLE-737).
+echo "::group::Release JavaScript bundle (expo export:embed)"
+CI=1 npx expo export:embed --platform ios --dev false --entry-file node_modules/expo-router/entry.js \
+  --bundle-output "$work/release.jsbundle" --reset-cache
+echo "::endgroup::"
+
 echo "::group::expo prebuild --platform ios --clean"
 npx expo prebuild --platform ios --clean --no-install
 cd ios
