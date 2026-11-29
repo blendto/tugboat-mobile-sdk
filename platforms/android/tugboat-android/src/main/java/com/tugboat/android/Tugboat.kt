@@ -8,6 +8,7 @@ import androidx.navigation.NavController
 import com.tugboat.android.engine.EngineTransport
 import com.tugboat.android.engine.JniEngineTransport
 import com.tugboat.android.evidence.EvidenceRecorder
+import com.tugboat.android.host.SinkLedger
 import com.tugboat.android.outbox.OutboxPolicy
 import com.tugboat.android.outbox.OutboxSettings
 import com.tugboat.android.outbox.Outboxes
@@ -121,6 +122,7 @@ object Tugboat {
         LaunchCorrelation.resetForTests()
         NavigationObservation.resetForTests()
         Outboxes.resetForTests()
+        SinkLedger.process.resetForTests()
     }
 
     /** JVM tests only: replaces [JniEngineTransport.open] for [start]. */
@@ -306,6 +308,29 @@ object Tugboat {
     @JvmStatic
     fun clearPendingData() {
         guarded("clearPendingData") { Outboxes.clear() }
+    }
+
+    /**
+     * Reads the sink health (Flutter's `TugboatSinkHealth`): how many capture
+     * deliveries are pending, accepted and dropped. Callable from any thread
+     * and in any state; [onResult] runs once, later, on the main thread (on the calling thread if
+     * the main looper cannot take it), and
+     * a throwing [onResult] is logged and never reaches the app. Totals are
+     * process-wide: they include every earlier session and a session still
+     * delivering its last events after [stop], and are zero before the first
+     * session. Nothing is sent to the collector.
+     */
+    @JvmStatic
+    fun health(onResult: (TugboatSinkHealth) -> Unit) {
+        val deliver = { health: TugboatSinkHealth ->
+            // Always on the main thread, and whatever happens there stays here.
+            val posted = guarded("health") { main.post { guarded("health callback") { onResult(health) } } }
+            if (posted != true) guarded("health callback") { onResult(health) }
+        }
+        val read = guarded("health") {
+            SinkLedger.process.read { deliver(TugboatSinkHealth(it.pending, it.accepted, it.dropped)) }
+        }
+        if (read == null) deliver(TugboatSinkHealth(0, 0, 0))
     }
 
     /** The runtime user id stamped on later events; null clears it. Kept across [stop] and [start]. */

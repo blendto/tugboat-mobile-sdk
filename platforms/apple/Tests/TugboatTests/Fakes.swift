@@ -30,9 +30,25 @@ final class FakeEngineTransport: EngineTransport {
     var overlappingSubmits = 0
     var closed = false
     var submittedAtClose: Int?
+    var healthQueries: [String] = []
+    var queuedHealth: [EngineResponse] = []
+    var healthResponse = healthOf(pending: 0, accepted: 0, dropped: 0)
   }
 
   private let state = Locked(State())
+
+  /// Every `engine.health` query, kept apart from `submitted` so ordinary sequences stay readable.
+  var healthQueries: [String] { state.current.healthQueries }
+
+  /// The answer to the next `engine.health` query; with none queued a query gets `healthResponse`.
+  func enqueueHealth(_ response: EngineResponse) {
+    state.withLock { $0.queuedHealth.append(response) }
+  }
+
+  /// What a health query gets when none is queued (zeros by default).
+  func setHealthResponse(_ response: EngineResponse) {
+    state.withLock { $0.healthResponse = response }
+  }
 
   /// Called on the engine queue with each submitted message.
   var onSubmit: ((String) -> Void)?
@@ -54,6 +70,10 @@ final class FakeEngineTransport: EngineTransport {
     let text = String(decoding: message, as: UTF8.self)
     let onEngineQueue = TestQueues.onEngineQueue
     let response = state.withLock { (state: inout State) -> EngineResponse in
+      if text.hasPrefix("{\"type\":\"engine.health\"") {
+        state.healthQueries.append(text)
+        return state.queuedHealth.isEmpty ? state.healthResponse : state.queuedHealth.removeFirst()
+      }
       if state.inSubmit {
         state.overlappingSubmits += 1
       }
@@ -78,6 +98,13 @@ final class FakeEngineTransport: EngineTransport {
 
 func ok(_ effects: String...) -> EngineResponse {
   response(TB_SESSION_OK, "{\"type\":\"test\",\"records\":[],\"effects\":[" + effects.joined(separator: ",") + "]}")
+}
+
+func healthOf(pending: Int64, accepted: Int64, dropped: Int64) -> EngineResponse {
+  response(
+    TB_SESSION_OK,
+    "{\"type\":\"engine.health\",\"result\":{\"health\":{\"sinks\":{\"pending\":\(pending),\"accepted\":\(accepted),\"dropped\":\(dropped)}}},\"effects\":[]}"
+  )
 }
 
 func response(_ status: tb_session_status, _ json: String) -> EngineResponse {

@@ -37,6 +37,7 @@ Tugboat.deactivate()                         // back to dormant
 Tugboat.lifecycleState; Tugboat.isActivated; Tugboat.activationRequestId
 Tugboat.setUserId(id); Tugboat.setTraits(map); Tugboat.stop()
 Tugboat.clearPendingData()                   // delete what the durable outbox keeps
+Tugboat.health { h -> h.pending; h.accepted; h.dropped }  // sink health, see Sink health
 Tugboat.trackNavigation(navController)       // Jetpack Navigation, optional
 Tugboat.eventHook(source, parameterPolicy).record(name, parameters)
 Tugboat.beginNetworkCall(method, route).complete(statusCode)  // or fail(NetworkFailure)
@@ -170,6 +171,19 @@ The same contract as Flutter's `TugboatReplay` (`lifecycle.dart`):
   foreground window until its next resume, so captures wait for it (taps
   still attach). Two `activate` calls with different ids in one main-thread
   turn give a short first session; Flutter coalesces them per frame.
+
+## Sink health
+
+`Tugboat.health(onResult)` reads the collector sink's counters (Flutter's `TugboatSinkHealth`, same
+field names and meaning): `pending` (events and frames queued, waiting for a retry, or in a request),
+`accepted` and `dropped` (running totals).
+
+- Any thread, any state. `onResult` runs once, later, on the main thread. A callback that throws is logged
+  and never reaches the app or the engine thread. Nothing is sent to the collector.
+- The totals are for the whole process, as Dart's sink ledger: a session ending and a new one starting
+  (`activate`, `restart`) do not reset them, and a session still delivering its last events after `stop`
+  is counted until its engine is gone (its final counts then fold into the totals). They are zero before
+  the first session and restart only with the process.
 
 ## Durable outbox
 

@@ -9,6 +9,11 @@
   that is not an array of strings (or has a non-string entry) keeps no error body at all, with one warning
   (JavaScript and both native sides). Pins
   `tugboat-okhttp` 0.1.2, which must be published to Maven Central first.
+- `Tugboat.health()` returns `Promise<{ pending, accepted, dropped }>`, the collector sink's counters
+  with the fields and meaning of Flutter's `TugboatSinkHealth` (BLE-678). The totals are native and for
+  the whole app process, so they include earlier sessions and survive a new activation or a reload of the
+  JavaScript context. It never rejects: zeros where the module is not linked. Android needs
+  `tugboat-android` 0.1.5 and iOS the vendored Swift host 0.1.4, which this version pins.
 
 - Scroll facts (BLE-685): checked on Android (Nokia 5.4) and iOS (simulator) for `ScrollView`, `FlatList`
   with and without `Tugboat.CellRenderer`, horizontal lists and nested scrollers. The hosts already

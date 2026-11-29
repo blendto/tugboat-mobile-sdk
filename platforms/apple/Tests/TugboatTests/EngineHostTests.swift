@@ -14,6 +14,7 @@ final class EngineHostTests: XCTestCase {
   private var captures: RecordingCaptureSink!
   private var shutDowns: Locked<Int>!
   private var host: EngineHost!
+  private var ledger: SinkLedger!
 
   private let factAt = HostTime(monoUs: 5_000, wallUs: 7_000)
   /// `engine.dispose` stamped by the fake clock at shutdown.
@@ -30,9 +31,10 @@ final class EngineHostTests: XCTestCase {
     captures = RecordingCaptureSink()
     let shutDowns = Locked(0)
     self.shutDowns = shutDowns
+    ledger = SinkLedger()
     host = EngineHost(
       transport: transport, queue: queue, http: http, frames: frames, captures: captures, clock: clock,
-      onShutDown: { shutDowns.withLock { $0 += 1 } })
+      onShutDown: { shutDowns.withLock { $0 += 1 } }, ledger: ledger)
   }
 
   override func tearDown() {
@@ -57,12 +59,27 @@ final class EngineHostTests: XCTestCase {
     clock.now().monoUs + ms * 1000
   }
 
+  /// A second host on `ledger`, as a later activation builds.
+  private func hostOnLedger(_ transport: FakeEngineTransport) -> EngineHost {
+    EngineHost(
+      transport: transport, queue: TestQueues.engine(), http: FakeHTTPSender(frames: frames), frames: frames,
+      captures: captures, clock: clock, ledger: ledger)
+  }
+
+  private func readTotal() -> SinkHealth {
+    let read = expectation(description: "ledger read")
+    var total: SinkHealth?
+    ledger.read {
+      total = $0
+      read.fulfill()
+    }
+    wait(for: [read], timeout: 5)
+    return total!
+  }
+
   func testSinkHealthIsReadOnTheEngineQueueAfterPostedWork() {
     transport.enqueue(ok())
-    transport.enqueue(
-      response(
-        TB_SESSION_OK,
-        "{\"type\":\"engine.health\",\"result\":{\"health\":{\"sinks\":{\"pending\":3,\"accepted\":9,\"dropped\":2}}},\"effects\":[]}"))
+    transport.enqueueHealth(healthOf(pending: 3, accepted: 9, dropped: 2))
     post("a")
     let read = expectation(description: "health")
     var health: SinkHealth?
@@ -72,19 +89,25 @@ final class EngineHostTests: XCTestCase {
     }
     wait(for: [read], timeout: 5)
     XCTAssertEqual(health, SinkHealth(pending: 3, accepted: 9, dropped: 2))
-    XCTAssertEqual(transport.submitted.last, "{\"type\":\"engine.health\",\"input\":{}}")
+    XCTAssertEqual(transport.healthQueries.last, "{\"type\":\"engine.health\",\"input\":{}}")
+    XCTAssertEqual(transport.submitted, ["{\"type\":\"a\",\(factAtJSON),\"input\":{}}"])
   }
 
   func testSinkHealthIsNilOnAClosedHost() {
     host.close()
     drain()
+    let read = expectation(description: "health")
     var health: SinkHealth? = SinkHealth(pending: 1, accepted: 1, dropped: 1)
-    host.readSinkHealth { health = $0 }
-    XCTAssertNil(health, "a closed host answers at once, without the engine")
+    host.readSinkHealth {
+      health = $0
+      read.fulfill()
+    }
+    wait(for: [read], timeout: 5)
+    XCTAssertNil(health, "a closed host has no engine to ask")
   }
 
   func testSinkHealthIsNilWhenTheEngineDoesNotAnswer() {
-    transport.enqueue(failure(TB_SESSION_UNSUPPORTED_MESSAGE))
+    transport.enqueueHealth(failure(TB_SESSION_UNSUPPORTED_MESSAGE))
     let read = expectation(description: "health")
     var health: SinkHealth? = SinkHealth(pending: 1, accepted: 1, dropped: 1)
     host.readSinkHealth {
@@ -93,6 +116,65 @@ final class EngineHostTests: XCTestCase {
     }
     wait(for: [read], timeout: 5)
     XCTAssertNil(health)
+  }
+
+  func testAClosingHostStillAnswersAReadQueuedBeforeItsShutdown() {
+    transport.enqueueHealth(healthOf(pending: 2, accepted: 4, dropped: 0))
+    let read = expectation(description: "health")
+    var health: SinkHealth?
+    host.readSinkHealth {
+      health = $0
+      read.fulfill()
+    }
+    host.close()
+    wait(for: [read], timeout: 5)
+    XCTAssertEqual(health, SinkHealth(pending: 2, accepted: 4, dropped: 0))
+  }
+
+  func testTotalsSurviveTheEngineHandleThatCountedThem() {
+    transport.enqueueHealth(healthOf(pending: 1, accepted: 5, dropped: 1))
+    XCTAssertEqual(readTotal(), SinkHealth(pending: 1, accepted: 5, dropped: 1))
+
+    // Closing the host reads its final counts (the dispose's own drops included) into the totals.
+    transport.enqueueHealth(healthOf(pending: 0, accepted: 7, dropped: 3))
+    host.close()
+    drain()
+    XCTAssertEqual(ledger.total(), SinkHealth(pending: 0, accepted: 7, dropped: 3), "only the settled counts remain")
+
+    // A new handle starts from zero, as a new activation does; the totals keep growing.
+    let secondTransport = FakeEngineTransport()
+    let second = hostOnLedger(secondTransport)
+    secondTransport.enqueueHealth(healthOf(pending: 4, accepted: 2, dropped: 1))
+    XCTAssertEqual(readTotal(), SinkHealth(pending: 4, accepted: 9, dropped: 4))
+    second.close()
+    queue.sync {}
+  }
+
+  func testAHostWhoseEngineAnswersNothingAtShutdownKeepsItsLastReadCounts() {
+    transport.enqueueHealth(healthOf(pending: 1, accepted: 6, dropped: 2))
+    _ = readTotal()
+
+    transport.enqueueHealth(failure(TB_SESSION_UNSUPPORTED_MESSAGE))
+    host.close()
+    drain()
+    XCTAssertEqual(ledger.total(), SinkHealth(pending: 0, accepted: 6, dropped: 2))
+  }
+
+  func testAHostStillDrainingStaysInTheTotalsUntilItShutsDown() {
+    transport.enqueueHealth(healthOf(pending: 3, accepted: 1, dropped: 0))
+    let secondTransport = FakeEngineTransport()
+    let second = hostOnLedger(secondTransport)
+    secondTransport.enqueueHealth(healthOf(pending: 1, accepted: 0, dropped: 0))
+    XCTAssertEqual(readTotal(), SinkHealth(pending: 4, accepted: 1, dropped: 0))
+    second.close()
+    drain()
+  }
+
+  func testAReadWithNoHostAnswersWithTheSettledTotals() {
+    transport.enqueueHealth(healthOf(pending: 0, accepted: 2, dropped: 1))
+    host.close()
+    drain()
+    XCTAssertEqual(readTotal(), SinkHealth(pending: 0, accepted: 2, dropped: 1))
   }
 
   func testPostsAreSubmittedInOrderOnTheEngineQueue() {

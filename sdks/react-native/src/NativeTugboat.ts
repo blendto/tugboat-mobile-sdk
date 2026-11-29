@@ -20,6 +20,11 @@ export interface Spec extends TurboModule {
   // whose native view was never created masks the React root view (or the whole frame).
   expectMask(id: string): void;
   releaseMask(id: string): void;
+  /**
+   * The sink counters of the native SDK, `{pending, accepted, dropped}` (numbers), for the whole
+   * process. Resolves once, never rejects.
+   */
+  health(): Promise<Object>;
   setUserId(id: string | null): void;
   setTraits(traits: Object): void;
 }

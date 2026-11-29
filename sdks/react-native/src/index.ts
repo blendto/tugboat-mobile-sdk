@@ -7,6 +7,10 @@ import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
+import { readSinkHealth } from './health';
+import type { TugboatSinkHealth } from './health';
+
+export type { TugboatSinkHealth } from './health';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -250,6 +254,25 @@ export const Tugboat = {
       console.warn('[Tugboat] trackNavigation failed', e);
       return () => {};
     }
+  },
+  /**
+   * The sink health (Flutter's `TugboatSinkHealth`): how many capture deliveries are `pending`,
+   * `accepted` and `dropped`. The totals are native, for the whole app process, so they include
+   * every earlier session and survive a new activation or a reload. Nothing is sent to the
+   * collector. Never rejects: where native cannot answer (the module is not linked, or the
+   * platform is not Android or iOS), the answer is zeros.
+   */
+  health(): Promise<TugboatSinkHealth> {
+    return readSinkHealth(supported ? NativeTugboat : null, (message, error) => {
+      if (error === undefined) {
+        if (!warned) {
+          warned = true;
+          console.warn(message);
+        }
+      } else {
+        console.warn(message, error);
+      }
+    });
   },
   setUserId(id: string | null): void {
     call('setUserId', () => NativeTugboat!.setUserId(id));

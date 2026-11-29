@@ -642,6 +642,18 @@ void test_engine_health_counts() {
   CHECK(contains(submit(engine, health).json, "\"accepted\":1,"));
   CHECK(submit(engine, start_message(100)).status == TB_SESSION_OK);
   CHECK(contains(submit(engine, health).json, "\"accepted\":3,"));
+  // The hosts read their final counts with an `engine.health` sent after
+  // `engine.dispose`: queries are answered on a disposed engine, with nothing
+  // pending and the totals kept (`dropped` counts only what the dispose threw
+  // away, here nothing).
+  CHECK(submit(engine, fact("session.end", 200, "{}")).status ==
+        TB_SESSION_OK);
+  CHECK(submit(engine, "{\"type\":\"engine.dispose\",\"input\":{}}")
+            .status == TB_SESSION_OK);
+  auto after = submit(engine, health);
+  CHECK(after.status == TB_SESSION_OK);
+  CHECK(contains(after.json,
+                 "\"sinks\":{\"pending\":0,\"accepted\":4,\"dropped\":0}"));
   tb_session_engine_destroy(engine);
 }
 

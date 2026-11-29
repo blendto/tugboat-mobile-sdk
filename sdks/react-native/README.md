@@ -27,7 +27,11 @@ Tugboat.start({
 <Tugboat.Sensitive>{/* card fields, ... */}</Tugboat.Sensitive>
 ```
 
-Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch`,
+Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`, and `health()`, which returns a
+`Promise<{ pending, accepted, dropped }>`: the collector sink's counters (Flutter's `TugboatSinkHealth`,
+same names and meaning). They are native and for the whole app process, so they include earlier
+sessions and survive a new activation or a reload; they are zero before the first session. It never
+rejects (zeros where the native module is not linked) and sends nothing to the collector. `fetch`,
 `XMLHttpRequest` and, in Expo, `expo/fetch` are recorded through an OkHttp interceptor
 (path only). On Android the interceptor comes from an `OkHttpClientProvider` client
 factory that the package installs at process start. React Native has one factory slot:

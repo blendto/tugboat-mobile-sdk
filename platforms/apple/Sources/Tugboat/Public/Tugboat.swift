@@ -241,6 +241,26 @@ public enum Tugboat {
     outbox?.wipe()
   }
 
+  /// Reads the sink health (Flutter's `TugboatSinkHealth`): how many capture
+  /// deliveries are pending, accepted and dropped. Any thread, any state;
+  /// `completion` runs once, later, on the main queue. Totals are
+  /// process-wide: they include every earlier session and a session still
+  /// delivering its last events after `stop()`, and are zero before the first
+  /// session. Nothing is sent to the collector.
+  public static func health(completion: @escaping (TugboatSinkHealth) -> Void) {
+    SinkLedger.process.read { health in
+      let result = TugboatSinkHealth(pending: health.pending, accepted: health.accepted, dropped: health.dropped)
+      DispatchQueue.main.async { completion(result) }
+    }
+  }
+
+  /// `health(completion:)` as an `async` call.
+  public static func health() async -> TugboatSinkHealth {
+    await withCheckedContinuation { continuation in
+      health { continuation.resume(returning: $0) }
+    }
+  }
+
   /// The process's durable outbox (tests replace it); nil when Application
   /// Support is unavailable.
   static var outbox: Outbox? = Outbox.shared

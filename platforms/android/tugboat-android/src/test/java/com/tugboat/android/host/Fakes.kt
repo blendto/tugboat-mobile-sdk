@@ -28,10 +28,25 @@ internal class FakeEngineTransport(vararg responses: EngineResponse) : EngineTra
 
     fun enqueue(response: EngineResponse) = queued.addLast(response)
 
+    /** Every `engine.health` query, kept apart from [submitted] so ordinary sequences stay readable. */
+    val healthQueries = CopyOnWriteArrayList<String>()
+    private val queuedHealth = ArrayDeque<EngineResponse>()
+
+    /** The answer to the next `engine.health` query; with none queued a query gets [healthResponse]. */
+    fun enqueueHealth(response: EngineResponse) = queuedHealth.addLast(response)
+
+    var healthResponse: EngineResponse = healthOf(0, 0, 0)
+
     override fun submit(message: ByteArray): EngineResponse {
         if (!inSubmit.compareAndSet(false, true)) overlappingSubmits++
         try {
-            submitted += message.toString(Charsets.UTF_8)
+            val text = message.toString(Charsets.UTF_8)
+            if (text.startsWith("{\"type\":\"engine.health\"")) {
+                healthQueries += text
+                throwOnSubmit?.let { throw it }
+                return queuedHealth.removeFirstOrNull() ?: healthResponse
+            }
+            submitted += text
             submitThreads += Thread.currentThread()
             throwOnSubmit?.let { throw it }
             return queued.removeFirstOrNull() ?: ok()
@@ -46,6 +61,12 @@ internal class FakeEngineTransport(vararg responses: EngineResponse) : EngineTra
         onClose()
     }
 }
+
+internal fun healthOf(pending: Long, accepted: Long, dropped: Long): EngineResponse = response(
+    EngineStatus.OK,
+    "{\"type\":\"engine.health\",\"result\":{\"health\":{\"sinks\":{\"pending\":$pending," +
+        "\"accepted\":$accepted,\"dropped\":$dropped}}},\"effects\":[]}",
+)
 
 internal fun ok(vararg effects: String): EngineResponse = response(
     EngineStatus.OK,

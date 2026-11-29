@@ -3,6 +3,8 @@ package com.tugboat.reactnative
 import android.app.Application
 import android.content.pm.PackageManager
 import android.util.Log
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.module.annotations.ReactModule
@@ -10,8 +12,10 @@ import com.tugboat.android.AppInfo
 import com.tugboat.android.CollectorConfig
 import com.tugboat.android.Tugboat
 import com.tugboat.android.TugboatConfig
+import com.tugboat.android.TugboatSinkHealth
 import com.tugboat.android.adapter.TugboatAdapterApi
 import com.tugboat.android.adapter.TugboatAdapters
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Each method is one call to the same-named `Tugboat` function. Nothing throws into the app. */
 @OptIn(TugboatAdapterApi::class)
@@ -90,6 +94,33 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     override fun expectMask(id: String) = guarded("expectMask") { ReactNativeMasks.expect(id) }
 
     override fun releaseMask(id: String) = guarded("releaseMask") { ReactNativeMasks.release(id) }
+
+    /**
+     * The process-wide sink counters. The promise resolves once and never rejects: `Tugboat.health`
+     * never throws into its callback's caller, and a failure to build the answer resolves zeros.
+     */
+    override fun health(promise: Promise) {
+        val answered = AtomicBoolean(false)
+        fun answer(health: TugboatSinkHealth) {
+            if (!answered.compareAndSet(false, true)) return
+            guarded("health") {
+                promise.resolve(
+                    Arguments.createMap().apply {
+                        // Doubles: a JavaScript number holds a count exactly far beyond any real one.
+                        putDouble("pending", health.pending.toDouble())
+                        putDouble("accepted", health.accepted.toDouble())
+                        putDouble("dropped", health.dropped.toDouble())
+                    },
+                )
+            }
+        }
+        try {
+            Tugboat.health { answer(it) }
+        } catch (t: Throwable) {
+            Log.w(TAG, "health failed", t)
+            answer(TugboatSinkHealth(0, 0, 0))
+        }
+    }
 
     override fun setUserId(id: String?) = guarded("setUserId") { Tugboat.setUserId(id) }
 

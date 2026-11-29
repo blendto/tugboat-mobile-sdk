@@ -32,6 +32,8 @@ final class EngineHost {
   private let clock: HostClock
   private let maxConsecutiveInternalErrors: Int
   private let onShutDown: () -> Void
+  /// The process-wide sink totals this host reports to; its counters die with its engine handle.
+  private let ledger: SinkLedger
 
   /// Gates new posts; any thread reads it.
   private let accepting = Locked(true)
@@ -62,8 +64,10 @@ final class EngineHost {
     scenes: SceneWatchSink = NoSceneWatch(),
     clock: HostClock = SystemHostClock(),
     maxConsecutiveInternalErrors: Int = EngineHost.defaultMaxConsecutiveInternalErrors,
-    onShutDown: @escaping () -> Void = {}
+    onShutDown: @escaping () -> Void = {},
+    ledger: SinkLedger = .process
   ) {
+    self.ledger = ledger
     self.transport = transport
     self.queue = queue
     self.http = http
@@ -73,6 +77,7 @@ final class EngineHost {
     self.clock = clock
     self.maxConsecutiveInternalErrors = maxConsecutiveInternalErrors
     self.onShutDown = onShutDown
+    ledger.register(self)
   }
 
   /// Starts a host on a new `tugboat.engine` queue; the host owns
@@ -144,15 +149,15 @@ final class EngineHost {
 
   /// Reads the collector sink's health from the engine, on the engine queue,
   /// after already-posted work: `completion` gets it there, or nil when the
-  /// host is closed or the engine does not answer. Nothing here is sent to the
+  /// host has shut down or the engine does not answer. A host that `close`
+  /// stopped accepting posts still answers until its shutdown runs (its last
+  /// `session_end` may still be delivering). Nothing here is sent to the
   /// collector.
   func readSinkHealth(_ completion: @escaping (SinkHealth?) -> Void) {
-    guard accepting.current else {
-      completion(nil)
-      return
-    }
     queue.async {
-      completion(self.active ? self.querySinkHealth() : nil)
+      let health = self.active ? self.querySinkHealth() : nil
+      if let health = health { self.ledger.update(self, health) }
+      completion(health)
     }
   }
 
@@ -254,6 +259,10 @@ final class EngineHost {
     guard active else { return }
     active = false
     dispose()
+    // Read after the dispose, which counts the events and frames still queued as dropped (it does not count
+    // a request in flight or undelivered lifecycle events). A disposed engine still answers queries; one that
+    // does not leaves the ledger the counts of the last read.
+    ledger.retire(self, last: querySinkHealth())
     timers.cancelAll()
     http.close()
     transport.close()
