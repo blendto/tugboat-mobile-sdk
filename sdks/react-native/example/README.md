@@ -71,7 +71,7 @@ builds with and without `testID`s, 3 cold launches each of the fixed tap script
 `tools/gate.py`, and the cross-OS and resolved-tap reports. The last steps of the script tap each
 tab-bar button from two or more tabs; a `# tab-bar <step>` comment line declares such a step, and the
 gate fails when its route key or its fingerprint changes with the focused tab, in either build (BLE-738; the
-example's navigators all set `screenLayout={Tugboat.screenLayout}`). Known exceptions live in
+the example sets `screenLayout={Tugboat.screenLayout}` on its root Stack and its Tab navigator only; the nested ProfileStack and the Mask Lab tab navigator do not). Known exceptions live in
 `tools/gate-allowlist.txt`. See `docs/releases/process.md`. Two build-time switches back it:
 `STRIP_TESTID=1` (no `testID`s) and `TUGBOAT_COLLECTOR_PORT=<port>` (the collector URL in the
 bundle; `src/tugboat.ts` keeps 3000).

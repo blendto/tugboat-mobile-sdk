@@ -145,7 +145,7 @@ share a fingerprint, every step keeps its fingerprint across launches, and a tab
 button (a `# tab-bar <step>` line of `script-main.txt`, tapped from two or more tabs) has one
 route key and one fingerprint on every tab, in both builds (BLE-738; a screen marker scopes ordinals,
 so the focused screen's own controls do not move an unnamed button's ordinal; the example sets
-`Tugboat.screenLayout` on every navigator). It also prints,
+`Tugboat.screenLayout` on its root Stack and its Tab navigator only, not on the nested ProfileStack or the Mask Lab tab navigator). It also prints,
 without gating, the resolved-tap share per OS (a warning under 90%) and the share of steps
 whose `canonicalPath` and fingerprint match across the two OSes. It fails when a run is missing, a launch ran fewer steps than the script, or a control tap
 resolved to nothing (unless allowlisted). It picks a free collector port, takes the shared device
