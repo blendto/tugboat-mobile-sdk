@@ -1,7 +1,7 @@
 # Agent prompt: tag your key flows
 
 Give the prompt below to a coding agent (Claude Code, Cursor, Codex and
-similar) in your app's repository. It adds `tugboatTag` to the controls of
+similar) in your app's repository. It adds `tugboatTag` (`testID` in React Native) to the controls of
 your key flows, following [tagging.md](tagging.md), and reports what it
 tagged for you to review. Install and start the Tugboat SDK first; the
 prompt only adds tags.
@@ -30,6 +30,9 @@ navigation tabs).
      (`import com.tugboat.android.compose.tugboatTag`).
    - Android Views: `view.tugboatTag = "flow.control"` where the view is
      bound (`import com.tugboat.android.tugboatTag`).
+   - React Native: the `testID` prop on the control itself
+     (`<Pressable testID="flow.control">`). There is no `tugboatTag`. Do not
+     add `accessibilityLabel`, and do not use a visible string as the id.
    If the toolkit is not one of these, stop and say so.
 
 2. List the key flows and, for each, the screens and the controls a user
@@ -47,7 +50,8 @@ navigation tabs).
 4. Never build a tag from data. Do not tag inside a loop, list builder or
    `ForEach` with an interpolated id such as `"row_${item.id}"`. If every
    row has the same control, give it one constant tag
-   (`cart.item_remove`), or leave it untagged.
+   (`cart.item_remove`), or leave it untagged. In React Native never build a
+   `testID` from an item id: the SDK ignores it and it is still sent.
 
 5. Prefer tagging once in shared code:
    - If a component exists for one purpose (a `CheckoutPayButton`, the app's
@@ -61,9 +65,9 @@ navigation tabs).
    add dependencies, or touch files outside the key flows.
 
 7. Do not pass `accessibility: true` (Compose: `accessibility = true`)
-   unless the team asked for it. Never remove or change an existing
-   `accessibilityIdentifier`, `testTag`, `Semantics` identifier, `Key` or
-   `android:id`. Keep existing `tugboatTag` values as they are; add
+   unless the team asked for it (React Native has no such option). Never remove or change an existing
+   `accessibilityIdentifier`, `testTag`, `Semantics` identifier, `Key`,
+   `android:id` or existing `testID`. Keep existing `tugboatTag` values as they are; add
    tags, never rename them.
 
 8. Build the app (or run its analyzer) to check that it still compiles.

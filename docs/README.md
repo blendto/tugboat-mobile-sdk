@@ -9,6 +9,7 @@ gates, canaries) are not listed below.
 ## Getting started
 
 - [SDK README](../sdks/flutter/packages/tugboat/README.md) — install, public API, configuration, and limits
+- [React Native install and setup](integration/react-native.md) — `@tugboat-ai/react-native`: install, activation, screens, masking, tags, network evidence, outbox
 - [Tagging controls](integration/tagging.md) — `tugboatTag` on every SDK, naming rules, the `accessibility` option, and an [agent prompt](integration/tagging-agent-prompt.md)
 - [Collector integration](integration/collector.md) — HTTP wire behavior for Flutter and the native SDKs
 - [Experimental native CPU capture](integration/native-cpu-experimental.md) — opt-in native CPU backend and fallback rules

@@ -1,5 +1,26 @@
 # Artifact compatibility
 
+## At a glance (2026-11-29)
+
+Each SDK's version against the engine it compiles in, the runtime it uses, the
+collector contract and the minimum OS. **Unreleased** means on `main` with no
+tag and not on its registry yet: it ships with the next tag. Registries were
+checked on 2026-11-29 (npm, Maven Central, pub.dev, git tags). The per-release
+history is the table below.
+
+| SDK | Published | On `main` | Session engine | Capture runtime | Minimum OS and toolchain |
+| --- | --- | --- | --- | --- | --- |
+| Flutter `tugboat` (pub.dev) | 0.12.15 | 0.12.15 | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` 0.1.1 | Android `minSdk` 21, iOS 15; Flutter 3.35.0, Dart 3.9.2 |
+| Android `tugboat-android` (Maven Central) | 0.1.2 | 0.1.5 (**unreleased**; 0.1.3 and 0.1.4 were never published) | Compiled in from `core/session-engine`: 0.1.2 on `main` (**unreleased**) | `capture-runtime` 0.3.1 | `minSdk` 24 |
+| Android `tugboat-okhttp` (Maven Central) | 0.1.1 | 0.1.2 (**unreleased**) | None | Needs `tugboat-android` | `minSdk` 24; OkHttp 3.14.9 or later |
+| Apple `Tugboat` (CocoaPods trunk) | 0.1.3 (the last trunk version) | 0.1.4 (**unreleased**) | 0.1.2 on `main` (**unreleased**); trunk `TugboatSessionEngine` 0.1.1 is the last | `TugboatCaptureRuntime` 0.2.0 | iOS 15 |
+| `@tugboat-ai/react-native` (npm) | 0.0.11 | 0.0.14 (**unreleased**; 0.0.12 and 0.0.13 were never published) | Compiled in: see the React Native rows below | See the React Native rows below | React Native 0.88 or later (New Architecture); Android `minSdk` 24; iOS 15.1; Expo SDK 58 or later |
+
+**Collector.** Every SDK sends the wire contract in
+[collector.md](../integration/collector.md) (frames are schema-v10 records).
+No minimum collector version is declared for any SDK: the contract changes
+only as the rows below say, and a contract change is called out in the row.
+
 | Adapter | Adapter version | Native runtime |
 | --- | --- | --- |
 | Flutter `tugboat` | 0.12.15 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.15, and `tugboat_http` 0.12.15. A `TugboatHttpClient` wrapped in another records each call once. No capture contract change. |
@@ -49,6 +70,8 @@
 | Flutter `tugboat` | 0.8.13 | Android `capture-runtime` 0.1.x compiled from monorepo sources (hosted Maven is not required). Apple `TugboatCaptureRuntime` 0.1.x compiled from monorepo sources (unpublished CocoaPod is not required). Plugin iOS floor 12; native capture still reports unsupported below iOS 15. |
 | Flutter `tugboat` | 0.8.12 | none (Flutter `flutterRepaintBoundary` only; session identity stamp patch) |
 | Apple `TugboatCaptureRuntime` | 0.1.0 | CocoaPods trunk / SwiftPM git tag; iOS 15 live Flutter-layer CPU path |
+| `@tugboat-ai/react-native` | 0.0.14 | **Unreleased** (npm has 0.0.11). Pins Android `tugboat-android` `0.1.5` and `tugboat-okhttp` `0.1.2` (**neither is on Maven Central yet**: publish them before the npm release, or an app cannot resolve them) with Android `capture-runtime` `0.3.1`. iOS compiles the Swift host `0.1.4`, the session engine `0.1.2` and `TugboatCaptureRuntime` `0.2.0` from the package (**all unreleased**; no CocoaPods dependency). React Native 0.88 or later, Android `minSdk` 24, iOS 15.1. `networkRoutes`, error-body URL rules, `health()`, `<Tugboat.CellRenderer>`, `Tugboat.screenLayout` and native masks are new in 0.0.12 to 0.0.14. |
+| `@tugboat-ai/react-native` | 0.0.11 | **Published** on npm (2026-11-29, tag `react-native-v0.0.11`). Pins Android `tugboat-android` `0.1.1` and `tugboat-okhttp` `0.1.0` (Maven Central). iOS compiles the Swift host `0.1.1`, the session engine `0.1.0` line and `TugboatCaptureRuntime` `0.2.0` from the package (no CocoaPods dependency). React Native 0.88 or later, Android `minSdk` 24, iOS 15.1. |
 | `@tugboat-ai/react-native` | 0.0.8 | Published on npm as `@tugboat-ai/react-native` 0.0.8. Pins Android `tugboat-android` and `tugboat-okhttp` `0.1.0` (Maven Central) and Apple `Tugboat` `0.1.0` (CocoaPods trunk). |
 
 The native SDKs, Android `tugboat-android` (Maven Central) and Apple `Tugboat` (CocoaPods trunk), both 0.1.0, follow
