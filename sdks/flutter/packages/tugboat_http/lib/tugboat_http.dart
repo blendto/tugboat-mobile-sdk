@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart' as http;
 import 'package:tugboat/tugboat.dart';
 
@@ -9,9 +11,18 @@ import 'package:tugboat/tugboat.dart';
 ///
 /// Wrap a retrying client on the outside to observe one logical call.
 /// Closing this client closes [inner].
+///
+/// If [inner] (or a client below it) is another [TugboatHttpClient], the
+/// outermost one records the call and the inner one skips it, so each call is
+/// recorded once. The mark is a [Zone] value on the inner send for the same
+/// method and URL; it is never a header and never leaves the process. A
+/// different request made while that send runs (a token fetch, say) is its own
+/// call. Install one adapter per client stack all the same.
 class TugboatHttpClient extends http.BaseClient {
   TugboatHttpClient(http.Client inner, {required this.routeResolver})
     : _inner = inner;
+
+  static final Object _markKey = Object();
 
   final http.Client _inner;
 
@@ -20,10 +31,17 @@ class TugboatHttpClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (_isMarkedByOuterClient(request)) return _inner.send(request);
     final call = _begin(request);
     final http.StreamedResponse response;
     try {
-      response = await _inner.send(request);
+      // The mark exists only while this client records the call.
+      response = call == null
+          ? await _inner.send(request)
+          : await runZoned(
+              () => _inner.send(request),
+              zoneValues: {_markKey: (request.method, request.url)},
+            );
     } catch (error) {
       try {
         call?.fail(
@@ -42,6 +60,18 @@ class TugboatHttpClient extends http.BaseClient {
       // Evidence failures must never prevent delivery of a response.
     }
     return response;
+  }
+
+  /// True while an outer [TugboatHttpClient] is recording this same call.
+  bool _isMarkedByOuterClient(http.BaseRequest request) {
+    try {
+      final mark = Zone.current[_markKey];
+      return mark is (String, Uri) &&
+          mark.$1 == request.method &&
+          mark.$2 == request.url;
+    } catch (_) {
+      return false;
+    }
   }
 
   TugboatNetworkCall? _begin(http.BaseRequest request) {

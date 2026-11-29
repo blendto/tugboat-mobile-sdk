@@ -1,3 +1,10 @@
+## 0.12.15
+
+### Changed
+
+- Documentation: install one adapter per client stack. Compatibility release
+  for `tugboat` 0.12.15; its `tugboat` floor is now `^0.12.15`.
+
 ## 0.12.14
 
 ### Changed

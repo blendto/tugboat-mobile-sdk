@@ -1,3 +1,13 @@
+## 0.12.15
+
+### Fixed
+
+- A `TugboatHttpClient` wrapped in another `TugboatHttpClient` recorded each
+  call twice. The outermost client now records it and the inner one skips it,
+  through a Dart zone value on the inner send (same method and URL; never a
+  header). README: install one adapter per client stack. Its `tugboat` floor is
+  now `^0.12.15`.
+
 ## 0.12.14
 
 ### Changed

@@ -113,4 +113,65 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     }
   });
+
+  testWidgets('a client wrapped in another records each call once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: TugboatReplay.wrapApp(
+          config: const TugboatReplayConfig(enabled: true),
+          child: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await tester.pump();
+    try {
+      final events = TugboatReplay.controller!.session!.events.where(
+        (event) => event.type == 'network_call',
+      );
+      final tokenUrl = Uri.parse('https://example.test/token');
+      late final TugboatHttpClient tokenClient;
+      var innerResolutions = 0;
+      final transport = _Transport((request) async {
+        if (request.url.path == '/users/secret') {
+          // A different request made while the marked send runs is its own call.
+          await tokenClient.get(tokenUrl);
+        }
+        return http.StreamedResponse(const Stream.empty(), 200);
+      });
+      tokenClient = TugboatHttpClient(
+        transport,
+        routeResolver: (_) => '/token',
+      );
+      final inner = TugboatHttpClient(
+        transport,
+        routeResolver: (_) {
+          innerResolutions++;
+          return '/inner';
+        },
+      );
+      final outer = TugboatHttpClient(inner, routeResolver: (_) => '/outer');
+
+      expect((await outer.get(url)).statusCode, 200);
+
+      expect(events.map((e) => e.data['route']), ['/token', '/outer']);
+      expect(innerResolutions, 0);
+
+      // Alone, the inner client is the outermost and records.
+      await inner.get(Uri.parse('https://example.test/alone'));
+      expect(events.last.data['route'], '/inner');
+      expect(events, hasLength(3));
+
+      // The mark ends with the call.
+      await outer.get(Uri.parse('https://example.test/again'));
+      expect(events, hasLength(4));
+      expect(events.last.data['route'], '/outer');
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      TugboatReplay.resetForTest();
+      await tester.pump(const Duration(seconds: 10));
+    }
+  });
 }

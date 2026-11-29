@@ -40,6 +40,15 @@ void observeOrders(Dio dio) {
 has `data['statusCode']`. Use the interceptor once per client and skip manual
 `beginNetworkCall` instrumentation for the same requests.
 
+## One adapter per client stack
+
+Install one adapter per client stack. Installing `TugboatDioInterceptor`
+twice on one `Dio` records each call once (`install` refuses a duplicate).
+Do not also point Dio at a `package:http` client that is a
+`TugboatHttpClient` (through `IOHttpClientAdapter` or an `http`-based
+adapter): both would record the call. Use `tugboat_dio` or `tugboat_http`
+for a stack, not both.
+
 ## Choose which calls to record
 
 `routeResolver` returns the path written into session evidence. Use stable,

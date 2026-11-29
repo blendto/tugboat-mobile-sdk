@@ -25,6 +25,12 @@ The wrapper owns the inner client. To observe one call across retries, pass
 your configured retry client as the inner client. Top-level `http.get` and
 other clients bypass this wrapper.
 
+Install one adapter per client stack: do not also wrap the same client with
+`tugboat_dio`. If a `TugboatHttpClient` ends up inside another one, the
+outermost records the call and the inner one skips it, so each call is
+recorded once. Over `cupertino_http`, `cronet_http` or `ok_http` there is no
+second adapter to record it twice.
+
 The resolver runs only while Tugboat accepts evidence. Return a bounded
 absolute route or `null` to skip the request. Prefer route templates to keep
 identifiers out of evidence. Tugboat records the method, route, duration to
