@@ -16,7 +16,8 @@ internal class CanonicalPath(val segments: List<String>, val inListItem: Boolean
  * Builds canonical paths (design note 6.1).
  *
  * - A segment is the platform token ([PlatformToken]; a toolkit region host
- *   takes its region's host token) plus `#<ordinal>`, or
+ *   takes its region's host token; a view the host's token mapper names, a
+ *   React Native view, takes the mapper's portable role token) plus `#<ordinal>`, or
  *   `#<entry name>` when the view has a resource id or name (`%`, `#` and `/` in it are percent-escaped). A repeated named token
  *   gets a further `#<ordinal>` (`Button#save#1`).
  * - Only kept views ([ViewRules.isKept]) get segments; the rest collapse.
@@ -29,10 +30,14 @@ internal class CanonicalPath(val segments: List<String>, val inListItem: Boolean
  * The route root itself is not part of the path.
  */
 internal class CanonicalPathBuilder(private val names: ResourceNames) {
+    /** The host's token mapper, read per call so a later `setViewTokenMapper` applies ([ViewTokens]). */
+    var mapper: () -> ((View) -> String?)? = { null }
+
     /** [target]'s path below [root], or null when [target] is not inside it. */
     fun build(root: View, target: View): CanonicalPath? {
         val chain = chainBelow(root, target) ?: return null
         val segments = ArrayList<String>()
+        if (inOtherWindow(root)) segments += MODAL_WINDOW
         var scope = root
         var inListItem = false
         for (view in chain) {
@@ -41,10 +46,10 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
                 segments += "[item:$item]"
                 inListItem = true
                 scope = view
-                if (ViewRules.isKept(view, names)) segments += segment(token(view), 0)
+                if (isKept(view)) segments += segment(token(view), 0)
                 continue
             }
-            if (!ViewRules.isKept(view, names)) continue
+            if (!isKept(view) || isTransparent(view)) continue
             val token = token(view)
             segments += segment(token, ordinal(scope, view, token))
             scope = view
@@ -52,10 +57,56 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
         return CanonicalPath(segments, inListItem)
     }
 
+    /**
+     * [ViewRules.isKept], and with a mapper (React Native) a `View` or `Node` only with a usable
+     * name (its `testID`): a tagged `WebView`, `SurfaceView` or `VideoView` without one is no
+     * segment. A `Pressable`, `Text`, `Image`, `TextInput`, `Switch` and `Scrollable` keep
+     * the usual rule; so does every view the mapper does not know.
+     */
+    fun isKept(view: View): Boolean {
+        if (!ViewRules.isKept(view, names)) return false
+        val role = mappedToken(view)
+        return (role != "View" && role != "Node") || names.entryName(view) != null
+    }
+
+    /** True when the host set a token mapper (React Native). */
+    val hasMapper: Boolean get() = mapper() != null
+
+    /** The mapper's role token for [view] (a React Native view), or null. */
+    fun mappedToken(view: View): String? = ViewTokens.mapped(mapper(), view)
+
+    /**
+     * A view the mapper does not know (not a React Native view) whose nearest mapped
+     * ancestor is a `TextInput`, `Switch`, `Image`, `Text` or `Scrollable` is
+     * part of that component: no segment, no ordinal, and a hit on it is a hit
+     * on the ancestor. Without a mapper nothing is transparent.
+     */
+    fun isTransparent(view: View): Boolean {
+        if (mapper() == null || mappedToken(view) != null) return false
+        var parent = view.parent as? View
+        while (parent != null) {
+            val token = mappedToken(parent)
+            if (token != null) return token in TRANSPARENT_UNDER
+            parent = parent.parent as? View
+        }
+        return false
+    }
+
+    /**
+     * With a mapper (React Native), a target in a window other than the
+     * activity's own (a `Modal`, a dialog) starts with [MODAL_WINDOW]; the rest
+     * of the path is relative to that window's content.
+     */
+    private fun inOtherWindow(root: View): Boolean {
+        if (mapper() == null) return false
+        val main = com.tugboat.android.views.navigation.ViewRouteResolver.activityOf(root.context)?.window?.peekDecorView()
+        return main != null && root.rootView !== main
+    }
+
     /** `Button` or `Button#checkout`; a region host takes its region's host token (`Compose`). */
     fun token(view: View): String {
         val name = names.entryName(view)
-        val platform = Regions.regionOf(view)?.hostToken ?: PlatformToken.name(view)
+        val platform = Regions.regionOf(view)?.hostToken ?: ViewTokens.mapped(mapper(), view) ?: PlatformToken.name(view)
         return if (name == null) platform else "$platform#${escape(name)}"
     }
 
@@ -111,13 +162,16 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
             val child = parent.getChildAt(i)
             when {
                 ViewRules.isExcluded(child) -> Unit
-                itemIndex(child) != null || ViewRules.isKept(child, names) -> out += child
+                itemIndex(child) != null || (isKept(child) && !isTransparent(child)) -> out += child
                 else -> collect(child, out)
             }
         }
     }
 
     companion object {
+        const val MODAL_WINDOW = "Window#modal"
+        private val TRANSPARENT_UNDER = setOf("TextInput", "Switch", "Image", "Text", "Scrollable")
+
         /** [child]'s list item index when its parent is a list, else null. */
         fun itemIndex(child: View): Int? {
             val parent = child.parent as? View ?: return null

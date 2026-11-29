@@ -22,6 +22,17 @@ export interface TugboatConfig {
   captureSystemInput?: boolean;
   captureDiagnostics?: boolean;
   durableOutbox?: boolean;
+  identity?: {
+    /**
+     * Default true: a usable `testID` names its view in the tap path and gives
+     * the tap an alias. A `testID` that looks built from data (`item-8841`, a
+     * UUID, an email, an all-digit or over-long value) is never used. Set false
+     * if your `testID`s can carry user data: no `testID` then enters a path
+     * (use `<Tugboat.Tag id>` instead). Read at `start`. Android only for now;
+     * iOS ignores it until its path grammar ships (BLE-683).
+     */
+    testIdInPath?: boolean;
+  };
   /** Default true. */
   captureNetwork?: boolean;
   /** Record only calls to these hosts. Empty (default): every host. */

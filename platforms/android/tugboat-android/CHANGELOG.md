@@ -1,5 +1,29 @@
 # tugboat-android
 
+## 0.1.3
+
+- React Native paths use portable role tokens. `TugboatAdapters.setViewTokenMapper` (new seam, no
+  change for apps that do not set it) names a view's path token; `ReactNativeIdentity.mapper`
+  builds one from the host's own "is this a React Native view" check, and `roleToken` maps React
+  Native's native views to `View`, `Text`, `Image`, `Scrollable`, `TextInput`, `Switch`,
+  `Pressable` and `Node`, so a React Native tap path reads `Pressable#pay/Text#0` instead of
+  `ViewGroup#pay/TextView#0`. Views that are not React Native views keep their platform token.
+- With a mapper set (React Native apps only), the evidence contract also changes:
+  - The tap alias (`tag`, `tagFingerprint`) is the nearest usable `testID` (or Tugboat tag) at or
+    above a React Native target; resource-id names never give one.
+  - The tap target is the nearest `Pressable`, `TextInput` or `Switch`, else the nearest kept
+    view; a `Text` or `Image` is not a target while one encloses it.
+  - A view the mapper does not know inside a `TextInput`, `Switch`, `Image`, `Text` or
+    `Scrollable` is part of that component (transparent): no path segment, no ordinal, and a tap
+    on it is a tap on the component.
+  - A path in a window other than the activity's (a `Modal`, a dialog) starts with `Window#modal`.
+  - A `View` or `Node` is a path segment only with a usable `testID`; a React Native
+    `WebView`, `SurfaceView` or `VideoView` without one is no segment and not a tap target.
+  Native Views and Compose are unchanged, and the fingerprint schema version is unchanged.
+- `ReactNativeIdentity.usableTestId`: a `testID` built from data is not a usable name: four or
+  more digits in a row, an all-digit value, a UUID, sixteen or more hex digits in a row, an `@`,
+  or more than 64 UTF-8 bytes (not characters).
+
 ## 0.1.2
 
 - A `route` capture now waits for the transition to settle, as Flutter's route barrier does (BLE-577).

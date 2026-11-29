@@ -1,0 +1,30 @@
+{
+  "kind": "identity.reactNativeTestId",
+  "spec": "docs/design/capture-and-fingerprint.md, React Native canonicalization, testID usable or not (the schema 7 floor, rules a to g)",
+  "usable": [
+    "pay",
+    "checkout-button",
+    "tab_home",
+    "row-12",
+    "Login.submit",
+    "abc-def",
+    "short-123",
+    "a/b#c%d",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+    "éééééééééééééééééééééééééééééééé"
+  ],
+  "notUsable": [
+    { "value": "", "rule": "a: empty" },
+    { "value": "7", "rule": "b: all digits" },
+    { "value": "123", "rule": "b: all digits" },
+    { "value": "0007", "rule": "b: all digits" },
+    { "value": "item-8841", "rule": "c: four or more digits" },
+    { "value": "order_20481_total", "rule": "c: four or more digits" },
+    { "value": "3f2504e0-4f89-11d3-9a0c-0305e82c3301", "rule": "d: UUID" },
+    { "value": "deadbeefdeadbeef", "rule": "e: sixteen or more hex digits" },
+    { "value": "hash-0123456789abcdef-x", "rule": "e: sixteen or more hex digits" },
+    { "value": "jane@example.com", "rule": "f: at sign" },
+    { "value": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "rule": "g: 65 bytes" },
+    { "value": "ééééééééééééééééééééééééééééééééé", "rule": "g: 66 UTF-8 bytes in 33 characters" }
+  ]
+}

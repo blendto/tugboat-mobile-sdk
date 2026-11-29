@@ -1,6 +1,7 @@
 package com.tugboat.android.views.identity
 
 import android.view.View
+import com.tugboat.android.adapter.TugboatAdapters
 import com.tugboat.android.views.region.Regions
 
 /**
@@ -22,7 +23,7 @@ internal class AnchorResolver(
     private val names: ResourceNames,
     private val routes: RouteResolver,
 ) {
-    private val paths = CanonicalPathBuilder(names)
+    private val paths = CanonicalPathBuilder(names).apply { mapper = { TugboatAdapters.viewTokenMapper } }
 
     /** Anchors inside toolkit regions, sharing this resolver's routes and paths. */
     val regions = RegionAnchors(names, routes, paths)
@@ -31,8 +32,8 @@ internal class AnchorResolver(
     fun tapEvidence(window: View, x: Float, y: Float): TapEvidence {
         val hit = HitTester.hit(window, x, y) ?: return TapEvidence.failed(TapEvidence.NO_TARGET_AT_POINT)
         regions.tapEvidence(hit, window, x, y)?.let { return it }
-        val target = nearest(hit, window) { ViewRules.isActionable(it) }
-            ?: nearest(hit, window) { ViewRules.isKept(it, names) }
+        val target = nearest(hit, window) { isTarget(it) }
+            ?: nearest(hit, window) { paths.isKept(it) && !paths.isTransparent(it) }
             ?: return TapEvidence.failed(TapEvidence.NO_ACTIONABLE_CANDIDATE)
         val anchor = anchorFor(target, window) ?: return TapEvidence.failed(TapEvidence.RESOLUTION_ERROR)
         return TapEvidence.of(anchor)
@@ -72,9 +73,34 @@ internal class AnchorResolver(
         }
 
     private fun alias(root: View, view: View, ids: IdCounts): String? {
+        // A React Native target: the nearest usable testID (or Tugboat tag) at or above it, up to the
+        // route root, and nothing else; resource-id names (`content`, `action_bar_root`) never count.
+        if (paths.mappedToken(view) != null) {
+            var current: View? = view
+            while (current != null) {
+                (ViewTags.alias(current) ?: if (paths.mappedToken(current) != null) testId(current) else null)?.let { return it }
+                if (current === root) break
+                current = current.parent as? View
+            }
+            return null
+        }
         ViewTags.alias(view)?.let { return it }
         val name = names.entryName(view) ?: return null
         return name.takeIf { ids.count(root, view.id) == 1 }
+    }
+
+    /**
+     * The view a tap resolves to first: an actionable view; with a token mapper (React Native) the
+     * nearest `Pressable`, `TextInput` or `Switch` (a `Text` or `Image` is not a target while one
+     * encloses it), and never an untagged view inside another component.
+     */
+    private fun testId(view: View): String? = ViewTokens.mapped(TugboatAdapters.viewNameProvider, view)
+
+    private fun isTarget(view: View): Boolean {
+        if (!ViewRules.isActionable(view)) return false
+        if (paths.isTransparent(view)) return false
+        val role = paths.mappedToken(view) ?: return true
+        return role == "Pressable" || role == "TextInput" || role == "Switch"
     }
 
     private inline fun nearest(start: View, stop: View, predicate: (View) -> Boolean): View? {

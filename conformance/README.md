@@ -40,6 +40,7 @@ conformance/
     identity_parts/<name>.json      kind fingerprint.identityParts
     label_hash/<name>.json          kind fingerprint.labelHash
     inventory_hash/<name>.json      kind fingerprint.inventoryHash
+    react_native_testid/usable.json accepted and rejected React Native testIDs (host tests only; not run by the engine)
   collector/
     event/<name>.json               kind collector.event
     session_lifecycle/<name>.json   kind collector.sessionLifecycle

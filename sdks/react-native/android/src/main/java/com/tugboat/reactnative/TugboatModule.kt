@@ -34,6 +34,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         // still starts below. A repeated `start` in the same context (Fast Refresh, a StrictMode double
         // effect) does not restart: `start` below is a no-op.
         if (contexts.startedFromNewContext(this)) Tugboat.restart()
+        // Read at start; a later `start` in the same process changes it for paths built from then on.
+        identity.testIdInPath = config.getMap("identity")?.bool("testIdInPath", true) ?: true
         Tugboat.start(
             application,
             TugboatConfig(

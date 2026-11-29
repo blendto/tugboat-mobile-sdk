@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.11 (unreleased; npm has 0.0.8): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.12 (unreleased; npm has 0.0.8): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -104,8 +104,10 @@ How iOS differs from Android:
 - A `testID` is the view's `accessibilityIdentifier`. The host treats a view with
   one as a tap target and a `Named#<ordinal>` path segment (the name never enters
   the path), and the name is the anchor's `tag`, so `tagFingerprint` is the alias.
-  Android puts the `testID` in the path as `ViewGroup#<testID>`, so fingerprints
-  differ between platforms.
+  Android (0.0.12) puts a usable `testID` in the path as `<Role>#<testID>` (`Pressable#pay`,
+  roles `View`, `Text`, `Image`, `Scrollable`, `TextInput`, `Switch`, `Pressable`, `Node`);
+  iOS does not yet, so fingerprints differ between platforms until its path grammar ships.
+  `identity.testIdInPath` has no effect on iOS yet.
 - React Native's paragraph and image views draw their own pixels and are masked
   whole (the host's `setViewRoleClassifier`); `UITextField`/`UITextView` inside
   text inputs are masked as in any app. `<Tugboat.Sensitive>` masks its view and
@@ -138,11 +140,19 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.11, unreleased (Android unless noted):
+Known gaps in 0.0.12, unreleased (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
-  `Tugboat.setScreen(name, instanceId?)`. A `testID` is the view's tag and
-  fingerprint name. A content provider installs the observation before the first
+  `Tugboat.setScreen(name, instanceId?)`. A usable `testID` is the view's tag and
+  path name (see "Tap identity" below). A content provider installs the observation before the first
   activity, so `Tugboat.start` may run late.
+- Tap identity: a tap's path uses the same role names as on iOS, never an Android class
+  name: `Pressable#pay` for a view with `testID="pay"`, `Pressable#0` without one, then
+  `Pressable#pay/Text#0` below it. A `testID` that looks built from data (`item-8841`, a
+  UUID, an email, an all-digit value, 16+ hex digits, or longer than 64 bytes) is not used: that view
+  is named by its ordinal. The path leaves the device in clear, so a `testID` must carry no
+  user data. If yours can, start with `identity: { testIdInPath: false }`: no `testID` enters
+  a path or becomes the tag, and every segment is `Role#<ordinal>`. Views that are not React
+  Native views (a native header, a third-party native view) keep their Android names.
 - Not yet handled: the screen name is lost when the activity is recreated; a
   `setScreen` while the activity is paused is dropped; a reused instance id with
   a new name keeps the old name.

@@ -16,6 +16,9 @@ object TugboatAdapters {
     internal var viewNameProvider: ((View) -> String?)? = null
 
     @Volatile
+    internal var viewTokenMapper: ((View) -> String?)? = null
+
+    @Volatile
     internal var hostNamesScreens: Boolean = false
 
     @Volatile
@@ -45,6 +48,19 @@ object TugboatAdapters {
     @JvmStatic
     fun setViewNameProvider(provider: ((View) -> String?)?) {
         viewNameProvider = provider
+    }
+
+    /**
+     * The path token of a view, in place of its platform class name: a
+     * portable role token for the views the host knows (React Native's, from
+     * [ReactNativeIdentity.mapper]), null for any other view, which keeps its
+     * platform token. The segment form is unchanged (`Token#<name>` or
+     * `Token#<ordinal>`). Set it before the session starts. A mapper that
+     * throws counts as null. Null clears it.
+     */
+    @JvmStatic
+    fun setViewTokenMapper(mapper: ((View) -> String?)?) {
+        viewTokenMapper = mapper
     }
 
     /**
