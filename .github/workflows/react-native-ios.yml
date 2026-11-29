@@ -3,6 +3,7 @@
 # the Swift host, the engine and the capture runtime itself (ios/vendor/), with
 # default static linking and with `use_frameworks! :linkage => :static`.
 # Runs only when the package or the native sources it vendors change.
+# The swift-route-patterns job runs the Swift route matcher against the shared conformance fixture (BLE-752).
 name: React Native iOS
 
 on:
@@ -12,7 +13,10 @@ on:
       - 'platforms/apple/Sources/**'
       - 'core/session-engine/**'
       - 'core/image-processing/**'
+      - 'conformance/network/route_patterns.json'
+      - 'conformance/url_path_vectors.json'
       - 'tool/ci/build-react-native-ios-from-pack.sh'
+      - 'tool/ci/test-react-native-swift-routes.sh'
       - '.github/workflows/react-native-ios.yml'
   workflow_dispatch:
 
@@ -41,6 +45,16 @@ jobs:
           node-version: '24'
       - name: Pack, install into a bare app, build for the simulator
         run: bash tool/ci/build-react-native-ios-from-pack.sh ${{ matrix.mode }}
+
+  swift-route-patterns:
+    name: React Native Swift route-pattern fixture
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile ReactNativeRoutes.swift and run it against conformance/network/route_patterns.json
+        run: bash tool/ci/test-react-native-swift-routes.sh
 
   js-tests:
     name: React Native JavaScript tests
