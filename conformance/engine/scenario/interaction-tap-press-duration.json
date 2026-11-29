@@ -5,7 +5,7 @@
   "description": "With the pressDuration capability (Dart capturePressDuration) a tap publishes payload.pressDurationMs, the milliseconds from pointer-down to pointer-up, next to routeKey (BLE-619). The gesture stays a tap. Same three taps as interaction-tap-route-key, which pins the flag-off data.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

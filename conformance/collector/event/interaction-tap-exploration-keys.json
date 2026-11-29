@@ -5,7 +5,7 @@
   "description": "An exploration tap carries fingerprintSource, routeKey and surface (Flutter 0.11.0, 0.12.4) and the collector record keeps them, in the order of Dart _interactionCollectorKeys: after fingerprintConfidence and before gesture.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "host": {
@@ -168,7 +168,7 @@
         "platform": "android",
         "versionName": "2.4.0",
         "buildNumber": "240",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       }
     }
   }

@@ -347,10 +347,12 @@ pointer-driven: its inventory is still built at once, and with layout dirty
 it can fail (logged, inventory lost) or read stale boxes in release. Production builds no scroll inventory and
 schedules nothing.
 
-## Fingerprint schema 7
+## Fingerprint schema 8
 
-`tugboatFingerprintSchemaVersion` is currently `7`. Hashes are 16-character
-SHA-256 prefixes derived from sorted identity parts. Schema 7 changes are in
+`tugboatFingerprintSchemaVersion` is currently `8`. Schema 8 renumbered the
+schema for the React Native path grammar (BLE-757); it changes no Flutter or
+native hash, path or rule. Hashes are 16-character SHA-256 prefixes derived
+from sorted identity parts. Schema 7 changes are in
 [Schema 7: interactive coverage](#schema-7-interactive-coverage-141); the
 rules below are the schema 6 rules unless a section says otherwise.
 
@@ -397,10 +399,10 @@ id-based lookups work, and role-based button queries do not match.
 label for route-internal state and scroll attribution. `.tugboatSensitive()` is
 equivalent to `TugboatSensitive`.
 
-**Native toolkits and schema 7.** The native SDKs (Android Views, Compose,
+**Native toolkits and schema 8.** The native SDKs (Android Views, Compose,
 SwiftUI) use the same number: an anchor's `schemaVersion` and
 `fingerprintParts.schemaVersion` are the session engine's
-`tb_session_engine_fingerprint_schema_version()` (`7`), read from the engine and
+`tb_session_engine_fingerprint_schema_version()` (`8`), read from the engine and
 not copied (Kotlin and Swift). There is no per-toolkit schema. The number
 versions the hash (sorted parts, `routeKey` + `path`, 16-character SHA-256
 prefix, which the engine owns and the conformance fixtures pin) and the Flutter

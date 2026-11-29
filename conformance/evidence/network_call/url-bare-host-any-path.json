@@ -5,7 +5,7 @@
   "description": "A bare host pattern matches that host with any path. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

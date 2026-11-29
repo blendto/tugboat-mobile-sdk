@@ -5,7 +5,7 @@
   "description": "Scroll. payload carries startOffset, endOffset (logical pixels) and overscrollCount; targetFingerprint is the scrollable's.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "host": {
@@ -146,7 +146,7 @@
         "platform": "android",
         "versionName": "2.4.0",
         "buildNumber": "240",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       }
     }
   }

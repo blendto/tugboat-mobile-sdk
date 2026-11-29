@@ -5,7 +5,7 @@
   "description": "A source of exactly 128 units is kept whole.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "name": "e",

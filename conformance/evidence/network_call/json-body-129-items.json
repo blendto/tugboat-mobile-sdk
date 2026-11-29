@@ -5,7 +5,7 @@
   "description": "129 items: the first 128 are kept, truncated. A host may send 128 and omitted.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

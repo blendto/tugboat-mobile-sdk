@@ -1,3 +1,13 @@
+## 0.12.16
+
+### Changed
+
+- The fingerprint schema is now `8` (`tugboatFingerprintSchemaVersion`; BLE-757). The React Native
+  path grammar ships under schema 8, and the number is shared by every toolkit. Flutter's own paths,
+  fingerprints and aliases do not change, so no schema 7 aliases are emitted. Events and the collector
+  record carry `fingerprintSchemaVersion: 8`, so Atlas corpora from this release are keyed under 8.
+- The package README gives the current structural fingerprint version as `8`.
+
 ## 0.12.15
 
 ### Changed

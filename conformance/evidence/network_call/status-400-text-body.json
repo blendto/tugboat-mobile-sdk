@@ -5,7 +5,7 @@
   "description": "Status 400 keeps a text body (format text, representation native).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

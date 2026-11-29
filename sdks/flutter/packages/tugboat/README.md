@@ -238,7 +238,7 @@ the section. To verify the wiring, open the sheet and inspect the session's
 `routeNamed: true`.
 
 Session JSON uses schema version `10` and structural fingerprints use
-version `7`. Scope fingerprints by app build and schema version. A later
+version `8`. Scope fingerprints by app build and schema version. A later
 frame shows what was visible after an interaction. Use explicit event
 attribution when linking it to a route change, especially for rapid modal
 chains and automatic redirects. [Event and fingerprint details](https://github.com/blendto/tugboat-flutter/blob/main/docs/design/capture-and-fingerprint.md)

@@ -4,7 +4,7 @@ import Foundation
 import TugboatSessionEngine
 #endif
 
-/// The engine's `fingerprint.identityParts` hash (fingerprint schema 7),
+/// The engine's `fingerprint.identityParts` hash (fingerprint schema 8),
 /// computed in Swift because the engine queue is not synchronous with the
 /// main thread. Verified against every `conformance/fingerprint/identity_parts`
 /// vector.

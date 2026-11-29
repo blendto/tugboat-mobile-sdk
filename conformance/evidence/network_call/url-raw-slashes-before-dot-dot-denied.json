@@ -5,7 +5,7 @@
   "description": "The raw path /a//../b resolves its dot segments before runs of / collapse (/a/b), as Dart does: a deny pattern for api.example.com/a/* drops the body. Collapsing // first would give /b and miss. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

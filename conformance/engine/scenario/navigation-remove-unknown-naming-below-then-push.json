@@ -5,7 +5,7 @@
   "description": "For [A,B,C], remove a route the engine never saw, naming the route below the visible one, A. A route never seen is not the visible instance, so the removal is invisible and must not fall back to the visible route: nothing leaves the stack. D's route_change carries routeStack [A,B,C,D] and stackRevision 4.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

@@ -5,7 +5,7 @@
   "description": "Edge: an anchor whose fingerprint, canonicalPath, fingerprintConfidence and tagFingerprint are empty strings and with no other field reduces to nothing, so targetAnchor is omitted.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "host": {
@@ -93,7 +93,7 @@
         "platform": "ios",
         "versionName": "1.0.0",
         "buildNumber": "1",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       }
     }
   }

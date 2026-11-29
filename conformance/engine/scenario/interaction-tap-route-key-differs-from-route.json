@@ -5,7 +5,7 @@
   "description": "A synthetic case: a tap on a seeded screen whose anchor was fingerprinted under a route key other than the route_change route publishes the anchor's routeKey (fingerprintParts.routeKey), not the route.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

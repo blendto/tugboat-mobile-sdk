@@ -5,7 +5,7 @@
   "description": "A raw [ or ] in the path reads as %5B / %5D, as Dart does: a deny pattern written api.example.com/a%5Bb%5D/* drops the body for the raw path /a[b]/c. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"
