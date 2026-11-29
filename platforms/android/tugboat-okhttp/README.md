@@ -132,9 +132,36 @@ Read only for status 400 or more, by the rules of section 4.5 of
 - OkHttp decompresses gzip bodies below the application interceptors, so the
   peek sees the decoded bytes, unless the app set `Accept-Encoding` itself.
 
+### Error bodies per URL
+
+By default every error body is kept. Two options choose which request URLs may keep one,
+with the rules of `tugboat_dio`'s `errorBodyDenyUrls` and `errorBodyUrls`:
+
+```kotlin
+TugboatOkHttpInterceptor(
+    errorBodyDenyUrls = listOf("api.example.com/auth/*", "*.payments.example.com"),
+    errorBodyUrls = listOf("api.example.com/*"),   // optional: only these keep a body
+) { request -> routeOf(request) }
+```
+
+- A pattern is `host[/path]`. `*` is the only wildcard and matches any run of characters
+  (in the host it never reaches into the path); matching ignores case; a pattern without
+  `/` is a bare host and matches every path.
+- A `errorBodyDenyUrls` match always wins. A non-null `errorBodyUrls` allows only matching URLs
+  (an empty list allows none). Null (default) allows every URL not denied.
+- The request URL and every redirect hop must be allowed.
+- An unusable pattern (a scheme, port, query, space, non-ASCII character, `//`, ...) in
+  `errorBodyDenyUrls` drops every error body, so a typo never leaks one; in `errorBodyUrls` it is skipped.
+- Only the host and path of each URL are compared, by the engine, and never recorded. The call, its
+  status, and its duration are recorded whatever the rules say.
+
+The exact syntax and decision are in section 5 of
+[`evidence-messages.md`](../../../core/session-engine/docs/evidence-messages.md).
+
 ## Never read
 
-URLs (other than through the resolver), query strings, headers (other than
+URLs (other than through the resolver, and the host and path used to apply
+`errorBodyDenyUrls` / `errorBodyUrls`, which are never recorded), query strings, headers (other than
 `Content-Type`, to classify an error body), cookies, request bodies, success
 response bodies, and exception messages. Nothing Tugboat does throws into
 the call: every failure on the evidence path is swallowed.

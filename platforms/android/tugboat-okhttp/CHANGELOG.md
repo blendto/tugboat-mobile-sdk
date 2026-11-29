@@ -1,5 +1,16 @@
 # tugboat-okhttp
 
+## 0.1.2
+
+Unreleased.
+
+- `TugboatOkHttpInterceptor(errorBodyDenyUrls, errorBodyUrls, routeResolver)` (BLE-623): choose which
+  request URLs may keep an error body, with the rules of `tugboat_dio`'s `errorBodyDenyUrls` and
+  `errorBodyUrls` (the engine applies them: `host[/path]` globs, deny wins, an allow list must allow every
+  redirect hop). Defaults keep every error body, and the one-argument constructor is unchanged. A second
+  constructor takes a function that returns the rules for each call, for a client built before the app's
+  options are known (React Native). Needs `tugboat-android` 0.1.5.
+
 ## 0.1.1
 
 - `attemptCount` is now recorded, as `tugboat_dio` does: 1 plus the earlier responses OkHttp

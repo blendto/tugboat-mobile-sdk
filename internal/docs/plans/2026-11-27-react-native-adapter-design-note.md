@@ -549,6 +549,11 @@ call.complete({ statusCode: 201, attemptCount: 1, errorResponseBody });
 call.fail({ failure: 'network_error' /* or 'cancelled' */, statusCode });
 ```
 
+As built (BLE-623): the adapter records through the native HTTP stacks, not a
+JavaScript install, and the two lists are `Tugboat.start` options named
+`networkErrorBodyDenyUrls` and `networkErrorBodyUrls`, applied by the engine with
+`tugboat_dio`'s exact rules.
+
 Semantics, as `tugboat_dio` and `Tugboat.beginNetworkCall`:
 
 - The resolver runs once per request at `send`, only while evidence is accepted.

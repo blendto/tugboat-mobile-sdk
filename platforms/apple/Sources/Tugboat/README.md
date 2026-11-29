@@ -410,6 +410,14 @@ let (data, response) = try await Tugboat.data(for: request, session: .shared, ro
   `didFinishCollecting metrics`, and `didCompleteWithError`, forwarding
   each with the same arguments. `session.delegate` is the proxy, so keep
   your own reference to your delegate.
+- **Which URLs keep an error body** (BLE-623): `instrumentedSession(..., errorBodyDenyUrls:
+  errorBodyUrls: routeResolver:)` and `Tugboat.data(for:session:delegate:route:errorBodyDenyUrls:
+  errorBodyUrls:)` take `tugboat_dio`'s two lists. A pattern is `host[/path]` (`*` the only wildcard, never
+  across the host/path boundary, ignoring case); a deny match always wins; a non-nil `errorBodyUrls` allows
+  only matching URLs (`[]` none); an unusable pattern in `errorBodyDenyUrls` drops every body; the request URL
+  and every redirect hop must be allowed. Defaults keep every error body. The engine applies the rules
+  ([section 5](../../../../core/session-engine/docs/evidence-messages.md)); only host and path are compared,
+  never recorded. The call and its status are recorded whatever the rules say.
 - One event per task: redirects and URLSession's own authentication
   retries stay inside it. From the `Tugboat` release after 0.1.1 (it needs the next
   `TugboatSessionEngine`), every event has `attemptCount` 1, as an unretried

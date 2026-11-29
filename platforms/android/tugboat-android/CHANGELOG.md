@@ -2,6 +2,13 @@
 
 ## 0.1.5
 
+- `NetworkCall.complete` and `fail` accept `errorBodyUrlRules: ErrorBodyUrlRules?` and `requestUrls:
+  List<RequestUrl>?` (BLE-623): the engine keeps the error body only for URLs the rules allow, with
+  `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls` semantics. For HTTP-client adapters
+  (`tugboat-okhttp` 0.1.2 uses them); apps that finish calls themselves can too. Both default to null
+  (every body is kept) and the existing overloads are unchanged. Needs the engine's `evidence.networkCall`
+  URL rules (engine 0.1.2, compiled from this repository).
+
 - `TugboatAdapters.setMaskClassifier` (new adapter seam, no change for apps that do not set it): a
   host framework tells the mask walk how to treat a view: `Text`, `Media`, `WholeView` (the view over
   its bounds, nothing below it walked) or `WholeFrame`. An answer only adds coverage; a classifier that

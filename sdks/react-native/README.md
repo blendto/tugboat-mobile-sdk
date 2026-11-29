@@ -156,6 +156,27 @@ Network:
   for certificate pinning), `expo/fetch` is not recorded: see "Known gaps".
 - **iOS:** not yet checked with Expo; `expo/fetch` probably bypasses
   `TugboatHTTPRequestHandler` (BLE-732 follow-up).
+- **Which URLs keep an error body** (Android and iOS): by default a failed call (status 400 or more) keeps a
+  bounded copy of its response body. `networkErrorBodyDenyUrls` and `networkErrorBodyUrls` choose which
+  request URLs may, with the rules of `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls`:
+
+  ```ts
+  Tugboat.start({
+    // ...
+    networkErrorBodyDenyUrls: ['api.example.com/auth/*', '*.payments.example.com'],
+    networkErrorBodyUrls: ['api.example.com/*'], // optional: only these keep a body
+  });
+  ```
+
+  A pattern is `host[/path]`: `*` is the only wildcard (a `*` in the host never reaches into the path),
+  matching ignores case, and a pattern without `/` matches every path of that host. A
+  `networkErrorBodyDenyUrls` match always wins. A set `networkErrorBodyUrls` allows only matching URLs (`[]`
+  allows none); unset (default) allows every URL not denied. The request URL and every redirect hop must be
+  allowed. An unusable pattern (a scheme, port, query, space, non-ASCII character, `//`, ...) in
+  `networkErrorBodyDenyUrls` drops every error body; in `networkErrorBodyUrls` it is skipped. Only the host and
+  path are compared (never the query, and never recorded). The call, its status, and its duration are recorded
+  whatever the rules say. Read at `start`; on iOS the HTTP session React Native's handler makes keeps the rules
+  it was made with, so call `start` before the first request.
 - A development build allows cleartext HTTP, so a local collector at
   `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
 

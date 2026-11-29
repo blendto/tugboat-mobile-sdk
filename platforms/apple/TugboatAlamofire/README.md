@@ -51,6 +51,13 @@ let session = Session(
     whole characters within 4100 bytes (evidence-messages.md section 4.5).
   - Download and stream requests record no body, and neither does a response
     with no bytes (Alamofire keeps no data for it, so nothing is read).
+- **Which URLs keep an error body**: `TugboatAlamofireMonitor(errorBodyDenyUrls:errorBodyUrls:
+  routeResolver:)` takes `tugboat_dio`'s `errorBodyDenyUrls` and `errorBodyUrls` (BLE-623): `host[/path]`
+  globs, `*` the only wildcard, ignoring case; a deny match always wins; a non-nil `errorBodyUrls` allows only
+  matching URLs (`[]` none); an unusable pattern in `errorBodyDenyUrls` drops every body; the request URL and
+  every redirect hop (from `request.metrics`) must be allowed. Defaults keep every error body. The engine applies
+  the rules ([section 5](../../../core/session-engine/docs/evidence-messages.md)); only host and path are
+  compared, never recorded.
 - **Route**: only from the resolver. It runs once per request, with the
   first attempt's `URLRequest`, and only while Tugboat takes evidence. Its
   result is trimmed as Dart's `String.trim` trims. Nil, empty, or a throw

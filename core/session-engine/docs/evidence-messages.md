@@ -44,7 +44,7 @@ The recorded `external_event` data is, in this key order:
 
 ### `evidence.networkCall`
 
-`{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?}`
+`{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?, errorBodyDenyUrls?, errorBodyUrls?, requestUrls?}`
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -56,6 +56,9 @@ The recorded `external_event` data is, in this key order:
 | `outcome` | string | `response`, `network_error`, or `cancelled`. |
 | `attemptCount` | integer, optional | Recorded only when greater than 0. |
 | `errorResponseBody` | object, optional | `{"value": <value>}` or `{"jsonText": "<text>"}` (section 3.2). Read only when `statusCode` is 400 or more. It is validated either way: an invalid body rejects the message. |
+| `errorBodyDenyUrls` | array of strings, optional | URLs whose error body is never kept (section 5). Absent or `null`: none. |
+| `errorBodyUrls` | array of strings, optional | When present, only URLs matching one of these keep an error body; `[]` keeps none (section 5). Absent or `null`: every URL. |
+| `requestUrls` | array of `{host, path}`, optional | The request URL and each redirect hop, for the two lists above (section 5). |
 
 `durationMs` is `floor((end - sessionStart) / 1000) - floor((start -
 sessionStart) / 1000)`, clamped to `[0, 86400000]`: Dart subtracts two
@@ -374,3 +377,61 @@ clock (section 5) at begin, sends one `evidence.networkCall` on the first
 `complete`/`fail`, and ignores later ones. Method and route validity are
 decided by the engine at that point, so a token always looks live to the
 app. Failures never reach the app: encoding errors drop the evidence.
+
+## 5. Error-body URL rules (BLE-623)
+
+`errorBodyDenyUrls`, `errorBodyUrls`, and `requestUrls` move `tugboat_dio`'s
+`errorBodyDenyUrls` / `errorBodyUrls` (BLE-575, `error_body_url_policy.dart`) into
+the engine, so OkHttp, URLSession, Alamofire, and the React Native package apply
+exactly Flutter's rules. A host sends the two lists as its app configured them and
+the host and path of every URL the call went through. The engine decides whether the
+error body (which the host may have read already) is kept. A refused body is
+absent from the record, as if the host had sent none: `errorResponseBody` and
+`errorResponseBodyCapture` are both omitted; the call, its status, and its
+duration are recorded as usual.
+
+The three fields are additive: a message without them is unchanged.
+
+**Restricted or not.** The rules restrict nothing when `errorBodyDenyUrls` is empty
+or absent and `errorBodyUrls` is absent: `requestUrls` is then ignored and may be
+omitted. Otherwise (a non-empty deny list, or any allow list, an empty one included)
+the policy is *restricted*.
+
+**Patterns** (Dart `compileUrlGlob`). A pattern is `host[/path]`. It is trimmed
+(Dart `String.trim`), runs of `*` collapse to one, and matching ignores ASCII case.
+It is split at its first `/`: the part before it is the host glob, compared to the
+URL host only, so a `*` there never reaches into the path; the rest, starting at `/`,
+is the path glob, where `*` matches any run of characters, slashes included. A
+pattern without `/` is a bare host glob and matches that host with any path. `*` is the
+only wildcard, and the glob is anchored at both ends. A pattern is **unusable** when
+it is blank or starts with `/`; contains a character at or below U+0020, DEL, or
+above ASCII, `?` or `#`; has `:`, `@`, `[`, or `]` in the host part; has any of `[ ] { } | ^ " < >`, a backtick, or a
+backslash in the path part, a `//`, a `.` or `..` segment, a `%` not followed by two
+hex digits, or an escape of an unreserved character (`%41`, `%7E`, `%2D`, `%2E`, `%5F`).
+Unusable patterns never throw.
+
+**Matching.** A URL is `{host, path}`. The host is compared lowercased (the host sends
+it lowercased; the engine lowercases ASCII again). The path is compared lowercased,
+and an empty path is `/`. The host sends the path as the request has it, percent-encoded,
+with dot segments resolved and runs of `/` collapsed to one (as Dart's
+`hostAndPathOf`); the engine does not normalize it. Only host and path are ever
+compared: the query, fragment, user-info, and port never reach the engine.
+
+**Decision** (Dart `ErrorBodyUrlPolicy.permits`). In order:
+
+1. Any unusable pattern in `errorBodyDenyUrls`: no body, for any URL (fail closed).
+2. Restricted but `requestUrls` is absent or empty (the host could not read a URL): no body.
+3. For every URL in `requestUrls`: a match in `errorBodyDenyUrls` means no body; and when
+   `errorBodyUrls` is present, a URL matching none of its usable patterns means no body.
+   So a deny match always wins over an allow match, and an allow list must allow the
+   request URL and every redirect hop. An unusable pattern in `errorBodyUrls` is skipped:
+   an allow list with no usable pattern allows nothing.
+4. Otherwise the body is kept, by section 3.2.
+
+A host that cannot see redirect hops (a helper that only knows the request and the
+final response) sends the URLs it has.
+
+`conformance/evidence/network_call/url-*.json` pin these rules. The C++ runner runs them
+on the engine, and `tugboat_dio`'s `error_body_url_conformance_test.dart` runs them on
+the Dart policy (the `tugboat` package's runner skips them with `runners: ["cpp"]`: its
+recorder has no URL input).

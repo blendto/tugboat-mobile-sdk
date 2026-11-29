@@ -344,6 +344,14 @@ requests and the counters of a real `TugboatCaptureSinkHub` in front of the sink
 | --- | --- |
 | `data` | The recorded event's `data`, or `null` when nothing is recorded. Object key order is compared too, because the data must be byte-identical to Dart's. |
 
+The `url-*` network-call fixtures (BLE-623) add three optional input keys,
+`errorBodyDenyUrls`, `errorBodyUrls`, and `requestUrls` (the error-body URL rules,
+[evidence-messages.md](../core/session-engine/docs/evidence-messages.md) section 5). They
+list `runners: ["cpp"]` because the `tugboat` package's recorder has no URL input; Flutter's
+rules live in `tugboat_dio`, whose `error_body_url_conformance_test.dart` runs the same files
+against its `ErrorBodyUrlPolicy`. The Swift host runs them through the adapter path
+(`EvidenceConformanceTests.testUrlRuleFixturesThroughTheAdapterPath`).
+
 Both runners evaluate the input in a fresh session that started at
 `monoUs` 0. A network call begins at `startMonoUs` and finishes at
 `endMonoUs` (default the start); an external event happens at `atMonoUs`
