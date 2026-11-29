@@ -264,7 +264,8 @@ No JavaScript is involved: a `TextInput` is a native text field (`ReactEditText`
   (`TextInput#email` with a `testID`), with the same anchor fields as any other control (`role`
   `textField`, `actions: ["input"]`). The fingerprint is the same on Android and iOS.
 - `captureFocusChanges: true` (default `false`, as in Flutter and Kotlin) adds `focus_changed` facts:
-  `text_input` when a text input takes focus, `none` when focus leaves it. On Android hiding the keyboard
+  `text_input` when a text input takes focus; when focus leaves it, `other` if another focusable view
+  takes focus (Android) or `none` if nothing does. On Android hiding the keyboard
   does not take focus away from the field, so it is not a focus change (leaving the screen is).
 - Typed text is never recorded: neither a tap nor a focus fact carries it, and the captured frame masks
   every text input, a `secureTextEntry` one included, as text (the privacy model's "secure input"), with
