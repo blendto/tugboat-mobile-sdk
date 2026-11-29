@@ -1,16 +1,14 @@
 # tugboat-android
 
-## 0.1.6
-
-- `Tugboat.stop()` and a closing host make one last, immediate attempt at a `session_end` that only a
-  lifecycle `Retry-After` wait was holding back (BLE-754), as Flutter 0.12.16 does. Before, the post waited
-  for the wait (at most 10 seconds) and was lost if the app stopped first. The attempt ignores the wait,
-  is not retried, does not block `stop()`, and its answer is not used; the durable outbox records it like any
-  other post. Other queued events and frames are still dropped. Needs the engine's `engine.dispose` rule
-  (engine 0.1.2, compiled from this repository). No API change.
-
 ## 0.1.5
 
+- `Tugboat.stop()` and a closing host make one last, immediate attempt at a `session_end` that only a
+  lifecycle `Retry-After` wait was holding back (BLE-754), as Flutter 0.12.16 does. Before, a `session_end`
+  still waiting out the `Retry-After` (at most 10 seconds) when the host closed was never sent. The attempt
+  ignores the wait, is not retried, does not block `stop()`, and its answer is not used; it runs on its own
+  daemon thread, bounded by the request deadline, so closing the host's I/O executor does not interrupt it.
+  The durable outbox records it like any other post. Other queued events and frames are still dropped. Needs
+  the engine's `engine.dispose` rule (engine 0.1.2, compiled from this repository). No API change.
 - `NetworkCall.complete` and `fail` have new overloads that also take `errorBodyUrlRules: ErrorBodyUrlRules?`
   and `requestUrls: List<RequestUrl>?` (BLE-623): the engine keeps the error body only for URLs the rules
   allow, with `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls` semantics. For HTTP-client adapters

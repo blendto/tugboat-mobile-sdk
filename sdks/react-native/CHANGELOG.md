@@ -1,14 +1,12 @@
 # Changelog
 
-## 0.0.15
+## 0.0.14
 
 - Android and iOS: stopping makes one last, immediate attempt at a `session_end` that only a collector
   `Retry-After` wait (a 429 or 503 on the lifecycle lane) was holding back (BLE-754), as Flutter 0.12.16
-  does. Before, the post waited for the wait (at most 10 seconds) and was lost if the app stopped first.
-  The attempt ignores the wait, is not retried, and does not block stopping. Pins `tugboat-android` 0.1.6.
-
-## 0.0.14
-
+  does. Before, a `session_end` still waiting out the `Retry-After` when the host closed was never sent (on
+  iOS `stop()` already waits up to 25 seconds, so this matters after repeated 429 or 503 answers). The
+  attempt ignores the wait, is not retried, and does not block stopping. No native pin change.
 - `networkRoutes` and `networkUnmatchedRoutes` start options (BLE-671, Android and iOS): the route a network
   call is recorded with. `networkRoutes` is a list of path patterns (`['/orders/:id']`): `:name` matches one
   path segment, the first match wins, and the call is recorded with the PATTERN as its route, so an id, an

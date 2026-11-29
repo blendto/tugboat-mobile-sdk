@@ -316,7 +316,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.15 (Android unless noted):
+Known gaps in 0.0.14 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -378,7 +378,7 @@ Known gaps in 0.0.15 (Android unless noted):
   this package is not tested on (0.88 only for now), so an untested version records
   blank frames until a release adds it. `Tugboat.start` and the native module log one
   warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
-  the app view is masked whole"). Needs `tugboat-android` 0.1.5 (0.1.6 for the shutdown attempt at a held `session_end`).
+  the app view is masked whole"). Needs `tugboat-android` 0.1.5.
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
 
