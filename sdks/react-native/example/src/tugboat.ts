@@ -16,6 +16,8 @@ export function init(): void {
     enabled: true,
     // Per-frame masking coverage (`capture_masking`): which masks applied, for the mask lab's device checks.
     captureDiagnostics: true,
+    // Focus facts (`focus {kind}`) for the text input lab's device checks (BLE-686); off by default.
+    captureFocusChanges: true,
   });
 }
 

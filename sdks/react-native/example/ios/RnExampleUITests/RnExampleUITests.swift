@@ -9,6 +9,8 @@ import XCTest
 ///   Profile, Scroll playground (every section), Network (all 10 buttons).
 /// - `testSevenTaps`: a second launch with the first seven taps of the flow,
 ///   for fingerprint stability.
+/// - `testTextInputLab`: the BLE-686 text input lab (taps, focus, masks), logging `STEP` lines for
+///   `tools/inputcheck.py`.
 /// - `testMaskLab`: the BLE-644 mask lab, step by step with long waits, logging
 ///   `STEP <n> <name> <start> <end>` (unix seconds) for `tools/maskcheck_ios.py`.
 final class RnExampleUITests: XCTestCase {
@@ -213,6 +215,42 @@ final class RnExampleUITests: XCTestCase {
       tap("lab-modal-close")
       tap("lab-release")
     }
+  }
+
+  /// The BLE-686 text input lab: a tap on a plain and on a secure `TextInput`, typing, and leaving each.
+  /// Logs `STEP <n> <name> <start> <end>` to /tmp/rn-input-steps.txt for `tools/inputcheck.py --ios`.
+  func testTextInputLab() {
+    let log = "/tmp/rn-input-steps.txt"
+    try? FileManager.default.removeItem(atPath: log)
+    FileManager.default.createFile(atPath: log, contents: nil)
+    var n = 0
+    func step(_ name: String, wait: TimeInterval = 5, _ action: () -> Void) {
+      n += 1
+      let start = Date().timeIntervalSince1970
+      action()
+      Thread.sleep(forTimeInterval: wait)
+      let line = String(format: "STEP %d %@ %.3f %.3f\n", n, name, start, Date().timeIntervalSince1970)
+      print(line)
+      if let handle = FileHandle(forWritingAtPath: log) {
+        handle.seekToEndOfFile()
+        handle.write(line.data(using: .utf8)!)
+        handle.closeFile()
+      }
+    }
+
+    app.launch()
+    Thread.sleep(forTimeInterval: 6)
+    step("lab-screen") { tap("home-input-lab") }
+    step("plain-focused-typed") {
+      tap("input-lab-plain")
+      element("input-lab-plain").typeText("hello")
+    }
+    step("plain-left") { dismissKeyboard() }
+    step("secure-focused-typed") {
+      tap("input-lab-secure")
+      element("input-lab-secure").typeText("hunter2")
+    }
+    step("secure-left") { dismissKeyboard() }
   }
 
   /// Memory and time while scrolling the Browse feed, on a running app.

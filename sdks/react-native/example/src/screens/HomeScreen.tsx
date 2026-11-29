@@ -21,6 +21,7 @@ export default function HomeScreen() {
         <Row testID="home-scroll" title="Scroll playground" subtitle="Vertical list, horizontal carousel, nested scroll" onPress={() => nav.navigate('ScrollPlayground')} />
         <Row testID="home-realistic" title="Realistic screen" subtitle="Touchables, list cells, tabs, modal (no testIDs)" onPress={() => nav.navigate('Realistic')} />
         <Row testID="home-mask-lab" title="Mask lab" subtitle="Sensitive regions: flattening, clipping, tabs, covers (BLE-644)" onPress={() => nav.navigate('MaskLab')} />
+        <Row testID="home-input-lab" title="Text input lab" subtitle="Text input taps, focus and masks (BLE-686)" onPress={() => nav.navigate('TextInputLab')} />
         <Row testID="home-network" title="Network" subtitle="fetch and XMLHttpRequest: GET, POST, 4xx, 5xx, failures" onPress={() => nav.navigate('Network')} />
       </Section>
       <Section title="Dialogs & sheets">
