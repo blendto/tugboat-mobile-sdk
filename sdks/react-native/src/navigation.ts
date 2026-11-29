@@ -325,10 +325,14 @@ export class NavigationReporter {
   /**
    * Native `start` ran. A reload makes a new native context that drops what the earlier one was
    * told when `start` runs, even if this context reported first (`NavigationContainer` is ready
-   * before a root `useEffect` calls `start`): send the current seeds and route again, no facts.
+   * before a root `useEffect` calls `start`): send the current seeds and route again. The seeds go
+   * out as facts too, so the new session's engine has its stack and visible route now; the engine
+   * drops a seed for a navigator that already has a stack.
    */
   afterStart(): void {
-    if (this.current != null) this.sink([], seedsOf(this.current), this.current.focusedPath);
+    if (this.current == null) return;
+    const seeds = seedsOf(this.current);
+    this.sink(seeds, seeds, this.current.focusedPath);
   }
 
   private report(focusedFrom: NavigationModel): void {

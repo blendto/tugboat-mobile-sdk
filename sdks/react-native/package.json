@@ -32,7 +32,7 @@
   "scripts": {
     "prepack": "bash scripts/vendor-ios.sh",
     "vendor:ios": "bash scripts/vendor-ios.sh",
-    "test": "node --test plugin/ src/"
+    "test": "node --test \"plugin/*.test.js\" \"src/*.test.ts\""
   },
   "peerDependencies": {
     "@react-navigation/native": "*",

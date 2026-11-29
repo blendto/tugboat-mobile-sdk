@@ -346,13 +346,15 @@ test("reportedAfter keeps a hidden navigator's last reported stack", () => {
 
 // Mimics the native module: `start` of a new context clears what was reported (TugboatModule).
 test('a report before Tugboat.start is resent after start, and the engine has the route', () => {
-  const native = { seeds: [] as NavigationFact[], route: null as string | null };
-  const reporter = new NavigationReporter((_facts, seeds, route) => {
+  const native = { facts: [] as NavigationFact[], seeds: [] as NavigationFact[], route: null as string | null };
+  const reporter = new NavigationReporter((facts, seeds, route) => {
+    native.facts = facts;
     native.seeds = seeds;
     native.route = route;
   });
   reporter.containerState(exampleState({ tab: 1 })); // the new context reports first
   const start = () => {
+    native.facts = [];
     native.seeds = [];
     native.route = null;
     reporter.afterStart();
@@ -360,6 +362,8 @@ test('a report before Tugboat.start is resent after start, and the engine has th
   start();
   assert.equal(native.route, 'Tabs/Profile/ProfileHome');
   assert.ok(native.seeds.length > 0 && native.seeds.at(-1)!.captureFrame === true);
+  // The engine gets the same as facts: session_start, stacks and the visible route.
+  assert.deepEqual(native.facts, native.seeds);
   start(); // a repeated start sends the same
   assert.equal(native.route, 'Tabs/Profile/ProfileHome');
 });
