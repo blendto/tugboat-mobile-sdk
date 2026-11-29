@@ -1,9 +1,9 @@
-## 0.12.18
+## 0.12.16
 
 ### Changed
 
-- Compatibility release for `tugboat` 0.12.18 (fingerprint schema 8, BLE-757). No `tugboat_http`
-  change; its `tugboat` floor is now `^0.12.18`.
+- Compatibility release for `tugboat` 0.12.16 (fingerprint schema 8, BLE-757). No `tugboat_http`
+  change; its `tugboat` floor is now `^0.12.16`.
 
 ## 0.12.15
 
