@@ -10,6 +10,10 @@
   screen. With `setHostNamesScreens(true)`, no fragment or activity navigation reaches the engine
   (only a `NavController` destination named with `Tugboat.setScreen`), and a tap's route key is the
   host's route, else `rn:root` (low confidence). BLE-687.
+- Session engine: a route removal that reveals no new route (the departing route is not the visible
+  one, or a route the engine never saw) still drops the routes it names from the navigator's stack,
+  with no `route_change`. Before, the next push reported a stale `routeStack` and `stackRevision`,
+  and an unknown departing route removed the visible one. BLE-739.
 
 ## 0.1.3
 

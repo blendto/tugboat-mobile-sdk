@@ -93,11 +93,28 @@ std::optional<RouteCause> cause_from_claim(const EngineState& state,
   return cause;
 }
 
+// Whether the departing route is a route of the visible navigator other than
+// the visible instance. A route never seen cannot be the visible instance,
+// which is always known. No departing route or no visible instance: false.
+bool departs_below_visible_route(const NavigationFact& fact,
+                                 const NavigatorRegistry& registry,
+                                 const VisibleRoute& visible) {
+  if (!fact.departing_instance_id || !visible.route_instance_id) return false;
+  return registry.peek_route_instance(fact.departing_instance_id) !=
+             visible.route_instance_id &&
+         registry.peek_navigator(fact.navigator_id) == visible.navigator_id;
+}
+
+// Dart `_isInvisibleRouteRemoval`: a removal reveals nothing when it names no
+// route or the visible one, or when the route that leaves is not the visible
+// instance of the visible navigator.
 bool is_invisible_removal(const NavigationFact& fact,
                           const RouteIdentity& identity,
-                          const VisibleRoute& visible) {
+                          const VisibleRoute& visible,
+                          const NavigatorRegistry& registry) {
   return fact.kind == NavigationKind::kRemove &&
-         (!identity.route || identity.route == visible.route);
+         (!identity.route || identity.route == visible.route ||
+          departs_below_visible_route(fact, registry, visible));
 }
 
 // An invisible removal drops the routes the host reports gone, and only
@@ -238,7 +255,7 @@ std::optional<VisibleRouteChange> resolve_route_change(
   NavigationState& navigation = state.navigation;
   const VisibleRoute& visible = navigation.visible;
   const RouteIdentity identity = route_identity(fact.route);
-  if (is_invisible_removal(fact, identity, visible)) {
+  if (is_invisible_removal(fact, identity, visible, navigation.registry)) {
     // The removal reveals no new route, so there is no route_change and no
     // route epoch. The route is still gone from the navigator's stack, or the
     // stack (routeStack, stackRevision) drifts from the host's.

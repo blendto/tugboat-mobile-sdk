@@ -12,8 +12,8 @@
   route in the middle of the stack that read as a pop back to the lower route,
   changing the visible route to a screen that was not showing. A removal of a
   route other than the visible one is now invisible. Fingerprints are unchanged.
-  This matches the session engine (BLE-739), so Flutter, Android, iOS and React
-  Native agree.
+  The session engine, which the Android, Swift and React Native SDKs use and
+  Flutter does not yet, applies the same rule (BLE-739).
 
 ## 0.12.13
 

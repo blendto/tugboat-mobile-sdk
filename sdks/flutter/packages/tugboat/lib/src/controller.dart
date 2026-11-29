@@ -719,6 +719,8 @@ class _NavigatorSurfaceRegistry {
     return id;
   }
 
+  String? peekNavigatorId(NavigatorState navigator) => _navigatorIds[navigator];
+
   String? peekRouteId(Route<dynamic>? route) =>
       route == null ? null : _routeInstanceIds[route];
 
@@ -6031,7 +6033,8 @@ class TugboatReplayController extends ChangeNotifier {
       return false;
     }
     return _surfaces.peekRouteId(departingRoute) != visibleId &&
-        _surfaces.idForNavigator(navigatorState) == _currentNavigatorId;
+        // Never numbers a navigator it has not seen: that cannot be visible.
+        _surfaces.peekNavigatorId(navigatorState) == _currentNavigatorId;
   }
 
   /// Drops the routes an invisible removal names from the navigator's stack,

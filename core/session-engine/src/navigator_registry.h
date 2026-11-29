@@ -43,6 +43,8 @@ class NavigatorRegistry {
   // registered without one; a known parent never changes.
   std::string navigator(const std::string& adapter_id,
                         const OptString& adapter_parent_id);
+  // The id of an already-seen adapter navigator; never numbers a new one.
+  OptString peek_navigator(const std::string& adapter_id) const;
   OptString parent_of(const std::string& navigator_id) const;
 
   // Dart `idForRoute`: `route-N` for the adapter route instance.

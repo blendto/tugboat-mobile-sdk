@@ -1,7 +1,7 @@
 // An invisible route removal (BLE-739) drops the routes it names from the
 // navigator's stack, with no route_change, route epoch or capture. These are
-// the Dart twins of conformance/engine/scenario/navigation-remove-*-then-push
-// (the scenario runner does not model navigation steps).
+// the Dart twins of conformance/engine/scenario/navigation-remove-*.json (the
+// scenario runner does not model navigation steps).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tugboat/tugboat.dart';
@@ -35,11 +35,8 @@ class _Rig {
   final TugboatReplayController controller;
   final NavigatorState navigator;
 
-  Future<void> push(Route<dynamic> route) => controller.route(
-    'route_push',
-    route,
-    navigatorState: navigator,
-  );
+  Future<void> push(Route<dynamic> route) =>
+      controller.route('route_push', route, navigatorState: navigator);
 
   Future<void> remove(Route<dynamic> departing, Route<dynamic>? destination) =>
       controller.route(
@@ -78,36 +75,14 @@ Future<_Rig> _rig(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets(
-    'removing a middle route (didRemove reports the route below it) is '
-    'invisible and the route leaves the stack',
-    (tester) async {
-      final rig = await _rig(tester);
-      final a = _route('/a');
-      final b = _route('/b');
-      final c = _route('/c');
-      await tester.runAsync(() async {
-        await rig.push(a);
-        await rig.push(b);
-        await rig.push(c);
-        final before = rig.changes.length;
-        // Flutter reports the route below the removed one: here /a, which is
-        // not the visible route. It must not read as a pop back to /a.
-        await rig.remove(b, a);
-        expect(rig.changes, hasLength(before));
-        expect(rig.controller.currentRoute, '/c');
-        await rig.push(_route('/d'));
-      });
-      final last = rig.changes.last.data;
-      expect(last['navigation'], 'route_push');
-      expect(last['fromRoute'], '/c');
-      expect(_stack(last), ['/a', '/c', '/d']);
-      expect(last['stackRevision'], 3);
-    },
-  );
+  // Each test is the exact twin of the conformance fixture it names: same
+  // stack, same facts (departing route, route named), same expected
+  // routeStack and stackRevision.
 
-  testWidgets('a removal naming the visible route still drops the departing '
-      'route', (tester) async {
+  // navigation-remove-middle-then-push.json
+  testWidgets('remove B naming the visible route C, then push D', (
+    tester,
+  ) async {
     final rig = await _rig(tester);
     final a = _route('/a');
     final b = _route('/b');
@@ -125,7 +100,98 @@ void main() {
     expect(rig.changes.last.data['stackRevision'], 3);
   });
 
-  testWidgets('removing the bottom route (no route below) is invisible', (
+  // navigation-remove-middle-naming-below-then-push.json
+  testWidgets('remove B naming the route below it, A, then push D', (
+    tester,
+  ) async {
+    final rig = await _rig(tester);
+    final a = _route('/a');
+    final b = _route('/b');
+    final c = _route('/c');
+    await tester.runAsync(() async {
+      await rig.push(a);
+      await rig.push(b);
+      await rig.push(c);
+      final before = rig.changes.length;
+      // didRemove reports the route below the removed one. B is not the
+      // visible route, so this must not read as a pop back to A.
+      await rig.remove(b, a);
+      expect(rig.changes, hasLength(before));
+      expect(rig.controller.currentRoute, '/c');
+      await rig.push(_route('/d'));
+    });
+    final last = rig.changes.last.data;
+    expect(last['navigation'], 'route_push');
+    expect(last['fromRoute'], '/c');
+    expect(_stack(last), ['/a', '/c', '/d']);
+    expect(last['stackRevision'], 3);
+  });
+
+  // navigation-remove-bottom-then-push.json
+  testWidgets('remove the bottom route A naming the visible route C, then '
+      'push D', (tester) async {
+    final rig = await _rig(tester);
+    final a = _route('/a');
+    final c = _route('/c');
+    await tester.runAsync(() async {
+      await rig.push(a);
+      await rig.push(_route('/b'));
+      await rig.push(c);
+      final before = rig.changes.length;
+      await rig.remove(a, c);
+      expect(rig.changes, hasLength(before));
+      await rig.push(_route('/d'));
+    });
+    expect(_stack(rig.changes.last.data), ['/b', '/c', '/d']);
+    expect(rig.changes.last.data['stackRevision'], 3);
+  });
+
+  // navigation-remove-repeated-then-push.json
+  testWidgets('remove B, C, B again (all naming the visible D) and an unknown '
+      'route with no route, then push E', (tester) async {
+    final rig = await _rig(tester);
+    final a = _route('/a');
+    final b = _route('/b');
+    final c = _route('/c');
+    final d = _route('/d');
+    await tester.runAsync(() async {
+      await rig.push(a);
+      await rig.push(b);
+      await rig.push(c);
+      await rig.push(d);
+      final before = rig.changes.length;
+      await rig.remove(b, d);
+      await rig.remove(c, d);
+      await rig.remove(b, d); // already gone
+      await rig.remove(_route('/never-seen'), null);
+      expect(rig.changes, hasLength(before));
+      await rig.push(_route('/e'));
+    });
+    expect(_stack(rig.changes.last.data), ['/a', '/d', '/e']);
+    expect(rig.changes.last.data['stackRevision'], 3);
+  });
+
+  // navigation-remove-repeated-naming-below-then-push.json
+  testWidgets('remove B naming A twice, then push D', (tester) async {
+    final rig = await _rig(tester);
+    final a = _route('/a');
+    final b = _route('/b');
+    await tester.runAsync(() async {
+      await rig.push(a);
+      await rig.push(b);
+      await rig.push(_route('/c'));
+      final before = rig.changes.length;
+      await rig.remove(b, a);
+      await rig.remove(b, a); // already gone
+      expect(rig.changes, hasLength(before));
+      await rig.push(_route('/d'));
+    });
+    expect(_stack(rig.changes.last.data), ['/a', '/c', '/d']);
+    expect(rig.changes.last.data['stackRevision'], 3);
+  });
+
+  // navigation-remove-unknown-naming-below-then-push.json
+  testWidgets('remove an unknown route naming A changes nothing, then push D', (
     tester,
   ) async {
     final rig = await _rig(tester);
@@ -135,53 +201,36 @@ void main() {
       await rig.push(_route('/b'));
       await rig.push(_route('/c'));
       final before = rig.changes.length;
-      await rig.remove(a, null);
+      await rig.remove(_route('/never-seen'), a);
       expect(rig.changes, hasLength(before));
       await rig.push(_route('/d'));
     });
-    expect(_stack(rig.changes.last.data), ['/b', '/c', '/d']);
-    expect(rig.changes.last.data['stackRevision'], 3);
+    expect(_stack(rig.changes.last.data), ['/a', '/b', '/c', '/d']);
+    expect(rig.changes.last.data['stackRevision'], 4);
   });
 
-  testWidgets('a repeated or unknown removal changes nothing', (tester) async {
+  // navigation-remove-invisible.json
+  testWidgets('invisible removals drop /home; removing the visible /sheet is '
+      'still a visible pop', (tester) async {
     final rig = await _rig(tester);
-    final a = _route('/a');
-    final b = _route('/b');
-    final c = _route('/c');
+    final home = _route('/home');
+    final pay = _route('/pay');
+    final sheet = _route('/sheet');
     await tester.runAsync(() async {
-      await rig.push(a);
-      await rig.push(b);
-      await rig.push(c);
+      await rig.push(home);
+      await rig.push(pay);
       final before = rig.changes.length;
-      await rig.remove(b, a);
-      await rig.remove(b, a); // already gone
-      await rig.remove(_route('/never-seen'), c); // unknown, names visible
-      await rig.remove(_route('/never-seen'), a); // unknown, names a below
+      await rig.remove(home, pay);
+      await rig.remove(_route('/gone'), null);
       expect(rig.changes, hasLength(before));
-      await rig.push(_route('/d'));
-    });
-    expect(_stack(rig.changes.last.data), ['/a', '/c', '/d']);
-    expect(rig.changes.last.data['stackRevision'], 3);
-  });
-
-  testWidgets('removing the visible route is still a visible pop', (
-    tester,
-  ) async {
-    final rig = await _rig(tester);
-    final a = _route('/a');
-    final b = _route('/b');
-    final c = _route('/c');
-    await tester.runAsync(() async {
-      await rig.push(a);
-      await rig.push(b);
-      await rig.push(c);
-      await rig.remove(c, b);
+      await rig.push(sheet);
+      await rig.remove(sheet, pay);
     });
     final last = rig.changes.last.data;
     expect(last['navigation'], 'route_remove');
-    expect(last['fromRoute'], '/c');
-    expect(last['route'], '/b');
-    expect(_stack(last), ['/a', '/b']);
-    expect(last['stackRevision'], 2);
+    expect(last['fromRoute'], '/sheet');
+    expect(last['route'], '/pay');
+    expect(_stack(last), ['/pay']);
+    expect(last['stackRevision'], 1);
   });
 }

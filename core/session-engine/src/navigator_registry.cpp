@@ -35,6 +35,12 @@ std::string NavigatorRegistry::navigator(const std::string& adapter_id,
   return id;
 }
 
+OptString NavigatorRegistry::peek_navigator(
+    const std::string& adapter_id) const {
+  const auto it = navigator_ids_.find(adapter_id);
+  return it == navigator_ids_.end() ? std::nullopt : OptString(it->second);
+}
+
 OptString NavigatorRegistry::parent_of(const std::string& navigator_id) const {
   const auto it = parents_.find(navigator_id);
   return it == parents_.end() ? std::nullopt : it->second;
