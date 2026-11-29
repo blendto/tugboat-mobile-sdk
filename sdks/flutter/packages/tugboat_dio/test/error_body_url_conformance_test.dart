@@ -80,13 +80,13 @@ void main() {
   group('url_path_vectors.json', () {
     final vectors =
         ((jsonDecode(
-                  File(
-                    '../../../../conformance/url_path_vectors.json',
-                  ).readAsStringSync(),
-                )
-                as Map<String, Object?>)['vectors']!
-            as List<Object?>)
-        .cast<Map<String, Object?>>();
+                      File(
+                        '../../../../conformance/url_path_vectors.json',
+                      ).readAsStringSync(),
+                    )
+                    as Map<String, Object?>)['vectors']!
+                as List<Object?>)
+            .cast<Map<String, Object?>>();
 
     test('has the vectors', () {
       expect(vectors.length, greaterThanOrEqualTo(15));
