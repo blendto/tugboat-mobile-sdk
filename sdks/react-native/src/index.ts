@@ -129,6 +129,14 @@ function ListItem({ index, ...props }: ListItemProps) {
   return React.createElement(Native, { ...props, index: listItemIndex(index), collapsable: false });
 }
 
+/** What a list passes its `CellRendererComponent` (React Native's `VirtualizedList`): the cell's props plus the cell's `index`, `cellKey` and `item`. */
+export interface CellRendererProps extends ViewProps {
+  index: number;
+  cellKey?: string;
+  item?: unknown;
+  children?: React.ReactNode;
+}
+
 /**
  * `CellRendererComponent` for `FlatList`, `VirtualizedList` and `SectionList`: wraps every cell in a
  * `Tugboat.ListItem` with the cell's `index` (for a `SectionList`, the flat index that counts section
@@ -136,7 +144,7 @@ function ListItem({ index, ...props }: ListItemProps) {
  * `<FlatList CellRendererComponent={Tugboat.CellRenderer} ... />`. A list without it has no list
  * segment, and its paths count rows among the attached ones (see the README).
  */
-function CellRenderer({ index, cellKey: _cellKey, item: _item, children, ...props }: any) {
+function CellRenderer({ index, cellKey: _cellKey, item: _item, children, ...props }: CellRendererProps) {
   return React.createElement(ListItem, { ...props, index }, children);
 }
 

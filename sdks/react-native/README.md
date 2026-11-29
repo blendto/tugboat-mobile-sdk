@@ -49,10 +49,17 @@ Opt in once per list, with the cell renderer:
 
 It works the same for `VirtualizedList` and `SectionList` (a section list's index counts
 its section headers and footers, as `VirtualizedList` does). To do it by hand, make the root of
-the row `<Tugboat.ListItem index={index}>` (a view that takes the same props as `View`).
-The index is the row's position in the data, a whole number from 0; anything else is ignored
+the row `<Tugboat.ListItem index={index}>`. Wrap the row and style a child: on Android the native
+view does not apply `View`'s border (`borderWidth`, `borderColor`), `overflow`, `pointerEvents`,
+`hitSlop` or `accessible` props, so a row styled on `Tugboat.ListItem` itself can render differently
+from a `View` (`Tugboat.CellRenderer` is not affected; a list passes it layout and transform styles
+only). With `numColumns` above 1 a cell is a row of several items, so `N` is the row's index and the
+items inside it are counted as ordinals within the row. The index is the row's position in the data, a whole number from 0; anything else is ignored
 and the row has no list segment. Nested lists give one `[item:N]` per level. The row's own
-view takes no segment of its own, so a row view does not change a sibling's ordinal.
+view takes no segment of its own, so a row view does not change a sibling's ordinal, and the row
+wrapper is never a tap target: a tap on a row's empty area resolves to the nearest kept ancestor,
+the same on Android and iOS. A control in a hinted row is reported with `medium` confidence even
+with no `testID`.
 
 Opting in is explicit. React Native has no hook that wraps every list, and patching
 `VirtualizedList` would break on each React Native release. The native view the hint rides on is

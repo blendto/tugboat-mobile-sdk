@@ -14,7 +14,8 @@
   adapter): a view carrying a list row's data index is one `[item:N]` segment of the path, in place
   of its own segment, so the same row has the same path before and after a scroll. Ordinals inside
   the row count from the row, and the row is not counted in its siblings' ordinals. It is stored in
-  the new view tag `R.id.tugboat_list_item_index`. BLE-729.
+  the new view tag `R.id.tugboat_list_item_index`. The row wrapper is never a fallback tap target (a
+  tap on its empty area resolves to the nearest kept ancestor, as on iOS). BLE-729.
 - `TugboatAdapters.reportNavigation(factsJson, seedsJson, focusedRoute)` and
   `clearHostNavigation()` (`@TugboatAdapterApi`, for the React Native adapter): a host that names its
   own routes sends the engine's `navigation` facts, the `session_start` seeds of every navigator
