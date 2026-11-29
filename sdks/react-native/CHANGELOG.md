@@ -24,6 +24,11 @@
 - A `<Modal>` or portal rendered inside `<Tugboat.Sensitive>` is not covered by that mark (it is not a
   native descendant): wrap the modal's content in its own `<Tugboat.Sensitive>`.
 - `<Tugboat.Sensitive>` never changes identity: it is neither a path segment nor an excluded subtree.
+- Navigation (BLE-740): after a session restart (a JavaScript `start`, or a native activation or restart), a
+  tab or drawer screen with its own stack that was hidden no longer sends its pushes again when it becomes
+  visible (`[X, Y, Y]`). JavaScript now seeds a hidden navigator at the stack it last reported for it,
+  the stack its later diff starts from, so the engine and JavaScript agree after any restart. No native,
+  engine or Swift change.
 
 ## 0.0.13
 
