@@ -21,3 +21,11 @@ allowlisted: `tap Item 13` and `tapat Item 2 -360 0` share `3ac6d42019bd4e9d` (`
 iOS `tap Like` is not the Android tap: XCUITest's first match for the label "Like" is the whole list row (its label ends
 with ", Like"), so both steps tap the centre of row 0 at (0.5, 0.3), while Android taps the Like text at x=0.94.
 The summary was regenerated with the stricter `gate.py` over these same runs; the runs were not repeated.
+
+## After BLE-729 (list rows carry their data index)
+
+`summary-ble-729.txt`: the same gate on the same device and simulator with the two BLE-729 allowlist entries removed
+(the example's `FlatList` uses `Tugboat.CellRenderer`). PASS on both OSes, 3 launches each. `tap Like` before the swipe is
+`Scrollable#0/[item:0]/...` and after it `Scrollable#0/[item:11]/...` on Android: two different rows, two fingerprints.
+On iOS both `tap Like` steps hit row 0 (see above), so the two share `Scrollable#0/[item:0]/Pressable#0`; that is why the
+list shows one fingerprint fewer on iOS than on Android (8 against 9), a property of the XCUITest tap, not of the identity.
