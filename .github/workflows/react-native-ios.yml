@@ -1,0 +1,43 @@
+# Builds a fresh bare React Native app for the iOS simulator from the PACKED
+# @tugboat-ai/react-native tarball, as a customer installs it: the package compiles
+# the Swift host, the engine and the capture runtime itself (ios/vendor/), with
+# default static linking and with `use_frameworks! :linkage => :static`.
+# Runs only when the package or the native sources it vendors change.
+name: React Native iOS
+
+on:
+  pull_request:
+    paths:
+      - 'sdks/react-native/**'
+      - 'platforms/apple/Sources/**'
+      - 'core/session-engine/**'
+      - 'core/image-processing/**'
+      - 'tool/ci/build-react-native-ios-from-pack.sh'
+      - '.github/workflows/react-native-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Bare app from tarball (${{ matrix.mode }} linking)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [static, frameworks]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pack, install into a bare app, build for the simulator
+        run: bash tool/ci/build-react-native-ios-from-pack.sh ${{ matrix.mode }}

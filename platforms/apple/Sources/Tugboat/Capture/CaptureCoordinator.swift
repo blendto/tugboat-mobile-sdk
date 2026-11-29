@@ -1,5 +1,7 @@
 #if canImport(UIKit)
+#if canImport(TugboatCaptureRuntime)
 import TugboatCaptureRuntime
+#endif
 import UIKit
 
 /// Performs the engine's `capture.request` effects (stateful-engine.md 8.2).

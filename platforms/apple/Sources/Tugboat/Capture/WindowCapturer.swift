@@ -1,5 +1,7 @@
 #if canImport(UIKit)
+#if canImport(TugboatCaptureRuntime)
 import TugboatCaptureRuntime
+#endif
 import UIKit
 
 /// The pixel runtime as the capture coordinator uses it; a fake in tests.

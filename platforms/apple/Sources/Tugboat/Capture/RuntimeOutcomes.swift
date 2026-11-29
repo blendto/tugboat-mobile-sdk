@@ -1,6 +1,8 @@
 #if canImport(UIKit)
 import Foundation
+#if canImport(TugboatCaptureRuntime)
 import TugboatCaptureRuntime
+#endif
 
 /// What the host knew when it asked the runtime for one capture.
 struct InFlightCapture {

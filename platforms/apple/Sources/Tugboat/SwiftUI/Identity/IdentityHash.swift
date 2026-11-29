@@ -1,6 +1,8 @@
 import CommonCrypto
 import Foundation
+#if canImport(TugboatSessionEngine)
 import TugboatSessionEngine
+#endif
 
 /// The engine's `fingerprint.identityParts` hash (fingerprint schema 7),
 /// computed in Swift because the engine queue is not synchronous with the

@@ -1,5 +1,7 @@
 #if canImport(UIKit)
+#if canImport(TugboatCaptureRuntime)
 import TugboatCaptureRuntime
+#endif
 import UIKit
 
 /// The mask supplier for one capture. The pixel runtime calls `snapshot`

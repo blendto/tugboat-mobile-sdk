@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.10: Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.11 (unreleased; npm has 0.0.8): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -11,10 +11,11 @@ JavaScript.
 npm install @tugboat-ai/react-native
 ```
 
-React Native 0.88 or later, New Architecture. The native Tugboat SDKs
-(`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central, the
-`Tugboat` pod on CocoaPods trunk) come in as dependencies of the package; an app
-needs nothing else. To build against the in-repo SDKs instead, see "Building
+React Native 0.88 or later, New Architecture. The native Android SDKs
+(`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central) come in
+as dependencies of the package. On iOS the package carries its own native code (the
+Swift host, the session engine and the capture runtime) and compiles it with your app,
+so `pod install` needs no registry entry. An app needs nothing else. To build against the in-repo SDKs instead, see "Building
 against the in-repo SDKs" below.
 
 ```ts
@@ -36,7 +37,7 @@ Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).
 **Expo Go cannot load the package**: it has native code that Expo Go does not
 contain. Expo SDK 58 (React Native 0.88) or later; the New Architecture is always on
 there. Checked on Android with Expo SDK 58, Expo Router and `expo-dev-client`;
-iOS is not yet checked with Expo.
+iOS needs no separate native install (see "iOS"); it is not yet checked with Expo.
 
 ```sh
 npx expo install @tugboat-ai/react-native
@@ -84,9 +85,16 @@ Network:
 
 ## iOS
 
-The module (`ios/`) calls the Swift host through `TugboatRN.swift`; the host is the
-`Tugboat` pod, which `TugboatReactNative.podspec` depends on, so `pod install` is
-all an app needs.
+The module (`ios/`) calls the Swift host through `TugboatRN.swift`. The npm package
+ships the host, the session engine (C++17), the capture runtime and the privacy
+manifest under `ios/vendor/`, and `TugboatReactNative.podspec` compiles them as one
+pod. `pod install` is all an app needs: iOS has no separate native install and no
+CocoaPods trunk dependency. Only two linking modes are tested: default static
+linking and `use_frameworks! :linkage => :static`. Dynamic frameworks are untested.
+
+Do not mix this package with the `Tugboat`, `TugboatSessionEngine` or
+`TugboatCaptureRuntime` pods from CocoaPods trunk in one app: both would define the
+same symbols (duplicate symbols at link time). Use one or the other.
 
 How iOS differs from Android:
 - JavaScript names every screen (`setScreen`, `trackNavigation`); no view
@@ -130,7 +138,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.10 (Android unless noted):
+Known gaps in 0.0.11, unreleased (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
   `Tugboat.setScreen(name, instanceId?)`. A `testID` is the view's tag and
   fingerprint name. A content provider installs the observation before the first
@@ -168,17 +176,16 @@ cd platforms/android && ./gradlew :capture-runtime:publishAllPublicationsToLocal
   :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
 ```
 
-iOS: `example/ios/Podfile` lists the Swift host as local pods from the repository
-root, instead of the published `Tugboat` pod:
-
-```ruby
-pod 'TugboatSessionEngine', :path => '<repo>'   # core/session-engine (C++)
-pod 'TugboatCaptureRuntime', :path => '<repo>'  # masked screenshots
-pod 'Tugboat', :path => '<repo>'                # platforms/apple/Sources/Tugboat
-```
-
-(Local pods rather than SwiftPM: React Native's CocoaPods integration can only add
-a SwiftPM package by URL and version, and a local path cannot be a dependency of
-an autolinked pod. The engine is built as C++17, because React Native sets C++20
-on every pod and its JSON types do not compile under that.) Then
+iOS: the package compiles copies of the Swift host, the engine and the capture runtime
+that `scripts/vendor-ios.sh` puts in `ios/vendor/` (generated and ignored by version
+control; `npm pack` runs it as `prepack`). `example/ios/Podfile` runs it before
+`pod install`, so the example always builds the in-repo sources. In another checkout,
+run `npm run vendor:ios` in `sdks/react-native` first. Then
 `cd example/ios && pod install` and build `RnExample.xcworkspace`.
+
+(Vendored copies rather than SwiftPM or trunk pods: CocoaPods trunk is read-only from
+December 2, 2026, React Native's CocoaPods integration can only add a SwiftPM package
+by URL and version, and a local path cannot be a dependency of an autolinked pod. The
+engine and the image core are built as C++17 through per-file flags in the podspec,
+because React Native sets C++20 on every pod and the engine's JSON types do not
+compile under that.)

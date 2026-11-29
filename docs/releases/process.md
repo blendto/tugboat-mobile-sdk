@@ -109,13 +109,26 @@ Tag `react-native-v<version>` publishes `sdks/react-native` to npm under the
 `tugboat-ai` org. `package.json` `version` and `src/sdkVersion.ts` must match
 the tag; the publish job checks both.
 
-The package pins its native SDKs: `tugboatAndroidVersion` in
-`android/build.gradle` (`com.gettugboat.sdk:tugboat-android` and
-`tugboat-okhttp`) and the `Tugboat` dependency in
-`TugboatReactNative.podspec`. `tool/ci/check-react-native-native-deps.sh`
-fails the release until those versions are on Maven Central and CocoaPods
-trunk, because an npm version cannot be republished once it is out. Publish
-the native SDKs first.
+iOS and Android reach the package differently:
+
+- **iOS is vendored at pack time.** `prepack` runs
+  `sdks/react-native/scripts/vendor-ios.sh`, which copies the Swift host, the
+  capture runtime, the session engine and the image core from the commit being
+  released into `ios/vendor/`. `TugboatReactNative.podspec` compiles them as one
+  pod. There is no `Tugboat` pod pin and no CocoaPods trunk dependency, so iOS needs
+  no native SDK published first. The iOS gate is the `ios-build` job in
+  `publish-react-native.yml`: it builds a fresh app from the packed tarball (static
+  and `use_frameworks! :linkage => :static`) and `publish` needs it.
+- **Android uses pinned published artifacts.** `tugboatAndroidVersion` in
+  `android/build.gradle` pins `com.gettugboat.sdk:tugboat-android` and
+  `tugboat-okhttp`. `tool/ci/check-react-native-native-deps.sh` checks only these
+  Maven artifacts and fails the release until they are on Maven Central, because
+  an npm version cannot be republished once it is out. Publish the Android SDK
+  first.
+
+So each React Native release ships the iOS host, engine and runtime from the
+tagged commit, while Android uses the pinned published artifacts. Dynamic
+frameworks are not tested.
 
 Authentication is npm trusted publishing (GitHub Actions OIDC; npm adds
 provenance). The trusted publisher is set on npmjs.com: the package's

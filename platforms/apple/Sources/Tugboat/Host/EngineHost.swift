@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(TugboatSessionEngine)
 import TugboatSessionEngine
+#endif
 
 /// What the collector sink holds and has lost, with the fields of Dart's
 /// `TugboatSinkHealth`: `pending` events and frames queued, waiting for a

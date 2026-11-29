@@ -1,6 +1,6 @@
 {
   "name": "@tugboat-ai/react-native",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "description": "Tugboat session capture for React Native (Android and iOS).",
   "license": "AGPL-3.0-only",
   "homepage": "https://github.com/blendto/tugboat-mobile-sdk/tree/main/sdks/react-native#readme",
@@ -29,6 +29,8 @@
     "!android/.cxx"
   ],
   "scripts": {
+    "prepack": "bash scripts/vendor-ios.sh",
+    "vendor:ios": "bash scripts/vendor-ios.sh",
     "test": "node --test plugin/"
   },
   "peerDependencies": {

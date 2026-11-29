@@ -5,6 +5,12 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
+# @tugboat-ai/react-native compiles the Swift host, engine and capture runtime itself from
+# ios/vendor/, which is generated from this repository (npm does it at pack time). The
+# example links the package by path, so generate it here: the app always builds the
+# in-repo SDKs.
+system('bash', File.expand_path('../../../scripts/vendor-ios.sh', __dir__)) || raise('vendor-ios.sh failed')
+
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
@@ -16,12 +22,6 @@ end
 
 target 'RnExample' do
   config = use_native_modules!
-
-  # The in-repo Swift host, which @tugboat-ai/react-native depends on (unpublished:
-  # local paths from the repository root; see sdks/react-native/README.md).
-  pod 'TugboatSessionEngine', :path => '../../../..'
-  pod 'TugboatCaptureRuntime', :path => '../../../..'
-  pod 'Tugboat', :path => '../../../..'
 
   use_react_native!(
     :path => config[:reactNativePath],
