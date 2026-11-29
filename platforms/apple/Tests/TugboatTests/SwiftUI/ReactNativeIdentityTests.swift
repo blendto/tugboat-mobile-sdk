@@ -455,6 +455,130 @@ final class ReactNativeIdentityTests: XCTestCase {
     XCTAssertEqual(try scrollAnchor(enhanced.superview!, in: window).canonicalPath, "Scrollable#feed")
   }
 
+  // MARK: Scroll facts (BLE-685)
+
+  /// Moves `scroll` the way a drag that already ended would, and returns the facts the observer sent.
+  private func scrollFacts(
+    of scroll: UIScrollView, to offset: CGPoint, observer: ScrollObserver, clock: ManualClock,
+    sent: () -> [AdapterFact]
+  ) -> [AdapterFact] {
+    let before = sent().count
+    scroll.contentOffset = offset
+    clock.advance(ms: 16)
+    observer.onFrame()
+    clock.advance(ms: 200)
+    observer.onFrame()  // idle: the scroll ends
+    return Array(sent()[before...])
+  }
+
+  /// A `ScrollObserver` whose start anchors come from the real resolver, as the adapter wires it.
+  private func scrollObserver(
+    in window: UIWindow, clock: ManualClock, sink: @escaping (AdapterFact) -> Void
+  ) -> ScrollObserver {
+    TugboatAdapters.setScreen(name: "Home", instanceId: "Home")
+    let resolver = AnchorResolver(tags: TagRegistry(), screens: screens)
+    return ScrollObserver(
+      clock: FactClock(clock: clock), anchorFor: { resolver.anchor(for: $0, in: window) }, emit: sink, requestFrame: {})
+  }
+
+  private func scrollable(
+    in parent: UIView, _ frame: CGRect, content: CGSize, id: String? = nil
+  ) -> (component: UIView, scroll: UIScrollView) {
+    let component = rn(FakeRNScroll.self, in: parent, frame, id: id)
+    let enhanced = plain(in: component, component.bounds, as: UIScrollView.self) as! UIScrollView  // RCTEnhancedScrollView
+    enhanced.contentInsetAdjustmentBehavior = .never
+    enhanced.contentSize = content
+    return (component, enhanced)
+  }
+
+  func testAVerticalListAndAHorizontalCarouselSendTheSameFactShapeWithTheScrollableToken() throws {
+    var list: UIScrollView!
+    var carousel: UIScrollView!
+    let window = makeWindow { root in
+      list = scrollable(in: root, CGRect(x: 0, y: 0, width: 390, height: 300), content: CGSize(width: 390, height: 4000)).scroll
+      carousel = scrollable(in: root, CGRect(x: 0, y: 320, width: 390, height: 100), content: CGSize(width: 3000, height: 100)).scroll
+    }
+    let clock = ManualClock()
+    var facts: [AdapterFact] = []
+    let observer = scrollObserver(in: window, clock: clock) { facts.append($0) }
+    observer.discover(in: window)
+    defer { observer.stop() }
+
+    let vertical = scrollFacts(of: list, to: CGPoint(x: 0, y: 200), observer: observer, clock: clock) { facts }
+    XCTAssertEqual(vertical.map { $0.decodedInput["phase"] as? String }, ["start", "update", "end"])
+    let start = vertical[0].decodedInput
+    XCTAssertEqual(start["axis"] as? String, "vertical")
+    XCTAssertEqual(start["offset"] as? Double, 0)
+    XCTAssertEqual(start["maxScrollExtent"] as? Double, 3700)
+    XCTAssertEqual((start["anchor"] as? [String: Any])?["canonicalPath"] as? String, "Scrollable#0")
+    XCTAssertNil(vertical[1].decodedInput["anchor"], "anchor on start only")
+
+    let horizontal = scrollFacts(of: carousel, to: CGPoint(x: 250, y: 0), observer: observer, clock: clock) { facts }
+    XCTAssertEqual(horizontal.map { $0.decodedInput["phase"] as? String }, ["start", "update", "end"])
+    let carouselStart = horizontal[0].decodedInput
+    XCTAssertEqual(carouselStart["axis"] as? String, "horizontal")
+    XCTAssertEqual(carouselStart["maxScrollExtent"] as? Double, 2610)
+    // The same token as the vertical list: a carousel matches Android's, which has no horizontal token. The index counts both.
+    XCTAssertEqual((carouselStart["anchor"] as? [String: Any])?["canonicalPath"] as? String, "Scrollable#1")
+    XCTAssertEqual((carouselStart["anchor"] as? [String: Any])?["role"] as? String, "scrollable")
+    XCTAssertEqual(
+      Set(facts.compactMap { $0.decodedInput["scrollableId"] as? String }).count, 2, "one scrollableId per scroll view")
+  }
+
+  func testANestedScrollerHasItsOwnFactsAndAPathThatNamesBoth() throws {
+    var pager: UIScrollView!
+    var page: UIScrollView!
+    let window = makeWindow { root in
+      let outer = scrollable(in: root, CGRect(x: 0, y: 0, width: 390, height: 300), content: CGSize(width: 1170, height: 300), id: "pager")
+      pager = outer.scroll
+      let container = plain(in: pager, CGRect(x: 0, y: 0, width: 1170, height: 300))
+      page = scrollable(in: container, CGRect(x: 0, y: 0, width: 390, height: 300), content: CGSize(width: 390, height: 2000), id: "page-0").scroll
+    }
+    let clock = ManualClock()
+    var facts: [AdapterFact] = []
+    let observer = scrollObserver(in: window, clock: clock) { facts.append($0) }
+    observer.discover(in: window)
+    defer { observer.stop() }
+    XCTAssertEqual(observer.observedCount, 2)
+
+    let inner = scrollFacts(of: page, to: CGPoint(x: 0, y: 150), observer: observer, clock: clock) { facts }
+    let outerFacts = scrollFacts(of: pager, to: CGPoint(x: 390, y: 0), observer: observer, clock: clock) { facts }
+
+    XCTAssertEqual((inner[0].decodedInput["anchor"] as? [String: Any])?["canonicalPath"] as? String, "Scrollable#pager/Scrollable#page-0")
+    XCTAssertEqual(inner[0].decodedInput["axis"] as? String, "vertical")
+    XCTAssertEqual((outerFacts[0].decodedInput["anchor"] as? [String: Any])?["canonicalPath"] as? String, "Scrollable#pager")
+    XCTAssertEqual(outerFacts[0].decodedInput["axis"] as? String, "horizontal")
+    XCTAssertNotEqual(inner[0].decodedInput["scrollableId"] as? String, outerFacts[0].decodedInput["scrollableId"] as? String)
+  }
+
+  func testAListWithAndWithoutRowHintsHasTheSameScrollAnchor() throws {
+    func anchorPath(hinted: Bool) throws -> String {
+      var list: UIScrollView!
+      let window = makeWindow { root in
+        let made = scrollable(in: root, CGRect(x: 0, y: 0, width: 390, height: 300), content: CGSize(width: 390, height: 4000), id: "feed")
+        list = made.scroll
+        let container = plain(in: list, CGRect(x: 0, y: 0, width: 390, height: 4000))
+        for index in 0..<3 {
+          let row = rn(in: container, CGRect(x: 0, y: CGFloat(index) * 100, width: 390, height: 90), id: "row", accessible: true)
+          if hinted { TugboatAdapters.setListItemIndex(index, on: row) }
+        }
+      }
+      let clock = ManualClock()
+      var facts: [AdapterFact] = []
+      let observer = scrollObserver(in: window, clock: clock) { facts.append($0) }
+      observer.discover(in: window)
+      defer {
+        observer.stop()
+        hosted?.close()  // the second window must not be a modal over the first
+        hosted = nil
+      }
+      let sent = scrollFacts(of: list, to: CGPoint(x: 0, y: 120), observer: observer, clock: clock) { facts }
+      return try XCTUnwrap((sent[0].decodedInput["anchor"] as? [String: Any])?["canonicalPath"] as? String)
+    }
+    XCTAssertEqual(try anchorPath(hinted: false), "Scrollable#feed")
+    XCTAssertEqual(try anchorPath(hinted: true), "Scrollable#feed")
+  }
+
   /// A real `UINavigationController` (iOS 27: one hosting view for the whole bar) with a back button and two
   /// right bar buttons: each button is its own target, the title is none.
   func testRealNavigationBarButtonsAreDistinctControlTargets() throws {
