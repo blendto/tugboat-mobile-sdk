@@ -10,6 +10,11 @@ public final class TugboatEvidenceTap
 public enum TugboatViewRole
   case text
   case image
+public enum TugboatHostMask
+  case text
+  case media
+  case wholeView
+  case wholeFrame
 extension TugboatAdapters
   public static func setScreen(name: String, instanceId: String)
   public static func reportNavigation(factsJSON: String, seedsJSON: String, focusedRoute: String?)
@@ -20,6 +25,7 @@ extension TugboatAdapters
   public static func setViewNameProvider(_ provider: ((UIView) -> String?)?)
   public static func setViewRoleClassifier(_ classifier: ((AnyClass) -> TugboatViewRole?)?)
   public static func setReactNativeIdentity(testIdInPath: Bool?)
+  public static func setMaskClassifier(_ classifier: ((UIView) -> TugboatHostMask?)?)
   public static func markSensitive(_ view: UIView)
 
 ## Evidence/TugboatEventHook.swift

@@ -21,6 +21,12 @@ constexpr char kInteractionPayloadVectorsFile[] =
 constexpr char kReactNativeTestIdFile[] =
     "fingerprint/react_native_testid/usable.json";
 
+// `<Tugboat.Sensitive>` is transparent to the path: the same canonical path
+// with and without the wrapper. Read by the platform hosts' tests (BLE-644);
+// the engine neither reads nor runs it.
+constexpr char kReactNativeMaskFile[] =
+    "fingerprint/react_native_mask/transparent.json";
+
 }  // namespace conformance
 
 #endif  // TUGBOAT_SESSION_ENGINE_TESTS_CONFORMANCE_FILES_H

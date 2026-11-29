@@ -12,11 +12,15 @@
 using namespace facebook::react;
 
 // `<Tugboat.Sensitive>`: a plain view the Swift host masks with its whole
-// subtree in every screenshot (`TugboatAdapters.markSensitive`).
+// subtree in every screenshot (`TugboatAdapters.markSensitive`). Its `markId`
+// tells the mask registry that the native view for a mark JavaScript expects
+// exists; the registry never holds the view strongly.
 @interface TugboatSensitiveViewComponentView : RCTViewComponentView
 @end
 
-@implementation TugboatSensitiveViewComponentView
+@implementation TugboatSensitiveViewComponentView {
+  NSString *_markId;
+}
 
 + (ComponentDescriptorProvider)componentDescriptorProvider
 {
@@ -31,6 +35,40 @@ using namespace facebook::react;
     [TugboatRN markSensitive:self];
   }
   return self;
+}
+
+- (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps
+{
+  const auto &newProps = *std::static_pointer_cast<TugboatSensitiveViewProps const>(props);
+  NSString *markId = newProps.markId.empty() ? nil : [NSString stringWithUTF8String:newProps.markId.c_str()];
+  if (![markId isEqualToString:_markId]) {
+    [self dropMark];
+    _markId = markId;
+    if (markId != nil) {
+      [TugboatRN markCreated:markId view:self];
+    }
+  }
+  [super updateProps:props oldProps:oldProps];
+}
+
+- (void)prepareForRecycle
+{
+  [self dropMark];
+  [super prepareForRecycle];
+}
+
+- (void)dealloc
+{
+  [self dropMark];
+}
+
+- (void)dropMark
+{
+  NSString *markId = _markId;
+  _markId = nil;
+  if (markId != nil) {
+    [TugboatRN markDropped:markId];
+  }
 }
 
 @end

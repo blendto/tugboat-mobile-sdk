@@ -160,6 +160,28 @@ final class ReactNativeSeamsTests: XCTestCase {
     XCTAssertEqual(after.canonicalPath, before.canonicalPath)
   }
 
+  func testAMarkedViewMasksAChildDrawnOutsideItsFrame() {
+    var marked: UIView?
+    var overflow: UIView?
+    var nested: UIView?
+    var hidden: UIView?
+    let window = makeWindow { root in
+      // A React Native view does not clip: the child is drawn below its 30pt parent, and so is its own child.
+      marked = box(root, CGRect(x: 20, y: 100, width: 300, height: 30))
+      overflow = box(marked!, CGRect(x: 0, y: 20, width: 240, height: 90))
+      nested = box(overflow!, CGRect(x: 10, y: 10, width: 50, height: 70))
+      hidden = box(marked!, CGRect(x: 0, y: 150, width: 100, height: 40))
+      hidden!.isHidden = true
+    }
+    XCTAssertEqual(WindowMasks.compute(window).fractionMasked(of: hosted!.frame(of: overflow!), in: window), 0.0)
+    TugboatAdapters.markSensitive(marked!)
+    let masks = WindowMasks.compute(window)
+    XCTAssertEqual(masks.fractionMasked(of: hosted!.frame(of: marked!), in: window), 1.0)
+    XCTAssertEqual(masks.fractionMasked(of: hosted!.frame(of: overflow!), in: window), 1.0)
+    XCTAssertEqual(masks.fractionMasked(of: hosted!.frame(of: nested!), in: window), 1.0)
+    XCTAssertEqual(masks.fractionMasked(of: hosted!.frame(of: hidden!), in: window), 0.0)
+  }
+
   func testMarkingAViewNeverUnmasksTextThatOverflowsIt() {
     TugboatAdapters.setViewRoleClassifier { $0 == Paragraph.self ? .text : nil }
     var wrapper: UIView?

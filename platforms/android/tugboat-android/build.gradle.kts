@@ -10,7 +10,7 @@ plugins {
 // Versioned independently of capture-runtime (ADR 0008). Published to Maven
 // Central from tag `tugboat-android-v<version>` (publish-android-sdk.yml);
 // locally to the untracked `.local-maven`.
-val tugboatAndroidVersion = "0.1.4"
+val tugboatAndroidVersion = "0.1.5"
 
 // The fingerprint schema version in the engine's C header: the one source JVM tests (which cannot load
 // libtugboat_engine; EngineContract) and the device test (NativeEngineTest) compare the engine against.
@@ -78,6 +78,8 @@ android {
         val identityFixtures = rootProject.projectDir.resolve("../../conformance/fingerprint/identity_parts").canonicalFile
         // Accepted and rejected React Native testIDs, shared with the Swift host.
         val rnTestIdFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_testid/usable.json").canonicalFile
+        // `<Tugboat.Sensitive>` is transparent to the path (BLE-644), shared with the Swift host.
+        val rnMaskFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_mask/transparent.json").canonicalFile
         // Evidence messages as the engine takes them, and the data it records (EvidenceConformanceTest).
         val evidenceFixtures = rootProject.projectDir.resolve("../../conformance/evidence").canonicalFile
         unitTests.all { test ->
@@ -92,6 +94,8 @@ android {
             test.inputs.dir(identityFixtures)
             test.systemProperty("tugboat.reactNativeTestIdFixture", rnTestIdFixture.path)
             test.inputs.file(rnTestIdFixture)
+            test.systemProperty("tugboat.reactNativeMaskFixture", rnMaskFixture.path)
+            test.inputs.file(rnMaskFixture)
             test.systemProperty("tugboat.evidenceFixtures", evidenceFixtures.path)
             test.inputs.dir(evidenceFixtures)
             // Full stack traces in the CI log: the short form names only the test class's topmost frame.

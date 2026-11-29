@@ -11,6 +11,7 @@ enum HostViewSeams {
   private struct State {
     var nameProvider: ((UIView) -> String?)?
     var roleClassifier: ((AnyClass) -> TugboatViewRole?)?
+    var maskClassifier: ((UIView) -> TugboatHostMask?)?
   }
 
   private static let state = Locked(State())
@@ -33,6 +34,16 @@ enum HostViewSeams {
     guard let provider = state.withLock({ $0.nameProvider }), let name = provider(view) else { return nil }
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.isEmpty ? nil : trimmed
+  }
+
+  static func setMaskClassifier(_ classifier: ((UIView) -> TugboatHostMask?)?) {
+    state.withLock { $0.maskClassifier = classifier }
+  }
+
+  /// The host's mask answer for `view`, nil when there is no classifier or it
+  /// has no opinion. Main thread. An answer only ever adds coverage.
+  static func mask(of view: UIView) -> TugboatHostMask? {
+    state.withLock({ $0.maskClassifier })?(view)
   }
 
   static func role(of cls: AnyClass) -> TugboatViewRole? {

@@ -1,0 +1,40 @@
+# React Native masks on iOS: Simulator check (BLE-644, 2026-11-29)
+
+**iOS Simulator (iPhone 17, iOS 27.2), not a device.** Nothing here was run on an iPhone. The Simulator has no
+real device timing or GPU path, so a device run is still owed (a human gate).
+
+Same question and method as the Android check in `../README.md`: do the `<Tugboat.Sensitive>` regions of the
+example app's Mask lab stay masked in the frame the collector received? Magenta (`#FF00FF`) is a plain view
+inside `<Tugboat.Sensitive>` and must be absent; cyan and yellow controls outside any mask must be present
+(or the frame was masked whole, which would be a false pass), except in the fail-closed step where the whole
+React root must be masked. Pixels are counted with `sips` and the counter in `example/tools/maskdrive.py`.
+
+The app is driven by the XCUITest `RnExampleUITests/testMaskLab` (`example/ios/RnExampleUITests/`), which logs
+each step's start and end time; `example/tools/maskcheck_ios.py` maps every step to the last frame the
+collector received in that step's window and checks the expectations. React Native 0.88.1 (Fabric), Debug
+build with Metro, collector on port 3107, `captureDiagnostics: true`. Tab B is reached through its tab bar
+button found by label, not by coordinates. The native-stack header is masked as a solid band (known), so the
+controls are in the screen body. Frames are small masked JPEGs, as the SDK sent them: `NN-<step>.jpg`.
+
+Result: 11 of 11 steps pass.
+
+| # | Step | Expected | Counts (px) | Result | Coverage |
+| - | --- | --- | --- | --- | --- |
+| 1 | lab-screen | cyan present, magenta absent | magenta 0, cyan 4744, yellow 0 | pass | precise (representable, renderer) |
+| 2 | unwrap-marks-control | magenta present, cyan present | magenta 33143, cyan 7608, yellow 0 | pass | precise (representable, renderer) |
+| 3 | wrap-marks-again | magenta absent, cyan present | magenta 0, cyan 7608, yellow 0 | pass | precise (representable, renderer) |
+| 4 | native-stack-push | magenta absent, cyan present | magenta 0, cyan 7608, yellow 0 | pass | precise (representable, renderer) |
+| 5 | cover-screen-transparent-modal | magenta absent, cyan present | magenta 0, cyan 7608, yellow 0 | pass | precise (representable, renderer) |
+| 6 | cover-closed | magenta absent, cyan present | magenta 0, cyan 4744, yellow 0 | pass | precise (representable, renderer) |
+| 7 | tabs-tab-a-active | magenta absent, cyan present | magenta 0, cyan 7608, yellow 0 | pass | precise (representable, renderer) |
+| 8 | tabs-tab-b-active | magenta absent, yellow present, cyan absent | magenta 0, cyan 0, yellow 7332 | pass | precise (representable, renderer) |
+| 9 | relaunch-lab-screen | cyan present, magenta absent | magenta 0, cyan 4744, yellow 0 | pass | precise (representable, renderer) |
+| 10 | fail-closed-expect-missing-mark | cyan absent, magenta absent | magenta 0, cyan 0, yellow 0 | pass | wholeFrame (representable) |
+| 11 | mark-released | cyan present, magenta absent | magenta 0, cyan 7608, yellow 0 | pass | precise (representable, renderer) |
+
+## What the first run found
+
+The first run of this check failed 9 of 11 steps: the magenta child that overflows its 30 point
+`<Tugboat.Sensitive>` parent was visible in every frame. The Swift host masked a marked view at its own frame
+only, and a React Native view does not clip. Fixed in the Swift host (`Tugboat` 0.1.3): a view marked with
+`markSensitive` now masks the frame of every visible view below it. The table above is the run after the fix.

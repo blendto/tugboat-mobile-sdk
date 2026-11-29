@@ -9,3 +9,20 @@ internal class IdentitySettings {
 
 /** One per process: the init provider runs before the module and JavaScript exist. */
 internal val identity = IdentitySettings()
+
+/**
+ * The name of [view] in a path: its usable `testID`. None when `identity.testIdInPath` is off, the `testID`
+ * looks built from data, or [view] is a `<Tugboat.Sensitive>`: a mask is transparent to the path, never a
+ * segment and never an alias, whatever `testID` it got.
+ */
+@OptIn(com.tugboat.android.adapter.TugboatAdapterApi::class)
+internal fun pathName(
+    view: android.view.View,
+    settings: IdentitySettings = identity,
+    isMask: (android.view.View) -> Boolean = { it is TugboatSensitiveView },
+): String? =
+    if (!settings.testIdInPath || isMask(view)) {
+        null
+    } else {
+        com.tugboat.android.adapter.ReactNativeIdentity.usableTestId(view.getTag(com.facebook.react.R.id.react_test_id) as? String)
+    }

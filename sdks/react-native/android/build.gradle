@@ -7,7 +7,7 @@ apply plugin: "com.android.library"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
-def tugboatAndroidVersion = "0.1.4"
+def tugboatAndroidVersion = "0.1.5"
 def tugboatOkhttpVersion = "0.1.0"
 
 android {
@@ -27,6 +27,14 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // JVM tests of the mask rules (`src/test`): from the example app, `./gradlew :tugboat-ai_react-native:testDebugUnitTest`.
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            returnDefaultValues = true
+        }
+    }
 }
 
 repositories {
@@ -40,6 +48,6 @@ dependencies {
     implementation "com.gettugboat.sdk:tugboat-android:${tugboatAndroidVersion}"
     implementation "com.gettugboat.sdk:tugboat-okhttp:${tugboatOkhttpVersion}"
 
-    // Plain JVM tests (no Robolectric): from an app, `./gradlew :<this project>:testDebugUnitTest`.
     testImplementation "junit:junit:4.13.2"
+    testImplementation "org.robolectric:robolectric:4.14.1"
 }

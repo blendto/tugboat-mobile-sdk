@@ -14,6 +14,8 @@ export function init(): void {
     collector: { baseUrl: COLLECTOR_URL, apiKey: 'rn-example' },
     app: { name: 'Tugboat RN Example' },
     enabled: true,
+    // Per-frame masking coverage (`capture_masking`): which masks applied, for the mask lab's device checks.
+    captureDiagnostics: true,
   });
 }
 

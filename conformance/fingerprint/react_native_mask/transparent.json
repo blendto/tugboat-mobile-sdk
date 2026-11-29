@@ -1,0 +1,82 @@
+{
+  "kind": "identity.reactNativeMaskTransparent",
+  "spec": "docs/design/capture-and-fingerprint.md, React Native canonicalization; docs/architecture/native-capture-contracts.md, Privacy model, React Native (BLE-644)",
+  "rule": "<Tugboat.Sensitive> is transparent to the path: it is neither a path segment nor an excluded subtree, and it takes no ordinal. A tree with a node wrapped in it produces the same canonical path, and so the same fingerprint, as the tree without the wrapper, for every target in it. This holds whatever testID the wrapper has: a mask is never named. Read by the platform hosts' tests (Android, Swift); the engine neither reads nor runs it.",
+  "roles": "A node is a native view React Native would create, named by its role token: View, Text, Image, Pressable, Scrollable, TextInput. 'testID' is the view's testID. 'sensitive: true' means the node is wrapped in <Tugboat.Sensitive> (a view of its own class between the node and its parent). 'sensitiveTestID' is a testID given to that wrapper. 'target: true' marks the view whose path is checked.",
+  "cases": [
+    {
+      "name": "wrapper-above-a-named-pressable",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Pressable",
+            "testID": "pay",
+            "sensitive": true,
+            "children": [{ "role": "Text", "target": true }]
+          }
+        ]
+      },
+      "canonicalPath": "Pressable#pay/Text#0"
+    },
+    {
+      "name": "wrapper-between-text-siblings-takes-no-ordinal",
+      "tree": {
+        "role": "View",
+        "children": [
+          { "role": "Text" },
+          { "role": "Text", "sensitive": true, "target": true },
+          { "role": "Text" }
+        ]
+      },
+      "canonicalPath": "Text#1"
+    },
+    {
+      "name": "wrapper-around-several-siblings",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "sensitive": true,
+            "children": [{ "role": "Text" }, { "role": "Text", "target": true }]
+          },
+          { "role": "Text" }
+        ]
+      },
+      "canonicalPath": "Text#1"
+    },
+    {
+      "name": "wrapper-with-a-test-id-is-still-not-a-segment",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Pressable",
+            "testID": "pay",
+            "sensitive": true,
+            "sensitiveTestID": "card-fields",
+            "target": true
+          }
+        ]
+      },
+      "canonicalPath": "Pressable#pay"
+    },
+    {
+      "name": "nested-wrappers",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "sensitive": true,
+            "children": [
+              { "role": "TextInput", "testID": "card-number", "sensitive": true, "target": true }
+            ]
+          }
+        ]
+      },
+      "canonicalPath": "TextInput#card-number"
+    }
+  ]
+}

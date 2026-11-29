@@ -289,44 +289,61 @@ Content an adapter may leave visible, with the reason and the follow-up.
 
 ### React Native
 
-The React Native mask component (BLE-644) implements this model as written.
-A design that uses other vendors' four dimensions maps them as in
-[Dimensions](#dimensions) and adds nothing the model lacks:
+The React Native mask component (BLE-644, `<Tugboat.Sensitive>`) implements
+this model as written, on the New Architecture (Fabric) only, which is the
+only architecture React Native 0.82 and later has. A design that uses other
+vendors' four dimensions maps them as in [Dimensions](#dimensions) and adds
+nothing the model lacks:
 
-- One prop with the two `MaskOverride` values; absent is `inherit`. No
-  `reveal`, no touch masking.
+- One mark with the two `MaskOverride` values; absent is `inherit`. No
+  per-dimension props, no `reveal`, no touch masking.
 - The level is `MaskLevel`, with `allTextAndMedia` the default.
-- The component is a native view that is never flattened. If its native view
-  cannot be found, the frame is masked whole (ADR 0009 rule 4).
-- Masks are resolved in the host from the native view tree, never in
-  JavaScript. Each native descendant is masked at its own bounds, because
-  React Native children overflow their parent by default.
-- The adapter classifies React Native's own text, input and image view
-  classes, not only the platform's. React Native text on iOS is custom-drawn
-  rather than `UILabel`, and on Android with the New Architecture it may not
-  be a `TextView`.
-- The ladder is: the element at its own bounds, then the React root view (the
-  region host, masked whole), then the whole frame. The React root view is
-  masked whole for an unverified React Native version and for any drawing
-  view the adapter cannot classify, the same pattern as
-  `composeVersionUnverified`. The whole frame is for a root view that cannot
-  be found.
+- The component is a native view of its own class, which view flattening never
+  removes. JavaScript sends a mark (an id) when it mounts one and when it
+  unmounts it; native finds the view and reads its rectangles when the frame is
+  drawn. JavaScript never sends a rectangle.
+- A mask never changes identity. The wrapper is transparent to the path: it is
+  neither a path segment, whatever `testID` it was given, nor an excluded
+  subtree, so a tree has the same paths and fingerprints with and without it
+  (`conformance/fingerprint/react_native_mask/transparent.json`).
+- Each native descendant is masked at its own bounds, because React Native
+  children overflow their parent by default.
+- The adapter classifies React Native's own text, input and image views by
+  type, not by class name (R8 renames those on Android), and not only the
+  platform's classes. React Native text on iOS is custom-drawn rather than
+  `UILabel`, and on Android a text view need not be a `TextView`. A React
+  Native view with no children that the adapter does not know (an SVG, a map)
+  is boxed at its bounds as media. A container is walked, and each child
+  classified.
+- The ladder is: the element at its own bounds, then the React root view
+  (masked whole), then the whole frame. A mark is *missing* when JavaScript
+  expects its id and no native instance was ever created for it: the React
+  root view is masked whole, and the whole frame when no root view can be
+  found. A view that was created and has since been detached (a covered screen,
+  an inactive tab) draws nothing and is not missing. A mark JavaScript no
+  longer renders is not expected. The React root view is masked whole for an
+  unverified React Native version too, the same pattern as
+  `composeVersionUnverified`: *verified* means a version the package is tested
+  on (0.88). Both are reported as `walkExhausted` until the engine's closed
+  reason vocabulary has a reason of its own.
 - Modals and overlays follow [Overlays and modals](#overlays-and-modals).
   A `Modal` is its own window: masked when in the captured frame.
 - Tests: the same two properties as every adapter (a mark adds and never
-  removes, an unplaceable mask masks more), with the New Architecture on and
-  off.
+  removes, an unplaceable mask masks more), and device checks of the captured
+  frame: a covered stack screen, a clipped list row, an inactive tab, a
+  native-stack push, children that overflow their parent, and a mark with no
+  native view (see Tests).
 
 ### Adapter mapping
 
-| Model | Flutter | Views | Compose | SwiftUI |
-| --- | --- | --- | --- | --- |
-| `MaskLevel` | `TugboatReplayConfig.screenshotMaskLevel`, all six levels | `TugboatConfig.maskLevel`, `AllTextAndMedia` only | same config as Views | `TugboatConfig.maskLevel`, `.allTextAndMedia` only |
-| `text`, `media` at `allTextAndMedia` | `RenderParagraph`, `EditableText`, `RenderImage` | every text view, `ImageView`, `VideoView` | `WholeHost`: whole host. `SemanticsBestEffort`: text, editable text, `Role.Image`, content descriptions | text layers, UIKit text, images; allowlisted layers |
-| surfaces the SDK cannot see into | not classified (Difference 2) | `WebView`, `SurfaceView`, `TextureView` boxed | `AndroidView` interop bounds | web views, representables, renderers boxed |
-| `sensitive` override | `TugboatSensitive`, `.tugboatSensitive()` | `View.tugboatSensitive()` | `Modifier.tugboatSensitive()` | `.tugboatSensitive()` |
-| `sensitive` region | the subtree's render boxes | the view and every view below, each at its own bounds | the element's bounds and every semantics node inside, each at its own bounds | the view's layout frame |
-| unplaceable | fails the capture (`maskFailed`) | whole frame (`noDecor`, `noWindowSize`, `walkExhausted`) | whole host (`composeVersionUnverified`); whole frame (`composeOwnerUnavailable`) | whole frame (`noWindowSize`, `unverifiedLayerAllowlist`, `walkExhausted`, `animating`) |
+| Model | Flutter | Views | Compose | SwiftUI | React Native |
+| --- | --- | --- | --- | --- | --- |
+| `MaskLevel` | `TugboatReplayConfig.screenshotMaskLevel`, all six levels | `TugboatConfig.maskLevel`, `AllTextAndMedia` only | same config as Views | `TugboatConfig.maskLevel`, `.allTextAndMedia` only | `Tugboat.start({ maskLevel })`, `'allTextAndMedia'` only; read by the native hosts |
+| `text`, `media` at `allTextAndMedia` | `RenderParagraph`, `EditableText`, `RenderImage` | every text view, `ImageView`, `VideoView` | `WholeHost`: whole host. `SemanticsBestEffort`: text, editable text, `Role.Image`, content descriptions | text layers, UIKit text, images; allowlisted layers | React Native's text, input and image views by type (Android: `ReactCompoundView`, `ReactEditText`, `ReactImageView`, and the platform's `TextView` and `ImageView`; iOS: `RCTParagraphComponentView`, `RCTImageComponentView`, UIKit text) |
+| surfaces the SDK cannot see into | not classified (Difference 2) | `WebView`, `SurfaceView`, `TextureView` boxed | `AndroidView` interop bounds | web views, representables, renderers boxed | a childless view it does not know (`react-native-svg`, a map) boxed as media; the platform's web views and surfaces boxed |
+| `sensitive` override | `TugboatSensitive`, `.tugboatSensitive()` | `View.tugboatSensitive()` | `Modifier.tugboatSensitive()` | `.tugboatSensitive()` | `<Tugboat.Sensitive>` |
+| `sensitive` region | the subtree's render boxes | the view and every view below, each at its own bounds | the element's bounds and every semantics node inside, each at its own bounds | the view's layout frame | the view and every native view below it, each at its own bounds (children overflow) |
+| unplaceable | fails the capture (`maskFailed`) | whole frame (`noDecor`, `noWindowSize`, `walkExhausted`) | whole host (`composeVersionUnverified`); whole frame (`composeOwnerUnavailable`) | whole frame (`noWindowSize`, `unverifiedLayerAllowlist`, `walkExhausted`, `animating`) | the React root view whole (`walkExhausted`: a mark with no native view, an unverified React Native version); the whole frame (`walkExhausted`: no root view found, plus the host's reasons) |
 
 `secureText` is in the engine's reason vocabulary, but no native adapter
 emits it today.
@@ -409,6 +426,7 @@ adds and never removes.
 | Views | `ViewSensitiveMasksTest` (add-only), `MaskCoverageTest`, `WindowMasksTest.anUnreadableWindowFailsClosed` in `tugboat-android` | Gradle unit tests |
 | Compose | `ComposeSensitiveMasksTest` (add-only), `ComposeWholeHostMasksTest` and `ComposeSemanticsMasksTest` (in `ComposeMasksTest.kt`), `ComposeRegionTest` (unverified version, unavailable owner) | Gradle unit tests |
 | SwiftUI | `SwiftUISensitiveTests`, `WindowMaskFailClosedTests`, `MaskCoverageTests` | `swift test` on a Mac |
+| React Native | Android: `HostMaskClassifierTest` (the seam adds and never removes, a failing classifier masks the frame) in `tugboat-android`; `ReactNativeMasksTest` (root view, missing mark, unknown views) and `SensitiveIdentityTest` in the module; `ReactNativeIdentityTest` against the shared transparency fixture. iOS: the same, in `platforms/apple` and the example's `RnExampleTests`. Device checks of the captured frame: `sdks/react-native/example/tools/maskdrive.py` (Android), the XCUITest and `maskcheck_ios.py` (iOS Simulator); results in `internal/docs/lab/rn-masks/` | Gradle unit tests, `swift test`, a device or simulator |
 
 ## Coverage
 

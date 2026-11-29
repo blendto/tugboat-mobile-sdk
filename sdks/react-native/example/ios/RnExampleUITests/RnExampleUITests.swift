@@ -9,6 +9,8 @@ import XCTest
 ///   Profile, Scroll playground (every section), Network (all 10 buttons).
 /// - `testSevenTaps`: a second launch with the first seven taps of the flow,
 ///   for fingerprint stability.
+/// - `testMaskLab`: the BLE-644 mask lab, step by step with long waits, logging
+///   `STEP <n> <name> <start> <end>` (unix seconds) for `tools/maskcheck_ios.py`.
 final class RnExampleUITests: XCTestCase {
   private let app = XCUIApplication()
 
@@ -147,6 +149,59 @@ final class RnExampleUITests: XCTestCase {
     let loose = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word))
     XCTAssertTrue(loose.firstMatch.waitForExistence(timeout: 15), "text not found on screen: \(text)")
     return loose.allElementsBoundByIndex.last ?? loose.firstMatch
+  }
+
+  /// BLE-644 on a simulator or device: opens the Mask lab and walks the same steps as the Android driver
+  /// (`tools/maskdrive.py`), waiting for the capture to settle after each. Each step's start and end time
+  /// go to the test log and to `/tmp/rn-mask-steps.txt`; `tools/maskcheck_ios.py` maps them to the frames
+  /// the collector received.
+  func testMaskLab() {
+    let log = "/tmp/rn-mask-steps.txt"
+    try? FileManager.default.removeItem(atPath: log)
+    var n = 0
+    func step(_ name: String, wait: TimeInterval = 5, _ action: () -> Void) {
+      n += 1
+      let start = Date().timeIntervalSince1970
+      action()
+      Thread.sleep(forTimeInterval: wait)
+      let line = String(format: "STEP %d %@ %.3f %.3f", n, name.replacingOccurrences(of: " ", with: "_"), start, Date().timeIntervalSince1970)
+      print(line)
+      if let handle = FileHandle(forWritingAtPath: log) ?? {
+        FileManager.default.createFile(atPath: log, contents: nil)
+        return FileHandle(forWritingAtPath: log)
+      }() {
+        handle.seekToEndOfFile()
+        handle.write((line + "\n").data(using: .utf8)!)
+        handle.closeFile()
+      }
+    }
+
+    app.launch()
+    Thread.sleep(forTimeInterval: 6)
+    step("lab-screen") { tap("home-mask-lab") }
+    step("unwrap-marks-control") { tap("lab-unwrap") }
+    step("wrap-marks-again") { tap("lab-unwrap") }
+    step("native-stack-push") { tap("lab-push") }
+    back()
+    step("cover-screen-transparent-modal") { tap("lab-cover") }
+    step("cover-closed") { tap("lab-cover-close") }
+    step("tabs-tab-a-active") { tap("lab-tabs") }
+    // The tab bar button: found by its label, not by position.
+    step("tabs-tab-b-active") {
+      let tab = app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lab B'")).firstMatch
+      let fallback = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Lab B'")).firstMatch
+      let target = tab.waitForExistence(timeout: 10) ? tab : fallback
+      XCTAssertTrue(target.waitForExistence(timeout: 20), "the Lab B tab never appeared")
+      target.tap()
+      tap("lab-tab-b-action")
+    }
+
+    app.terminate()
+    app.launch()
+    Thread.sleep(forTimeInterval: 6)
+    step("relaunch-lab-screen") { tap("home-mask-lab") }
+    step("fail-closed-expect-missing-mark") { tap("lab-expect") }
+    step("mark-released") { tap("lab-release") }
   }
 
   /// Memory and time while scrolling the Browse feed, on a running app.

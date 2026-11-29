@@ -39,6 +39,7 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         if (contexts.startedFromNewContext(this)) {
             // The navigation the earlier context reported is stale: the new one reports its own.
             TugboatAdapters.clearHostNavigation()
+            ReactNativeMasks.reset()
             Tugboat.restart()
         }
         // Read at start; a later `start` in the same process changes it for paths built from then on.
@@ -80,6 +81,11 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     override fun reportNavigation(facts: String, seeds: String, focusedRoute: String?) = guarded("reportNavigation") {
         TugboatAdapters.reportNavigation(facts, seeds, focusedRoute)
     }
+
+    // `<Tugboat.Sensitive>` says a mark exists; native reads the rectangles at draw time.
+    override fun expectMask(id: String) = guarded("expectMask") { ReactNativeMasks.expect(id) }
+
+    override fun releaseMask(id: String) = guarded("releaseMask") { ReactNativeMasks.release(id) }
 
     override fun setUserId(id: String?) = guarded("setUserId") { Tugboat.setUserId(id) }
 

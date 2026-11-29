@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4B01 /* ReactNativeMasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* ReactNativeMasks.swift */; };
+		A1B2C3D4E5F60718293A4B02 /* ReactNativeMasksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B04 /* ReactNativeMasksTests.swift */; };
 		0C80B921A6F3F58F76C31292 /* libPods-RnExample.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-RnExample.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		4C7044D60EE12F710E93032C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C83AAA60A0CC6B2D233B799E /* Foundation.framework */; };
@@ -37,6 +39,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F60718293A4B03 /* ReactNativeMasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReactNativeMasks.swift; path = ../../ios/ReactNativeMasks.swift; sourceTree = SOURCE_ROOT; };
+		A1B2C3D4E5F60718293A4B04 /* ReactNativeMasksTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReactNativeMasksTests.swift; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* RnExample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RnExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = RnExample/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = RnExample/Info.plist; sourceTree = "<group>"; };
@@ -119,6 +123,8 @@
 			isa = PBXGroup;
 			children = (
 				471FA4DFA2287861C158318B /* ImageLoaderRequestFilterTests.swift */,
+				A1B2C3D4E5F60718293A4B04 /* ReactNativeMasksTests.swift */,
+				A1B2C3D4E5F60718293A4B03 /* ReactNativeMasks.swift */,
 			);
 			name = RnExampleTests;
 			path = RnExampleTests;
@@ -384,6 +390,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				8D0BFF6EFA5F9E2443CF01C7 /* ImageLoaderRequestFilterTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B02 /* ReactNativeMasksTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B01 /* ReactNativeMasks.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

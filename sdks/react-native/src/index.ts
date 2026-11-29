@@ -73,8 +73,28 @@ function Sensitive(props: ViewProps) {
   if (!supported) {
     return React.createElement(React.Fragment, null, props.children);
   }
+  return React.createElement(SensitiveNative, props);
+}
+
+let markCount = 0;
+
+// One mark per mounted `<Tugboat.Sensitive>`. JavaScript says the mark exists; native finds its view
+// and reads its rectangles at draw time. An id native never got a view for masks the React root view
+// (or the whole frame): the mask cannot be placed, so more is masked, never less.
+function SensitiveNative(props: ViewProps) {
   const Native = require('./TugboatSensitiveViewNativeComponent').default;
-  return React.createElement(Native, { ...props, collapsable: false });
+  const ref = React.useRef<string | null>(null);
+  if (ref.current === null) {
+    markCount += 1;
+    ref.current = `m${Date.now().toString(36)}-${markCount}`;
+  }
+  const markId = ref.current;
+  React.useLayoutEffect(() => {
+    call('expectMask', () => NativeTugboat!.expectMask(markId));
+    return () => call('releaseMask', () => NativeTugboat!.releaseMask(markId));
+  }, [markId]);
+  // `collapsable={false}` is belt and braces: the native class of its own is never flattened.
+  return React.createElement(Native, { ...props, markId, collapsable: false });
 }
 
 // What the adapter tells native about navigation (see NavigationReporter).

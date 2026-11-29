@@ -199,9 +199,33 @@ Known gaps in 0.0.13 (Android unless noted):
   builds its client; in Expo the global `fetch` is `expo/fetch`, so only XHR and axios
   are recorded there (device-checked). Otherwise an app's own custom builder is not replaced and still applies.
 - `<Tugboat.Sensitive>` is a real view on Android and iOS; on other platforms it
-  renders its children only (no wrapper view, `style` ignored).
+  renders its children only (no wrapper view, `style` ignored). See "Masks" below.
+- Masks (BLE-644): React Native's own text, input and image views are masked by type; a
+  React Native view with no children the SDK does not know (an SVG, a map) is masked at
+  its bounds as an image; the React root view is masked whole on a React Native version
+  this package is not tested on (0.88 only for now), so an untested version records
+  blank frames until a release adds it. Needs `tugboat-android` 0.1.5.
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
+
+## Masks
+
+`<Tugboat.Sensitive>` masks its children in every captured frame: one mark, no
+per-dimension props, no way to reveal. It changes nothing else: it is not a path
+segment (whatever `testID` you give it) and never changes a target's fingerprint.
+
+- It is a native view of its own class, so React Native's view flattening never
+  removes it, and each native view below it is masked at its own bounds, so
+  children that overflow it are masked too. Native reads the rectangles when the frame is
+  drawn; JavaScript only says a mark exists. New Architecture (Fabric) only, which is the
+  only one React Native 0.82 and later has.
+- It fails closed. If JavaScript renders a mark and no native view is ever created for
+  it, the React root view is masked whole until the mark goes away, and the whole frame if
+  the root view cannot be found. A view that was created and is now detached (a screen
+  covered by another, an inactive tab) draws nothing and is not a failure.
+- Device checks of the captured frame, Android (Nokia 5.4) and iOS (Simulator, not a
+  device), are in `internal/docs/lab/rn-masks/`; `example/` has the "Mask lab" screens
+  they drive (`example/tools/maskdrive.py`).
 
 ## Building against the in-repo SDKs
 

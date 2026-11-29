@@ -61,6 +61,8 @@ public final class TugboatRN: NSObject {
     if reloaded {
       // The navigation the earlier context reported is stale: the new one reports its own.
       TugboatAdapters.clearHostNavigation()
+      // A new JavaScript context: the marks the old one expected are gone.
+      ReactNativeMasks.shared.reset()
       Tugboat.restart()
     }
     Tugboat.start(
@@ -113,6 +115,34 @@ public final class TugboatRN: NSObject {
     TugboatAdapters.markSensitive(view)
   }
 
+  // MARK: Masks
+
+  /// The React Native version (`RCTGetReactNativeVersion()`), set before `start`: the mask rules
+  /// mask the React root view whole on a version this SDK is not verified on.
+  @objc public static func setReactNativeVersion(_ version: NSDictionary?) {
+    ReactNativeMasks.shared.setVersion(version as? [AnyHashable: Any])
+  }
+
+  /// `<Tugboat.Sensitive>` with `id` was rendered by JavaScript. Any thread.
+  @objc public static func expectMask(_ id: String) {
+    ReactNativeMasks.shared.expect(id)
+  }
+
+  /// JavaScript no longer renders the mark `id`. Any thread.
+  @objc public static func releaseMask(_ id: String) {
+    ReactNativeMasks.shared.release(id)
+  }
+
+  /// A `TugboatSensitiveView` now carries `id` (its `markId` prop). Main thread.
+  @objc public static func markCreated(_ id: String, view: UIView) {
+    ReactNativeMasks.shared.created(id, view: view)
+  }
+
+  /// The view for `id` was recycled or deallocated. Any thread.
+  @objc public static func markDropped(_ id: String) {
+    ReactNativeMasks.shared.dropped(id)
+  }
+
   // MARK: Network
 
   /// True after `start` with `captureNetwork` not false: React Native's HTTP
@@ -157,6 +187,17 @@ public final class TugboatRN: NSObject {
     installed = true
     lock.unlock()
     guard first else { return }
+    // `<Tugboat.Sensitive>` is transparent to identity in the host's React Native grammar
+    // (`ReactNativeViews.isMark`), not here.
+    TugboatAdapters.setMaskClassifier { view in
+      switch ReactNativeMasks.shared.classify(view) {
+      case .text: return .text
+      case .media: return .media
+      case .wholeView: return .wholeView
+      case .wholeFrame: return .wholeFrame
+      case nil: return nil
+      }
+    }
     let paragraph = NSClassFromString("RCTParagraphComponentView")
     let image = NSClassFromString("RCTImageComponentView")
     TugboatAdapters.setViewRoleClassifier { cls in

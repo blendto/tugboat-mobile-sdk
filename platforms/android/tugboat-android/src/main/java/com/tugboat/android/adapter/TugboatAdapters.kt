@@ -19,6 +19,9 @@ object TugboatAdapters {
     internal var viewTokenMapper: ((View) -> String?)? = null
 
     @Volatile
+    internal var maskClassifier: ((View) -> HostMask?)? = null
+
+    @Volatile
     internal var hostNamesScreens: Boolean = false
 
     @Volatile
@@ -61,6 +64,20 @@ object TugboatAdapters {
     @JvmStatic
     fun setViewTokenMapper(mapper: ((View) -> String?)?) {
         viewTokenMapper = mapper
+    }
+
+    /**
+     * How the mask walk treats a view the host framework knows (React Native's own text,
+     * input and image views, a view it cannot classify, its root view), asked once per
+     * visible view of every capture, on the main thread, before the Views adapter's own
+     * rules. Null leaves the view to those rules ([HostMask]). An answer only adds
+     * coverage: a view that is a `TextView` or an `ImageView` stays masked whatever the
+     * classifier says, and `tugboatSensitive` is read as before. A classifier that throws
+     * counts as null, except that a failure masks the whole frame. Null clears it.
+     */
+    @JvmStatic
+    fun setMaskClassifier(classifier: ((View) -> HostMask?)?) {
+        maskClassifier = classifier
     }
 
     /**
