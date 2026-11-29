@@ -153,23 +153,37 @@ final class RnExampleUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 5)
   }
 
-  /// BLE-749: taps the Like button inside a list row. The row is one accessible element whose label ends with
-  /// ", Like" (the row is a TouchableOpacity, so iOS folds the Like text into it), so the button has no element
-  /// of its own: tap the row at the button's place, near its right edge (x = 0.94 of the row, as on Android),
-  /// not at the row's centre, which is the row's own tap. XCUITest scrolls the row into view before it taps,
-  /// and a tap during that scroll's momentum lands as a scroll: wait until the row has stopped moving.
+  /// BLE-749: taps the Like button inside the first list row that is on screen (as the Android driver does).
+  /// The row is one accessible element whose label ends with ", Like" (the row is a TouchableOpacity, so iOS
+  /// folds the Like text into it), so the button has no element of its own: tap the row at the button's place,
+  /// near its right edge (x = 0.94 of the row, as on Android), not at the row's centre, which is the row's own
+  /// tap. `firstMatch` would be row 0 even when it is scrolled away, and XCUITest then scrolls it back into view
+  /// and taps during that scroll's momentum, which lands as a scroll: pick a hittable row and wait until it has
+  /// stopped moving.
   private func tapLike() {
-    let row = textElement("Like")
-    var last = row.frame
+    let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", ", Like"))
+    var row: XCUIElement?
+    var last = CGRect.null
     var still = 0
-    let deadline = Date().addingTimeInterval(5)
+    let deadline = Date().addingTimeInterval(15)
     while still < 3 && Date() < deadline {
+      let hittable = rows.allElementsBoundByIndex.first { $0.exists && $0.isHittable }
+      if let hittable = hittable {
+        let now = hittable.frame
+        still = (row != nil && now == last) ? still + 1 : 0
+        row = hittable
+        last = now
+      } else {
+        still = 0
+        row = nil
+      }
       Thread.sleep(forTimeInterval: 0.25)
-      let now = row.frame
-      still = (now == last && row.isHittable) ? still + 1 : 0
-      last = now
     }
-    row.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+    guard let target = row else {
+      XCTFail("no Like row on screen")
+      return
+    }
+    target.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
   }
 
   /// The element whose accessibility label is `text` (or starts with `text, `, as a tab with an icon does).
