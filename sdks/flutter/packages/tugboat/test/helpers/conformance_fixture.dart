@@ -85,6 +85,10 @@ enum ConformanceRunner { cpp, dart }
 const conformanceChangeIdsFile = 'change_ids.json';
 const conformanceRetryAfterVectorsFile = 'retry_after_vectors.json';
 const conformanceCaptureIdVectorsFile = 'capture_id_vectors.json';
+
+/// Host-only (Android, Swift): accepted and rejected React Native testIDs.
+const conformanceReactNativeTestIdFile =
+    'fingerprint/react_native_testid/usable.json';
 const conformanceInteractionPayloadVectorsFile =
     'interaction_payload_vectors.json';
 
@@ -165,6 +169,7 @@ List<File> listFixtureFiles(Directory root) {
             relative != conformanceRetryAfterVectorsFile &&
             relative != conformanceCaptureIdVectorsFile &&
             relative != conformanceInteractionPayloadVectorsFile &&
+            relative != conformanceReactNativeTestIdFile &&
             relative != conformancePresetsFile;
       })
       .toList();

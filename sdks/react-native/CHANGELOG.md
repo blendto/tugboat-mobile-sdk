@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.0.12
+
+- Android: a tap's path uses portable role names, the same names iOS will use, in
+  place of Android class names: `Pressable#pay` (a view with `testID="pay"`),
+  `Pressable#0`, `Pressable#pay/Text#0`. Roles: `View`, `Text`, `Image`, `Scrollable`,
+  `TextInput`, `Switch`, `Pressable`, `Node`. Views that are not React Native views keep
+  their Android names. Fingerprints of taps on React Native screens change: this is a
+  contract change in captured evidence (earlier versions are not supported identity
+  sources). The fingerprint schema version is unchanged. A view counts as a React Native
+  view when Fabric's mount registry holds it, not by its id.
+- Android: the tap's alias is the nearest usable `testID` above the target (never a resource-id
+  name); a `Modal`'s paths start with `Window#modal`; a `View` or `Node` (a `WebView`, a map)
+  without a `testID` is not a path segment or tap target; a native view inside a `Text`,
+  `Image`, `TextInput`, `Switch` or `ScrollView` is part of it.
+- `identity.testIdInPath` on `Tugboat.start` (default true). False: no `testID` enters a
+  path or gives the tap an alias; every segment is `Role#<ordinal>`. Android only; iOS
+  ignores it until its path grammar ships.
+- A `testID` that looks built from data (`item-8841`, a UUID, an email, an all-digit value,
+  sixteen or more hex digits in a row, or longer than 64 UTF-8 bytes) is no longer used as a path name or tag, on Android.
+- Needs `tugboat-android` 0.1.3, which this version pins.
+
 ## 0.0.11
 
 - iOS: the package compiles the Swift host, the session engine, the capture runtime

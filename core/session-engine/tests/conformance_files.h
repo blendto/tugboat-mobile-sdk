@@ -16,6 +16,11 @@ constexpr char kCaptureIdVectorsFile[] = "capture_id_vectors.json";
 constexpr char kInteractionPayloadVectorsFile[] =
     "interaction_payload_vectors.json";
 
+// Accepted and rejected React Native testIDs, read by the platform hosts' tests
+// (Android now, Swift in BLE-683); the engine neither reads nor runs it.
+constexpr char kReactNativeTestIdFile[] =
+    "fingerprint/react_native_testid/usable.json";
+
 }  // namespace conformance
 
 #endif  // TUGBOAT_SESSION_ENGINE_TESTS_CONFORMANCE_FILES_H
