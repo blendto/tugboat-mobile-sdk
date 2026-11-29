@@ -1,7 +1,19 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
 import type { ViewProps } from 'react-native';
-import NativeTugboat from './NativeTugboat';
+import type NativeTugboatModule from './NativeTugboat';
+
+// NativeTugboat.ts is the codegen spec, so it must stay a bare `TurboModuleRegistry.get<Spec>(...)`. Under
+// react-native-web `TurboModuleRegistry` is undefined and that call throws. Expo Router loads the root layout
+// there when it builds its server manifest (`web.output: "server"`, the default template), which failed a
+// Release build (BLE-737). Importing the package must not throw: no native module, as on any other platform.
+const NativeTugboat: typeof NativeTugboatModule = (() => {
+  try {
+    return require('./NativeTugboat').default ?? null;
+  } catch {
+    return null;
+  }
+})();
 import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter, routeMarker } from './navigation';
