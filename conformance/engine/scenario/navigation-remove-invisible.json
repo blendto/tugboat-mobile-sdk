@@ -2,7 +2,7 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "navigation-remove-invisible",
-  "description": "A removal that reveals nothing new is invisible (Dart _isInvisibleRouteRemoval): no route epoch, no stack change, no route_change, and the pending route capture of the push before it survives. That is a removal revealing no route, or the visible route itself (pushNamedAndRemoveUntil clearing the routes below). A removal that reveals another route is a visible route_remove.",
+  "description": "A removal that reveals nothing new is invisible (Dart _isInvisibleRouteRemoval): no route epoch, no route_change, and the pending route capture of the push before it survives. That is a removal revealing no route, or the visible route itself (pushNamedAndRemoveUntil clearing the routes below). A removal that reveals another route is a visible route_remove. The route a removal names as departing still leaves the navigator stack (BLE-739): the first removal drops /home, so the later route_change carries routeStack [/pay] and stackRevision 1; an unknown departing route changes nothing.",
   "contract": {
     "sessionSchemaVersion": 10,
     "fingerprintSchemaVersion": 7
@@ -12,7 +12,9 @@
   ],
   "input": {
     "configure": {
-      "host": {"$preset": "default-host"}
+      "host": {
+        "$preset": "default-host"
+      }
     },
     "steps": [
       {
@@ -665,18 +667,11 @@
                   "navigatorId": "nav-0",
                   "routeInstanceId": "route-1",
                   "fromRouteInstanceId": "route-2",
-                  "stackRevision": 2,
+                  "stackRevision": 1,
                   "overlayKind": "page",
                   "visualObservationGeneration": 4,
                   "navigationOrigin": "automatic_or_unknown",
                   "routeStack": [
-                    {
-                      "routeInstanceId": "route-0",
-                      "route": "/home",
-                      "routeNamed": true,
-                      "overlayKind": "page",
-                      "navigatorId": "nav-0"
-                    },
                     {
                       "routeInstanceId": "route-1",
                       "route": "/pay",
@@ -872,18 +867,11 @@
             "navigatorId": "nav-0",
             "routeInstanceId": "route-1",
             "fromRouteInstanceId": "route-2",
-            "stackRevision": 2,
+            "stackRevision": 1,
             "overlayKind": "page",
             "visualObservationGeneration": 4,
             "navigationOrigin": "automatic_or_unknown",
             "routeStack": [
-              {
-                "routeInstanceId": "route-0",
-                "route": "/home",
-                "routeNamed": true,
-                "overlayKind": "page",
-                "navigatorId": "nav-0"
-              },
               {
                 "routeInstanceId": "route-1",
                 "route": "/pay",

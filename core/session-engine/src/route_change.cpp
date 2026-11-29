@@ -100,6 +100,26 @@ bool is_invisible_removal(const NavigationFact& fact,
          (!identity.route || identity.route == visible.route);
 }
 
+// An invisible removal drops the routes the host reports gone, and only
+// those: with no known departing route it must not fall back to the visible
+// one (as a visible pop does), or an unrelated route would leave the stack.
+void forget_removed_routes(NavigatorRegistry* registry,
+                           const NavigationFact& fact) {
+  const OptString departing =
+      registry->peek_route_instance(fact.departing_instance_id);
+  std::vector<std::string> gone;
+  if (departing) gone.push_back(*departing);
+  for (const std::string& id : fact.skipped_instance_ids) {
+    if (const OptString known = registry->peek_route_instance(id)) {
+      gone.push_back(*known);
+    }
+  }
+  if (gone.empty()) return;
+  const std::string navigator_id =
+      registry->navigator(fact.navigator_id, fact.parent_navigator_id);
+  registry->remove(navigator_id, gone);
+}
+
 void put_identity(Value* data, const VisibleRouteChange& change) {
   put_opt(data, "routeName", change.identity.route_name);
   data->set("routeType", Value::string(change.identity.route_type));
@@ -218,7 +238,13 @@ std::optional<VisibleRouteChange> resolve_route_change(
   NavigationState& navigation = state.navigation;
   const VisibleRoute& visible = navigation.visible;
   const RouteIdentity identity = route_identity(fact.route);
-  if (is_invisible_removal(fact, identity, visible)) return std::nullopt;
+  if (is_invisible_removal(fact, identity, visible)) {
+    // The removal reveals no new route, so there is no route_change and no
+    // route epoch. The route is still gone from the navigator's stack, or the
+    // stack (routeStack, stackRevision) drifts from the host's.
+    forget_removed_routes(&navigation.registry, fact);
+    return std::nullopt;
+  }
 
   const RouteSurface surface =
       resolve_surface(&navigation.registry, visible, fact);

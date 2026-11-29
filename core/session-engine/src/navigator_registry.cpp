@@ -93,6 +93,16 @@ int64_t NavigatorRegistry::pop(const std::string& navigator_id,
   return static_cast<int64_t>(stack.size());
 }
 
+int64_t NavigatorRegistry::remove(const std::string& navigator_id,
+                                  const std::vector<std::string>& gone) {
+  std::vector<std::string>& stack = stacks_[navigator_id];
+  for (const std::string& id : gone) {
+    const auto it = std::find(stack.rbegin(), stack.rend(), id);
+    if (it != stack.rend()) stack.erase(std::next(it).base());
+  }
+  return static_cast<int64_t>(stack.size());
+}
+
 OptString NavigatorRegistry::top(const std::string& navigator_id) const {
   const auto it = stacks_.find(navigator_id);
   if (it == stacks_.end() || it->second.empty()) return std::nullopt;

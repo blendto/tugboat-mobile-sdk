@@ -59,6 +59,11 @@ class NavigatorRegistry {
   // `skipped` (route-N ids) leave with it: a pop back several screens.
   int64_t pop(const std::string& navigator_id, const OptString& departing,
               const std::vector<std::string>& skipped = {});
+
+  // Drops each of `gone` (route-N ids) from the navigator's stack, wherever it
+  // sits, and returns the new revision. An id not on the stack is ignored.
+  int64_t remove(const std::string& navigator_id,
+                 const std::vector<std::string>& gone);
   OptString top(const std::string& navigator_id) const;
   bool has_stack(const std::string& navigator_id) const;
 
