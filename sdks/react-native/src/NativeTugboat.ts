@@ -27,6 +27,13 @@ export interface Spec extends TurboModule {
    * process. Resolves once, never rejects.
    */
   health(): Promise<Object>;
+  /**
+   * Expo's `fetch` on iOS only (a JavaScript wrapper, BLE-745): a call began (`url` is scheme, host and
+   * path, never a query) and how it ended (`outcome`: `response`, `network_error` or `cancelled`;
+   * `statusCode` 0 without a response). `id` pairs the two. A no-op on Android.
+   */
+  beginFetchCall(id: string, method: string, url: string): void;
+  endFetchCall(id: string, outcome: string, statusCode: number): void;
   setUserId(id: string | null): void;
   setTraits(traits: Object): void;
 }

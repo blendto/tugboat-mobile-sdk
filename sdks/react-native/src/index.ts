@@ -9,6 +9,8 @@ import { unverifiedVersionWarning } from './maskVersion';
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
 import { readSinkHealth } from './health';
+import { installExpoFetchRecording, removeExpoFetchRecording, wrapDirectFetch } from './expoFetch';
+import type { FetchBridge } from './expoFetch';
 import type { TugboatSinkHealth } from './health';
 
 export type { TugboatSinkHealth } from './health';
@@ -92,6 +94,19 @@ export interface TugboatConfig {
    * warning. Android and iOS.
    */
   networkUnmatchedRoutes?: 'path' | 'drop';
+}
+
+// Where the native module has the fetch-recording methods (an older native build lacks them), the
+// bridge Expo's `fetch` wrapper reports through; otherwise null and nothing is wrapped.
+function fetchBridge(): FetchBridge | null {
+  const native = NativeTugboat;
+  if (native == null || typeof native.beginFetchCall !== 'function' || typeof native.endFetchCall !== 'function') {
+    return null;
+  }
+  return {
+    begin: (id, method, url) => native.beginFetchCall(id, method, url),
+    end: (id, outcome, statusCode) => native.endFetchCall(id, outcome, statusCode),
+  };
 }
 
 let warned = false;
@@ -257,6 +272,14 @@ export const Tugboat = {
       // never throws into the app
     }
     call('start', () => NativeTugboat!.start({ ...safe, sdkVersion: SDK_VERSION }));
+    // Expo's `fetch` on iOS has no native seam that leaves the request alone: wrap it here (never
+    // throws; a no-op on Android, in a bare app and when the global is React Native's own `fetch`).
+    installExpoFetchRecording({
+      platform: Platform.OS,
+      target: globalThis as { fetch?: unknown },
+      bridge: supported ? fetchBridge() : null,
+      captureNetwork: config?.captureNetwork !== false,
+    });
     // After the native call: a reload's new context clears its navigation inside `start`.
     try {
       navigation.afterStart();
@@ -271,7 +294,17 @@ export const Tugboat = {
     call('deactivate', () => NativeTugboat!.deactivate());
   },
   stop(): void {
+    removeExpoFetchRecording(globalThis as { fetch?: unknown });
     call('stop', () => NativeTugboat!.stop());
+  },
+  /**
+   * For `import { fetch } from 'expo/fetch'`, which the global wrapper never sees: returns a `fetch`
+   * that is recorded once per call (iOS only; the request is untouched). On Android, for a function
+   * already wrapped and for React Native's own `fetch` it returns its argument unchanged, so it is
+   * safe to use everywhere: `const fetch = Tugboat.wrapFetch(expoFetch)`.
+   */
+  wrapFetch<F extends (...args: any[]) => any>(fetchFunction: F): F {
+    return wrapDirectFetch(fetchFunction, Platform.OS, globalThis as { fetch?: unknown }, supported ? fetchBridge() : null);
   },
   /**
    * Names the current screen (a custom navigator): a new `instanceId` is a push, one already
