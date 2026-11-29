@@ -32,16 +32,7 @@ Future<Map<String, Object?>> _drag(
     ),
   );
   final controller = TugboatReplay.controller!;
-  controller.debugExecuteCapture = ({required trigger, required force}) async =>
-      controller.debugSeedFrame(trigger: trigger);
   await settleTugboatCaptureWork(tester);
-  // BLE-753: the settle helper returns once no capture is in flight, which can
-  // happen before the session's initial capture has produced a frame. Without a
-  // frame the pointer-down coordinate is `missing_frame`, so the swipe loses its
-  // position and `payload`. Seed one so the test does not depend on that timing.
-  if (controller.session!.frames.isEmpty) {
-    controller.debugSeedFrame(trigger: TugboatFrameTrigger.initial);
-  }
 
   final gesture = await tester.startGesture(const Offset(200, 200));
   for (final move in moves) {
@@ -62,6 +53,15 @@ Future<Map<String, Object?>> _drag(
 }
 
 void main() {
+  setUp(() {
+    // BLE-753: install the seeded capture before the session starts, so the
+    // initial capture is a seeded frame too and nothing waits on a real readback.
+    TugboatReplay.debugConfigureControllerForTest = (controller) {
+      controller.debugExecuteCapture =
+          ({required trigger, required force}) async =>
+              controller.debugSeedFrame(trigger: trigger);
+    };
+  });
   tearDown(TugboatReplay.resetForTest);
 
   testWidgets('a sideways drag over a vertical list is a swipe', (
@@ -75,6 +75,22 @@ void main() {
       'position',
     });
     expect(data.containsKey('targetFingerprint'), isFalse);
+  });
+
+  testWidgets('a drag before the first frame is a swipe with no position or '
+      'payload (missing_frame)', (tester) async {
+    // BLE-753: by design. The pointer-down coordinate needs a frame; a drag
+    // that starts before the initial readback lands keeps its gesture but
+    // cannot be positioned.
+    TugboatReplay.debugConfigureControllerForTest = (controller) {
+      controller.debugExecuteCapture =
+          ({required trigger, required force}) async => null;
+    };
+    final data = await _drag(tester, const [Offset(60, 0), Offset(100, 0)]);
+    expect(TugboatReplay.controller!.session!.frames, isEmpty);
+    expect(data['gesture'], 'swipe');
+    expect(data.containsKey('position'), isFalse);
+    expect(data.containsKey('payload'), isFalse);
   });
 
   testWidgets('a drag that moves the list and returns is still a scroll', (
@@ -99,9 +115,6 @@ void main() {
       ),
     );
     final controller = TugboatReplay.controller!;
-    controller.debugExecuteCapture =
-        ({required trigger, required force}) async =>
-            controller.debugSeedFrame(trigger: trigger);
     await settleTugboatCaptureWork(tester);
     final gesture = await tester.startGesture(const Offset(200, 200));
     await gesture.moveBy(const Offset(-60, 0));
