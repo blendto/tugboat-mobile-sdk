@@ -727,6 +727,21 @@ Native view.
   toolbar of `react-native-screens` keeps its host tokens). A UIKit scroll
   view's host token spelling is `Scrollable`, but it is never a role token and
   never appears in a React Native path under this rule.
+- **Native chrome (iOS hosting views).** Inside a hosting view under the React
+  Native tree (the container of the iOS navigation bar and similar chrome), the
+  target is the `UIControl` under the finger, and the path ends
+  `Host#<k>/Control#<n>`, where `n` is the ordinal of that control among all
+  controls of the host in subview order (the bar title is not counted). The
+  walk to the control passes through the host's zero-size container views.
+  This is an exception to the Target rule (the kept host is never the target)
+  and to Excluded (zero-size containers are walked, not dropped, for this
+  case). A tap on a non-control area of the host (title, empty space,
+  SwiftUI text) has no target. A React Native view inside a hosting view
+  (a custom `headerLeft` or `headerRight`) follows the React Native rules
+  above, so a `Pressable` there is a target by the normal rule and takes
+  priority over the `UIControl` rule. On Android the equivalent is the
+  `react-native-screens` header back button, `ImageButton#0`, reached through
+  the host tokens.
 - **Lists.** A list row adds `[item:<index>]`, where `<index>` is the **data
   index** of the row in decimal with no padding, not its position among
   attached views. A nested list gives one `[item:N]` per level. The segment
@@ -868,7 +883,13 @@ differs across OSes. Un-hinted list rows
 handled in JavaScript, so it resolves to the `Text` leaf and not a
 `Pressable` until a later release. A `View accessible` with no press handler
 is `Pressable` on iOS but `View` (or collapsed) on Android, so a named one
-differs across OSes (`Pressable#card` against `View#card`). Role-table entries
+differs across OSes (`Pressable#card` against `View#card`). `Control#<n>`
+ordinals in native chrome shift when bar items are added, removed or hidden
+(removing "Edit" gives "Share" the fingerprint Edit had), the same limit as
+unnamed React Native siblings; and they depend on the iOS version, because the
+hosting view and its subview order are private UIKit structure (stability
+across iOS versions is unverified, so one build can give different
+fingerprints for native chrome on different iOS versions). Role-table entries
 depend on the React Native version, so a table change follows the schema rule
 above. Path matching by screen class (`screenClassKey` in Context Graph) has
 nothing to match in a React Native path, which has only role tokens; that
