@@ -766,8 +766,11 @@ Native view.
     (`RCTFabricModalHostViewController.view` for a `Modal`, whose untagged
     root view collapses), else to that window's root view controller's view.
 
-  The segment is added whether or not the path below it is empty, so a tap on
-  the modal's own root is `Window#modal`. Chosen because: it
+  The segment starts the path of a target that has at least one kept view
+  below it; it is never a path of its own (the grammar needs a segment after
+  the window). A tap on the modal's own root, with no kept view at or above
+  the hit, has no target and is `no_actionable_candidate`, as the same tap on
+  the main surface is, and as Android's resolver ends it. Chosen because: it
   reuses the `Token#<name>` form, so no consumer parser changes (a trailing
   `#<digits>` strip leaves `Window#modal` alone, because `modal` is not
   digits); it cannot collide with a role token or a `testID` segment, since
