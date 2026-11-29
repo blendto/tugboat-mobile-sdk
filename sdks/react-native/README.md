@@ -27,9 +27,11 @@ Tugboat.start({
 <Tugboat.Sensitive>{/* card fields, ... */}</Tugboat.Sensitive>
 ```
 
-Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch` and
-`XMLHttpRequest` are recorded through an OkHttp interceptor (path only), which
-replaces an app's own `NetworkingModule.setCustomClientBuilder`.
+Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch`,
+`XMLHttpRequest` and, in Expo, `expo/fetch` are recorded through an OkHttp interceptor
+(path only). On Android the interceptor comes from an `OkHttpClientProvider` client
+factory that the package installs at process start. React Native has one factory slot:
+see "Known gaps" if your app sets its own.
 
 ## Expo
 
@@ -72,13 +74,12 @@ Screens are named by route file name: `index`, `detail/[id]` (Expo Router's `__r
 prefix is dropped). The development build's dev menu is not a screen.
 
 Network:
-- **`fetch` is not recorded.** Expo replaces the global `fetch` with `expo/fetch`,
-  which uses its own OkHttp client; the interceptor never sees it. `expo/fetch`
-  imported directly is likewise not recorded. `XMLHttpRequest` and libraries built
-  on it (axios) are.
-- To record `fetch`, build with `EXPO_PUBLIC_USE_RN_FETCH=1` (for example in `.env`),
-  which keeps React Native's `fetch`; the trade-off is losing `expo/fetch`'s
-  streaming as the global `fetch`.
+- **Android:** `fetch` (Expo's `expo/fetch`, also imported directly), `XMLHttpRequest`
+  and libraries built on it (axios) are each recorded once. Expo's client is built
+  from the same `OkHttpClientProvider` factory as React Native's. `Image` loads are
+  not recorded. No `EXPO_PUBLIC_USE_RN_FETCH` workaround is needed.
+- **iOS:** not yet checked with Expo; `expo/fetch` probably bypasses
+  `TugboatHTTPRequestHandler` (BLE-732 follow-up).
 - A development build allows cleartext HTTP, so a local collector at
   `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
 
@@ -175,8 +176,14 @@ Known gaps in 0.0.13 (Android unless noted):
   the first screen is up (`Tugboat.start` runs from JavaScript) adopts that screen on
   Android, so a first `setScreen` and the launch correlation are not missed.
 - Network: a call whose URL path has percent-encoded characters (spaces,
-  non-ASCII) is not recorded. `captureNetwork: false` leaves an app's own
-  `setCustomClientBuilder` alone; the default replaces it.
+  non-ASCII) is not recorded.
+- Android network: the package installs `OkHttpClientProvider.setOkHttpClientFactory`
+  at process start and never removes it (clients are cached on first use); with
+  `captureNetwork: false` its clients record nothing. The slot is single. A factory
+  set before ours is wrapped. A factory your app (or another library) sets later
+  replaces ours: Android logs a `TugboatRN` warning at `Tugboat.start`, and calls
+  through its clients are not recorded. An app's own
+  `NetworkingModule.setCustomClientBuilder` is no longer replaced and still applies.
 - `<Tugboat.Sensitive>` is a real view on Android and iOS; on other platforms it
   renders its children only (no wrapper view, `style` ignored).
 - If the native module is not linked, calls warn once ("the native module is not

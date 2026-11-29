@@ -14,7 +14,8 @@ import com.tugboat.android.adapter.TugboatAdapters
 /**
  * Runs before any activity exists: the SDK then knows the first activity when
  * JavaScript calls `Tugboat.start` later. Does nothing else, and nothing here
- * throws. If `Tugboat.start` never runs, it only observes activities and fragments.
+ * throws. If `Tugboat.start` never runs, it only observes activities and fragments
+ * (and the OkHttp client factory it installs records nothing).
  */
 @OptIn(TugboatAdapterApi::class)
 class TugboatInitProvider : ContentProvider() {
@@ -33,6 +34,9 @@ class TugboatInitProvider : ContentProvider() {
             }
             // JavaScript names every screen with setScreen; the activity is not a route.
             TugboatAdapters.setHostNamesScreens(true)
+            // fetch, XHR and expo/fetch clients are built once and cached: the factory must exist before
+            // the first call, and records nothing until Tugboat.start turns network capture on.
+            TugboatNetwork.installFactory(application)
         } catch (t: Throwable) {
             Log.w("TugboatRN", "early install failed", t)
         }
