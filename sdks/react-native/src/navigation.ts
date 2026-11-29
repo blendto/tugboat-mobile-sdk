@@ -1,0 +1,244 @@
+// React Navigation container state -> the session engine's navigation facts
+// (stateful-engine.md 8.1). Pure: no React Native import, so it runs under
+// `node --test`. Expo Router uses the same container state.
+
+/** One route as the engine reads it (`route` and `routes[]` of a navigation fact). */
+export interface FactRoute {
+  /** The route `key`: stable for the route's lifetime. */
+  instanceId: string;
+  /** The path of route names from the root, no params (`Main/Tabs/Home`). */
+  name: string;
+  type: string;
+  overlayKind: 'page' | 'sheet' | 'dialog';
+  transitionMs: 0;
+}
+
+export interface NavigationFact {
+  kind: 'push' | 'pop' | 'replace' | 'remove' | 'session_start';
+  navigatorId: string;
+  parentNavigatorId?: string;
+  route?: FactRoute;
+  departing?: { instanceId: string; name: string; type: string };
+  skippedInstanceIds?: string[];
+  routes?: FactRoute[];
+  /** `session_start` only: the host named its first screen after the first frame. */
+  captureFrame?: true;
+}
+
+/** One navigator of the container state. */
+export interface NavigatorModel {
+  navigatorId: string;
+  parentNavigatorId?: string;
+  /** Visible routes, bottom to top: a stack's routes, or a tab/drawer navigator's focused route only. */
+  routes: FactRoute[];
+  /** On the chain of focused routes from the root. */
+  visible: boolean;
+}
+
+export interface NavigationModel {
+  /** Pre-order: a parent before its children. */
+  navigators: NavigatorModel[];
+  /** The focused leaf route path (`Main/Tabs/Home`), or null before any route exists. */
+  focusedPath: string | null;
+}
+
+const ROUTE_TYPE = 'ReactNavigationRoute';
+const EXPO_ROOT = '__root';
+/** Navigators that show one route at a time: a switch is a `replace` (design note Q13). */
+const SINGLE_VISIBLE = new Set(['tab', 'drawer']);
+
+function overlayKindOf(presentation: unknown): FactRoute['overlayKind'] {
+  switch (presentation) {
+    case 'formSheet':
+    case 'pageSheet':
+      return 'sheet';
+    case 'transparentModal':
+    case 'containedTransparentModal':
+      return 'dialog';
+    default: // card, modal, fullScreenModal, containedModal: a page
+      return 'page';
+  }
+}
+
+/** Expo Router names its root route `__root`: `__root/index` is the plain route `index`. */
+function routePath(hostPath: string, name: string): string {
+  const path = hostPath === '' ? name : `${hostPath}/${name}`;
+  return path.startsWith(`${EXPO_ROOT}/`) ? path.slice(EXPO_ROOT.length + 1) : path;
+}
+
+/**
+ * Walks a container state (`navigationRef.getRootState()`). `state.key` is the
+ * navigator id and `route.key` the route instance id. Only `routes`, `index`,
+ * `key` and `type` are read.
+ */
+export function modelOf(rootState: any): NavigationModel {
+  const navigators: NavigatorModel[] = [];
+  let focusedPath: string | null = null;
+
+  const walk = (state: any, hostPath: string, parentId: string | undefined, visible: boolean): void => {
+    if (state == null || !Array.isArray(state.routes) || state.routes.length === 0) return;
+    const navigatorId = String(state.key ?? `nav:${hostPath}`);
+    const focusedIndex = Math.min(Math.max(Number(state.index ?? 0), 0), state.routes.length - 1);
+    const shown: any[] = SINGLE_VISIBLE.has(state.type) ? [state.routes[focusedIndex]] : state.routes;
+    const model: NavigatorModel = { navigatorId, routes: [], visible };
+    if (parentId !== undefined) model.parentNavigatorId = parentId;
+    navigators.push(model);
+    for (const route of shown) {
+      model.routes.push({
+        instanceId: String(route.key ?? route.name),
+        name: routePath(hostPath, String(route.name)),
+        type: ROUTE_TYPE,
+        overlayKind: overlayKindOf(route.params?.presentation ?? route.options?.presentation),
+        transitionMs: 0,
+      });
+    }
+    // Children of every route that has a state, the focused route's last (the visible chain).
+    const routes: any[] = state.routes;
+    const order = routes.map((_, i) => i).filter((i) => i !== focusedIndex).concat(focusedIndex);
+    for (const i of order) {
+      const route = routes[i];
+      const path = routePath(hostPath, String(route.name));
+      const isFocused = i === focusedIndex;
+      if (isFocused && visible) focusedPath = path;
+      walk(route.state, path, navigatorId, visible && isFocused);
+    }
+  };
+
+  walk(rootState, '', undefined, true);
+  return { navigators, focusedPath };
+}
+
+function departingOf(route: FactRoute): NavigationFact['departing'] {
+  return { instanceId: route.instanceId, name: route.name, type: route.type };
+}
+
+/** The facts that turn stack [from] into stack [to] on one navigator: push, pop, replace, remove. */
+function diffStack(nav: NavigatorModel, from: FactRoute[], to: FactRoute[]): NavigationFact[] {
+  const base = (kind: NavigationFact['kind']): NavigationFact => {
+    const fact: NavigationFact = { kind, navigatorId: nav.navigatorId };
+    if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
+    return fact;
+  };
+  const sameKeys = from.length === to.length && from.every((r, i) => r.instanceId === to[i].instanceId);
+  if (sameKeys || to.length === 0) return [];
+
+  const facts: NavigationFact[] = [];
+  const top = (list: FactRoute[]) => list[list.length - 1];
+
+  // Non-top routes removed, top unchanged: invisible `remove`s.
+  const toKeys = new Set(to.map((r) => r.instanceId));
+  const subsequence = to.length < from.length && top(from).instanceId === top(to).instanceId && isSubsequence(from, to);
+  if (subsequence) {
+    for (const gone of from.filter((r) => !toKeys.has(r.instanceId))) {
+      facts.push({ ...base('remove'), route: top(to), departing: departingOf(gone) });
+    }
+    return facts;
+  }
+
+  let p = 0;
+  while (p < from.length && p < to.length && from[p].instanceId === to[p].instanceId) p++;
+  const removed = from.slice(p);
+  const added = to.slice(p);
+  let current = top(from);
+
+  if (added.length === 0) {
+    // Shorter stack: one pop back to the new top; the routes between leave with it.
+    const fact: NavigationFact = { ...base('pop'), route: top(to), departing: departingOf(top(from)) };
+    const between = removed.slice(0, -1).reverse(); // top first, the departing top excluded
+    if (between.length > 0) fact.skippedInstanceIds = between.map((r) => r.instanceId);
+    return [fact];
+  }
+
+  // Routes between the common prefix and the old top leave invisibly, then the top is replaced.
+  for (const gone of removed.slice(0, -1)) {
+    facts.push({ ...base('remove'), route: current, departing: departingOf(gone) });
+  }
+  if (removed.length > 0) {
+    facts.push({ ...base('replace'), route: added[0], departing: departingOf(top(from)) });
+    current = added[0];
+    added.shift();
+  }
+  for (const route of added) {
+    facts.push({ ...base('push'), route, departing: departingOf(current) });
+    current = route;
+  }
+  return facts;
+}
+
+function isSubsequence(from: FactRoute[], to: FactRoute[]): boolean {
+  let j = 0;
+  for (const r of from) if (j < to.length && r.instanceId === to[j].instanceId) j++;
+  return j === to.length;
+}
+
+/**
+ * `session_start` seeds of every navigator, the visible chain last (the engine takes the
+ * last seed's top as the visible route). The last seed asks for a frame of its own: the
+ * session's first frame was taken before the route was known.
+ */
+export function seedsOf(model: NavigationModel): NavigationFact[] {
+  const ordered = [...model.navigators.filter((n) => !n.visible), ...model.navigators.filter((n) => n.visible)];
+  const seeds = ordered.map((nav): NavigationFact => {
+    const fact: NavigationFact = { kind: 'session_start', navigatorId: nav.navigatorId, routes: nav.routes };
+    if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
+    return fact;
+  });
+  if (seeds.length > 0) seeds[seeds.length - 1].captureFrame = true;
+  return seeds;
+}
+
+/**
+ * The facts for a state change, in order. [prev] is null before the first report: the
+ * result is then the seeds. A navigator that is new after that (a lazy tab, an auth
+ * switch, a brownfield screen) sends `push` for each of its routes: the engine drops a
+ * seed once a session has had a live navigation (stateful-engine.md 8.1). A navigator
+ * that disappeared sends nothing: its host route's own change covers it.
+ */
+export function diffModels(prev: NavigationModel | null, next: NavigationModel): NavigationFact[] {
+  if (prev == null) return seedsOf(next);
+  const before = new Map(prev.navigators.map((n) => [n.navigatorId, n]));
+  const facts: NavigationFact[] = [];
+  for (const nav of next.navigators) {
+    const old = before.get(nav.navigatorId);
+    // A late navigator is a stack that starts empty.
+    facts.push(...diffStackOrLate(nav, old));
+  }
+  return facts;
+}
+
+function diffStackOrLate(nav: NavigatorModel, old: NavigatorModel | undefined): NavigationFact[] {
+  if (old != null) return diffStack(nav, old.routes, nav.routes);
+  const facts: NavigationFact[] = [];
+  let current: FactRoute | undefined;
+  for (const route of nav.routes) {
+    const fact: NavigationFact = { kind: 'push', navigatorId: nav.navigatorId, route };
+    if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
+    if (current !== undefined) fact.departing = departingOf(current);
+    facts.push(fact);
+    current = route;
+  }
+  return facts;
+}
+
+/**
+ * A custom navigator (`Tugboat.setScreen`) as one stack: a new instance id is a push, one
+ * already on the stack is a pop back to it, and the same id with a new name renames the
+ * route (a replace). Returns the next model.
+ */
+export function modelAfterSetScreen(prev: NavigationModel | null, name: string, instanceId: string): NavigationModel {
+  const navigatorId = 'custom';
+  const old = prev?.navigators.find((n) => n.navigatorId === navigatorId)?.routes ?? [];
+  const idOf = (r: FactRoute) => r.instanceId.split('@')[0];
+  const at = old.findIndex((r) => idOf(r) === instanceId);
+  // A reused id with a new name is a new route to the engine (its ids name routes, not screens).
+  const renamed = at >= 0 && old[at].name !== name;
+  const route: FactRoute = {
+    instanceId: renamed ? `${instanceId}@${name}` : instanceId,
+    name,
+    type: 'CustomRoute',
+    overlayKind: 'page',
+    transitionMs: 0,
+  };
+  const routes = at < 0 ? [...old, route] : renamed ? [...old.slice(0, at), route] : old.slice(0, at + 1);
+  return { navigators: [{ navigatorId, routes, visible: true }], focusedPath: name };
+}

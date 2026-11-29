@@ -9,7 +9,12 @@ export interface Spec extends TurboModule {
   activate(activationRequestId: string): void;
   deactivate(): void;
   stop(): void;
-  setScreen(name: string, instanceId: string | null): void;
+  /**
+   * `facts`: a JSON array of engine `navigation` fact inputs to send now. `seeds`: a JSON array
+   * of `session_start` facts for the whole navigator tree, kept and replayed at every session
+   * start. `focusedRoute`: the route path every tap anchor is rooted at.
+   */
+  reportNavigation(facts: string, seeds: string, focusedRoute: string | null): void;
   setUserId(id: string | null): void;
   setTraits(traits: Object): void;
 }
