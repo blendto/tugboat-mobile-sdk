@@ -207,7 +207,9 @@ Native activation follows Flutter's `TugboatReplay` (`enabled`, `activate`,
 
 `Tugboat.health(completion:)` (and `await Tugboat.health()`) reads the collector sink's counters as a
 `TugboatSinkHealth` (Flutter's `TugboatSinkHealth`, same field names and meaning): `pending` (events and
-frames queued, waiting for a retry, or in a request), `accepted` and `dropped` (running totals).
+frames queued, waiting for a retry, or in a request), `accepted` (running total of what the sink took in, not
+what the collector confirmed) and `dropped` (running total of what it discarded). When a session's engine
+ends, what it still had pending is not counted again.
 
 - Any thread, any state. `completion` runs once, later, on the main queue. Nothing is sent to the
   collector.

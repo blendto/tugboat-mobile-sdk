@@ -8,9 +8,9 @@
 export interface TugboatSinkHealth {
   /** Events and frames the sink holds now: queued, waiting for a retry, or in a request. */
   pending: number;
-  /** Running total the collector confirmed. */
+  /** Running total of events and frames the sink took in (counted before anything is sent, not confirmed by the collector). */
   accepted: number;
-  /** Running total the SDK discarded or gave up on. */
+  /** Running total the sink discarded: a full queue, a rejected batch, events and frames still queued at dispose. */
   dropped: number;
 }
 

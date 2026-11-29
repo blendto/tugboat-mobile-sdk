@@ -259,8 +259,9 @@ final class EngineHost {
     guard active else { return }
     active = false
     dispose()
-    // Read after the dispose, which counts what the collector never confirmed as dropped (a disposed engine
-    // still answers queries). One that does not leaves the ledger the counts of the last read.
+    // Read after the dispose, which counts the events and frames still queued as dropped (it does not count
+    // a request in flight or undelivered lifecycle events). A disposed engine still answers queries; one that
+    // does not leaves the ledger the counts of the last read.
     ledger.retire(self, last: querySinkHealth())
     timers.cancelAll()
     http.close()

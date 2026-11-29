@@ -313,7 +313,8 @@ object Tugboat {
     /**
      * Reads the sink health (Flutter's `TugboatSinkHealth`): how many capture
      * deliveries are pending, accepted and dropped. Callable from any thread
-     * and in any state; [onResult] runs once, later, on the main thread, and
+     * and in any state; [onResult] runs once, later, on the main thread (on the calling thread if
+     * the main looper cannot take it), and
      * a throwing [onResult] is logged and never reaches the app. Totals are
      * process-wide: they include every earlier session and a session still
      * delivering its last events after [stop], and are zero before the first
