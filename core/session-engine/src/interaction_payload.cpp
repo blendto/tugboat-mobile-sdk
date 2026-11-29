@@ -75,6 +75,12 @@ void put_tap_resolution(const Transaction& tx, const OptString& fingerprint,
   }
   // Dart `_writeRouteKey`: the route key the fingerprint was hashed under,
   // which a native adapter carries in the anchor's `fingerprintParts`.
+  if (tx.sensitive) {
+    if (non_empty(tx.redacted_route_key)) {
+      envelope->set("routeKey", Value::string(*tx.redacted_route_key));
+    }
+    return;
+  }
   if (non_empty(fingerprint) && tx.target_anchor) {
     for (const Member& part : tx.target_anchor->fingerprint_parts) {
       if (part.key == "routeKey" && part.value.is_string() &&
@@ -93,7 +99,7 @@ void put_tap_resolution(const Transaction& tx, const OptString& fingerprint,
 // Dart `_writeTravelGesturePayload`.
 void put_travel(const Transaction& tx, const std::optional<Normalized>& start,
                 Value* payload) {
-  if (tx.end_position) {
+  if (tx.end_position && !tx.sensitive) {
     if (const std::optional<Normalized> end =
             end_point(*tx.end_position, tx.origin.coordinate)) {
       payload->set("endPosition", normalized_json(*end));
@@ -106,7 +112,7 @@ void put_travel(const Transaction& tx, const std::optional<Normalized>& start,
   if (tx.pointer_count > 1) {
     payload->set("pointerCount", Value::integer(tx.pointer_count));
   }
-  if (is_zoom(tx.gesture) && tx.scale) {
+  if (is_zoom(tx.gesture) && tx.scale && !tx.sensitive) {
     payload->set("scale", Value::number(*tx.scale));
   }
 }
@@ -114,8 +120,10 @@ void put_travel(const Transaction& tx, const std::optional<Normalized>& start,
 // Dart `_writeScrollGesturePayload`.
 void put_scroll(const Transaction& tx, Value* payload) {
   if (!tx.scroll) return;
-  payload->set("startOffset", Value::number(tx.scroll->start_offset));
-  payload->set("endOffset", Value::number(tx.scroll->end_offset));
+  if (!tx.scroll->sensitive && !tx.sensitive) {
+    payload->set("startOffset", Value::number(tx.scroll->start_offset));
+    payload->set("endOffset", Value::number(tx.scroll->end_offset));
+  }
   if (tx.scroll->overscroll_count > 0) {
     payload->set("overscrollCount",
                  Value::integer(tx.scroll->overscroll_count));
@@ -132,7 +140,9 @@ void put_press_duration(const Transaction& tx, Value* payload) {
 
 Value gesture_payload(const Transaction& tx, bool include_press_duration) {
   Value payload = Value::object();
-  const std::optional<Normalized> start = start_position(tx.origin.coordinate);
+  // BLE-688: a gesture inside a sensitive region records no position.
+  const std::optional<Normalized> start =
+      tx.sensitive ? std::nullopt : start_position(tx.origin.coordinate);
   if (start) payload.set("position", normalized_json(*start));
   if (include_press_duration && tx.gesture == Gesture::kTap) {
     put_press_duration(tx, &payload);
@@ -182,7 +192,9 @@ Value interaction_data(const Transaction& tx, bool include_press_duration) {
   if (non_empty(tx.origin.route.route)) {
     envelope.set("route", Value::string(*tx.origin.route.route));
   }
-  const OptString fingerprint = target_fingerprint(tx);
+  const OptString fingerprint =
+      tx.sensitive ? std::nullopt : target_fingerprint(tx);
+  if (tx.sensitive) envelope.set("redaction", Value::string("sensitive"));
   if (non_empty(fingerprint)) {
     envelope.set("targetFingerprint", Value::string(*fingerprint));
   }
@@ -205,7 +217,7 @@ Event interaction_event(const Transaction& tx, bool include_press_duration) {
   event.after_frame = tx.after_frame;
   // Dart `interactionPublicationTargetAnchor`: only an anchor with identity.
   const std::optional<Anchor>& anchor = publication_anchor(tx);
-  if (anchor && (non_empty(anchor->fingerprint) ||
+  if (!tx.sensitive && anchor && (non_empty(anchor->fingerprint) ||
                  non_empty(anchor->canonical_path))) {
     event.anchor = anchor;
   }

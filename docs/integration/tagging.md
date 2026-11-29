@@ -151,8 +151,11 @@ level, including the most permissive: Compose `SemanticsBestEffort`, and
 SwiftUI's verified layer allowlist, where plain colour fills stay visible.
 A mark only adds mask coverage; it never removes any (the shared
 [privacy model](../architecture/native-capture-contracts.md#privacy-model)). It is not a tag:
-it masks pixels only, and taps, canonical paths and fingerprints are the
-same with or without it.
+it masks pixels, and canonical paths and fingerprints are the same with or
+without it. A gesture that starts inside the mark also stops recording its
+target and position: it keeps its time, route and frames and is marked
+`redaction: "sensitive"`
+([gestures inside a sensitive region](../architecture/native-capture-contracts.md#gestures-inside-a-sensitive-region)).
 
 | Platform | What is masked | Notes |
 | --- | --- | --- |
@@ -160,6 +163,15 @@ same with or without it.
 | SwiftUI | The view's layout frame | Masked by the same view walk as every other mask, so in every mask mode. Drawing outside the frame (an offset overlay, a shadow) is not covered by the mark. Applied to a hosting controller's root view, it changes that controller's type and so its route key (like any modifier there): apply it inside the root view's body, or name the screen with `.tugboatScreen`. |
 | Compose | The element's bounds at its place in the modifier chain, and every semantics node laid out inside it, each at its own unclipped bounds | It adds no semantics node, so list items, scroll targets and scene inventory are unchanged too, and `clearAndSetSemantics` on the same element does not remove it. Under the default `WholeHost` the host is already masked whole. Drawing with no semantics node of its own that lands outside the marked bounds is not covered. |
 | Views | The view and every view below it, each at its own bounds | A subview drawn outside its marked parent is masked at its own bounds. |
+
+**Mark the keypad, not the whole screen.** A tap inside the mark records no
+target, so keep a control you want identified in replay and in the app graph
+(the Pay or Continue button under a PIN pad) outside the mark. A custom keypad
+(your own `Canvas`, `onDraw` or grid of buttons) is not masked by the mask level
+as text, so it needs the mark: otherwise each key's identity and position are
+recorded, and they can reveal what was typed. Gestures redact in the shared
+engine first; each SDK follows (BLE-688), and until yours does a tap inside the
+mark still records its target.
 
 There is no un-mark on Views: a marked view stays marked for its lifetime,
 including a recycled `RecyclerView` row. That fails safe: it over-masks.

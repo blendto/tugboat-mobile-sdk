@@ -1,0 +1,874 @@
+{
+  "fixtureFormat": 1,
+  "kind": "engine.scenario",
+  "name": "interaction-sensitive-scroll",
+  "description": "BLE-688. A scroll inside a sensitive region, driven by a sensitive pointer: no offsets, no scroll anchor, no scroll samples, no position. A plain scroll before it keeps its offsets and its sample, so the mark is per scroll start. A programmatic sensitive scroll (no pointer) makes no interaction and records no sample either.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "configure": {
+      "host": {
+        "$preset": "default-host"
+      },
+      "interaction": {
+        "settleDelayMs": 0,
+        "claimWindowMs": 0,
+        "captureScrollSamples": true,
+        "scrollCaptureIntervalMs": 100
+      }
+    },
+    "steps": [
+      {
+        "send": {
+          "type": "session.start",
+          "at": {
+            "monoUs": 5000000,
+            "wallUs": 1781827200000000
+          },
+          "input": {
+            "viewport": {
+              "width": 412.0,
+              "height": 915.0
+            },
+            "platform": "android",
+            "sessionEpoch": 0,
+            "idSeed": "b0688a0000000000000000000000000000000000000000000000000000000008"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-972ca3b8-fef2-47bb-897b-f8edd8efca22",
+                "atMs": 0,
+                "type": "session_start",
+                "stream": "semantic",
+                "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-0",
+              "trigger": "initial",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5000000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-0",
+              "atMonoUs": 10000000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5000000
+          },
+          "input": {
+            "requestId": "capture-0",
+            "outcome": "failed"
+          }
+        },
+        "note": "The initial capture fails, so the scenario starts without a frame.",
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-0"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5010000
+          },
+          "input": {
+            "pointerId": 90,
+            "phase": "down",
+            "x": 5.0,
+            "y": 5.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5030000
+          },
+          "input": {
+            "pointerId": 90,
+            "phase": "up",
+            "x": 5.0,
+            "y": 5.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.schedule",
+              "timerId": "interaction.sweep",
+              "atMonoUs": 5030000
+            },
+            {
+              "type": "capture.request",
+              "requestId": "capture-1",
+              "trigger": "interaction",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5030000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-1",
+              "atMonoUs": 10030000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5050000
+          },
+          "input": {
+            "requestId": "capture-1",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-boundary",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-boundary",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-boundary",
+              "frame": {
+                "id": "frame-3",
+                "atMs": 50,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-boundary",
+                "masked": true,
+                "trigger": "interaction",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-5e69c342-9873-45e9-9e89-83f1c043af0c",
+                "atMs": 10,
+                "type": "interaction",
+                "stream": "semantic",
+                "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+                "afterFrame": "frame-3",
+                "data": {
+                  "interactionSchema": 2,
+                  "gesture": "tap"
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-1"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5100000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "down",
+            "x": 100.0,
+            "y": 700.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5105000
+          },
+          "input": {
+            "scrollableId": "feed",
+            "phase": "start",
+            "offset": 0.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0,
+            "anchor": {
+              "widgetType": "ListView",
+              "role": "scrollable",
+              "fingerprint": "fp-feed",
+              "canonicalPath": "Scaffold/ListView"
+            }
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5110000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "move",
+            "x": 100.0,
+            "y": 690.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5120000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "up",
+            "x": 100.0,
+            "y": 650.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5130000
+          },
+          "input": {
+            "scrollableId": "feed",
+            "phase": "end",
+            "offset": 40.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-2",
+              "trigger": "interaction",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5130000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-2",
+              "atMonoUs": 10130000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5170000
+          },
+          "input": {
+            "requestId": "capture-2",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-scroll-plain",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-scroll-plain",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-scroll-plain",
+              "frame": {
+                "id": "frame-6",
+                "atMs": 170,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-scroll-plain",
+                "masked": true,
+                "trigger": "interaction",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-7c667555-2560-4964-b782-87af05ed4b33",
+                "atMs": 100,
+                "type": "interaction",
+                "stream": "semantic",
+                "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+                "targetAnchor": {
+                  "widgetType": "ListView",
+                  "role": "scrollable",
+                  "fingerprint": "fp-feed",
+                  "canonicalPath": "Scaffold/ListView"
+                },
+                "beforeFrame": "frame-3",
+                "afterFrame": "frame-6",
+                "data": {
+                  "interactionSchema": 2,
+                  "gesture": "scroll",
+                  "targetFingerprint": "fp-feed",
+                  "payload": {
+                    "position": {
+                      "xNorm": 0.24271844660194175,
+                      "yNorm": 0.7650273224043715
+                    },
+                    "startOffset": 0.0,
+                    "endOffset": 40.0
+                  }
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-2"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5400000
+          },
+          "input": {
+            "pointerId": 2,
+            "phase": "down",
+            "x": 100.0,
+            "y": 700.0,
+            "device": "touch",
+            "sensitive": true
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5405000
+          },
+          "input": {
+            "scrollableId": "pin-list",
+            "phase": "start",
+            "offset": 0.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0,
+            "anchor": {
+              "widgetType": "ListView",
+              "role": "scrollable",
+              "fingerprint": "fp-pin-list",
+              "canonicalPath": "Scaffold/ListView"
+            },
+            "sensitive": true
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5410000
+          },
+          "input": {
+            "pointerId": 2,
+            "phase": "move",
+            "x": 100.0,
+            "y": 690.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5600000
+          },
+          "input": {
+            "scrollableId": "pin-list",
+            "phase": "update",
+            "offset": 25.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5605000
+          },
+          "input": {
+            "scrollableId": "pin-list",
+            "phase": "overscroll"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5620000
+          },
+          "input": {
+            "pointerId": 2,
+            "phase": "up",
+            "x": 100.0,
+            "y": 650.0,
+            "device": "touch",
+            "sensitive": true
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5630000
+          },
+          "input": {
+            "scrollableId": "pin-list",
+            "phase": "end",
+            "offset": 40.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-3",
+              "trigger": "interaction",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5630000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-3",
+              "atMonoUs": 10630000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5670000
+          },
+          "input": {
+            "requestId": "capture-3",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-scroll-sensitive",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-scroll-sensitive",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-scroll-sensitive",
+              "frame": {
+                "id": "frame-9",
+                "atMs": 670,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-scroll-sensitive",
+                "masked": true,
+                "trigger": "interaction",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-0de7022b-1c5d-4582-a66b-0d5b5673c834",
+                "atMs": 400,
+                "type": "interaction",
+                "stream": "semantic",
+                "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+                "beforeFrame": "frame-6",
+                "afterFrame": "frame-9",
+                "data": {
+                  "interactionSchema": 2,
+                  "gesture": "scroll",
+                  "redaction": "sensitive",
+                  "payload": {
+                    "overscrollCount": 1
+                  }
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-3"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5800000
+          },
+          "input": {
+            "scrollableId": "pin-list",
+            "phase": "start",
+            "offset": 0.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0,
+            "sensitive": true
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5900000
+          },
+          "input": {
+            "scrollableId": "pin-list",
+            "phase": "update",
+            "offset": 10.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5950000
+          },
+          "input": {
+            "scrollableId": "pin-list",
+            "phase": "end",
+            "offset": 10.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      }
+    ]
+  },
+  "expected": {
+    "finalSnapshot": {
+      "schemaVersion": 10,
+      "session": {
+        "id": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+        "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+        "startedAt": "2026-06-19T00:00:00.000Z",
+        "platform": "android",
+        "viewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "width": 412.0,
+          "height": 915.0
+        },
+        "truncated": false,
+        "appInfo": {
+          "name": "Example App",
+          "version": "2.4.0",
+          "buildNumber": "240",
+          "installationId": "inst-0001",
+          "appId": "com.example.app",
+          "packageName": "com.example.app"
+        }
+      },
+      "frames": [
+        {
+          "id": "frame-3",
+          "atMs": 50,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-boundary",
+          "masked": true,
+          "trigger": "interaction",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+        },
+        {
+          "id": "frame-6",
+          "atMs": 170,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-scroll-plain",
+          "masked": true,
+          "trigger": "interaction",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+        },
+        {
+          "id": "frame-9",
+          "atMs": 670,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-scroll-sensitive",
+          "masked": true,
+          "trigger": "interaction",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+        }
+      ],
+      "events": [
+        {
+          "id": "event-972ca3b8-fef2-47bb-897b-f8edd8efca22",
+          "atMs": 0,
+          "type": "session_start",
+          "stream": "semantic",
+          "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7"
+        },
+        {
+          "id": "event-5e69c342-9873-45e9-9e89-83f1c043af0c",
+          "atMs": 10,
+          "type": "interaction",
+          "stream": "semantic",
+          "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+          "afterFrame": "frame-3",
+          "data": {
+            "interactionSchema": 2,
+            "gesture": "tap"
+          }
+        },
+        {
+          "id": "event-7c667555-2560-4964-b782-87af05ed4b33",
+          "atMs": 100,
+          "type": "interaction",
+          "stream": "semantic",
+          "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+          "targetAnchor": {
+            "widgetType": "ListView",
+            "role": "scrollable",
+            "fingerprint": "fp-feed",
+            "canonicalPath": "Scaffold/ListView"
+          },
+          "beforeFrame": "frame-3",
+          "afterFrame": "frame-6",
+          "data": {
+            "interactionSchema": 2,
+            "gesture": "scroll",
+            "targetFingerprint": "fp-feed",
+            "payload": {
+              "position": {
+                "xNorm": 0.24271844660194175,
+                "yNorm": 0.7650273224043715
+              },
+              "startOffset": 0.0,
+              "endOffset": 40.0
+            }
+          }
+        },
+        {
+          "id": "event-0de7022b-1c5d-4582-a66b-0d5b5673c834",
+          "atMs": 400,
+          "type": "interaction",
+          "stream": "semantic",
+          "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
+          "beforeFrame": "frame-6",
+          "afterFrame": "frame-9",
+          "data": {
+            "interactionSchema": 2,
+            "gesture": "scroll",
+            "redaction": "sensitive",
+            "payload": {
+              "overscrollCount": 1
+            }
+          }
+        }
+      ],
+      "scrollSamples": [
+        {
+          "atMs": 105,
+          "offset": 40.0,
+          "beforeFrame": "frame-3",
+          "afterFrame": "frame-6",
+          "scrollableFingerprint": "fp-feed",
+          "axis": "vertical",
+          "offsetNorm": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -93,14 +93,14 @@ void test_tracker_single_pointer() {
   const GestureConfig config;
   PointerTracker tracker;
   PointerSignals out;
-  tracker.down(1, {0, 0}, std::nullopt, &out);
+  tracker.down(1, {0, 0}, std::nullopt, false, &out);
   tracker.move(config, 1, {0, 20}, &out);
   tracker.move(config, 1, {0, 40}, &out);  // marked once
-  tracker.up(config, 1, {0, 40}, std::nullopt, &out);
+  tracker.up(config, 1, {0, 40}, std::nullopt, false, &out);
   CHECK_EQ(kinds(out), "down swipe up");
   out.clear();
   tracker.move(config, 1, {0, 80}, &out);  // forgotten after up
-  tracker.up(config, 9, {0, 0}, std::nullopt, &out);
+  tracker.up(config, 9, {0, 0}, std::nullopt, false, &out);
   CHECK(out.empty());
 }
 
@@ -108,20 +108,20 @@ void test_tracker_cluster_pan_and_late_finger() {
   const GestureConfig config;
   PointerTracker tracker;
   PointerSignals out;
-  tracker.down(1, {100, 400}, std::nullopt, &out);
-  tracker.down(2, {200, 400}, std::nullopt, &out);
+  tracker.down(1, {100, 400}, std::nullopt, false, &out);
+  tracker.down(2, {200, 400}, std::nullopt, false, &out);
   tracker.move(config, 1, {100, 450}, &out);
   tracker.move(config, 2, {200, 450}, &out);
   CHECK_EQ(kinds(out), "down down cluster:pan suppress");
   out.clear();
   // A finger joining a classified cluster is absorbed at once.
-  tracker.down(3, {300, 450}, std::nullopt, &out);
+  tracker.down(3, {300, 450}, std::nullopt, false, &out);
   CHECK_EQ(kinds(out), "down suppress");
   out.clear();
-  tracker.up(config, 1, {100, 450}, std::nullopt, &out);
-  tracker.up(config, 2, {200, 450}, std::nullopt, &out);
+  tracker.up(config, 1, {100, 450}, std::nullopt, false, &out);
+  tracker.up(config, 2, {200, 450}, std::nullopt, false, &out);
   CHECK(out.empty());  // the gesture waits for every contact
-  tracker.up(config, 3, {300, 460}, std::nullopt, &out);
+  tracker.up(config, 3, {300, 460}, std::nullopt, false, &out);
   CHECK_EQ(kinds(out), "cluster:pan up");
   const auto& up = std::get<PointerUpSignal>(out.back());
   CHECK(up.pointer == 1);
@@ -133,8 +133,8 @@ void test_tracker_cancel_and_pan_zoom() {
   const GestureConfig config;
   PointerTracker tracker;
   PointerSignals out;
-  tracker.down(1, {0, 0}, std::nullopt, &out);
-  tracker.down(2, {50, 0}, std::nullopt, &out);
+  tracker.down(1, {0, 0}, std::nullopt, false, &out);
+  tracker.down(2, {50, 0}, std::nullopt, false, &out);
   tracker.cancel(2, {50, 0}, &out);
   CHECK_EQ(kinds(out), "down down cancel suppress");
   CHECK(std::get<PointerCancelSignal>(out[2]).pointer == 1);
@@ -226,7 +226,7 @@ void test_coordinate_and_payload() {
   origin.interaction_id = "event-4";
   origin.coordinate = sample_coordinate({200, 500}, &frame, context);
   Transaction zoom(origin, 1);
-  zoom.mark_cluster(Gesture::kZoomIn, 1.5, 2);
+  zoom.mark_cluster(Gesture::kZoomIn, 1.5, 2, false);
   zoom.end_position = Point{200, 1000};
   CHECK_EQ(to_json(interaction_data(zoom)),
            "{\"interactionSchema\":2,\"gesture\":\"zoom_in\",\"payload\":{"

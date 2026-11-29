@@ -97,6 +97,9 @@ const conformanceReactNativeMaskFile =
 /// Host-only (Android, Swift): React Native list rows with their index hint and the path of a tap.
 const conformanceReactNativeListItemFile =
     'fingerprint/react_native_list_item/rows.json';
+
+/// Host-only (BLE-688): whether a gesture's down point is inside a sensitive region.
+const conformanceSensitiveHitFile = 'fingerprint/sensitive_hit/cases.json';
 const conformanceInteractionPayloadVectorsFile =
     'interaction_payload_vectors.json';
 
@@ -185,6 +188,7 @@ List<File> listFixtureFiles(Directory root) {
             relative != conformanceReactNativeTestIdFile &&
             relative != conformanceReactNativeMaskFile &&
             relative != conformanceReactNativeListItemFile &&
+            relative != conformanceSensitiveHitFile &&
             relative != conformancePresetsFile;
       })
       .toList();

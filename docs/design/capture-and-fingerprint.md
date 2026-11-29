@@ -224,6 +224,20 @@ carries gesture facts under nested `payload` (omitted for `cancelled`).
 Route transition values live in `route_change` fields, not in a session-level
 route dictionary.
 
+A gesture whose down point is inside a `sensitive` region (BLE-688) adds
+`redaction: "sensitive"` to the interaction's data, a collector key beside
+`gesture`. It has no `targetFingerprint`, no `targetAnchor`, no
+`fingerprintConfidence`, no `targetResolutionFailureReason`, and in `payload` no
+`position`, `endPosition`, `delta`, `scale`, `startOffset` or `endOffset`; a
+scroll in a region records no scroll anchor and no scroll samples, and the
+`route_change` a redacted gesture causes has no `causeTargetFingerprint`. Its
+event, time, `gesture`, `route`, `routeKey` and frames stay. The key is absent
+on a plain gesture, so `interactionSchema` does not change. The rule, the test
+for "inside" and what remains visible are in
+[native capture contracts](../architecture/native-capture-contracts.md#gestures-inside-a-sensitive-region).
+The shared engine implements it; the Dart SDK does not send or read
+`redaction` yet.
+
 ### Capture lifecycle and attribution
 
 `wrapApp` starts a session only after its repaint boundary has a non-zero
@@ -984,6 +998,12 @@ Developer-authored identity strings can still be emitted:
 Bounds, pointer coordinates, scroll metrics, and masked screenshot pixels are
 also capture data. Apps must treat tags, route names, and subview labels as
 telemetry and avoid putting user data in them.
+
+A gesture inside a `sensitive` region retains none of the target's identity, the
+pointer coordinates or the scroll offsets (BLE-688, shared engine; see
+[native capture contracts](../architecture/native-capture-contracts.md#gestures-inside-a-sensitive-region)).
+It still records that a gesture happened, when, on which route, its press
+duration and the frames around it.
 
 ### Schema 7: interactive coverage (#141)
 

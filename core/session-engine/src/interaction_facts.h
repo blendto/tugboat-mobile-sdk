@@ -26,6 +26,9 @@ struct PointerFact {
   PointerPhase phase = PointerPhase::kDown;
   Point position;
   std::optional<TapEvidence> tap;
+  // `sensitive: true` (down and up only): the contact lies inside a sensitive
+  // region; the gesture records no target and no position (BLE-688).
+  bool sensitive = false;
 };
 
 // `input.panZoom {pointerId, phase, x, y, panX?, panY?, scale?}`: a trackpad
@@ -59,6 +62,9 @@ struct ScrollFact {
   ScrollAxis axis = ScrollAxis::kVertical;
   std::optional<double> max_scroll_extent;
   std::optional<Anchor> anchor;
+  // `sensitive: true` (start only): the scrollable lies inside a sensitive
+  // region; the scroll records no offsets, anchor or samples (BLE-688).
+  bool sensitive = false;
 };
 
 // `focus {kind}`: the kind of node that now holds primary focus.

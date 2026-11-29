@@ -34,13 +34,14 @@ bool PointerTracker::points_of(const std::vector<int64_t>& pointers,
 }
 
 void PointerTracker::down(int64_t pointer, Point position,
-                          std::optional<TapEvidence> tap,
+                          std::optional<TapEvidence> tap, bool sensitive,
                           PointerSignals* out) {
   down_[pointer] = position;
+  if (sensitive) sensitive_.insert(pointer);
   positions_[pointer] = position;
   order_.push_back(pointer);
   swiped_[pointer] = false;
-  out->emplace_back(PointerDownSignal{pointer, position, std::move(tap)});
+  out->emplace_back(PointerDownSignal{pointer, position, std::move(tap), sensitive});
   if (positions_.size() >= 2) {
     if (cluster_) {
       grow_cluster(pointer, out);
@@ -65,7 +66,7 @@ void PointerTracker::move(const GestureConfig& config, int64_t pointer,
 
 void PointerTracker::up(const GestureConfig& config, int64_t pointer,
                         Point position, std::optional<TapEvidence> tap,
-                        PointerSignals* out) {
+                        bool sensitive, PointerSignals* out) {
   if (!tracking(pointer)) return;
   const Point previous = positions_[pointer];
   positions_[pointer] = position;
@@ -85,7 +86,7 @@ void PointerTracker::up(const GestureConfig& config, int64_t pointer,
     }
     cluster_.reset();
   }
-  out->emplace_back(PointerUpSignal{pointer, position, std::move(tap)});
+  out->emplace_back(PointerUpSignal{pointer, position, std::move(tap), sensitive});
   forget(pointer);
   ensure_cluster();
 }
@@ -110,7 +111,7 @@ void PointerTracker::cancel(int64_t pointer, Point position,
 void PointerTracker::pan_zoom_start(int64_t pointer, Point position,
                                     PointerSignals* out) {
   pan_zoom_ = PanZoom{pointer, std::nullopt, position};
-  out->emplace_back(PointerDownSignal{pointer, position, std::nullopt});
+  out->emplace_back(PointerDownSignal{pointer, position, std::nullopt, false});
 }
 
 void PointerTracker::pan_zoom_update(const GestureConfig& config,
@@ -130,7 +131,7 @@ void PointerTracker::pan_zoom_end(int64_t pointer, Point position,
   if (!pan_zoom_ || pan_zoom_->pointer != pointer) return;
   if (pan_zoom_->classified) {
     out->emplace_back(
-        PointerUpSignal{pointer, pan_zoom_->end_position, std::nullopt});
+        PointerUpSignal{pointer, pan_zoom_->end_position, std::nullopt, false});
   } else {
     out->emplace_back(PointerCancelSignal{pointer, position});
   }
@@ -145,6 +146,7 @@ void PointerTracker::reset() {
   positions_.clear();
   order_.clear();
   swiped_.clear();
+  sensitive_.clear();
 }
 
 void PointerTracker::classify_swipe(const GestureConfig& config,
@@ -237,8 +239,13 @@ void PointerTracker::classify_cluster_now(const GestureConfig& config,
 void PointerTracker::apply_classification(PointerSignals* out) {
   const Cluster& cluster = *cluster_;
   if (!cluster.classified) return;
+  bool sensitive = false;
+  for (int64_t member : cluster.pointers) {
+    if (sensitive_.count(member) != 0) sensitive = true;
+  }
   out->emplace_back(MarkClusterSignal{cluster.primary, *cluster.classified,
-                                   cluster.scale, cluster.classified_count});
+                                      cluster.scale, cluster.classified_count,
+                                      sensitive});
   for (int64_t member : cluster.pointers) {
     if (member != cluster.primary) out->emplace_back(SuppressSignal{member});
   }
@@ -249,7 +256,7 @@ void PointerTracker::complete_cluster(PointerSignals* out) {
   apply_classification(out);
   const Cluster cluster = *cluster_;
   out->emplace_back(
-      PointerUpSignal{cluster.primary, cluster.end_position, std::nullopt});
+      PointerUpSignal{cluster.primary, cluster.end_position, std::nullopt, false});
   cluster_.reset();
   for (int64_t member : cluster.pointers) forget(member);
 }
@@ -260,6 +267,7 @@ void PointerTracker::forget(int64_t pointer) {
   const auto it = std::find(order_.begin(), order_.end(), pointer);
   if (it != order_.end()) order_.erase(it);
   swiped_.erase(pointer);
+  sensitive_.erase(pointer);
 }
 
 }  // namespace engine
