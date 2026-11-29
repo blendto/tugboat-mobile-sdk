@@ -2,6 +2,10 @@
 
 ## 0.1.5
 
+- The fingerprint schema is now `8` (BLE-757), read from the engine as before
+  (`tb_session_engine_fingerprint_schema_version()`). The React Native path grammar ships under schema 8;
+  Android Views and Compose paths and hashes are unchanged, but anchors and the collector record carry
+  `fingerprintSchemaVersion` 8, so Atlas corpora from this release are keyed under 8.
 - Fix: a frame stored while the host was closing could stay in the host's frame table for good (BLE-755).
   `ConcurrentHashMap.clear()` does not remove an entry a concurrent put is still inserting, so the
   store-then-check-`closed` guard in `FrameHandleTable.put` could miss it (about 1 in 400 close races in a

@@ -12,6 +12,11 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- `TB_SESSION_ENGINE_FINGERPRINT_SCHEMA_VERSION` and `tb_session_engine_fingerprint_schema_version()`
+  report `8` (BLE-757); the engine's hash is unchanged. The React Native path grammar ships under
+  schema 8. A contract that pins `fingerprintSchemaVersion` 7 is now rejected with
+  `contract_mismatch`, and the collector record carries 8. Every conformance fixture that pinned 7
+  now pins 8 (the only change in them).
 - `engine.dispose` makes one immediate attempt at a `session_end` that only a lifecycle `Retry-After`
   wait holds back (BLE-754), as Flutter 0.12.16 does. Before, the post queued behind the wait (at most
   `maxEndingRetryAfterMs`) and was lost if the host stopped first. The attempt is the first effect of

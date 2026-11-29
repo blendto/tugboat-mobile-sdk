@@ -2,6 +2,10 @@
 
 ## 0.0.14
 
+- The fingerprint schema is now `8` (BLE-757). The React Native path grammar ships under schema 8, and the
+  data-derived `testID` filter floor is frozen for schema 8. Fingerprint aliases and findings from builds
+  with an earlier React Native package (schema 7 paths such as `ViewGroup` tokens) do not carry over; corpora
+  are keyed by build and schema, so old and new paths do not mix.
 - CI builds an Expo SDK 58 app for the iOS simulator from the packed tarball (BLE-737):
   `npx expo prebuild --platform ios --clean` with the config plugin, `pod install` and `xcodebuild`, with no
   `expo-dev-client`. No native pin change.

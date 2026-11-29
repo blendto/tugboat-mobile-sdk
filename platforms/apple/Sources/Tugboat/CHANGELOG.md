@@ -8,6 +8,10 @@ entry here must match it.
 Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.3 stays the last trunk release, and
 `Tugboat.podspec` stays at 0.1.3. It ships vendored in the React Native package.
 
+- The fingerprint schema is now `8` (BLE-757), read from the engine as before
+  (`tb_session_engine_fingerprint_schema_version()`). The React Native path grammar ships under schema 8;
+  UIKit and SwiftUI paths and hashes are unchanged, but anchors and the collector record carry
+  `fingerprintSchemaVersion` 8, so Atlas corpora from this release are keyed under 8.
 - Stopping the SDK makes one last, immediate attempt at a `session_end` that only a lifecycle `Retry-After`
   wait was holding back (BLE-754), as Flutter 0.12.16 does. `stop()` already waits up to 25 seconds for the
   `session_end` to settle, so the attempt matters when the wait outlasts that (repeated 429 or 503 answers) or
