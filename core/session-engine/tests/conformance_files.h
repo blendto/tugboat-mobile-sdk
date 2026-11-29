@@ -45,6 +45,12 @@ constexpr char kReactNativeRouteMarkerFile[] =
 // engine neither reads nor runs it.
 constexpr char kNetworkRoutePatternsFile[] = "network/route_patterns.json";
 
+// Whether a gesture's down point lies inside a sensitive region, per toolkit
+// host (BLE-688): marked node, marked ancestor, padding, sibling, overlay,
+// undecidable. Read by the host children's tests; the engine neither reads nor
+// runs it.
+constexpr char kSensitiveHitFile[] = "fingerprint/sensitive_hit/cases.json";
+
 }  // namespace conformance
 
 #endif  // TUGBOAT_SESSION_ENGINE_TESTS_CONFORMANCE_FILES_H

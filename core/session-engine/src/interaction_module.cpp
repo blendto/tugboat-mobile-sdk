@@ -35,13 +35,15 @@ void apply_pointer(const ModuleRegistry&, EngineState* state,
   PointerSignals signals;
   switch (fact.phase) {
     case PointerPhase::kDown:
-      tracker.down(fact.pointer_id, fact.position, fact.tap, &signals);
+      tracker.down(fact.pointer_id, fact.position, fact.tap, fact.sensitive,
+                   &signals);
       break;
     case PointerPhase::kMove:
       tracker.move(config, fact.pointer_id, fact.position, &signals);
       break;
     case PointerPhase::kUp:
-      tracker.up(config, fact.pointer_id, fact.position, fact.tap, &signals);
+      tracker.up(config, fact.pointer_id, fact.position, fact.tap,
+                 fact.sensitive, &signals);
       break;
     case PointerPhase::kCancel:
       tracker.cancel(fact.pointer_id, fact.position, &signals);

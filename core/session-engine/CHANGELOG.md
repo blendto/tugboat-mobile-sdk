@@ -44,6 +44,20 @@ the repository, so they get this change.
   (unreserved escapes decoded, dot segments resolved before runs of `/` collapse, `[` `]`
   encoded), so every host agrees. `conformance/url_path_vectors.json` pins raw URL to host and
   path for the engine, Dart, OkHttp and Swift.
+- Gestures inside a sensitive region (BLE-688, a privacy contract change awaiting
+  sign-off): `input.pointer` (`down`, `up`) and a `scroll` `start` accept
+  `sensitive: true`. The gesture's `interaction` keeps its event, time, `gesture`,
+  `route`, `routeKey` and frames, adds `redaction: "sensitive"` (now a collector
+  key) and records no target fingerprint, target anchor (one sent with the pointer
+  is discarded), position, end position, delta or scale; a scroll records no
+  offsets, scroll anchor or scroll samples, and a navigation that claims the gesture
+  has no `causeTargetFingerprint`. `sensitive` on a pointer `move` or `cancel`, on a
+  scroll `update`, `end` or `overscroll`, or a non-boolean, is `invalid_message`. The
+  engine does nothing different until a host sends `sensitive`; no
+  `interactionSchema`, session schema or fingerprint schema change.
+- New conformance fixtures only (`interaction-sensitive-*`,
+  `navigation-sensitive-tap-claims-push`, collector `interaction-sensitive-*`,
+  `fingerprint/sensitive_hit`); no pinned fixture changed.
 
 - A gesture's `payload.position` no longer needs a frame (BLE-743). At pointer-down, when the latest
   frame is not of the gesture's surface (the route-settle window after a navigation, where the new

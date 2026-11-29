@@ -983,11 +983,13 @@ latest `surface` rect, or the `boundaryRect` of the latest accepted frame.
 
 ```text
 input.pointer  {pointerId, phase: down|move|up|cancel, x, y,
-                device: touch|mouse|stylus|trackpad, tap?}
+                device: touch|mouse|stylus|trackpad, tap?,
+                sensitive?}                    (down and up only)
 input.panZoom  {pointerId, phase: start|update|end, x, y,
                 panX?, panY?, scale?}          (update only)
 scroll         {scrollableId, phase: start|update|end|overscroll, offset?,
-                axis?, maxScrollExtent?, anchor?}   (overscroll: id only)
+                axis?, maxScrollExtent?, anchor?,   (overscroll: id only)
+                sensitive?}                         (start only)
 focus          {kind: text_input|other|none}
 systemInput    {input: back|volume_up|volume_down|volume_mute|power|
                 media_play_pause}
@@ -1018,6 +1020,28 @@ against the capture boundary rect the engine already holds (BLE-743).
 
 On `scroll` start the adapter attaches the scrollable's anchor. The
 `scrollableId` stays stable for the scrollable's lifetime.
+
+**Sensitive regions (BLE-688).** The adapter sets `sensitive: true` on the
+`down` and `up` of a pointer whose down point is inside a sensitive region, and
+on the `start` of a scroll whose scrollable is inside one. `sensitive` is a
+boolean, allowed on pointer `down` and `up` and on scroll `start`; on any other
+phase, or as a non-boolean, the message is `invalid_message` and changes no
+state. The engine then redacts the gesture: the `interaction` event keeps its
+time, `gesture`, `route`, `routeKey` and frames and adds `redaction:
+"sensitive"` to its data, and it has no target fingerprint, target anchor,
+`fingerprintConfidence` or failure reason, and no position, end position, delta
+or scale. A tap's `tap {anchor, failureReason}` sent with a sensitive pointer is
+discarded (only the anchor's `routeKey` part, or the inventory's route key,
+survives as `routeKey`; an exploration `tap.inventory` is still recorded as
+`scene_inventory`, since it describes the route). A scroll start with
+`sensitive` records no offsets, scroll anchor or scroll sample, and makes the
+whole pointer gesture it is linked to sensitive, whether or not that pointer's
+own facts carried the mark. A mark on either `down` or `up` makes the gesture
+sensitive; in a multi-finger gesture, any contact's mark does. A
+`route_change` that claims a sensitive gesture has no `causeTargetFingerprint`.
+`pointerCount`, `overscrollCount` and `pressDurationMs` are kept. The engine
+does nothing different until a host sends `sensitive`. The rule is in
+[native capture contracts](../../../docs/architecture/native-capture-contracts.md#gestures-inside-a-sensitive-region).
 
 An anchor from a native adapter may carry `toolkit`: `view`, `compose`,
 `swiftui`, `uikit`, or `react-native` (a closed set; anything else is

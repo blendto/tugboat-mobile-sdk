@@ -41,6 +41,25 @@ bool decode_inventory(const ObjectReader& r, TapEvidence* out, Error* error) {
   return true;
 }
 
+// BLE-688: a tap inside a sensitive region discards the evidence's anchor and
+// failure reason. Only the route key survives: the anchor's `routeKey` part,
+// else the inventory's.
+void keep_route_key_only(Transaction* tx, const std::optional<Anchor>& anchor,
+                         const std::optional<TapInventory>& inventory) {
+  if (anchor) {
+    for (const Member& part : anchor->fingerprint_parts) {
+      if (part.key == "routeKey" && part.value.is_string() &&
+          !part.value.as_string().empty()) {
+        tx->redacted_route_key = part.value.as_string();
+        return;
+      }
+    }
+  }
+  if (inventory && !inventory->route_key.empty()) {
+    tx->redacted_route_key = inventory->route_key;
+  }
+}
+
 }  // namespace
 
 const char* tap_failure_reason_name(TapFailureReason reason) {
@@ -72,8 +91,12 @@ void resolve_tap_evidence(Turn& turn, Transaction& tx,
                           const std::optional<TapEvidence>& up_evidence) {
   if (!turn.state->config.capabilities.scene_inventory) {
     if (up_evidence) {
-      tx.target_anchor = up_evidence->anchor;
-      tx.failure_reason = up_evidence->failure_reason;
+      if (tx.sensitive) {
+        keep_route_key_only(&tx, up_evidence->anchor, up_evidence->inventory);
+      } else {
+        tx.target_anchor = up_evidence->anchor;
+        tx.failure_reason = up_evidence->failure_reason;
+      }
     }
     return;
   }
@@ -85,8 +108,13 @@ void resolve_tap_evidence(Turn& turn, Transaction& tx,
     return;
   }
   const TapEvidence& evidence = *tx.pre_tap_evidence;
-  tx.target_anchor = evidence.anchor;
-  tx.failure_reason = evidence.failure_reason;
+  if (tx.sensitive) {
+    // The scene inventory describes the route, not the target: it is kept.
+    keep_route_key_only(&tx, evidence.anchor, evidence.inventory);
+  } else {
+    tx.target_anchor = evidence.anchor;
+    tx.failure_reason = evidence.failure_reason;
+  }
   if (evidence.inventory) {
     const TapInventory& inventory = *evidence.inventory;
     record_scene_inventory(turn, inventory.route_key, inventory.inventory_hash,

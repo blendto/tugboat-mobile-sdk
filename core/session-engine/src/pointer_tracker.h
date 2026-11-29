@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <variant>
 #include <vector>
 
@@ -25,6 +26,7 @@ struct PointerDownSignal {
   int64_t pointer = 0;
   Point position;
   std::optional<TapEvidence> tap;
+  bool sensitive = false;
 };
 
 struct MarkSwipeSignal {
@@ -36,6 +38,8 @@ struct MarkClusterSignal {
   Gesture gesture = Gesture::kPan;
   double scale = 1;
   int64_t pointer_count = 2;
+  // Any contact of the cluster lies inside a sensitive region.
+  bool sensitive = false;
 };
 
 // A secondary pointer joined another pointer's cluster gesture.
@@ -47,6 +51,7 @@ struct PointerUpSignal {
   int64_t pointer = 0;
   Point position;
   std::optional<TapEvidence> tap;
+  bool sensitive = false;
 };
 
 struct PointerCancelSignal {
@@ -63,11 +68,11 @@ using PointerSignals = std::vector<PointerSignal>;
 class PointerTracker {
  public:
   void down(int64_t pointer, Point position, std::optional<TapEvidence> tap,
-            PointerSignals* out);
+            bool sensitive, PointerSignals* out);
   void move(const GestureConfig& config, int64_t pointer, Point position,
             PointerSignals* out);
   void up(const GestureConfig& config, int64_t pointer, Point position,
-          std::optional<TapEvidence> tap, PointerSignals* out);
+          std::optional<TapEvidence> tap, bool sensitive, PointerSignals* out);
   void cancel(int64_t pointer, Point position, PointerSignals* out);
 
   void pan_zoom_start(int64_t pointer, Point position, PointerSignals* out);
@@ -123,6 +128,7 @@ class PointerTracker {
   std::map<int64_t, Point> positions_;
   std::vector<int64_t> order_;
   std::map<int64_t, bool> swiped_;
+  std::set<int64_t> sensitive_;  // contacts that went down inside a region
   std::optional<Cluster> cluster_;
   std::optional<PanZoom> pan_zoom_;
 };

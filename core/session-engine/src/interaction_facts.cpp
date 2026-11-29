@@ -64,6 +64,16 @@ bool read_point(const ObjectReader& r, const char* x_key, const char* y_key,
   return r.req_double(x_key, &out->x) && r.req_double(y_key, &out->y);
 }
 
+// `sensitive` is a boolean, allowed on the phases in [allowed] only.
+bool decode_sensitive(const ObjectReader& r, bool phase_allows, bool* out) {
+  std::optional<bool> sensitive;
+  if (!r.opt_bool("sensitive", &sensitive)) return false;
+  if (!sensitive) return true;
+  if (!phase_allows) return r.reject("sensitive", "not allowed on this phase");
+  *out = *sensitive;
+  return true;
+}
+
 bool decode_tap_field(const ObjectReader& r, PointerFact* out, Error* error) {
   const Value* tap = nullptr;
   if (!r.opt_object("tap", &tap)) return false;
@@ -97,12 +107,17 @@ bool decode_pointer_fact(const Value& input, const std::string& path,
                          PointerFact* out, Error* error) {
   const ObjectReader r(input, path, error);
   PointerDevice device = PointerDevice::kTouch;
-  return r.check_keys({"pointerId", "phase", "x", "y", "device", "tap"}) &&
+  return r.check_keys(
+             {"pointerId", "phase", "x", "y", "device", "tap", "sensitive"}) &&
          r.req_int("pointerId", &out->pointer_id) &&
          read_named(r, "phase", kPointerPhases, &out->phase) &&
          read_point(r, "x", "y", &out->position) &&
          read_named(r, "device", kPointerDevices, &device) &&
-         decode_tap_field(r, out, error);
+         decode_tap_field(r, out, error) &&
+         decode_sensitive(r,
+                          out->phase == PointerPhase::kDown ||
+                              out->phase == PointerPhase::kUp,
+                          &out->sensitive);
 }
 
 bool decode_pan_zoom_fact(const Value& input, const std::string& path,
@@ -127,14 +142,19 @@ bool decode_scroll_fact(const Value& input, const std::string& path,
                         ScrollFact* out, Error* error) {
   const ObjectReader r(input, path, error);
   if (!r.check_keys({"scrollableId", "phase", "offset", "axis",
-                     "maxScrollExtent", "anchor"}) ||
+                     "maxScrollExtent", "anchor", "sensitive"}) ||
       !read_non_empty(r, "scrollableId", &out->scrollable_id) ||
       !read_named(r, "phase", kScrollPhases, &out->phase)) {
     return false;
   }
   if (out->phase == ScrollPhase::kOverscroll) {
-    return reject_present(r, {"offset", "axis", "maxScrollExtent", "anchor"},
-                          "not allowed on overscroll");
+    return reject_present(
+        r, {"offset", "axis", "maxScrollExtent", "anchor", "sensitive"},
+        "not allowed on overscroll");
+  }
+  if (!decode_sensitive(r, out->phase == ScrollPhase::kStart,
+                        &out->sensitive)) {
+    return false;
   }
   if (out->phase != ScrollPhase::kStart &&
       !reject_present(r, {"anchor"}, "only allowed on start")) {
