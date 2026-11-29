@@ -52,6 +52,15 @@ class LifecycleLane {
   void clear() { entries_.clear(); }
   // Dart `_isSessionStartPending`.
   bool has_session_start() const;
+  // The queued `session_end` post, wherever it waits in the lane.
+  const LifecycleEntry* find_session_end() const {
+    for (const LifecycleEntry& e : entries_) {
+      if (e.kind == LifecycleKind::kSessionEnd) {
+        return &e;
+      }
+    }
+    return nullptr;
+  }
 
  private:
   std::deque<LifecycleEntry> entries_;

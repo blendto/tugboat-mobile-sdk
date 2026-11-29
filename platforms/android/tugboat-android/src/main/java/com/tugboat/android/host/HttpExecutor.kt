@@ -9,6 +9,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Runs `http.send` effects with `HttpURLConnection` on one IO thread (the
@@ -27,22 +28,47 @@ internal class HttpExecutor(
         daemon(task, "tugboat-io-deadline")
     }.apply { removeOnCancelPolicy = true },
 ) : HttpSender {
+    /** Final attempts (BLE-754) not yet answered; the deadline watchdog outlives [close] until they are. */
+    private val finalAttempts = AtomicInteger(0)
+
+    @Volatile private var closed = false
+
     override fun send(request: HttpRequest, onResult: (TransportOutcome) -> Unit) {
+        if (request.finalAttempt) finalAttempts.incrementAndGet()
         val send = Send(request, onResult)
         try {
             executor.execute(send)
         } catch (closedOrFailed: Throwable) {
-            send.abandon()
+            runOrAbandon(send)
         }
+    }
+
+    /** A final attempt that lost the race with [close] still runs, on a thread of its own. */
+    private fun runOrAbandon(send: Send) {
+        if (send.request.finalAttempt) {
+            try {
+                daemon(send, "tugboat-io-final").start()
+                return
+            } catch (failure: Throwable) {
+                Log.w(TAG, "final attempt not started: ${failure.javaClass.simpleName}")
+            }
+        }
+        send.abandon()
     }
 
     /**
      * Requests that never started are answered with [TransportOutcome.Error].
-     * A request already running keeps its deadline and answers normally.
+     * A request already running keeps its deadline and answers normally, and
+     * so does a final attempt ([HttpRequest.finalAttempt]), queued or not.
      */
     override fun close() {
-        executor.shutdownNow().forEach { (it as? Send)?.abandon() }
-        watchdog.shutdown()
+        closed = true
+        executor.shutdownNow().forEach { (it as? Send)?.let(::runOrAbandon) }
+        shutDownWatchdogWhenIdle()
+    }
+
+    private fun shutDownWatchdogWhenIdle() {
+        if (closed && finalAttempts.get() == 0) watchdog.shutdown()
     }
 
     /** Performs [request] on the calling thread. Never throws. */
@@ -86,7 +112,7 @@ internal class HttpExecutor(
 
     /** One queued request; answers exactly once, whether it runs or is abandoned. */
     private inner class Send(
-        private val request: HttpRequest,
+        val request: HttpRequest,
         private val onResult: (TransportOutcome) -> Unit,
     ) : Runnable {
         override fun run() = deliver(perform(request))
@@ -98,6 +124,11 @@ internal class HttpExecutor(
                 onResult(outcome)
             } catch (failure: Throwable) {
                 Log.e(TAG, "transport result callback failed", failure)
+            } finally {
+                if (request.finalAttempt) {
+                    finalAttempts.decrementAndGet()
+                    shutDownWatchdogWhenIdle()
+                }
             }
         }
     }

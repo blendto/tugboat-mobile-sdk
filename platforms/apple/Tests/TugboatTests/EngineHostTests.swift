@@ -482,7 +482,14 @@ final class EngineHostTests: XCTestCase {
     drain()
 
     XCTAssertEqual(transport.submitted.last, dispose)
-    XCTAssertTrue(http.requests.isEmpty, "no http.send after close")
+    // The one http.send engine.dispose returns is the held session_end (BLE-754): sent once, before the
+    // sender is closed, and its answer is not posted back to the engine.
+    XCTAssertEqual(http.requests.map { $0.requestId }, ["http-1"], "one final http.send")
+    XCTAssertTrue(http.closed)
+    let submittedBeforeAnswer = transport.submitted.count
+    http.complete(0, .http(status: 202, body: "{}"))
+    drain()
+    XCTAssertEqual(transport.submitted.count, submittedBeforeAnswer, "the answer never reaches the engine")
     XCTAssertTrue(captures.requests.isEmpty, "no capture.request after close")
     XCTAssertEqual(atHandleClose.current?.released, true, "frame.release is honoured")
     XCTAssertEqual(atHandleClose.current?.kept, false)

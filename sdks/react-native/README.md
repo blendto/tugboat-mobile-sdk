@@ -378,7 +378,7 @@ Known gaps in 0.0.14 (Android unless noted):
   this package is not tested on (0.88 only for now), so an untested version records
   blank frames until a release adds it. `Tugboat.start` and the native module log one
   warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
-  the app view is masked whole"). Needs `tugboat-android` 0.1.5.
+  the app view is masked whole"). Needs `tugboat-android` 0.1.5 (0.1.6 for the shutdown attempt at a held `session_end`).
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
 

@@ -3,6 +3,16 @@
 The version is `TugboatVersion.current` in `TugboatVersion.swift`; the newest
 entry here must match it.
 
+## 0.1.5
+
+Unreleased. Not on CocoaPods trunk; it ships vendored in the React Native package.
+
+- Stopping the SDK makes one last, immediate attempt at a `session_end` that only a lifecycle `Retry-After`
+  wait was holding back (BLE-754), as Flutter 0.12.16 does. Before, the post waited for the wait (at most
+  10 seconds) and was lost if the app stopped first. The attempt ignores the wait, is not retried, does not
+  block the stop, and its answer is not used. Other queued events and frames are still dropped. Needs the
+  engine's `engine.dispose` rule (engine 0.1.2). No API change.
+
 ## 0.1.4
 
 Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.3 stays the last trunk release, and

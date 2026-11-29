@@ -55,6 +55,36 @@ class HttpExecutorTest {
     }
 
     @Test
+    fun aFinalAttemptStillGoesOutWhenTheExecutorIsClosedRightAfter() {
+        val answered = CountDownLatch(1)
+        val outcome = AtomicReference<TransportOutcome>()
+        val request = json("""{"eventType":"session_end"}""", path = "/v1/sessions").copy(finalAttempt = true)
+        executor.send(request) {
+            outcome.set(it)
+            answered.countDown()
+        }
+        executor.close()
+
+        assertTrue("answered", answered.await(5, TimeUnit.SECONDS))
+        assertEquals(TransportOutcome.Http(202, "{\"sessionId\":\"s-1\"}"), outcome.get())
+        assertEquals("/v1/sessions", received.single().path)
+    }
+
+    @Test
+    fun aRequestThatIsNotFinalIsStillAbandonedOnClose() {
+        val answered = CountDownLatch(1)
+        val outcome = AtomicReference<TransportOutcome>()
+        executor.close()
+        executor.send(json("{}", path = "/v1/events/batch")) {
+            outcome.set(it)
+            answered.countDown()
+        }
+        assertTrue("answered", answered.await(5, TimeUnit.SECONDS))
+        assertEquals(TransportOutcome.Error, outcome.get())
+        assertTrue(received.isEmpty())
+    }
+
+    @Test
     fun collectorHeadersKeepTheFlutterNamesAndOrder() {
         assertEquals(
             listOf(
