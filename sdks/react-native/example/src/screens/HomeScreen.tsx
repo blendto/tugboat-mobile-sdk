@@ -19,6 +19,8 @@ export default function HomeScreen() {
         <Row testID="home-cart" title="Shopping cart" subtitle="Quantity steppers, promo codes, checkout" onPress={() => nav.navigate('Cart')} />
         <Row testID="home-browse" title="Long browse feed" subtitle="Scroll-heavy list for replay testing" onPress={() => nav.navigate('Browse')} />
         <Row testID="home-scroll" title="Scroll playground" subtitle="Vertical list, horizontal carousel, nested scroll" onPress={() => nav.navigate('ScrollPlayground')} />
+        <Row testID="home-flashlist" title="FlashList" subtitle="Recycled cells with row hints (BLE-744)" onPress={() => nav.navigate('FlashList')} />
+        <Row testID="home-sectionlist" title="SectionList" subtitle="Section headers and row hints (BLE-744)" onPress={() => nav.navigate('SectionList')} />
         <Row testID="home-realistic" title="Realistic screen" subtitle="Touchables, list cells, tabs, modal (no testIDs)" onPress={() => nav.navigate('Realistic')} />
         <Row testID="home-mask-lab" title="Mask lab" subtitle="Sensitive regions: flattening, clipping, tabs, covers (BLE-644)" onPress={() => nav.navigate('MaskLab')} />
         <Row testID="home-input-lab" title="Text input lab" subtitle="Text input taps, focus and masks (BLE-686)" onPress={() => nav.navigate('TextInputLab')} />
