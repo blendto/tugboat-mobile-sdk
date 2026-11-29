@@ -434,8 +434,8 @@ object Tugboat {
         NavigationObservation.onNavDestination(activity, NavEntry(instanceId, name, 0), null)
     }
 
-    internal fun reportHostNavigation(factsJson: String, seedsJson: String, focusedRoute: String?) =
-        onMain("reportNavigation") { HostNavigation.report(factsJson, seedsJson, focusedRoute) }
+    internal fun reportHostNavigation(factsJson: String, seedsJson: String, focusedRoute: String?, routePathsJson: String?) =
+        onMain("reportNavigation") { HostNavigation.report(factsJson, seedsJson, focusedRoute, routePathsJson) }
 
     internal fun clearHostNavigation() = onMain("clearHostNavigation") { HostNavigation.clear() }
 

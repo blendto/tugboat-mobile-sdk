@@ -35,6 +35,10 @@ constexpr char kReactNativeMaskFile[] =
 // read by the platform hosts' tests; the engine neither reads nor runs it.
 constexpr char kReactNativeListItemFile[] =
     "fingerprint/react_native_list_item/rows.json";
+// React Native screen markers are an ordinal scope: trees and the path of a tap (BLE-738),
+// read by the platform hosts' tests; the engine neither reads nor runs it.
+constexpr char kReactNativeRouteMarkerFile[] =
+    "fingerprint/react_native_route_marker/scope.json";
 
 }  // namespace conformance
 

@@ -24,6 +24,9 @@ class TugboatInitProvider : ContentProvider() {
             TugboatAdapters.install(application)
             // A usable testID is the view's name: path name, alias, `tag`.
             TugboatAdapters.setViewNameProvider { pathName(it) }
+            // `Tugboat.screenLayout` marks each screen container with its route key: a tap is rooted at the
+            // nearest marker above it (a tab bar keeps the route that encloses it).
+            TugboatAdapters.setViewRouteKeyProvider { routeKeyOf(it) }
             // React Native views (by the Fabric mount registry) take portable role tokens (View, Text, ...), the same on both OSes.
             TugboatAdapters.setViewTokenMapper(ReactNativeIdentity.mapper(::isReactNativeView))
             // React Native's text, inputs and images by type, views it cannot classify, its root view (an

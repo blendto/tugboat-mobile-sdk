@@ -109,8 +109,9 @@ public final class TugboatRN: NSObject {
     Tugboat.stop()
   }
 
-  @objc public static func reportNavigation(_ facts: String, seeds: String, focusedRoute: String?) {
-    TugboatAdapters.reportNavigation(factsJSON: facts, seedsJSON: seeds, focusedRoute: focusedRoute)
+  @objc public static func reportNavigation(_ facts: String, seeds: String, focusedRoute: String?, routePaths: String?) {
+    TugboatAdapters.reportNavigation(
+      factsJSON: facts, seedsJSON: seeds, focusedRoute: focusedRoute, routePathsJSON: routePaths)
   }
 
   /// The process-wide sink counters as `{pending, accepted, dropped}` numbers. `completion` runs

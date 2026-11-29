@@ -12,8 +12,11 @@ extension AnchorResolver {
       return .failed(.noActionableCandidate)
     }
     screens.settle()
-    // The route key is JavaScript's (`setScreen`), the same string as on Android; no view controller names it.
-    let name = screens.visibleTop?.name.flatMap { $0.isEmpty ? nil : $0 }
+    // The route key is JavaScript's, the same string as on Android; no view controller names it: the
+    // route of the nearest screen marker above the target (a tab bar keeps the route that encloses it),
+    // else the focused route.
+    let marked = ReactNativeViews.markedRoute(above: resolution.target.view) { HostNavigation.shared.routePath(forKey: $0) }
+    let name = marked ?? screens.visibleTop?.name.flatMap { $0.isEmpty ? nil : $0 }
     let routeKey = name ?? ReactNativeIdentity.rootRouteKey
     let routeConfidence: Confidence = name == nil ? .low : .high
     let node = resolution.target

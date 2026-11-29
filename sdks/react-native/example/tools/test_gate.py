@@ -178,5 +178,68 @@ class GateTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
 
+class TabBarTest(unittest.TestCase):
+    """BLE-738: a `# tab-bar <step>` is one control on every tab: one fingerprint and one route key."""
+    STEPS = ["tap Tab", "tap Home", "tap Tab"]
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.base = f"{self.dir}/runs"
+        os.makedirs(self.base)
+        self.allow = f"{self.dir}/allow.txt"
+        open(self.allow, "w").write("")
+
+    def verdict(self, steps, declare="tap Tab", **kw):
+        script = f"{self.dir}/script.txt"
+        open(script, "w").write(("# tab-bar %s\n" % declare if declare else "") + "\n".join(steps) + "\n")
+        for v in ("withid", "noid"):
+            for i in (1, 2):
+                make_run(self.base, f"android-{v}-{i}", steps=steps, **kw)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = gate.main(self.base, self.allow, script, ["android"], ["withid", "noid"], 2)
+        return code, out.getvalue()
+
+    def test_one_control_on_every_tab_passes(self):
+        code, out = self.verdict(self.STEPS)
+        self.assertEqual(code, 0, out)
+
+    def test_a_route_key_that_follows_the_focused_tab_fails(self):
+        events = [event(0, "tap Tab", "Tabs/Home", "Pressable#0", "fp", "tap"),
+                  event(1, "tap Home", "Tabs/Home", "Pressable#9", "fp-home", "tap"),
+                  event(2, "tap Tab", "Tabs/Feed", "Pressable#0", "fp", "tap")]
+        code, out = self.verdict(self.STEPS, events=events)
+        self.assertEqual(code, 1, out)
+        self.assertIn("tab-bar step 'tap Tab' changes fingerprint or route key across tabs", out)
+
+    def test_a_fingerprint_that_follows_the_focused_tab_fails(self):
+        events = [event(0, "tap Tab", "Tabs", "Pressable#0", "fp-a", "tap"),
+                  event(1, "tap Home", "Tabs", "Pressable#9", "fp-home", "tap"),
+                  event(2, "tap Tab", "Tabs", "Pressable#0", "fp-b", "tap")]
+        code, out = self.verdict(self.STEPS, events=events)
+        self.assertEqual(code, 1, out)
+        self.assertIn("changes fingerprint or route key across tabs", out)
+
+    def test_the_fingerprint_is_compared_in_the_build_without_testids_too(self):
+        events = [event(0, "tap Tab", "Tabs", "Pressable#0", "fp-a", "tap"),
+                  event(1, "tap Home", "Tabs", "Pressable#9", "fp-home", "tap"),
+                  event(2, "tap Tab", "Tabs", "Pressable#5", "fp-b", "tap")]
+        code, out = self.verdict(self.STEPS, events=events)
+        self.assertEqual(code, 1, out)
+        self.assertIn("android-withid-1", out)
+        self.assertIn("android-noid-1: tab-bar step 'tap Tab' changes fingerprint or route key", out)
+
+    def test_a_tab_bar_step_tapped_once_fails(self):
+        code, out = self.verdict(["tap Tab", "tap Home"])
+        self.assertEqual(code, 1, out)
+        self.assertIn("is tapped 1 time(s); it must be tapped from two tabs", out)
+
+    def test_without_the_declaration_a_repeat_is_two_controls_sharing_a_fingerprint(self):
+        code, out = self.verdict(self.STEPS, declare=None)
+        self.assertEqual(code, 1, out)
+        self.assertIn("is shared by", out)
+
+
 if __name__ == "__main__":
     unittest.main()

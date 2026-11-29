@@ -20,6 +20,9 @@ object TugboatAdapters {
     internal var viewTokenMapper: ((View) -> String?)? = null
 
     @Volatile
+    internal var viewRouteKeyProvider: ((View) -> String?)? = null
+
+    @Volatile
     internal var maskClassifier: ((View) -> HostMask?)? = null
 
     @Volatile
@@ -65,6 +68,21 @@ object TugboatAdapters {
     @JvmStatic
     fun setViewTokenMapper(mapper: ((View) -> String?)?) {
         viewTokenMapper = mapper
+    }
+
+    /**
+     * The route key a host's screen marker view carries (React Native: the `nativeID`
+     * `tugboat-route:<route key>`, read by the React Native module), null for any other view.
+     * A tap is rooted at the route the nearest marker above the hit view names, through the
+     * `routePathsJson` of [reportNavigation]; a marker whose key is unknown is skipped (the walk goes
+     * on to the next marker above), and with none left the tap is rooted at the focused route. The
+     * marker is no path segment and no kept view, but it is an ordinal scope: what is inside it does
+     * not count toward the ordinals of views outside it. A provider that throws counts as null.
+     * Null clears it.
+     */
+    @JvmStatic
+    fun setViewRouteKeyProvider(provider: ((View) -> String?)?) {
+        viewRouteKeyProvider = provider
     }
 
     /**
@@ -131,7 +149,17 @@ object TugboatAdapters {
      */
     @JvmStatic
     fun reportNavigation(factsJson: String, seedsJson: String, focusedRoute: String?) {
-        Tugboat.reportHostNavigation(factsJson, seedsJson, focusedRoute)
+        Tugboat.reportHostNavigation(factsJson, seedsJson, focusedRoute, null)
+    }
+
+    /**
+     * As [reportNavigation], and [routePathsJson] is a JSON object of route key to route path
+     * for the host's screen markers ([setViewRouteKeyProvider]): a tap is rooted at the nearest
+     * marker's route, and at [focusedRoute] when no marker encloses the hit view.
+     */
+    @JvmStatic
+    fun reportNavigation(factsJson: String, seedsJson: String, focusedRoute: String?, routePathsJson: String?) {
+        Tugboat.reportHostNavigation(factsJson, seedsJson, focusedRoute, routePathsJson)
     }
 
     /** Forgets what [reportNavigation] kept (a new JavaScript context starts over). Any thread. */

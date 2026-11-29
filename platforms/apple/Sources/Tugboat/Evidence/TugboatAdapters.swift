@@ -165,8 +165,20 @@ extension TugboatAdapters {
   /// (`rn:root` until set). Needs `setHostNamesScreens(true)`. Any thread; the
   /// work runs on the main thread in call order.
   public static func reportNavigation(factsJSON: String, seedsJSON: String, focusedRoute: String?) {
+    reportNavigation(factsJSON: factsJSON, seedsJSON: seedsJSON, focusedRoute: focusedRoute, routePathsJSON: nil)
+  }
+
+  /// As `reportNavigation(factsJSON:seedsJSON:focusedRoute:)`, and `routePathsJSON` is a JSON object of
+  /// route key to route path for the host's screen markers (React Native: a view with the `nativeID`
+  /// `tugboat-route:<route key>`, from `Tugboat.screenLayout`). A tap is rooted at the route of the
+  /// nearest marker above the hit view, and at `focusedRoute` when none encloses it, so a tab bar or a
+  /// JS header keeps the route that encloses it. The marker is only read: no path segment, no kept view.
+  public static func reportNavigation(
+    factsJSON: String, seedsJSON: String, focusedRoute: String?, routePathsJSON: String?
+  ) {
     let run = {
-      HostNavigation.shared.report(factsJSON: factsJSON, seedsJSON: seedsJSON, focusedRoute: focusedRoute)
+      HostNavigation.shared.report(
+        factsJSON: factsJSON, seedsJSON: seedsJSON, focusedRoute: focusedRoute, routePathsJSON: routePathsJSON)
     }
     if Thread.isMainThread {
       run()

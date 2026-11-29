@@ -1,0 +1,324 @@
+{
+  "kind": "identity.reactNativeRouteMarker",
+  "spec": "docs/design/capture-and-fingerprint.md, React Native canonicalization, Ordinals (BLE-738)",
+  "carrier": {
+    "nativeID": "tugboat-route:<route key>",
+    "javascript": "Tugboat.screenLayout"
+  },
+  "nodeFields": {
+    "role": "View | Pressable (a React Native view of that role)",
+    "testID": "optional, a usable testID",
+    "marker": "optional: the view is a screen marker (nativeID tugboat-route:<value>)",
+    "tap": "true on the node the tap resolves to; its path is the case's path",
+    "children": "optional"
+  },
+  "rule": "A screen marker is no segment and no kept view and never a target, but it is an ordinal scope like a list item without the segment: ordinals (unnamed token#n and named repeats token#name#n) count the kept views with the same full token whose nearest kept ancestor, list item, screen marker or root is the same. Counting from outside a marker does not descend into it. Every marker counts, whether or not the host reported its key.",
+  "note": "The root is the route root and is not in the path. A host builds each tree with its own view classes and checks the path of the tap node.",
+  "cases": [
+    {
+      "name": "tab button 0 over a screen with one unnamed Pressable: the screen's Pressable does not count",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "Pressable"
+                  }
+                ],
+                "marker": "screen"
+              },
+              {
+                "role": "Pressable",
+                "tap": true
+              },
+              {
+                "role": "Pressable"
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#0"
+    },
+    {
+      "name": "tab button 1 over a screen with one unnamed Pressable",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "Pressable"
+                  }
+                ],
+                "marker": "screen"
+              },
+              {
+                "role": "Pressable"
+              },
+              {
+                "role": "Pressable",
+                "tap": true
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#1"
+    },
+    {
+      "name": "tab button 0 over a screen with no Pressable: the same path as over a screen with one",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "View",
+                "children": [],
+                "marker": "screen"
+              },
+              {
+                "role": "Pressable",
+                "tap": true
+              },
+              {
+                "role": "Pressable"
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#0"
+    },
+    {
+      "name": "tab button 1 over a screen with no Pressable",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "View",
+                "children": [],
+                "marker": "screen"
+              },
+              {
+                "role": "Pressable"
+              },
+              {
+                "role": "Pressable",
+                "tap": true
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#1"
+    },
+    {
+      "name": "tab button 1 over a screen with three unnamed Pressables",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "Pressable"
+                  },
+                  {
+                    "role": "Pressable"
+                  },
+                  {
+                    "role": "Pressable"
+                  }
+                ],
+                "marker": "screen"
+              },
+              {
+                "role": "Pressable"
+              },
+              {
+                "role": "Pressable",
+                "tap": true
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#1"
+    },
+    {
+      "name": "a screen's second unnamed Pressable counts only inside its marker, not the tab bar's",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "Pressable"
+              },
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "Pressable"
+                  },
+                  {
+                    "role": "Pressable",
+                    "tap": true
+                  }
+                ],
+                "marker": "screen"
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#1"
+    },
+    {
+      "name": "a named repeat outside the marker is not a repeat inside it",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "Pressable",
+                "testID": "buy"
+              },
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "Pressable",
+                    "testID": "buy",
+                    "tap": true
+                  }
+                ],
+                "marker": "screen"
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#buy"
+    },
+    {
+      "name": "a named repeat inside the same marker is",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "Pressable",
+                    "testID": "buy"
+                  },
+                  {
+                    "role": "Pressable",
+                    "testID": "buy",
+                    "tap": true
+                  }
+                ],
+                "marker": "screen"
+              }
+            ],
+            "marker": "tabs"
+          }
+        ]
+      },
+      "path": "Pressable#buy#1"
+    },
+    {
+      "name": "nested markers: each is its own scope",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "Pressable"
+              },
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "Pressable"
+                  },
+                  {
+                    "role": "View",
+                    "children": [
+                      {
+                        "role": "Pressable"
+                      },
+                      {
+                        "role": "Pressable",
+                        "tap": true
+                      }
+                    ],
+                    "marker": "screen"
+                  }
+                ],
+                "marker": "tabs"
+              }
+            ],
+            "marker": "stack"
+          }
+        ]
+      },
+      "path": "Pressable#1"
+    },
+    {
+      "name": "without a marker the same views count together (the rule is a no-op for a host without markers)",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "View",
+            "children": [
+              {
+                "role": "Pressable"
+              },
+              {
+                "role": "Pressable",
+                "tap": true
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Pressable#1"
+    }
+  ]
+}

@@ -23,7 +23,10 @@ internal class AnchorResolver(
     private val names: ResourceNames,
     private val routes: RouteResolver,
 ) {
-    private val paths = CanonicalPathBuilder(names).apply { mapper = { TugboatAdapters.viewTokenMapper } }
+    private val paths = CanonicalPathBuilder(names).apply {
+        mapper = { TugboatAdapters.viewTokenMapper }
+        routeKeys = { TugboatAdapters.viewRouteKeyProvider }
+    }
 
     /** Anchors inside toolkit regions, sharing this resolver's routes and paths. */
     val regions = RegionAnchors(names, routes, paths)

@@ -40,9 +40,12 @@ RCT_EXPORT_MODULE(Tugboat)
   [TugboatRN stop];
 }
 
-- (void)reportNavigation:(NSString *)facts seeds:(NSString *)seeds focusedRoute:(NSString *)focusedRoute
+- (void)reportNavigation:(NSString *)facts
+                   seeds:(NSString *)seeds
+            focusedRoute:(NSString *)focusedRoute
+              routePaths:(NSString *)routePaths
 {
-  [TugboatRN reportNavigation:facts seeds:seeds focusedRoute:focusedRoute];
+  [TugboatRN reportNavigation:facts seeds:seeds focusedRoute:focusedRoute routePaths:routePaths];
 }
 
 // `<Tugboat.Sensitive>` says a mark exists or is gone; native reads the rectangles itself. Any thread.

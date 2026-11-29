@@ -81,8 +81,8 @@ struct ReactNativeResolution {
 ///   window's root view controller's view).
 /// - **Segments.** `Token#<testID>`, `Token#<testID>#<n>` for later repeats of one name in one scope,
 ///   or `Token#<ordinal>` (0-based), for each kept view between the root and the target. Ordinals count
-///   the kept views with the same full token under the same nearest kept ancestor (or the root), in
-///   subview order. A view that is not a React Native view keeps its UIKit host token and rules.
+///   the kept views with the same full token under the same nearest kept ancestor, list item, screen
+///   marker (`ReactNativeViews.routeKey(of:)`: no segment, no kept view) or the root, in subview order. A view that is not a React Native view keeps its UIKit host token and rules.
 /// - **Excluded** with its subtree: hidden, transparent, zero-size, SDK-owned.
 /// - **Target.** The nearest `Pressable`, `TextInput` or `Switch` at or above the hit view; else the
 ///   nearest kept view; else none. Under a hosting view (native chrome) the target is the `UIControl`
@@ -140,7 +140,12 @@ enum ReactNativePath {
         scopeTagged = nil
         tagged = nil
       }
-      if let item = node.listItem {
+      if node.listItem == nil, ReactNativeViews.routeKey(of: node.view) != nil {
+        // A screen marker is no segment and no kept view, but an ordinal scope: what is inside it does not
+        // count toward the ordinals of its siblings outside it.
+        scope = node.view
+        scopeTagged = node.role ?? tagged
+      } else if let item = node.listItem {
         // A hinted list row is its `[item:N]` segment, not counted in its siblings' ordinals.
         segments.append("[item:\(item)]")
         scope = node.view
@@ -346,7 +351,9 @@ enum ReactNativePath {
     guard depth < ViewTree.maxDepth else { return false }
     for child in parent.subviews where !isExcluded(child) {
       let node = node(child, taggedAbove: tagged, settings: settings)
-      if node.isKept {
+      if ReactNativeViews.routeKey(of: child) != nil {
+        continue  // a marker's contents are another scope
+      } else if node.isKept {
         if child === target.view { return true }
         if node.key == key { count += 1 }
       } else if countPreceding(

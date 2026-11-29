@@ -42,7 +42,7 @@ internal class ViewRouteResolver(
         // Without one yet, the root: neither a fragment nor the activity class is a route here.
         if (TugboatAdapters.hostNamesScreens) {
             if (activityOf(view.context) == null) return null
-            val host = HostNavigation.focusedRoute
+            val host = markedRoute(view) ?: HostNavigation.focusedRoute
             return RouteKey(host ?: HOST_ROOT, if (host != null) Confidence.High else Confidence.Low, contentRoot(view))
         }
         var current: View? = view
@@ -54,6 +54,26 @@ internal class ViewRouteResolver(
         val root = contentRoot(view)
         val destination = destinations.current(activity)
         return RouteKey(destination ?: activity.javaClass.name, Confidence.High, root)
+    }
+
+    /**
+     * The route path of the nearest screen marker at or above [view] that names a route the host
+     * reported (a control outside the focused leaf, a tab bar or a JS header, keeps the route that
+     * encloses it). Null with no provider, no marker or an unknown key.
+     */
+    private fun markedRoute(view: View): String? {
+        val provider = TugboatAdapters.viewRouteKeyProvider ?: return null
+        var current: View? = view
+        while (current != null) {
+            val key = try {
+                provider(current)
+            } catch (_: Exception) {
+                null
+            }
+            if (key != null) HostNavigation.routePath(key)?.let { return it }
+            current = current.parent as? View
+        }
+        return null
     }
 
     private fun contentRoot(view: View): View {

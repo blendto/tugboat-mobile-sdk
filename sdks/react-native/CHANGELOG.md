@@ -52,6 +52,18 @@
   row's controls keep their path and fingerprint when the list scrolls. Opt-in, per list; a list
   without it behaves as before (rows are numbered among the attached ones). FlashList is not covered.
   Needs `tugboat-android` 0.1.5 and `Tugboat` 0.1.3, which this version pins.
+- Tab bars and JS headers root at their enclosing route (BLE-738): `Tugboat.screenLayout`, for React
+  Navigation's `screenLayout` option, marks each screen container with a `View` whose `nativeID` is
+  `tugboat-route:<route key>`; `reportNavigation` carries a route key to route path map; and both
+  hosts root a tap at the route of the nearest marker above the hit view, else the focused route.
+  Without it, a control outside the focused leaf screen (a tab bar, a JS header) is rooted at the
+  focused route and gets a different fingerprint on every tab. The marker is neither a path segment nor a
+  kept view, but it scopes ordinals: what is inside a screen does not count toward the ordinals of views
+  outside it, so an unnamed tab bar button keeps one fingerprint on every tab. Set `screenLayout` on
+  every navigator down to the innermost: on the outer one only, every control in every tab is rooted at
+  the outer route. An app that does not set `screenLayout` is unchanged. Needs
+  `tugboat-android` 0.1.5 and the vendored Swift host (0.1.4, not on CocoaPods trunk). The native
+  module's `reportNavigation` takes a fourth argument, `routePaths` (JavaScript and native ship together).
 
 - Text inputs (BLE-686). A tap on a `TextInput` carries the role token `TextInput` and the anchor fields of
   other controls, and `captureFocusChanges: true` records `focus {kind}` facts, on Android and iOS, from the

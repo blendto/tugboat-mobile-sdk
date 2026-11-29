@@ -217,9 +217,9 @@ test('overlay kind: container state has no screen options, so a route is a page;
 });
 
 test('empty and malformed states are ignored', () => {
-  assert.deepEqual(modelOf(undefined), { navigators: [], focusedPath: null });
-  assert.deepEqual(modelOf({ routes: [] }), { navigators: [], focusedPath: null });
-  assert.deepEqual(diffModels(modelOf(appState()), { navigators: [], focusedPath: null }), []);
+  assert.deepEqual(modelOf(undefined), { navigators: [], focusedPath: null, routePaths: {} });
+  assert.deepEqual(modelOf({ routes: [] }), { navigators: [], focusedPath: null, routePaths: {} });
+  assert.deepEqual(diffModels(modelOf(appState()), { navigators: [], focusedPath: null, routePaths: {} }), []);
 });
 
 test('setScreen: a new id pushes, a seen id pops, a renamed id replaces', () => {

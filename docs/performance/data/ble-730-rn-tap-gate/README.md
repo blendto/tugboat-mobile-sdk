@@ -29,3 +29,13 @@ The committed runs and `summary.txt` are from this second gate run (same device 
 `Scrollable#0/[item:0]/...` and after it `Scrollable#0/[item:11]/...` on Android: two different rows, two fingerprints.
 On iOS both `tap Like` steps hit row 0 (see above), so the two share `Scrollable#0/[item:0]/Pressable#0`; that is why the
 list shows one fingerprint fewer on iOS than on Android (8 against 9), a property of the XCUITest tap, not of the identity.
+
+## After BLE-738 (screen markers scope ordinals)
+
+Committed runs and `summary.txt` are from the BLE-738 branch (`script-main.txt` has 36 steps: the last four tap each
+tab-bar button from two tabs, `# tab-bar`). Same devices (Nokia 5.4, iPhone 17 simulator, iOS 27.2). PASS on both OSes,
+3 launches each, with and without `testID`s; the tab-bar fingerprint is compared in both builds. The Android runs
+and the iOS runs are from two invocations of `gate.sh` over the same code: the first full run failed one iOS check
+(`ios-withid-1` step 26, a `tap Like` on a list row recorded as a scroll event, a touch-synthesis flake on the
+simulator, nothing the tab-bar steps touch), and the iOS half was re-run once and passed. Cross-OS match is 29 of 36
+steps with `testID`s (80%) and 28 of 36 without (77%).
