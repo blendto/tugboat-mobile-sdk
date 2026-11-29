@@ -687,12 +687,12 @@ Native view.
   on the raw value first.
 - **Ordinals.** Ordinals are **0-based** and count, in native child order (not
   drawing order or `zIndex`), the kept views with the **same full token** (role
-  or host token, and name) whose nearest kept ancestor, list item or window
-  root is the same. A named view therefore does not shift the ordinals of
+  or host token, and name) whose nearest kept ancestor, list item, **screen
+  marker** (BLE-738, see Route key) or window root is the same. A named view therefore does not shift the ordinals of
   unnamed siblings. The first view with a given name is `token#<name>`, the
   second `token#<name>#1`, the third `token#<name>#2`; unnamed views are
   `token#0`, `token#1`, and so on. `[item:N]` scopes the ordinals of everything
-  inside it. This is what the Android host's `CanonicalPath.kt` does today; the
+  inside it; so does a screen marker, with no segment. This is what the Android host's `CanonicalPath.kt` does today; the
   Swift host matches it.
 - **Excluded.** Views that are not visible, have zero alpha or zero size, or
   are SDK-owned, with their subtrees. React Native's own view flattening
@@ -834,11 +834,26 @@ Native view.
     screen is rooted at that screen. The walk reads the marker and nothing else
     from it; the route key's confidence is unchanged (`high` once a route is
     named).
-  - **The marker is transparent to the path grammar.** It is neither a segment
-    nor a kept view: it has no `testID`, so it is an unnamed `View` (not kept),
-    it is never an alias, and it adds no ordinal. A path is the same with and
-    without markers. This is the only `nativeID` any host reads, and only for
-    the route key.
+  - **The marker is an ordinal scope, not a segment.** It is neither a segment
+    nor a kept view and never an alias or a target: it has no `testID`, so it
+    is an unnamed `View`. But it scopes ordinals like a list item without the
+    segment: ordinals (unnamed `token#n` and named repeats `token#name#n`)
+    count the kept views with the same full token whose nearest kept ancestor,
+    list item, screen marker or window root is the same. Counting from outside
+    a marker does not descend into it, and a view inside a marker counts only
+    among the views of that marker's own scope. A tab bar button therefore has
+    the same ordinal, path and fingerprint on every tab (`Pressable#0`,
+    `Pressable#1`), whatever the focused screen holds; without the rule, an
+    unnamed button is `Pressable#(k + i)` for `k` unnamed controls in the
+    focused screen, and two buttons collide across tabs. Every marker view
+    scopes, whether or not its key is in the reported map, so a path does not
+    depend on report timing. The rule is a no-op for a host with no marker
+    provider (native views are untouched). This is the only `nativeID` any
+    host reads, and only for the route key and this scope. Set `screenLayout`
+    on every navigator down to the innermost: a marker on an outer navigator
+    only roots every control in every tab at the outer route. Fixture:
+    `conformance/fingerprint/react_native_route_marker/scope.json`, run by both
+    hosts' tests (added with the BLE-738 change).
 - **Alias.** The nearest usable `testID` at or above the target gives
   `tagFingerprint` and does not change the structural fingerprint beyond the
   segment rule above. `<Tugboat.Tag id>` gives the same alias without a path
