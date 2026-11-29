@@ -30,6 +30,8 @@ nightly.
 | `android-runtime-device.yml` | `:capture-runtime-test` instrumented tests on API 26 and 34 emulators | Also `:tugboat-android` instrumented tests |
 | `apple-host.yml` | `test-apple-host.sh --runtime-only`: `TugboatCaptureRuntimeTests` on an iOS simulator | Also `swift build --target Tugboat`, every other test target (`TugboatTests`, `TugboatAccessibilityActivationTests`, `TugboatSessionEngineTests`), the SwiftUI sample build and its XCUITests, and TugboatAlamofire (on demand only; nightly is Android only) |
 
+Separately, `android-sdk-unit-tests.yml` runs `:tugboat-android:testDebugUnitTest` on every pull request that changes `platforms/android/**` or `core/session-engine/**` (no label needed; BLE-758).
+
 **Full tier: daily.** `nightly.yml` runs at 02:00 UTC on `main`, Android only
 for now: `device-suite.yml` (Android), `android-runtime.yml` and
 `android-runtime-device.yml`, all in full.
