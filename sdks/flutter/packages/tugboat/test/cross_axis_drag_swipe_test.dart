@@ -35,6 +35,13 @@ Future<Map<String, Object?>> _drag(
   controller.debugExecuteCapture = ({required trigger, required force}) async =>
       controller.debugSeedFrame(trigger: trigger);
   await settleTugboatCaptureWork(tester);
+  // BLE-753: the settle helper returns once no capture is in flight, which can
+  // happen before the session's initial capture has produced a frame. Without a
+  // frame the pointer-down coordinate is `missing_frame`, so the swipe loses its
+  // position and `payload`. Seed one so the test does not depend on that timing.
+  if (controller.session!.frames.isEmpty) {
+    controller.debugSeedFrame(trigger: TugboatFrameTrigger.initial);
+  }
 
   final gesture = await tester.startGesture(const Offset(200, 200));
   for (final move in moves) {
