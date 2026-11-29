@@ -45,7 +45,13 @@ internal class EngineHost(
     captures: CaptureRequestSink,
     /** Runs the settled re-sample watch (`scene.watch`, `scene.sample`). */
     scenes: SceneWatchSink = SceneWatchSink.NONE,
+    /** The process-wide sink totals this host reports to; its counters die with its engine handle. */
+    private val ledger: SinkLedger = SinkLedger.process,
 ) {
+    init {
+        ledger.register(this)
+    }
+
     private val timers = TimerExecutor(handler) { timerId ->
         guarded("timer") { postNow(HostMessages.TIMER_FIRED, HostMessages.timerFiredInput(timerId)) }
     }
@@ -118,12 +124,15 @@ internal class EngineHost(
     /**
      * Reads the collector sink's health from the engine, on the engine
      * thread, after already-posted work: [onResult] gets it there, or null
-     * when the host is closed or the engine does not answer. Nothing here is
-     * sent to the collector.
+     * when the host has shut down or the engine does not answer. A host that
+     * [close] stopped accepting posts still answers until its shutdown runs
+     * (its last `session_end` may still be delivering). Nothing here is sent
+     * to the collector, and [onResult] never throws into the engine thread.
      */
     fun readSinkHealth(onResult: (SinkHealth?) -> Unit) {
-        val queued = accepting && handler.post {
+        val queued = handler.post {
             val health = if (active) guarded("health") { querySinkHealth() } else null
+            if (health != null) ledger.update(this, health)
             guarded("health callback") { onResult(health) }
         }
         if (!queued) guarded("health callback") { onResult(null) }
@@ -204,6 +213,9 @@ internal class EngineHost(
         if (!active) return
         active = false
         guarded("dispose") { dispose() }
+        // Read after the dispose, which counts what the collector never confirmed as dropped (a disposed engine
+        // still answers queries). One that does not leaves the ledger the counts of the last read.
+        ledger.retire(this, guarded("health") { querySinkHealth() })
         guarded("timers") { timers.cancelAll() }
         guarded("http") { http.close() }
         guarded("transport") { transport.close() }

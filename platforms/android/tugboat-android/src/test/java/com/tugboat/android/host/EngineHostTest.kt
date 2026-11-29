@@ -23,6 +23,7 @@ class EngineHostTest {
     private val clock = FakeClock()
     private val frames = FrameHandleTable()
     private val transport = FakeEngineTransport()
+    private val ledger = SinkLedger()
     private val http = FakeHttpSender(frames)
     private var shutDowns = 0
     private var disabled = 0
@@ -100,12 +101,7 @@ class EngineHostTest {
     fun sinkHealthIsReadOnTheEngineThreadAfterPostedWork() {
         post("a")
         transport.enqueue(ok())
-        transport.enqueue(
-            response(
-                EngineStatus.OK,
-                """{"type":"engine.health","result":{"health":{"sinks":{"pending":3,"accepted":9,"dropped":2}}},"effects":[]}""",
-            ),
-        )
+        transport.enqueueHealth(healthOf(pending = 3, accepted = 9, dropped = 2))
         var health: SinkHealth? = null
         var readOn: Thread? = null
         host.readSinkHealth {
@@ -117,12 +113,13 @@ class EngineHostTest {
         looper.idle()
         assertEquals(SinkHealth(pending = 3, accepted = 9, dropped = 2), health)
         assertEquals(Looper.getMainLooper().thread, readOn)
-        assertEquals("""{"type":"engine.health","input":{}}""", transport.submitted.last())
+        assertEquals("""{"type":"engine.health","input":{}}""", transport.healthQueries.last())
+        assertEquals(listOf("""{"type":"a",$factAtJson,"input":{}}"""), transport.submitted)
     }
 
     @Test
     fun sinkHealthIsNullWhenTheEngineDoesNotAnswerOrTheHostIsClosed() {
-        transport.enqueue(failure(EngineStatus.UNSUPPORTED_MESSAGE))
+        transport.enqueueHealth(failure(EngineStatus.UNSUPPORTED_MESSAGE))
         var health: SinkHealth? = SinkHealth(1, 1, 1)
         host.readSinkHealth { health = it }
         looper.idle()
@@ -132,6 +129,7 @@ class EngineHostTest {
         looper.idleFor(Duration.ofSeconds(1))
         var afterClose: SinkHealth? = SinkHealth(1, 1, 1)
         host.readSinkHealth { afterClose = it }
+        looper.idle()
         assertNull(afterClose)
     }
 
@@ -143,6 +141,98 @@ class EngineHostTest {
         looper.idle()
         assertTrue(transport.submitted.last().contains("\"after\""))
     }
+
+    @Test
+    fun aClosingHostStillAnswersAReadQueuedBeforeItsShutdown() {
+        post("a")
+        transport.enqueueHealth(healthOf(pending = 2, accepted = 4, dropped = 0))
+        var health: SinkHealth? = null
+        host.readSinkHealth { health = it }
+        host.close()
+        looper.idleFor(Duration.ofSeconds(1))
+        assertEquals(SinkHealth(2, 4, 0), health)
+    }
+
+    @Test
+    fun totalsSurviveTheEngineHandleThatCountedThem() {
+        // Not the process ledger: this test owns its totals.
+        val first = hostOn(ledger)
+        transport.enqueueHealth(healthOf(pending = 1, accepted = 5, dropped = 1))
+        var read: SinkHealth? = null
+        ledger.read { read = it }
+        looper.idle()
+        assertEquals(SinkHealth(1, 5, 1), read)
+
+        // Closing the host reads its final counts (the dispose's own drops included) into the totals.
+        transport.enqueueHealth(healthOf(pending = 0, accepted = 7, dropped = 3))
+        first.close()
+        looper.idleFor(Duration.ofSeconds(1))
+        assertEquals("only the settled counts remain; nothing is pending", SinkHealth(0, 7, 3), ledger.total())
+
+        // A new handle starts from zero, as a new activation does; the totals keep growing.
+        val secondTransport = FakeEngineTransport()
+        val second = hostOn(ledger, secondTransport)
+        secondTransport.enqueueHealth(healthOf(pending = 4, accepted = 2, dropped = 1))
+        ledger.read { read = it }
+        looper.idle()
+        assertEquals(SinkHealth(pending = 4, accepted = 9, dropped = 4), read)
+        second.close()
+        looper.idleFor(Duration.ofSeconds(1))
+    }
+
+    @Test
+    fun aHostWhoseEngineAnswersNothingAtShutdownKeepsItsLastReadCounts() {
+        val first = hostOn(ledger)
+        transport.enqueueHealth(healthOf(pending = 1, accepted = 6, dropped = 2))
+        ledger.read {}
+        looper.idle()
+
+        transport.enqueueHealth(failure(EngineStatus.UNSUPPORTED_MESSAGE))
+        first.close()
+        looper.idleFor(Duration.ofSeconds(1))
+        assertEquals(SinkHealth(0, 6, 2), ledger.total())
+    }
+
+    @Test
+    fun aStoppedHostStillDeliveringStaysInTheTotalsUntilItShutsDown() {
+        val draining = hostOn(ledger)
+        transport.enqueueHealth(healthOf(pending = 3, accepted = 1, dropped = 0))
+        var read: SinkHealth? = null
+        ledger.read { read = it }
+        looper.idle()
+        assertEquals(SinkHealth(3, 1, 0), read)
+
+        // The pending work belongs to a host that is not gone yet: a later read still counts it.
+        val secondTransport = FakeEngineTransport()
+        hostOn(ledger, secondTransport)
+        secondTransport.enqueueHealth(healthOf(pending = 1, accepted = 0, dropped = 0))
+        transport.enqueueHealth(healthOf(pending = 2, accepted = 2, dropped = 0))
+        ledger.read { read = it }
+        looper.idle()
+        assertEquals(SinkHealth(pending = 3, accepted = 2, dropped = 0), read)
+        assertNotNull(draining)
+    }
+
+    @Test
+    fun aThrowingLedgerCallbackNeverReachesTheCaller() {
+        hostOn(ledger)
+        ledger.read { error("callback failed") }
+        looper.idle()
+        post("after")
+        looper.idle()
+        assertTrue(transport.submitted.last().contains("\"after\""))
+        ledger.read { error("callback failed again") }
+    }
+
+    private fun hostOn(onLedger: SinkLedger, on: FakeEngineTransport = transport) = EngineHost(
+        transport = on,
+        handler = Handler(Looper.getMainLooper()),
+        http = FakeHttpSender(frames),
+        frames = frames,
+        clock = clock,
+        captures = CaptureRequestSink.NONE,
+        ledger = onLedger,
+    )
 
     @Test
     fun postsFromManyThreadsAreSerialized() {
