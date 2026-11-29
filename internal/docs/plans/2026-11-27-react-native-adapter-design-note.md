@@ -1,6 +1,6 @@
 # React Native adapter design note
 
-Status: Decisions recorded, revision 3 · 2026-11-27 · BLE-642 (ADR 0009, rule 4 of the amendment) · spike results for RN 0.88 added in section 15.1 (BLE-681; `event._targetInst` does not exist on 0.88, see 15.2)
+Status: Decisions recorded, revision 3 · 2026-11-27 · section 10 and Q12 superseded 2026-11-29 (BLE-726, BLE-731) · BLE-642 (ADR 0009, rule 4 of the amendment) · spike results for RN 0.88 added in section 15.1 (BLE-681; `event._targetInst` does not exist on 0.88, see 15.2)
 
 Working note, not product docs. It sits in `internal/docs/plans/` with the
 other design notes ([native SDK design note](2026-10-12-native-sdk-design-note.md))
@@ -11,7 +11,7 @@ canonicalization goes to `docs/design/capture-and-fingerprint.md` (one section
 per toolkit, ADR 0009), and the RN column goes into the privacy model's adapter
 mapping table (PR #190).
 
-Scope of release 1 of `@tugboat/react-native`: session replay and fingerprints
+Scope of release 1 of `@tugboat-ai/react-native`: session replay and fingerprints
 (sessions, navigation, masked frames, taps, scrolls and text input with stable
 fingerprints, the same on Android and iOS). Network evidence is release 2
 (BLE-648, BLE-671; recorded natively, section 9). Error reporting is release 3. The exploration scene inventory
@@ -471,7 +471,7 @@ brownfield support waits for a client that needs it (Q6).
 
 | Item | Decision |
 | --- | --- |
-| npm package | `@tugboat/react-native`: TypeScript source and build, `android/`, `ios/`, `app.plugin.js`. Peer deps `react`, `react-native` (>=0.76); optional peers `react-native-pager-view`, `@react-navigation/native`, `expo`. |
+| npm package | `@tugboat-ai/react-native`: TypeScript source and build, `android/`, `ios/`, `app.plugin.js`. Peer deps `react`, `react-native` (>=0.76); optional peers `react-native-pager-view`, `@react-navigation/native`, `expo`. |
 | Codegen | `codegenConfig` of type `all` (TurboModule `NativeTugboat`, component `TugboatMaskView`), Java package `com.tugboat.reactnative`. |
 | Android | Gradle library depending on `com.gettugboat.sdk:tugboat-android` from Maven Central. minSdk 26. |
 | iOS | `TugboatReactNative.podspec` depending on the `Tugboat` pod (`TugboatSDK.podspec`). RN on iOS builds with CocoaPods, so a published podspec is required. iOS 15. |
@@ -600,6 +600,23 @@ read.
 
 ## 10. Identity: canonicalization for `toolkit: react-native`
 
+> **Amendment 2026-11-29: superseded by BLE-726 (BLE-731), awaiting user
+> sign-off.** The design below (JavaScript computes identity from the fiber
+> tree, with an asynchronous anchor and a held `up`) is **not built for
+> 0.1.0**. Identity comes from native hit-testing on both OSes, with one React
+> Native path grammar. The grammar is in
+> [`docs/design/capture-and-fingerprint.md`](../../../docs/design/capture-and-fingerprint.md#react-native-canonicalization);
+> the reasons are in [ADR 0009](../../../docs/decisions/0009-shared-session-engine.md)
+> ("Amendment: React Native identity") and the
+> [BLE-726 write-up](2026-11-29-rn-tap-identity-native-vs-js.md).
+> What still holds from this section: the role tokens (kept, now host-side),
+> `Token#<testID>` or `Token#<ordinal>` segments, `identity.testIdInPath`,
+> `[item:N]`, `<Tugboat.Tag>`, the route key rule and the confidence rules.
+> What is superseded: "JS computes the parts", the fiber walk, host-component-name
+> roles read in JavaScript, the cross-OS guarantee ("identical fingerprints
+> ... on both OSes", now best effort), and the four-build comparison test as a
+> release gate. The text below is kept as written for history.
+
 Moves to `docs/design/capture-and-fingerprint.md` when the adapter ships. The hash,
 `fingerprintParts` and confidence tiers are shared. Anchors carry
 `toolkit: "react-native"` (already in the engine's closed set), not a hash input.
@@ -666,7 +683,7 @@ and the BLE-670 alias work are to be confirmed before release).
 
 ## 11. Later: settled re-sample and the scene inventory
 
-**Decided (Q10, 2026-11-27): `@tugboat/react-native` 0.1.0 ships without the
+**Decided (Q10, 2026-11-27): `@tugboat-ai/react-native` 0.1.0 ships without the
 exploration scene inventory.** Release-1 fingerprints do not depend on it. This
 section keeps the design for the release that adds it. Nothing here is built
 now: no `scene.watch` effect is executed, no frame callback runs, no inventory
@@ -1011,9 +1028,9 @@ below.
 | Q7 | Host `restart`, and end the session on a new JS context? | **DECIDED.** Restart yes. Always end on a new JS context for RN-started sessions. Brownfield is excluded (native-started sessions are never ended by JS). |
 | Q8 | JS start in release 1? | **DECIDED.** Yes, only with the Android adopt-current-activity seam or an early initializer. |
 | Q9 | Request mark by header? | **DECIDED.** Defer, lean no. Reconcile with the roadmap first (section 9). |
-| Q10 | Is exploration scene inventory in release 1? | **DECIDED: NO.** `@tugboat/react-native` 0.1.0 ships without it; fingerprints do not depend on it. Inventory items moved to "Later" (section 11). |
+| Q10 | Is exploration scene inventory in release 1? | **DECIDED: NO.** `@tugboat-ai/react-native` 0.1.0 ships without it; fingerprints do not depend on it. Inventory items moved to "Later" (section 11). |
 | Q11 | `[page:N]` | **DECIDED.** The segment format is fixed now (it is in the fingerprint). The engine rule and fixture are later, with inventory. |
-| Q12 | Tap-anchor hold | **DECIDED.** Start at 100 ms. Gate release on the unresolved-tap rate (taps with `resolution_error`). |
+| Q12 | Tap-anchor hold | **DECIDED.** Start at 100 ms. Gate release on the unresolved-tap rate (taps with `resolution_error`). **Superseded by BLE-726 (2026-11-29, BLE-731, awaiting sign-off):** native hit-testing resolves the tap on the host thread, so there is no JavaScript anchor to wait for and no hold. The unresolved-tap rate stays the release gate, now measured per OS: iOS taps without `testID` resolve under about 90% reopens JS identity (ADR 0009 amendment). |
 | Q13 | Tab switch emits a navigation fact? | **DECIDED.** Yes in release 1: `replace` on the tab navigator, departing the old tab top. Move to an engine `activate` fact when it exists. |
 
 ## 17. Release 1 work and where it is tracked
