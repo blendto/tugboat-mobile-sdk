@@ -207,7 +207,9 @@ final class ReactNativeIdentityTests: XCTestCase {
       }
       XCTAssertEqual(taps.count, 1, name)
       guard let target = taps.first else { continue }
-      XCTAssertEqual(try anchor(target, in: window).canonicalPath, entry["path"] as? String, name)
+      let result = try anchor(target, in: window)
+      XCTAssertEqual(result.canonicalPath, entry["path"] as? String, name)
+      XCTAssertEqual(result.confidence.wire, entry["confidence"] as? String, name)
     }
   }
 
@@ -247,6 +249,20 @@ final class ReactNativeIdentityTests: XCTestCase {
     TugboatAdapters.setListItemIndex(4, on: wrapper)
     TugboatAdapters.setListItemIndex(nil, on: wrapper)
     XCTAssertNil(HostViewSeams.listItemIndex(of: wrapper))
+  }
+
+  func testANamedListRowWrapperIsNoTargetAndATapOnItsEmptyAreaResolvesToTheNearestKeptAncestor() throws {
+    var wrapper: UIView!
+    let window = makeWindow { root in
+      let list = rn(FakeRNScroll.self, in: root, CGRect(x: 0, y: 0, width: 390, height: 800))
+      let container = rn(in: list, CGRect(x: 0, y: 0, width: 390, height: 2000))
+      // `Tugboat.ListItem testID="row"`: a named wrapper holding nothing actionable.
+      wrapper = rn(in: container, CGRect(x: 0, y: 0, width: 390, height: 90), id: "row")
+    }
+    TugboatAdapters.setListItemIndex(13, on: wrapper)
+    guard case .anchor(let result) = tap(wrapper, in: window) else { return XCTFail("a tap on the wrapper has no anchor") }
+    XCTAssertEqual(result.canonicalPath, "Scrollable#0")
+    XCTAssertEqual(result.confidence, .low)
   }
 
   func testModalPresentedOverTheRootStartsWithTheWindowSegment() throws {

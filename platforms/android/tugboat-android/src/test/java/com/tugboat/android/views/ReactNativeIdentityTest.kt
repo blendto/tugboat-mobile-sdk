@@ -487,7 +487,26 @@ class ReactNativeIdentityTest {
             }
             assertEquals(case.getString("name"), 1, taps.size)
             assertEquals(case.getString("name"), case.getString("path"), pathOf(root, taps[0]))
+            TugboatAdapters.setViewTokenMapper(reactMapper)
+            installProvider()
+            val anchor = AnchorResolver(names, FixedRoutes(root, "Tabs/Home")).anchorFor(taps[0], root)!!
+            assertEquals(case.getString("name"), case.getString("confidence"), anchor.confidence.wire)
         }
+    }
+
+    @Test
+    fun aListRowWrapperIsNoTargetAndATapOnItsEmptyAreaResolvesToTheNearestKeptAncestor() {
+        TugboatAdapters.setViewTokenMapper(reactMapper)
+        installProvider()
+        // `Tugboat.ListItem testID="row"`: a named wrapper holding nothing actionable.
+        val wrapper = group().testId("row")
+        TugboatAdapters.setListItemIndex(wrapper, 13)
+        val scroll = tagged(ReactScrollView(context)).apply { addView(group(wrapper), FrameLayout.LayoutParams(100, 100)) }
+        val root = FrameLayout(context).apply { addView(group(scroll), FrameLayout.LayoutParams(100, 100)) }
+        layOut(root)
+        val anchor = AnchorResolver(names, FixedRoutes(root, "Tabs/Home")).tapEvidence(root, 5f, 5f).anchor
+        assertEquals("Scrollable#0", anchor?.canonicalPath)
+        assertEquals("low", anchor?.confidence?.wire)
     }
 
     @Test

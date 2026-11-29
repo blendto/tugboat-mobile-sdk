@@ -68,6 +68,8 @@ struct ReactNativeResolution {
   /// The nearest usable `testID` at or above the target: the alias.
   let alias: String?
   let isModal: Bool
+  /// Whether a hinted list row (`[item:N]`) is on the path.
+  let hasListItem: Bool
 }
 
 /// Builds React Native paths from the native view tree.
@@ -152,7 +154,8 @@ enum ReactNativePath {
       tagged = node.role ?? tagged
     }
     if let hosted = hosted { segments.append("Control#\(hosted.ordinal)") }
-    return ReactNativeResolution(target: target, path: segments.joined(separator: "/"), alias: alias, isModal: surface.isModal)
+    return ReactNativeResolution(target: target, path: segments.joined(separator: "/"), alias: alias, isModal: surface.isModal,
+      hasListItem: nodes.contains { $0.listItem != nil })
   }
 
   // MARK: React Native views inside a hosting view

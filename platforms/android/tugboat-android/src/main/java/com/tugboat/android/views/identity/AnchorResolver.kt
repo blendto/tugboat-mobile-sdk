@@ -33,7 +33,9 @@ internal class AnchorResolver(
         val hit = HitTester.hit(window, x, y) ?: return TapEvidence.failed(TapEvidence.NO_TARGET_AT_POINT)
         regions.tapEvidence(hit, window, x, y)?.let { return it }
         val target = nearest(hit, window) { isTarget(it) }
-            ?: nearest(hit, window) { paths.isKept(it) && !paths.isTransparent(it) }
+            // A list row's wrapper (`Tugboat.ListItem`) is a path segment, not a fallback target: a tap on the
+            // row's empty area resolves to the nearest kept ancestor, as on iOS.
+            ?: nearest(hit, window) { paths.isKept(it) && !paths.isTransparent(it) && ViewTags.listItemIndex(it) == null }
             ?: return TapEvidence.failed(TapEvidence.NO_ACTIONABLE_CANDIDATE)
         val anchor = anchorFor(target, window) ?: return TapEvidence.failed(TapEvidence.RESOLUTION_ERROR)
         return TapEvidence.of(anchor)

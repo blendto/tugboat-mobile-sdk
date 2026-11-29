@@ -18,14 +18,15 @@ extension AnchorResolver {
     let routeConfidence: Confidence = name == nil ? .low : .high
     let node = resolution.target
     let structural = IdentityHash.fingerprint([(key: "routeKey", value: routeKey), (key: "path", value: resolution.path)])
-    let ownName = node.name != nil
+    // Medium for a usable testID of its own or a target inside a hinted list row (the path has an `[item:N]`).
+    let pathConfidence: Confidence = node.name != nil || resolution.hasListItem ? .medium : .low
     let facts = ReactNativeAnchorFacts(node)
     return .anchor(
       TargetAnchor(
         widgetType: "UIView",
         role: facts.role,
         fingerprint: structural,
-        confidence: Confidence.floor(routeConfidence, ownName ? .medium : .low),
+        confidence: Confidence.floor(routeConfidence, pathConfidence),
         tagFingerprint: resolution.alias.map {
           IdentityHash.fingerprint([(key: "routeKey", value: routeKey), (key: "tag", value: $0)])
         },

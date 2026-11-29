@@ -15,6 +15,7 @@
     "tap": "true on the node the tap resolves to; its path is the case's path",
     "children": "optional"
   },
+  "confidenceRule": "the anchor confidence of the tap node (the route is high): medium for a usable testID or a target inside a hinted row, else low",
   "note": "The root is the route root and is not in the path. A Scrollable holds one View, its content container, as React Native builds it; the container has no testID and collapses. A host builds each tree with its own view classes and checks the path of the tap node.",
   "cases": [
     {
@@ -37,7 +38,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/[item:2]/Pressable#like"
+      "path": "Scrollable#0/[item:2]/Pressable#like",
+      "confidence": "medium"
     },
     {
       "name": "the same row after a scroll has the same path (rows 2 to 4 attached, the first two gone)",
@@ -59,7 +61,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/[item:2]/Pressable#like"
+      "path": "Scrollable#0/[item:2]/Pressable#like",
+      "confidence": "medium"
     },
     {
       "name": "a row that scrolled to the front of the attached views still has its own index",
@@ -80,7 +83,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/[item:13]/Pressable#0"
+      "path": "Scrollable#0/[item:13]/Pressable#0",
+      "confidence": "medium"
     },
     {
       "name": "ordinals inside a row count from the row; a second unnamed button is Pressable#1",
@@ -104,7 +108,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/[item:7]/Pressable#1"
+      "path": "Scrollable#0/[item:7]/Pressable#1",
+      "confidence": "medium"
     },
     {
       "name": "a repeated testID inside a row gets the repeat ordinal",
@@ -131,7 +136,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/[item:4]/Pressable#like#1"
+      "path": "Scrollable#0/[item:4]/Pressable#like#1",
+      "confidence": "medium"
     },
     {
       "name": "a hinted row is not counted in its siblings' ordinals",
@@ -153,7 +159,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/Pressable#1"
+      "path": "Scrollable#0/Pressable#1",
+      "confidence": "low"
     },
     {
       "name": "the index is decimal with no padding",
@@ -173,7 +180,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/[item:100]/Text#title"
+      "path": "Scrollable#0/[item:100]/Text#title",
+      "confidence": "medium"
     },
     {
       "name": "a nested list gives one item segment per level",
@@ -209,7 +217,8 @@
           }
         ]
       },
-      "path": "Scrollable#0/[item:1]/Scrollable#0/[item:3]/Pressable#like"
+      "path": "Scrollable#0/[item:1]/Scrollable#0/[item:3]/Pressable#like",
+      "confidence": "medium"
     },
     {
       "name": "a tap on a button outside any row keeps the plain grammar",
@@ -225,7 +234,8 @@
           }
         ]
       },
-      "path": "Pressable#filter"
+      "path": "Pressable#filter",
+      "confidence": "medium"
     }
   ]
 }
