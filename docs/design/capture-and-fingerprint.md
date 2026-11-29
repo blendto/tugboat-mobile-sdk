@@ -819,11 +819,32 @@ Native view.
   derives a React Native route key from a fragment, activity, view controller
   or window, and a native anchor and a navigation fact name the same route. A
   modal does not change the route key; the window segment separates it.
+  - **Screen markers (BLE-738).** A control outside the focused leaf screen (a
+    tab bar, a JavaScript header) is enclosed by the route that hosts it, not by
+    the focused leaf, so it keeps one fingerprint on every tab. JavaScript marks
+    each screen container with a plain `View` whose `nativeID` is
+    `tugboat-route:<route key>` (`Tugboat.screenLayout`, for React Navigation's
+    `screenLayout` option; Expo Router takes the same option), and reports a map
+    from route key to the route's own path (`Tabs`, not its focused leaf
+    `Tabs/Home`; Expo Router's `__root` prefix dropped as for navigation facts).
+    Both hosts walk up from the target (the view the path ends at) through its
+    ancestors and use the path of the first marker whose key is in the map; with
+    no marker, or only unknown keys (a screen that is leaving), the route key is
+    the focused route path. The nearest marker wins, so a control inside a
+    screen is rooted at that screen. The walk reads the marker and nothing else
+    from it; the route key's confidence is unchanged (`high` once a route is
+    named).
+  - **The marker is transparent to the path grammar.** It is neither a segment
+    nor a kept view: it has no `testID`, so it is an unnamed `View` (not kept),
+    it is never an alias, and it adds no ordinal. A path is the same with and
+    without markers. This is the only `nativeID` any host reads, and only for
+    the route key.
 - **Alias.** The nearest usable `testID` at or above the target gives
   `tagFingerprint` and does not change the structural fingerprint beyond the
   segment rule above. `<Tugboat.Tag id>` gives the same alias without a path
   segment. `accessibilityLabel`, placeholder, visible text and `nativeID` never
-  enter.
+  enter the path or the alias (the one exception is the `tugboat-route:` screen
+  marker, read only for the route key).
 - **`identity.testIdInPath` (default on).** On, a usable `testID` is the
   segment name. Off, every `testID` is treated as absent (see above): every
   segment is `token#<ordinal>` and a `testID` gives no alias either;
