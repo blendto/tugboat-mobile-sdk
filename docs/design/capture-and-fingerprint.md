@@ -749,16 +749,28 @@ Native view.
   `CanonicalPath.kt` appends the kept row's own segment after `[item:N]`; do
   not reuse that line). A hinted row is not counted in its siblings' ordinals.
   It is the form every consumer already parses (`[item:N]`; BLE-729).
-  **Carrier of the hint:** an `index` prop on a native wrapper component around
-  the cell (a `FlatList` `CellRendererComponent` wrapper or
-  `Tugboat.ListItem index`), which each host reads from its native view.
-  JavaScript sets props only; the wrapper's native side stores the index where
-  the host reads it. The wrapper, its prop name and the storage are pinned by
-  the issue that builds the hint and by a conformance fixture (to be linked
-  from BLE-731 when filed); until then no host emits `[item:N]` for React
-  Native. **The marked
-  cell must set `collapsable={false}`**, or view flattening removes the native
-  view that carries the hint. A row without the hint gets no list segment: its
+  **Carrier of the hint (pinned by BLE-729):** an `index` prop on a native
+  wrapper component around the cell, which each host reads from its native
+  view. JavaScript sets props only; the wrapper's native side stores the index
+  where the host reads it.
+  - JavaScript wrapper: `Tugboat.ListItem` (`index` plus the props of `View`).
+    `Tugboat.CellRenderer` is a `CellRendererComponent` that renders one per
+    cell with the cell's `index` (for a `SectionList`, the flat index that
+    counts headers and footers). An app opts in per list; there is no automatic
+    wrapping, because React Native has no hook for all lists. The wrapper sends
+    only a whole number from 0 up; anything else is no hint.
+  - Native component: `TugboatListItemView`, one prop `index` (Int32; below 0,
+    the default, is no hint).
+  - Storage the host reads: Android the view tag `R.id.tugboat_list_item_index`
+    (an `Int`), set with `TugboatAdapters.setListItemIndex(view, index)`; iOS an
+    associated object set with `TugboatAdapters.setListItemIndex(_:on:)`. A
+    view that carries it is never a tap target.
+  - Fixture: `conformance/fingerprint/react_native_list_item/rows.json`, run by
+    both hosts' tests.
+
+  **The marked
+  cell must set `collapsable={false}`** (the wrapper does), or view flattening
+  removes the native view that carries the hint. A row without the hint gets no list segment: its
   descendants carry ordinals among the **currently attached** children, which
   shift when the list scrolls, so two rows can share a fingerprint and the
   path is `low`. FlashList and other list components need their own hint and
