@@ -34,6 +34,8 @@ final class NetworkTaskRecorder: @unchecked Sendable {
   private final class TaskState {
     var errorBody = Data()
     var durationUs: Int64?
+    /// The request of every transaction (the first request and each redirect hop).
+    var transactionUrls: [URL?] = []
     var recorded = false
   }
 
@@ -41,10 +43,15 @@ final class NetworkTaskRecorder: @unchecked Sendable {
 
   private let routeResolver: TugboatRouteResolver
   private let channel: EvidenceChannel
+  private let urlRules: ErrorBodyUrlRules?
   private let lock = NSLock()
 
-  init(routeResolver: @escaping TugboatRouteResolver, channel: EvidenceChannel = .shared) {
+  init(
+    routeResolver: @escaping TugboatRouteResolver, errorBodyDenyUrls: [String] = [], errorBodyUrls: [String]? = nil,
+    channel: EvidenceChannel = .shared
+  ) {
     self.routeResolver = routeResolver
+    self.urlRules = ErrorBodyUrlRules(denyUrls: errorBodyDenyUrls, urls: errorBodyUrls)
     self.channel = channel
   }
 
@@ -64,7 +71,11 @@ final class NetworkTaskRecorder: @unchecked Sendable {
   func task(_ task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
     let durationUs = Self.durationUs(metrics)
     let completed = task.state == .completed
-    withState(of: task) { $0.durationUs = durationUs }
+    let transactionUrls = urlRules == nil ? [] : metrics.transactionMetrics.map { $0.request.url }
+    withState(of: task) {
+      $0.durationUs = durationUs
+      $0.transactionUrls = transactionUrls
+    }
     if completed {
       record(task, error: task.error)
     }
@@ -77,13 +88,19 @@ final class NetworkTaskRecorder: @unchecked Sendable {
   // MARK: - Recording
 
   private func record(_ task: URLSessionTask, error: Error?) {
-    guard let (errorBody, durationUs) = takeForRecording(task) else { return }
+    guard let (errorBody, durationUs, transactionUrls) = takeForRecording(task) else { return }
     guard Self.isRecordable(task), channel.admit() != nil, let request = task.originalRequest,
       let route = NetworkRoute.resolve(routeResolver, request)
     else { return }
     let call = TugboatNetworkCall.begin(
-      method: NetworkRoute.method(request), route: route, channel: channel, startedBeforeNowUs: durationUs)
-    NetworkOutcome.finish(call, response: task.response, error: error) {
+      method: NetworkRoute.method(request), route: route, channel: channel, startedBeforeNowUs: durationUs,
+      urlRules: urlRules)
+    // The request URL, where the task ended up, and every transaction's request.
+    let requestUrls =
+      urlRules == nil
+      ? nil
+      : RequestHostPath.all([request.url, task.currentRequest?.url, task.response?.url] + transactionUrls)
+    NetworkOutcome.finish(call, response: task.response, error: error, requestUrls: requestUrls) {
       // Bytes the recorder did not keep (a task without delegate data) give
       // no body; a response that carried none gives `HTTPErrorBody`'s empty body.
       if errorBody.isEmpty && task.countOfBytesReceived != 0 { return nil }
@@ -93,12 +110,12 @@ final class NetworkTaskRecorder: @unchecked Sendable {
 
   /// Marks the task recorded and hands over its body and duration; nil
   /// when it was recorded already.
-  private func takeForRecording(_ task: URLSessionTask) -> (Data, Int64)? {
-    withState(of: task) { state -> (Data, Int64)? in
+  private func takeForRecording(_ task: URLSessionTask) -> (Data, Int64, [URL?])? {
+    withState(of: task) { state -> (Data, Int64, [URL?])? in
       guard !state.recorded else { return nil }
       state.recorded = true
       defer { state.errorBody = Data() }
-      return (state.errorBody, state.durationUs ?? 0)
+      return (state.errorBody, state.durationUs ?? 0, state.transactionUrls)
     }
   }
 
@@ -153,7 +170,7 @@ enum NetworkOutcome {
   /// more (it is not evaluated otherwise).
   static func finish(
     _ call: TugboatNetworkCall, response: URLResponse?, error: Error?, attemptCount: Int? = 1,
-    errorBody: () -> Any?
+    requestUrls: [RequestHostPath]? = nil, errorBody: () -> Any?
   ) {
     let statusCode = (response as? HTTPURLResponse)?.statusCode
     if let error = error {
@@ -165,7 +182,8 @@ enum NetworkOutcome {
       return
     }
     let body = call.isRecording && (statusCode ?? 0) >= 400 ? errorBody() : nil
-    call.complete(statusCode: statusCode, attemptCount: attemptCount, errorResponseBody: body)
+    call.complete(
+      statusCode: statusCode, attemptCount: attemptCount, errorResponseBody: body, requestUrls: requestUrls)
   }
 
   static func isCancellation(_ error: Error) -> Bool {

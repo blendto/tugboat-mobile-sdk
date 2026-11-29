@@ -29,6 +29,7 @@ public final class TugboatNetworkCall: @unchecked Sendable {
     let method: String
     let route: String
     let startMonoUs: Int64
+    let urlRules: ErrorBodyUrlRules?
   }
 
   // `started` is immutable; `finished` is lock-guarded.
@@ -48,7 +49,8 @@ public final class TugboatNetworkCall: @unchecked Sendable {
   /// call an adapter observed only when it finished; a no-op token when
   /// `route` is nil or empty or nothing accepts evidence.
   static func begin(
-    method: String, route: String?, channel: EvidenceChannel, startedBeforeNowUs durationUs: Int64 = 0
+    method: String, route: String?, channel: EvidenceChannel, startedBeforeNowUs durationUs: Int64 = 0,
+    urlRules: ErrorBodyUrlRules? = nil
   ) -> TugboatNetworkCall {
     let at = channel.now()
     guard let route = route, !route.isEmpty, let generation = channel.admit() else {
@@ -58,7 +60,7 @@ public final class TugboatNetworkCall: @unchecked Sendable {
     return TugboatNetworkCall(
       started: Started(
         channel: channel, generation: generation, method: method, route: route,
-        startMonoUs: overflow ? Int64.min : startMonoUs))
+        startMonoUs: overflow ? Int64.min : startMonoUs, urlRules: urlRules))
   }
 
   /// The call got a response with `statusCode`. `errorResponseBody` is kept
@@ -67,6 +69,17 @@ public final class TugboatNetworkCall: @unchecked Sendable {
   /// give no body. `attemptCount` counts the tries of one logical call.
   public func complete(statusCode: Int? = nil, attemptCount: Int? = nil, errorResponseBody: Any? = nil) {
     finish(outcome: "response", statusCode: statusCode, attemptCount: attemptCount, errorResponseBody: errorResponseBody)
+  }
+
+  /// `complete` for a call begun with error-body URL rules: `requestUrls` are
+  /// the request URL and each redirect hop, judged by the rules (BLE-623).
+  /// Nil (a URL could not be read) keeps no body when rules restrict.
+  func complete(
+    statusCode: Int?, attemptCount: Int?, errorResponseBody: Any?, requestUrls: [RequestHostPath]?
+  ) {
+    finish(
+      outcome: "response", statusCode: statusCode, attemptCount: attemptCount, errorResponseBody: errorResponseBody,
+      requestUrls: requestUrls)
   }
 
   /// The call failed in transport or was cancelled. A status code and error
@@ -78,7 +91,10 @@ public final class TugboatNetworkCall: @unchecked Sendable {
       outcome: failure.outcome, statusCode: statusCode, attemptCount: attemptCount, errorResponseBody: errorResponseBody)
   }
 
-  private func finish(outcome: String, statusCode: Int?, attemptCount: Int?, errorResponseBody: Any?) {
+  private func finish(
+    outcome: String, statusCode: Int?, attemptCount: Int?, errorResponseBody: Any?,
+    requestUrls: [RequestHostPath]? = nil
+  ) {
     guard let started = started else { return }
     let at = started.channel.now()
     let first = finished.withLock { (done: inout Bool) -> Bool in
@@ -88,7 +104,8 @@ public final class TugboatNetworkCall: @unchecked Sendable {
     guard first else { return }
     let facts = NetworkCallFacts(
       method: started.method, route: started.route, startMonoUs: started.startMonoUs, endMonoUs: at.monoUs,
-      statusCode: statusCode, outcome: outcome, attemptCount: attemptCount, errorResponseBody: errorResponseBody)
+      statusCode: statusCode, outcome: outcome, attemptCount: attemptCount, errorResponseBody: errorResponseBody,
+      urlRules: started.urlRules, requestUrls: requestUrls)
     started.channel.submit(
       type: EvidenceMessages.networkCall, inputJSON: EvidenceMessages.networkCallInput(facts), at: at,
       generation: started.generation)

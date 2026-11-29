@@ -43,8 +43,29 @@ final class InstrumentedSessionDelegate: DelegateForwarder, URLSessionDataDelega
 /// exactly what it would have called. An instrumented session sees it on
 /// `task.delegate` and leaves the task to the helper, which records it.
 final class RecordedByHelperTaskDelegate: DelegateForwarder, URLSessionTaskDelegate {
+  private let lock = NSLock()
+  private var collectedUrls: [URL?] = []
+
   init(wrapping delegate: URLSessionTaskDelegate?) {
     super.init(target: delegate)
+  }
+
+  /// The request of every transaction URLSession ran (the first request and
+  /// each redirect hop), for the error-body URL rules.
+  var transactionUrls: [URL?] {
+    lock.lock()
+    defer { lock.unlock() }
+    return collectedUrls
+  }
+
+  /// Observes the metrics only to learn each redirect hop's URL, then hands
+  /// them to the app's delegate unchanged.
+  func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+    let urls = metrics.transactionMetrics.map { $0.request.url }
+    lock.lock()
+    collectedUrls = urls
+    lock.unlock()
+    (target as? URLSessionTaskDelegate)?.urlSession?(session, task: task, didFinishCollecting: metrics)
   }
 }
 #endif

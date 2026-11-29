@@ -50,7 +50,7 @@ final class EvidenceConformanceTests: XCTestCase {
         XCTFail("\(name): no input or kind")
         continue
       }
-      if input["errorResponseBody"].map(isJSONText) == true || hasCycle(input) {
+      if input["errorResponseBody"].map(isJSONText) == true || hasCycle(input) || Self.hasUrlRules(input) {
         continue
       }
       let emitted = try emit(kind: kind, input: input)
@@ -86,7 +86,7 @@ final class EvidenceConformanceTests: XCTestCase {
       guard file.path.contains("/network_call/"), !Self.hasLoneSurrogate(text),
         let fixture = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
         let input = fixture["input"] as? [String: Any],
-        let body = input["errorResponseBody"] as? [String: Any]
+        let body = input["errorResponseBody"] as? [String: Any], !Self.hasUrlRules(input)
       else { continue }
       let bytes: Data
       let contentType: String
@@ -111,6 +111,51 @@ final class EvidenceConformanceTests: XCTestCase {
     }
     print("evidence body fixtures through the byte path: \(ran)")
     XCTAssertGreaterThanOrEqual(ran, 12)
+  }
+
+  /// Fixtures with error-body URL rules (BLE-623): they need the adapter path
+  /// (`testUrlRuleFixturesThroughTheAdapterPath`), the plain host API has no URLs.
+  private static func hasUrlRules(_ input: [String: Any]) -> Bool {
+    input["errorBodyDenyUrls"] != nil || input["errorBodyUrls"] != nil || input["requestUrls"] != nil
+  }
+
+  /// The URL-rule fixtures through what an HTTP adapter does: begin the call with
+  /// the rules, finish it with the URLs it went through, run the message on the
+  /// real engine. Every one gives the fixture's expected data.
+  func testUrlRuleFixturesThroughTheAdapterPath() throws {
+    var ran = 0
+    for file in try fixtureFiles() {
+      let text = try String(contentsOf: file, encoding: .utf8)
+      guard file.path.contains("/network_call/"), !Self.hasLoneSurrogate(text),
+        let fixture = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+        let input = fixture["input"] as? [String: Any], Self.hasUrlRules(input)
+      else { continue }
+      let name = fixture["name"] as? String ?? file.lastPathComponent
+      let clock = FakeClock(monoUs: Int64(input["startMonoUs"] as? Int ?? 0), wallUs: 1_791_712_345_678_901)
+      let sink = RecordingEvidenceSink()
+      let channel = EvidenceChannel(clock: clock, schedule: { $0() })
+      channel.open(sink)
+      let call = TugboatNetworkCall.begin(
+        method: input["method"] as? String ?? "", route: input["route"] as? String, channel: channel,
+        urlRules: ErrorBodyUrlRules(
+          denyUrls: input["errorBodyDenyUrls"] as? [String] ?? [], urls: input["errorBodyUrls"] as? [String]))
+      clock.set(monoUs: Int64(input["endMonoUs"] as? Int ?? 0))
+      let urls = (input["requestUrls"] as? [[String: Any]])?.compactMap { entry -> RequestHostPath? in
+        guard let host = entry["host"] as? String, let path = entry["path"] as? String else { return nil }
+        return RequestHostPath(URL(string: "https://" + host + path)!)
+      }
+      let body = ((input["errorResponseBody"] as? [String: Any])?["value"]).map { FixtureDecoder().value($0) }
+      call.complete(
+        statusCode: input["statusCode"] as? Int, attemptCount: input["attemptCount"] as? Int,
+        errorResponseBody: body, requestUrls: urls)
+      let emitted = try XCTUnwrap(sink.posts.first?.inputJSON, name)
+      let atMonoUs = finishMonoUs(kind: EvidenceMessages.networkCall, input: input)
+      let recorded = try ConformanceEngine.record(type: EvidenceMessages.networkCall, inputJSON: emitted, atMonoUs: atMonoUs)
+      let expected = (fixture["expected"] as? [String: Any])?["data"]
+      XCTAssertEqual(recorded as NSObject?, expected as? NSObject, "\(name): differs from Dart\n  sent \(emitted)")
+      ran += 1
+    }
+    XCTAssertGreaterThanOrEqual(ran, 20)
   }
 
   /// The input JSON a network call with `body` emits for the fixture.

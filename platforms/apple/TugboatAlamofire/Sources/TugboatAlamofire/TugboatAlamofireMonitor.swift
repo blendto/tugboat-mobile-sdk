@@ -52,13 +52,33 @@ public final class TugboatAlamofireMonitor: EventMonitor, @unchecked Sendable {
   }
 
   private let routeResolver: TugboatRouteResolver
+  private let errorBodyDenyUrls: [String]
+  private let errorBodyUrls: [String]?
   /// Only touched on `queue`.
   private var entries: [ObjectIdentifier: Entry] = [:]
 
   /// `routeResolver` maps a request to a bounded route path, such as
   /// `/orders/{id}` or `/orders/123`: never a URL, query, or fragment.
-  public init(routeResolver: @escaping TugboatRouteResolver) {
+  ///
+  /// `errorBodyDenyUrls` and `errorBodyUrls` choose which request URLs may
+  /// keep an error body, with `tugboat_dio`'s rules (BLE-623): `host[/path]`
+  /// globs, `*` the only wildcard, ignoring case; a deny match always wins; a
+  /// non-nil `errorBodyUrls` allows only matching URLs (an empty list none);
+  /// an unusable pattern in `errorBodyDenyUrls` drops every body. The request
+  /// URL and every redirect hop must be allowed; only host and path are
+  /// compared. Defaults keep every error body.
+  public init(
+    errorBodyDenyUrls: [String] = [], errorBodyUrls: [String]? = nil,
+    routeResolver: @escaping TugboatRouteResolver
+  ) {
+    self.errorBodyDenyUrls = errorBodyDenyUrls
+    self.errorBodyUrls = errorBodyUrls
     self.routeResolver = routeResolver
+  }
+
+  /// Keeps every error body.
+  public convenience init(routeResolver: @escaping TugboatRouteResolver) {
+    self.init(errorBodyDenyUrls: [], errorBodyUrls: nil, routeResolver: routeResolver)
   }
 
   public func request(_ request: Request, didCreateURLRequest urlRequest: URLRequest) {
@@ -72,7 +92,11 @@ public final class TugboatAlamofireMonitor: EventMonitor, @unchecked Sendable {
       return
     }
     let route = TugboatAdapters.route(for: urlRequest, routeResolver)
-    let call = route.map { TugboatAdapters.beginNetworkCall(method: urlRequest.httpMethod ?? "GET", route: $0) }
+    let call = route.map {
+      TugboatAdapters.beginNetworkCall(
+        method: urlRequest.httpMethod ?? "GET", route: $0, errorBodyDenyUrls: errorBodyDenyUrls,
+        errorBodyUrls: errorBodyUrls)
+    }
     entries[key] = Entry(request: request, call: call)
   }
 
@@ -87,9 +111,10 @@ public final class TugboatAlamofireMonitor: EventMonitor, @unchecked Sendable {
       call.fail(.cancelled, attemptCount: attemptCount)
     } else if let response = request.response {
       let status = response.statusCode
-      call.complete(
-        statusCode: status, attemptCount: attemptCount,
-        errorResponseBody: status >= 400 ? errorBody(of: request, response: response) : nil)
+      TugboatAdapters.complete(
+        call, statusCode: status, attemptCount: attemptCount,
+        errorResponseBody: status >= 400 ? errorBody(of: request, response: response) : nil,
+        requestUrls: requestUrls(of: request, response: response))
     } else {
       call.fail(.networkError, attemptCount: attemptCount)
     }
@@ -104,6 +129,14 @@ public final class TugboatAlamofireMonitor: EventMonitor, @unchecked Sendable {
       return true
     }
     return (error.underlyingError as? URLError)?.code == .cancelled
+  }
+
+  /// The request URL, where it ended up, and every transaction's request (a
+  /// redirect hop each). Read only when a rule could use them.
+  private func requestUrls(of request: Request, response: HTTPURLResponse) -> [URL?] {
+    guard !errorBodyDenyUrls.isEmpty || errorBodyUrls != nil else { return [] }
+    let hops = request.metrics?.transactionMetrics.map { $0.request.url } ?? []
+    return [request.request?.url, response.url] + hops
   }
 
   private func errorBody(of request: Request, response: HTTPURLResponse) -> Any? {

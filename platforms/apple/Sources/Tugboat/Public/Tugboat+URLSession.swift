@@ -44,6 +44,14 @@ extension Tugboat {
   /// - `routeResolver` runs once per task, on the delegate queue, with the
   ///   task's `originalRequest`, only while Tugboat takes evidence.
   ///   Query strings, headers, request bodies and error text are never read.
+  /// - `errorBodyDenyUrls` and `errorBodyUrls` choose which request URLs may
+  ///   keep an error body, with the same rules as `tugboat_dio` (BLE-623): a
+  ///   `host[/path]` glob, `*` the only wildcard, ignoring case. A deny match
+  ///   always wins, a non-nil `errorBodyUrls` allows only matching URLs (an
+  ///   empty list none), and an unusable pattern in `errorBodyDenyUrls` drops
+  ///   every body. The request URL and every redirect hop must be allowed.
+  ///   Only each URL's host and path are compared, and never recorded.
+  ///   Defaults keep every error body.
   /// - `URLSession.shared` and sessions the app makes itself are not
   ///   observed. A background session is observed the same way and never
   ///   altered (tasks finishing after a relaunch may predate the session
@@ -55,10 +63,14 @@ extension Tugboat {
     configuration: URLSessionConfiguration = .default,
     delegate: URLSessionDelegate? = nil,
     delegateQueue: OperationQueue? = nil,
+    errorBodyDenyUrls: [String] = [],
+    errorBodyUrls: [String]? = nil,
     routeResolver: @escaping TugboatRouteResolver
   ) -> URLSession {
     let proxy = InstrumentedSessionDelegate(
-      wrapping: delegate, recorder: NetworkTaskRecorder(routeResolver: routeResolver))
+      wrapping: delegate,
+      recorder: NetworkTaskRecorder(
+        routeResolver: routeResolver, errorBodyDenyUrls: errorBodyDenyUrls, errorBodyUrls: errorBodyUrls))
     return URLSession(configuration: configuration, delegate: proxy, delegateQueue: delegateQueue)
   }
 
@@ -78,14 +90,18 @@ extension Tugboat {
   /// `route` is trimmed; nil or empty records nothing. `delegate`, if
   /// given, receives exactly the callbacks it would receive from URLSession
   /// directly. On an instrumented session the call is recorded once, here.
+  /// `errorBodyDenyUrls` and `errorBodyUrls` are as for `instrumentedSession`.
   public static func data(
     for request: URLRequest,
     session: URLSession = .shared,
     delegate: URLSessionTaskDelegate? = nil,
-    route: String?
+    route: String?,
+    errorBodyDenyUrls: [String] = [],
+    errorBodyUrls: [String]? = nil
   ) async throws -> (Data, URLResponse) {
+    let urlRules = ErrorBodyUrlRules(denyUrls: errorBodyDenyUrls, urls: errorBodyUrls)
     let call = TugboatNetworkCall.begin(
-      method: NetworkRoute.method(request), route: NetworkRoute.trimmed(route), channel: .shared)
+      method: NetworkRoute.method(request), route: NetworkRoute.trimmed(route), channel: .shared, urlRules: urlRules)
     let taskDelegate = RecordedByHelperTaskDelegate(wrapping: delegate)
     let result: (Data, URLResponse)
     do {
@@ -94,7 +110,10 @@ extension Tugboat {
       NetworkOutcome.finish(call, response: nil, error: error) { nil }
       throw error
     }
-    NetworkOutcome.finish(call, response: result.1, error: nil) {
+    let requestUrls =
+      urlRules == nil
+      ? nil : RequestHostPath.all([request.url, result.1.url] + taskDelegate.transactionUrls)
+    NetworkOutcome.finish(call, response: result.1, error: nil, requestUrls: requestUrls) {
       HTTPErrorBody.body(bytes: result.0, contentType: NetworkOutcome.contentType(of: result.1))
     }
     return result

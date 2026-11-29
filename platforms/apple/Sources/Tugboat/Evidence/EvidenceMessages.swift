@@ -52,6 +52,10 @@ enum EvidenceMessages {
       let encoded = EvidenceEncoder.errorResponseBody(body)
     {
       out += ",\"errorResponseBody\":" + encoded
+      // BLE-623: the engine applies the URL rules; it drops the body they refuse.
+      if let rules = call.urlRules {
+        out += ErrorBodyUrlJSON.fields(rules: rules, requestUrls: call.requestUrls)
+      }
     }
     return out + "}"
   }
@@ -68,4 +72,8 @@ struct NetworkCallFacts {
   let outcome: String
   let attemptCount: Int?
   let errorResponseBody: Any?
+  /// The error-body URL rules, nil when nothing is restricted (BLE-623).
+  var urlRules: ErrorBodyUrlRules? = nil
+  /// The request URL and each redirect hop; nil when one could not be read.
+  var requestUrls: [RequestHostPath]? = nil
 }
