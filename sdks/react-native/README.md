@@ -160,6 +160,10 @@ Network:
   for certificate pinning), `expo/fetch` is not recorded: see "Known gaps".
 - **iOS:** not yet checked with Expo; `expo/fetch` probably bypasses
   `TugboatHTTPRequestHandler` (BLE-732 follow-up).
+- **Each call is recorded once.** Network capture is native and sits below `fetch`, `XMLHttpRequest` and
+  every library built on them, so there is one recorder per call and no JS-side adapter to double it. No
+  mark is needed on a request: do not add `tugboat_dio`-style interceptors or a second native Tugboat
+  adapter to the same app.
 - **Which URLs keep an error body** (Android and iOS): by default a failed call (status 400 or more) keeps a
   bounded copy of its response body. `networkErrorBodyDenyUrls` and `networkErrorBodyUrls` choose which
   request URLs may, with the rules of `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls`:

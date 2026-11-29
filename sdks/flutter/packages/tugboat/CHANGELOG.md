@@ -1,3 +1,10 @@
+## 0.12.15
+
+### Changed
+
+- Compatibility release for `tugboat_http` 0.12.15 (a `TugboatHttpClient`
+  wrapped in another records each call once). No `tugboat` change.
+
 ## 0.12.14
 
 ### Fixed

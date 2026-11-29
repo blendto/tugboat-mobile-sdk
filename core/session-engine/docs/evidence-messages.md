@@ -378,6 +378,32 @@ clock (section 5) at begin, sends one `evidence.networkCall` on the first
 decided by the engine at that point, so a token always looks live to the
 app. Failures never reach the app: encoding errors drop the evidence.
 
+### 4.7 One call, one record: stacked adapters (BLE-648)
+
+An app can end up with two Tugboat adapters over the same client (a client
+built from one that already has the adapter, an adapter installed in a library
+and again in the app). Each network call is recorded once. The rule:
+
+- **The outermost adapter owns the call.** Inner adapters see the mark and
+  record nothing: no token, no route resolver, no evidence.
+- **The mark is an in-process property of the request**, never a header, a
+  URL part or anything sent to the server: a Dio `extra` entry, an OkHttp
+  request tag or call-keyed thread-local, a `URLProtocol` property, a Dart zone
+  value. It is built only for a stack that can have a second adapter, and only
+  when the outer adapter is recording (a dormant adapter builds none).
+- **Install one adapter per client stack.** The guards below are a safety net
+  for mistakes, not a way to compose adapters.
+
+| Stack | Second adapter | Guard |
+|---|---|---|
+| Android: two `TugboatOkHttpInterceptor`s in one OkHttp chain | Same client twice, or a client built from one with it | Thread-local holding the `Call` being recorded (`ActiveCalls`): the inner interceptor sees its own call active and proceeds. A call an interceptor makes itself is another `Call`, recorded on its own. Pinned by `TugboatOkHttpInterceptorTest.installedTwiceItRecordsOnce`. |
+| Apple: `Tugboat.data(for:)` on an instrumented session | The helper and the session's delegate | The helper hands URLSession a task delegate that marks the task as recorded by the helper, so the session's recorder skips it. Pinned by `DataHelperTests.testOnAnInstrumentedSessionTheCallIsRecordedOnce`. |
+| Flutter: `tugboat_dio` twice on one `Dio` | Two `TugboatDioInterceptor`s | `extra['tugboat.network_call']` holds the call: a second interceptor finds the key and only counts an attempt. `install` also refuses a duplicate. |
+| Flutter: `TugboatHttpClient` wrapping another | A client over a client | Dart zone value on the inner send, keyed by method and URL: the inner client forwards without recording. Another request made while it runs is its own call. Pinned by `tugboat_http_test.dart`. |
+| Flutter: `tugboat_dio` over a `package:http` client that is a `TugboatHttpClient` | Dio's HTTP adapter wraps a `TugboatHttpClient` | **Not guarded; docs only.** Dio's `extra` is not visible to the `http` client and the call crosses a Dio adapter, so both record. Use one adapter per client stack. |
+| Flutter: `tugboat_http` or `tugboat_dio` over `cupertino_http`, `cronet_http` or `ok_http` | None | **Cannot double record.** Checked against `cupertino_http` 3.1.1 (its own `URLSession` and delegate), `cronet_http` 1.10.2 (Cronet, not OkHttp) and `ok_http` 0.1.0 (its own `OkHttpClient`, redirect interceptor only). The Flutter plugin installs no native network capture, so no native adapter sits under the Dart one. |
+| React Native | None | Native capture records once: a single `TugboatHTTPRequestHandler` (iOS) or `OkHttpClientProvider` factory interceptor (Android) sits under `fetch`, `XMLHttpRequest` and libraries built on them. There is no JS adapter, so no mark is needed. |
+
 ## 5. Error-body URL rules (BLE-623)
 
 `errorBodyDenyUrls`, `errorBodyUrls`, and `requestUrls` move `tugboat_dio`'s
