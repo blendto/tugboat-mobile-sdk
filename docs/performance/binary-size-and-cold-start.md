@@ -109,12 +109,12 @@ Raw numbers, download bytes (arm64-v8a / armeabi-v7a / x86_64):
 | full | 1,455,725 | 1,364,850 | 1,478,488 |
 
 By component (release AARs, compressed `.so` per ABI; `.so` uncompressed on
-arm64 from the APK): the engine library `libtugboat_engine.so` is 1,323,136
+arm64 from the APK): the engine library `libtugboat_engine.so` is 1,331,728
 bytes, the pixel runtime's JNI library `libtugboat_image_jni.so` 348,160
-bytes. Compressed, `capture-runtime` ships 113,546 bytes of `.so` on arm64
-and `tugboat-android` 564,662 bytes (engine plus image library). Release AAR
-files: `capture-runtime` 394,230, `tugboat-android` 2,431,653,
-`tugboat-compose` 61,607, `tugboat-okhttp` 14,159 bytes (AARs carry all three
+bytes. Compressed, `capture-runtime` ships 113,535 bytes of `.so` on arm64
+and `tugboat-android` 569,698 bytes (engine plus image library). Release AAR
+files: `capture-runtime` 394,189, `tugboat-android` 2,445,322,
+`tugboat-compose` 61,607, `tugboat-okhttp` 14,675 bytes (from the Linux CI run; AARs carry all three
 ABIs, a debug-symbol table and unshrunk classes, so they are not what an app
 pays).
 
@@ -186,15 +186,21 @@ run was discarded.
 
 `tool/ci/check-binary-size.sh` compares sizes with
 `tool/ci/binary-size-baseline.csv`. A metric fails when it grows by more than
-5% and 16 KiB.
+the larger of 5% and 16 KiB, and also whenever it grows by more than 64 KiB
+(the cap, so the 2.4 MB `tugboat-android` AAR cannot take 121 KiB steps). Each
+`--update` resets the baseline, so growth in small steps is caught by review of
+the baseline diff, not by the check; the per-ABI `.so` rows (about 28 KB per step
+on arm64) are the most useful ones.
 
 - `aar` (CI): the four release AARs that `build-android-runtime.sh` already
-  builds: file size and compressed `.so` per ABI. It is a step in the
-  `aar` job of `android-runtime.yml`, on nightly and manual runs (the
-  pull-request `--runtime-only` run does not build all four). It adds no build.
-  The baseline was taken on a Mac; CI builds on Linux with the same pinned
-  NDK, and the 5% / 16 KiB tolerance is there for host differences. If the
-  first CI run fails on that alone, update the baseline from the CI artifact.
+  builds: file size and compressed `.so` per ABI. It is the **last** step of the
+  `aar` job of `android-runtime.yml` (so a size mismatch cannot skip the API
+  dump or Flutter-plugin checks), on nightly and manual runs (the pull-request
+  `--runtime-only` run does not build all four). It adds no build. The
+  baseline comes from a Linux CI run on this branch (a manual
+  `workflow_dispatch`, green; the numbers differed from the first Mac
+  measurement by 0.01-0.6%, an engine change and the host). Re-seed it from a
+  CI run, not a Mac, after an intended change.
 - `apk <csv>` and `apple <csv>`: the per-piece deltas above, from the CSVs
   that `measure-android-size.sh` and `measure-apple-size.sh` write. These
   build ten release apps or link three, so they are run by hand before a
