@@ -764,7 +764,12 @@ Native view.
   - Storage the host reads: Android the view tag `R.id.tugboat_list_item_index`
     (an `Int`), set with `TugboatAdapters.setListItemIndex(view, index)`; iOS an
     associated object set with `TugboatAdapters.setListItemIndex(_:on:)`. A
-    view that carries it is never a tap target.
+    row wrapper (the plain view `Tugboat.ListItem` renders) is a path segment,
+    never a tap target and never the fallback target, with or without a
+    `testID`: a tap on a row's empty area resolves to the nearest kept ancestor
+    (or no target), the same on both hosts. A view that is itself a `Pressable`,
+    `TextInput` or `Switch` and carries the hint is still the target, with the
+    `[item:N]` segment in place of its own.
   - Fixture: `conformance/fingerprint/react_native_list_item/rows.json`, run by
     both hosts' tests.
 
