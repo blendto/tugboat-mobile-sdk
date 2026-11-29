@@ -28,12 +28,16 @@
   one, or a route the engine never saw) still drops the routes it names from the navigator's stack,
   with no `route_change`. Before, the next push reported a stale `routeStack` and `stackRevision`,
   and an unknown departing route removed the visible one. BLE-739.
-- Android network (BLE-732): `fetch` through Expo's `expo/fetch` is recorded (path only), once, along with
-  `fetch`, XHR and axios. Contract change: the SDK installs an `OkHttpClientProvider` client
-  factory at process start instead of `NetworkingModule.setCustomClientBuilder`, so an app's own
-  custom builder is no longer replaced. Image loads (Fresco, `expo-image`) and the development server's client are not recorded. With `captureNetwork: false` the
-  clients record nothing. A factory set by the app after ours replaces ours (logged at `start`).
-  `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS `expo/fetch` is not yet recorded.
+- Android network (BLE-732): `fetch` through Expo's `expo/fetch` is recorded (path only), once,
+  along with `fetch`, XHR and axios. Contract change: the SDK installs an `OkHttpClientProvider`
+  client factory at process start instead of `NetworkingModule.setCustomClientBuilder`, so an
+  app's own custom builder is no longer replaced. Not recorded: image loads (Fresco,
+  `expo-image`), the shared `getOkHttpClient()` client, the development server's client and
+  `expo-file-system` transfers. With `captureNetwork: false` the clients record nothing and are
+  the default ones. An app that sets its own client factory (certificate pinning) replaces ours:
+  `start` logs it and falls back to `setCustomClientBuilder`, so `fetch` and XHR are still
+  recorded but `expo/fetch` is not. `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS
+  `expo/fetch` is not yet recorded.
 - Not yet: a tab bar or JavaScript header is rooted at the focused leaf route, not its
   enclosing route.
 
