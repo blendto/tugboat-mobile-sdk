@@ -763,6 +763,16 @@ class _NavigatorSurfaceRegistry {
     return stack.length;
   }
 
+  /// Drops each of [instanceIds] from the stack, wherever it sits. An id not
+  /// on the stack is ignored.
+  void remove(String navigatorId, Iterable<String> instanceIds) {
+    final stack = stackFor(navigatorId);
+    for (final id in instanceIds) {
+      final index = stack.lastIndexOf(id);
+      if (index >= 0) stack.removeAt(index);
+    }
+  }
+
   String? top(String navigatorId) {
     final stack = stackFor(navigatorId);
     return stack.isEmpty ? null : stack.last;
@@ -5829,7 +5839,16 @@ class TugboatReplayController extends ChangeNotifier {
     List<Route<dynamic>> skippedRoutes = const [],
     ({InteractionTransaction? tx})? preClaimedCause,
   }) {
-    if (_isInvisibleRouteRemoval(transition, transition.routeName)) {
+    if (_isInvisibleRouteRemoval(
+      transition,
+      transition.routeName,
+      departingRoute,
+      navigatorState,
+    )) {
+      // The removal reveals no new route: no route_change, no route epoch. The
+      // routes it names are still gone from the navigator's stack, or the
+      // stack (routeStack, stackRevision) drifts from the host's.
+      _forgetRemovedRoutes(navigatorState, departingRoute, skippedRoutes);
       return null;
     }
     final surface = _resolveRouteSurface(
@@ -5984,12 +6003,53 @@ class TugboatReplayController extends ChangeNotifier {
     );
   }
 
+  /// A removal is invisible when it reveals no new route: the route below the
+  /// removed one is already visible (or unnamed), or the removed route is not
+  /// the visible one. `NavigatorObserver.didRemove` reports the route below
+  /// the removed route even for a route in the middle of the stack, which
+  /// would otherwise read as a pop back to that route.
   bool _isInvisibleRouteRemoval(
     _RouteTransition transition,
     String? routeName,
+    Route<dynamic>? departingRoute,
+    NavigatorState? navigatorState,
   ) =>
       transition.kind == _RouteNavigationKind.remove &&
-      (routeName == null || routeName == _currentRoute);
+      (routeName == null ||
+          routeName == _currentRoute ||
+          _departsBelowVisibleRoute(departingRoute, navigatorState));
+
+  /// Whether [departingRoute] is a route of the current navigator other than
+  /// the visible one. A route the controller never saw cannot be the visible
+  /// route, which is always known.
+  bool _departsBelowVisibleRoute(
+    Route<dynamic>? departingRoute,
+    NavigatorState? navigatorState,
+  ) {
+    final visibleId = _currentRouteInstanceId;
+    if (departingRoute == null || visibleId == null || navigatorState == null) {
+      return false;
+    }
+    return _surfaces.peekRouteId(departingRoute) != visibleId &&
+        _surfaces.idForNavigator(navigatorState) == _currentNavigatorId;
+  }
+
+  /// Drops the routes an invisible removal names from the navigator's stack,
+  /// and only those: an unknown departing route changes nothing (it must not
+  /// fall back to the visible route as a visible pop does).
+  void _forgetRemovedRoutes(
+    NavigatorState? navigatorState,
+    Route<dynamic>? departingRoute,
+    List<Route<dynamic>> skippedRoutes,
+  ) {
+    if (navigatorState == null) return;
+    final gone = <String>[
+      for (final route in [?departingRoute, ...skippedRoutes])
+        ?_surfaces.peekRouteId(route),
+    ];
+    if (gone.isEmpty) return;
+    _surfaces.remove(_surfaces.idForNavigator(navigatorState), gone);
+  }
 
   ({
     String? navigatorId,
