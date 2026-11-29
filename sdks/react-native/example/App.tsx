@@ -15,6 +15,8 @@ import CartScreen from './src/screens/CartScreen';
 import ShippingScreen from './src/screens/ShippingScreen';
 import PaymentScreen from './src/screens/PaymentScreen';
 import ScrollPlaygroundScreen from './src/screens/ScrollPlaygroundScreen';
+import FlashListScreen from './src/screens/FlashListScreen';
+import SectionListScreen from './src/screens/SectionListScreen';
 import NetworkScreen from './src/screens/NetworkScreen';
 import RealisticScreen from './src/screens/RealisticScreen';
 import TextInputLabScreen from './src/screens/TextInputLabScreen';
@@ -28,6 +30,8 @@ export type RootStackParams = {
   Payment: undefined;
   ScrollPlayground: undefined;
   Network: undefined;
+  FlashList: undefined;
+  SectionList: undefined;
   Realistic: undefined;
   MaskLab: undefined;
   TextInputLab: undefined;
@@ -95,6 +99,8 @@ export default function App() {
             <Stack.Screen name="Shipping" component={ShippingScreen} />
             <Stack.Screen name="Payment" component={PaymentScreen} />
             <Stack.Screen name="ScrollPlayground" component={ScrollPlaygroundScreen} options={{ title: 'Scroll playground' }} />
+            <Stack.Screen name="FlashList" component={FlashListScreen} options={{ title: 'FlashList' }} />
+            <Stack.Screen name="SectionList" component={SectionListScreen} options={{ title: 'SectionList' }} />
             <Stack.Screen name="Network" component={NetworkScreen} />
             <Stack.Screen name="Realistic" component={RealisticScreen} />
             <Stack.Screen name="MaskLab" component={MaskLabScreen} options={{ title: 'Mask lab' }} />
