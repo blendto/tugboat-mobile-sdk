@@ -984,12 +984,13 @@ latest `surface` rect, or the `boundaryRect` of the latest accepted frame.
 ```text
 input.pointer  {pointerId, phase: down|move|up|cancel, x, y,
                 device: touch|mouse|stylus|trackpad, tap?,
-                sensitive?}                    (down and up only)
+                sensitive?, routeKey?}         (down and up only)
 input.panZoom  {pointerId, phase: start|update|end, x, y,
-                panX?, panY?, scale?}          (update only)
+                panX?, panY?, scale?,          (update only)
+                sensitive?, routeKey?}         (start and end only)
 scroll         {scrollableId, phase: start|update|end|overscroll, offset?,
                 axis?, maxScrollExtent?, anchor?,   (overscroll: id only)
-                sensitive?}                         (start only)
+                sensitive?, routeKey?}              (start only)
 focus          {kind: text_input|other|none}
 systemInput    {input: back|volume_up|volume_down|volume_mute|power|
                 media_play_pause}
@@ -1032,9 +1033,10 @@ time, `gesture`, `route`, `routeKey` and frames and adds `redaction:
 "sensitive"` to its data, and it has no target fingerprint, target anchor,
 `fingerprintConfidence` or failure reason, and no position, end position, delta
 or scale. A tap's `tap {anchor, failureReason}` sent with a sensitive pointer is
-discarded (`routeKey` is the engine's visible route when the gesture began, never
-the anchor's or the inventory's key, so its presence does not tell a tap that hit
-a target from one that hit a gap; an exploration `tap.inventory` is still
+discarded (a redacted tap's `routeKey` is the optional `routeKey` the host sent
+with the sensitive `down` or `up`, the `down`'s first, else the engine's visible
+route when the gesture began; it is never the anchor's or the inventory's key,
+so its presence does not tell a tap that hit a target from one that hit a gap; an exploration `tap.inventory` is still
 recorded as `scene_inventory`, since it describes the route). A scroll start with
 `sensitive` records no offsets, scroll anchor or scroll sample, and makes the
 whole pointer gesture it is linked to sensitive, whether or not that pointer's
@@ -1046,7 +1048,15 @@ per cluster: any contact's mark, on its `down` or its `up`, at any time before
 the gesture publishes (a late finger that lifts without moving included),
 redacts the whole gesture, so the pinch or pan publishes no position, end
 position, delta or scale. The trackpad contact of `input.panZoom` follows the
-same rule with its `start` and `end`. A
+same rule with its `start` and `end`. The mark reaches the gesture's
+transaction the moment it is set on an already classified cluster, so a lift, a
+cancel, an `app.lifecycle` pause and a session end all publish it redacted.
+`routeKey` is a non-empty string of at most 256 UTF-16 units, allowed only with
+`sensitive: true` on the phases that allow `sensitive` (a pointer `down` and
+`up`, `panZoom` `start` and `end`, a scroll `start`); otherwise it is
+`invalid_message` at `$.input.routeKey`, and `null` is absent. Only a tap
+publishes it. The contract lists, per SDK, when the visible-route fallback
+differs in format from a plain tap's key. A
 `route_change` that claims a sensitive gesture has no `causeTargetFingerprint`.
 `pointerCount`, `overscrollCount` and `pressDurationMs` are kept. The engine
 does nothing different until a host sends `sensitive`. The rule is in

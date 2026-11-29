@@ -12,6 +12,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <string>
 #include <variant>
 #include <vector>
 
@@ -27,6 +28,7 @@ struct PointerDownSignal {
   Point position;
   std::optional<TapEvidence> tap;
   bool sensitive = false;
+  std::optional<std::string> route_key;  // host's key for the marked region
 };
 
 struct MarkSwipeSignal {
@@ -52,6 +54,7 @@ struct PointerUpSignal {
   Point position;
   std::optional<TapEvidence> tap;
   bool sensitive = false;
+  std::optional<std::string> route_key;
 };
 
 struct PointerCancelSignal {
@@ -68,11 +71,13 @@ using PointerSignals = std::vector<PointerSignal>;
 class PointerTracker {
  public:
   void down(int64_t pointer, Point position, std::optional<TapEvidence> tap,
-            bool sensitive, PointerSignals* out);
+            bool sensitive, PointerSignals* out,
+            std::optional<std::string> route_key = std::nullopt);
   void move(const GestureConfig& config, int64_t pointer, Point position,
             PointerSignals* out);
   void up(const GestureConfig& config, int64_t pointer, Point position,
-          std::optional<TapEvidence> tap, bool sensitive, PointerSignals* out);
+          std::optional<TapEvidence> tap, bool sensitive, PointerSignals* out,
+          std::optional<std::string> route_key = std::nullopt);
   void cancel(int64_t pointer, Point position, PointerSignals* out);
 
   void pan_zoom_start(int64_t pointer, Point position, bool sensitive,
@@ -127,6 +132,8 @@ class PointerTracker {
   void refresh_baseline();
   void classify_cluster_now(const GestureConfig& config, PointerSignals* out);
   void apply_classification(PointerSignals* out);
+  // Sticky mark; on an already classified cluster, emits it at once.
+  void mark_cluster_sensitive(bool marked, PointerSignals* out);
   void complete_cluster(PointerSignals* out);
   void forget(int64_t pointer);
   bool member_marked(int64_t pointer) const {

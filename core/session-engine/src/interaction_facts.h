@@ -29,6 +29,9 @@ struct PointerFact {
   // `sensitive: true` (down and up only): the contact lies inside a sensitive
   // region; the gesture records no target and no position (BLE-688).
   bool sensitive = false;
+  // The host's route key for the marked region (BLE-688); with `sensitive`
+  // only. The tap's `routeKey` when present, else the visible route.
+  std::optional<std::string> route_key;
 };
 
 // `input.panZoom {pointerId, phase, x, y, panX?, panY?, scale?}`: a trackpad
@@ -43,6 +46,7 @@ struct PanZoomFact {
   Point pan;
   double scale = 1;
   bool sensitive = false;  // start and end only (BLE-688)
+  std::optional<std::string> route_key;  // validated; gesture has no routeKey
 };
 
 // `scroll {scrollableId, phase, offset?, axis?, maxScrollExtent?, anchor?}`.
@@ -66,6 +70,7 @@ struct ScrollFact {
   // `sensitive: true` (start only): the scrollable lies inside a sensitive
   // region; the scroll records no offsets, anchor or samples (BLE-688).
   bool sensitive = false;
+  std::optional<std::string> route_key;  // validated; scroll has no routeKey
 };
 
 // `focus {kind}`: the kind of node that now holds primary focus.

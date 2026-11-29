@@ -278,9 +278,10 @@ source.
 its `event`, time, `gesture`, `route`, `routeKey` and `beforeFrame` and
 `afterFrame`, and carries `redaction: "sensitive"`. It records no target
 fingerprint, no target anchor, no position, no end position, no delta and no
-scale. `routeKey` is the visible route when the gesture began, read from the
-engine's own route state and never from an anchor the host sent, so its presence
-does not tell a tap that hit a target from one that hit a gap. Two kinds of
+scale. `routeKey` is the host's key for the marked region when the host sent
+one, else the visible route when the gesture began; it is never read from an
+anchor, so its presence does not tell a tap that hit a target from one that hit
+a gap ([`routeKey` of a redacted tap](#routekey-of-a-redacted-tap)). Two kinds of
 gesture need their own sentence:
 
 - A scroll whose scrollable is inside a `sensitive` region carries no offsets,
@@ -317,6 +318,45 @@ without moving still counts). `sensitive: null` is the same as absent. An anchor
 sends with a sensitive pointer is discarded by the engine, so an adapter that
 has already resolved one is not leaking by sending it; it should not spend the
 walk resolving it.
+
+#### `routeKey` of a redacted tap
+
+Only a tap publishes `routeKey`. For a redacted tap the engine takes it from
+the first of these that exists:
+
+1. The optional `routeKey` the host sent on the sensitive pointer `down` or
+   `up` (the `down`'s wins when both carry one). The host computes it the way
+   it computes the key in the anchor's `fingerprintParts.routeKey` for the
+   marked region's node (`routes.routeFor(regionView)`, `RouteKey.resolve(for:)`,
+   the focused route path, Dart's `_resolveRouteKey`), without resolving or
+   sending an anchor. It is then the same string a plain tap on that screen
+   carries. A host sends it on every sensitive gesture, so its presence does
+   not tell a target from a gap.
+2. Else the visible route name when the gesture began (the event's `route`).
+   An existing host that sends no `routeKey` keeps this behaviour.
+
+The field is a non-empty string of at most 256 UTF-16 units. It is allowed only
+with `sensitive: true`, on pointer `down` and `up`; the engine also accepts and
+validates it on trackpad `input.panZoom` `start` and `end` and on scroll `start`
+so a host can send it uniformly, but those gestures publish no `routeKey`, so it
+is not recorded. A `routeKey` without `sensitive: true`, on any other phase,
+empty, too long or not a string is `invalid_message` at `$.input.routeKey` and
+changes no state; `null` is absent.
+
+Without a host `routeKey` the fallback, the visible route name, can differ in
+format from the key neighbouring plain taps on the same screen carry:
+
+| SDK | Anchor `routeKey` of a plain tap | Visible route name | Same string? |
+| --- | --- | --- | --- |
+| React Native (Android, iOS) | focused route path, else `rn:root` | the focused path | Yes once the host has named a route; before that the anchor says `rn:root` and, on Android, no route is seeded, so the fallback is absent |
+| Swift with `.tugboatScreen` | name of the screen on top of the visible chain | the same `RouteEntry.name` | Yes |
+| Swift without `.tugboatScreen`, UIKit | `host:<hex>` of the view's nearest hosting controller, else `swiftui:window` | `host:<hex>` of the window-covering hosting controller | Same for one hosting controller; different for a nested one, and never equal to `swiftui:window` |
+| Android Views and Compose | route of the fragment the view sits in, else the activity's destination, else the activity class | `RouteEntry.routeKey` of the visible route | Same for a view in the top shown fragment or destination; different for a view outside it (toolbar, bottom bar) or in a nested or lower fragment |
+| Flutter (not on the engine yet) | `sheet:<Class>` / `dialog:<Class>` for sheet and dialog routes, the route name when it is a real name, else `struct:<signature>` | the route name | Same only for a named page route; different for an unnamed route and for every sheet and dialog |
+
+A host that sends `routeKey` closes every row. The engine does not keep "the
+last plain `routeKey` for the visible route": it is absent until a plain tap
+happens on that route, and on Android and Swift it is per view.
 
 **Inside.** The point lies in the bounds of a node the developer marked, or of
 a node below one, padding included. A point in a sibling's bounds is outside.

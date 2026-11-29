@@ -54,15 +54,21 @@ the repository, so they get this change.
   scroll samples (a sensitive pointer over an ordinary scrollable keeps the
   samples). A navigation that claims the gesture has no `causeTargetFingerprint`.
   The mark is sticky per multi-finger gesture: any contact's mark, on `down` or
-  `up`, before the gesture publishes, redacts all of it. A redacted tap's
-  `routeKey` is the engine's visible route, never the discarded anchor's key.
+  `up`, before the gesture publishes, redacts all of it; the mark reaches the
+  gesture at once, so a lift, cancel, pause or session end all publish it
+  redacted. A redacted tap's `routeKey` is the optional host-sent `routeKey` on
+  the sensitive pointer fact (a non-empty string of at most 256 UTF-16 units,
+  allowed only with `sensitive: true`; `panZoom` `start`/`end` and scroll `start`
+  accept it too but record none), else the visible route; never the discarded
+  anchor's key. Without it the fallback can differ in format from a plain tap's
+  key on some SDKs (the contract lists them).
   `sensitive: null` is absent. `sensitive` on a pointer `move` or `cancel`, on a
   `panZoom` `update`, on a scroll `update`, `end` or `overscroll`, or a
   non-boolean, is `invalid_message`. The engine does nothing different until a
   host sends `sensitive`; no `interactionSchema`, session schema or fingerprint
   schema change.
 - New conformance fixtures only (`interaction-sensitive-*`,
-  `navigation-sensitive-tap-claims-push`, collector `interaction-sensitive-*`,
+  `navigation-sensitive-tap-claims-push`, `navigation-sensitive-tap-host-route-key`, collector `interaction-sensitive-*`,
   `fingerprint/sensitive_hit`); no pinned fixture changed.
 
 - A gesture's `payload.position` no longer needs a frame (BLE-743). At pointer-down, when the latest
