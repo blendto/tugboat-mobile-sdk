@@ -88,6 +88,9 @@ enum WindowMasks {
         acc.stats.failClosedViews += 1
         acc.stats.hostWholeViews += 1
         acc.addBox(view: view)
+        // A React Native view does not clip: a child can be drawn outside the
+        // bounds (a zero-height anchor), so box every visible view below as well.
+        addSubtreeFrames(of: view, into: &acc)
       case .text:
         acc.stats.uiKitText += 1
         acc.add(view: view)

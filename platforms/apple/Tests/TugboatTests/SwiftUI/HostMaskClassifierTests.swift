@@ -80,6 +80,28 @@ final class HostMaskClassifierTests: XCTestCase {
     XCTAssertFalse(asked.contains { $0 === child }, "nothing below a whole-view answer is walked")
   }
 
+  func testWholeViewAlsoMasksChildrenDrawnOutsideItsBounds() {
+    var zero: UIView?
+    var below: UIView?
+    var small: UIView?
+    var overflow: UIView?
+    let window = makeWindow { root in
+      zero = box(root, CGRect(x: 20, y: 100, width: 200, height: 0))
+      below = box(zero!, CGRect(x: 0, y: 40, width: 100, height: 30))
+      small = box(root, CGRect(x: 20, y: 300, width: 200, height: 20))
+      overflow = box(small!, CGRect(x: 0, y: 60, width: 100, height: 30))
+    }
+    // Normal state: the children answer `.text`. Fail-closed: the containers answer `.wholeView`.
+    TugboatAdapters.setMaskClassifier { view in (view === below || view === overflow) ? .text : nil }
+    var masks = WindowMasks.compute(window)
+    XCTAssertEqual(fraction(masks, below!, window), 1.0)
+    XCTAssertEqual(fraction(masks, overflow!, window), 1.0)
+    TugboatAdapters.setMaskClassifier { view in (view === zero || view === small) ? .wholeView : nil }
+    masks = WindowMasks.compute(window)
+    XCTAssertEqual(fraction(masks, below!, window), 1.0, "a zero-height whole view still masks its overflowing child")
+    XCTAssertEqual(fraction(masks, overflow!, window), 1.0)
+  }
+
   func testWholeViewIsReportedAsWalkExhaustedAndWholeFrameWhenItCoversTheFrame() {
     var whole: UIView?
     var small: UIView?

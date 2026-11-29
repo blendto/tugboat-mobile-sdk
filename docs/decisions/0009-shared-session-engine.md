@@ -193,8 +193,8 @@ could not confirm, and the rules it adds.
    tested on, and a native view it cannot classify, mask the React root view
    whole, and so does any React Native content presented outside it in the
    same window (an iOS `Modal`). The mark follows the native tree: a `Modal`
-   rendered inside a `Sensitive` is not covered by it. Device tests run with Fabric on and check, in the captured frame,
-   that masked regions are masked.
+   rendered inside a `Sensitive` is not covered by it. Device tests run with Fabric on and check,
+   in the captured frame, that masked regions are masked.
 5. **Flutter reaches the engine through the host.** The Dart adapter talks
    to the native host through Pigeon, never to the engine or the pixel
    runtime through `dart:ffi`. iOS release builds can strip the symbols
