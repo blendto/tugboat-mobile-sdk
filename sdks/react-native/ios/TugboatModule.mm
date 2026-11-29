@@ -56,6 +56,14 @@ RCT_EXPORT_MODULE(Tugboat)
   [TugboatRN releaseMask:id];
 }
 
+// The process-wide sink counters; resolves once, never rejects.
+- (void)health:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [TugboatRN health:^(NSDictionary *health) {
+    resolve(health);
+  }];
+}
+
 - (void)setUserId:(NSString *)userId
 {
   [TugboatRN setUserId:userId];

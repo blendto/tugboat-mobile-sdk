@@ -26,6 +26,7 @@ Tugboat.lifecycleState                  // .dormant / .starting / .active / .sto
 Tugboat.setUserId("user-1")             // nil clears; kept across dormant periods and stop/start
 Tugboat.setTraits(["plan": "pro"])      // JSON values; kept across dormant periods and stop/start
 Tugboat.stop()
+Tugboat.health { h in h.pending; h.accepted; h.dropped }  // or `await Tugboat.health()`; see Sink health
 someView.tugboatTag("checkout")         // developer alias for a target
 someView.tugboatTag("checkout", accessibility: true) // also its accessibilityIdentifier
 someView.tugboatSensitive()             // always mask its frame; identity unchanged
@@ -201,6 +202,19 @@ Native activation follows Flutter's `TugboatReplay` (`enabled`, `activate`,
   navigator's current stack (settled on the main queue's next turn, at once
   past 64 pending), so a dormant app holds no history and the next session's
   seed names the visible screen.
+
+## Sink health
+
+`Tugboat.health(completion:)` (and `await Tugboat.health()`) reads the collector sink's counters as a
+`TugboatSinkHealth` (Flutter's `TugboatSinkHealth`, same field names and meaning): `pending` (events and
+frames queued, waiting for a retry, or in a request), `accepted` and `dropped` (running totals).
+
+- Any thread, any state. `completion` runs once, later, on the main queue. Nothing is sent to the
+  collector.
+- The totals are for the whole process, as Dart's sink ledger: a session ending and a new one starting
+  (`activate`, `restart()`) do not reset them, and a session still delivering its last events after
+  `stop()` is counted until its engine is gone (its final counts then fold into the totals). They are
+  zero before the first session and restart only with the process.
 
 ## Durable outbox (opt-in)
 

@@ -11,6 +11,13 @@
   published AARs). `RequestUrl` takes the ASCII host and the raw percent-encoded path; the engine
   normalises the path as Flutter does. Needs the engine's `evidence.networkCall` URL rules (engine 0.1.2,
   compiled from this repository).
+- `Tugboat.health(onResult)` and `TugboatSinkHealth(pending, accepted, dropped)` (new public API, no
+  change for apps that do not call it): the collector sink's counters, with the fields and meaning of
+  Flutter's `TugboatSinkHealth`. The totals are for the whole process, so they survive a session ending
+  and a new activation or `restart`, and a session still delivering after `stop` is counted until its
+  engine is gone. `onResult` runs once, on the main thread, in any state (zero before the first
+  session); a callback that throws is logged and never reaches the app or the engine thread. A host that
+  `close` has stopped still answers a read until its shutdown runs. BLE-678.
 
 - `TugboatAdapters.setMaskClassifier` (new adapter seam, no change for apps that do not set it): a
   host framework tells the mask walk how to treat a view: `Text`, `Media`, `WholeView` (the view over

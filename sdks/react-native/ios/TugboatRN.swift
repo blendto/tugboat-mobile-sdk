@@ -113,6 +113,18 @@ public final class TugboatRN: NSObject {
     TugboatAdapters.reportNavigation(factsJSON: facts, seedsJSON: seeds, focusedRoute: focusedRoute)
   }
 
+  /// The process-wide sink counters as `{pending, accepted, dropped}` numbers. `completion` runs
+  /// once, on the main queue.
+  @objc public static func health(_ completion: @escaping (NSDictionary) -> Void) {
+    Tugboat.health { health in
+      completion([
+        "pending": NSNumber(value: health.pending),
+        "accepted": NSNumber(value: health.accepted),
+        "dropped": NSNumber(value: health.dropped),
+      ])
+    }
+  }
+
   @objc public static func setUserId(_ id: String?) {
     Tugboat.setUserId(id)
   }
