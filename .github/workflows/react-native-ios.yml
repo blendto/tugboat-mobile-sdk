@@ -96,18 +96,22 @@ jobs:
       - name: npm ci (example app)
         working-directory: sdks/react-native/example
         run: npm ci
-      # Robolectric downloads its android-all jars into ~/.m2 on first use (BLE-742).
-      # Cache them so warm runs do not reach Maven Central (HTTP 429). Key: the
-      # Robolectric version (4.14.1 in the build files) and the SDK levels the tests
-      # use (23, 25, 26, 28, 29, 34, 35). Change the key when either changes.
-      - name: Restore Robolectric android-all jars
+      # Robolectric pulls from Maven Central at build and test time (BLE-742): Gradle
+      # resolves org.robolectric:* for the test classpath, and Robolectric fetches its
+      # android-all jars into ~/.m2. Cache both so warm runs do not reach Central
+      # (HTTP 429). Key: the Robolectric version (4.14.1 in the build files) and the
+      # SDK levels the tests use (23, 25, 26, 28, 29, 34, 35). Change it when either changes.
+      - name: Restore Robolectric jars
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository/org/robolectric
+          path: |
+            ~/.m2/repository/org/robolectric
+            ~/.gradle/caches/modules-2/files-2.1/org.robolectric
+            ~/.gradle/caches/modules-2/metadata-*/descriptors/org.robolectric
           key: robolectric-4.14.1-sdk23-25-26-28-29-34-35-${{ runner.os }}
       - name: Library JVM unit tests (compiles the Android Kotlin)
         working-directory: sdks/react-native/example/android
         run: ./gradlew --no-daemon :tugboat-ai_react-native:testDebugUnitTest
       - name: Robolectric jars after the tests (cache evidence)
         if: always()
-        run: find ~/.m2/repository/org/robolectric -name '*.jar' -exec ls -l --time-style=+%F_%T {} + || echo "no Robolectric jars"
+        run: find ~/.m2/repository/org/robolectric ~/.gradle/caches/modules-2/files-2.1/org.robolectric -name '*.jar' -exec ls -l --time-style=+%F_%T {} + || echo "no Robolectric jars"
