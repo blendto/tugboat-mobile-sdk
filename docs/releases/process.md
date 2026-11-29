@@ -141,7 +141,10 @@ sdks/react-native/example/tools/gate.sh            # --android or --ios for one 
 It builds the example in Release with and without `testID`s (it checks the stripped
 bundle), runs the fixed tap script for 3 cold launches of each build on the phone and on
 an iOS simulator, and prints a verdict. It **passes** only when no two distinct controls
-share a fingerprint and every step keeps its fingerprint across launches. It also prints,
+share a fingerprint, every step keeps its fingerprint across launches, and a tab-bar
+button (a `# tab-bar <step>` line of `script-main.txt`, tapped from two or more tabs) has one
+fingerprint and one route key on every tab (BLE-738; the example sets `Tugboat.screenLayout`
+on its navigators). It also prints,
 without gating, the resolved-tap share per OS (a warning under 90%) and the share of steps
 whose `canonicalPath` and fingerprint match across the two OSes. It fails when a run is missing, a launch ran fewer steps than the script, or a control tap
 resolved to nothing (unless allowlisted). It picks a free collector port, takes the shared device
