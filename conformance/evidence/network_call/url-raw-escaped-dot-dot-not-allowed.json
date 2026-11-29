@@ -1,0 +1,42 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "url-raw-escaped-dot-dot-not-allowed",
+  "description": "The host sends the raw path /admin/%2e%2e/public, which resolves to /public: an allow list of api.example.com/admin/* does not allow it, so the body is dropped (a host that left the dots in would have kept it). Run by the engine and by tugboat_dio's Dart error-body URL policy.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "method": "GET",
+    "route": "/public",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response",
+    "statusCode": 500,
+    "errorResponseBody": {
+      "value": "secret"
+    },
+    "errorBodyUrls": [
+      "api.example.com/admin/*"
+    ],
+    "requestUrls": [
+      {
+        "host": "api.example.com",
+        "path": "/admin/%2e%2e/public"
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "method": "GET",
+      "route": "/public",
+      "statusCode": 500,
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

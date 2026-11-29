@@ -15,6 +15,8 @@ public final class TugboatRN: NSObject {
   private static let lock = NSLock()
   private static var capture = false
   private static var allowHosts: Set<String> = []
+  private static var errorBodyDenyUrls: [String] = []
+  private static var errorBodyUrls: [String]?
   // The module instance (one per JavaScript context) that last called `start`, until `stop`. A reload
   // creates a new instance and runs `start` again; a repeated `start` in the same context does not restart.
   private static var startedFromJs = false
@@ -46,9 +48,22 @@ public final class TugboatRN: NSObject {
     let identity = config["identity"] as? [String: Any]
     TugboatAdapters.setReactNativeIdentity(testIdInPath: (identity?["testIdInPath"] as? Bool) ?? true)
     let hosts = (config["networkAllowHosts"] as? [Any])?.compactMap { $0 as? String } ?? []
+    // `networkErrorBodyDenyUrls` / `networkErrorBodyUrls` (BLE-623): which URLs may keep an error body.
+    // Unset: every body. Read at start and applied to every request from then on, a later `start` with a
+    // tightened list included (the session reads them for each request, not when it is made). A value that is
+    // not an array of strings keeps no body at all (fail closed), with one warning.
+    let urlOptions = TugboatAdapters.errorBodyUrlOptions(
+      denyUrls: config["networkErrorBodyDenyUrls"], urls: config["networkErrorBodyUrls"])
+    let denyUrls = urlOptions.denyUrls
+    let allowUrls = urlOptions.urls
+    if urlOptions.malformed {
+      NSLog("[TugboatRN] networkErrorBodyDenyUrls and networkErrorBodyUrls must be arrays of strings: no error body is kept.")
+    }
     lock.lock()
     capture = (config["captureNetwork"] as? Bool) ?? true
     allowHosts = Set(hosts.map { $0.lowercased() })
+    errorBodyDenyUrls = denyUrls
+    errorBodyUrls = allowUrls
     let reloaded = startedFromJs && starter !== owner
     startedFromJs = true
     starter = owner
@@ -165,7 +180,16 @@ public final class TugboatRN: NSObject {
   @objc public static func instrumentedSession(
     configuration: URLSessionConfiguration, delegate: URLSessionDelegate, queue: OperationQueue
   ) -> URLSession {
-    Tugboat.instrumentedSession(configuration: configuration, delegate: delegate, delegateQueue: queue) { request in
+    // The rules are read for every request, when it finishes (as `networkAllowHosts` is): React Native
+    // builds this session once, so rules captured here would keep the first `start`'s.
+    return Tugboat.instrumentedSession(
+      configuration: configuration, delegate: delegate, delegateQueue: queue,
+      errorBodyUrlRules: {
+        lock.lock()
+        defer { lock.unlock() }
+        return (denyUrls: errorBodyDenyUrls, urls: errorBodyUrls)
+      }
+    ) { request in
       route(of: request)
     }
   }

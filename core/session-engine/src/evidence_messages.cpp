@@ -6,9 +6,11 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "clock.h"
 #include "evidence.h"
+#include "evidence_url_rules.h"
 #include "evidence_value.h"
 #include "modules.h"
 #include "recorder.h"
@@ -202,6 +204,74 @@ bool decode_error_body(const ObjectReader& r, std::optional<ErrorBody>* out,
   return true;
 }
 
+// An array of strings under `key`: nullopt when absent or null.
+bool read_string_list(const ObjectReader& r, const char* key,
+                      std::optional<std::vector<std::string>>* out) {
+  const Value* list = r.get(key);
+  if (list == nullptr) {
+    return true;
+  }
+  if (!list->is_array()) {
+    return r.reject(key, "expected an array of strings");
+  }
+  std::vector<std::string> strings;
+  for (const Value& item : list->items()) {
+    if (!item.is_string()) {
+      return r.reject(key, "expected an array of strings");
+    }
+    strings.push_back(item.as_string());
+  }
+  *out = std::move(strings);
+  return true;
+}
+
+// `requestUrls`: `[{host, path}, ...]`, the request URL then each redirect hop.
+bool read_request_urls(const ObjectReader& r,
+                       std::vector<UrlHostPath>* urls, Error* error) {
+  const Value* list = r.get("requestUrls");
+  if (list == nullptr) {
+    return true;
+  }
+  if (!list->is_array()) {
+    return r.reject("requestUrls", "expected an array of {host, path}");
+  }
+  size_t index = 0;
+  for (const Value& item : list->items()) {
+    const std::string path =
+        r.child("requestUrls") + "[" + std::to_string(index++) + "]";
+    if (!item.is_object()) {
+      return invalid(error, path, "expected {host, path}");
+    }
+    const ObjectReader u(item, path, error);
+    UrlHostPath url;
+    if (!u.check_keys({"host", "path"}) || !u.req_string("host", &url.host) ||
+        !u.req_string("path", &url.path)) {
+      return false;
+    }
+    urls->push_back(std::move(url));
+  }
+  return true;
+}
+
+// Drops the error body when the URL rules do not permit it (BLE-623).
+bool apply_error_body_url_rules(const ObjectReader& r, NetworkCall* call,
+                                Error* error) {
+  std::optional<std::vector<std::string>> deny;
+  std::optional<std::vector<std::string>> allow;
+  std::vector<UrlHostPath> urls;
+  if (!read_string_list(r, "errorBodyDenyUrls", &deny) ||
+      !read_string_list(r, "errorBodyUrls", &allow) ||
+      !read_request_urls(r, &urls, error)) {
+    return false;
+  }
+  const ErrorBodyUrlPolicy policy(deny.value_or(std::vector<std::string>()),
+                                  allow);
+  if (!policy.is_unrestricted() && !policy.permits(urls)) {
+    call->error_body.reset();
+  }
+  return true;
+}
+
 bool decode_outcome(const ObjectReader& r, NetworkOutcome* outcome) {
   std::string name;
   if (!r.req_string("outcome", &name)) {
@@ -224,7 +294,8 @@ std::unique_ptr<Command> decode_network_call(const CommandInput& in,
   std::optional<int64_t> end;
   if (!r.check_keys({"method", "route", "startMonoUs", "endMonoUs",
                      "statusCode", "outcome", "attemptCount",
-                     "errorResponseBody"}) ||
+                     "errorResponseBody", "errorBodyDenyUrls", "errorBodyUrls",
+                     "requestUrls"}) ||
       !r.req_string("method", &call.method) ||
       !r.req_string("route", &call.route) ||
       !decode_mono_us(r, "startMonoUs", &start) ||
@@ -232,7 +303,8 @@ std::unique_ptr<Command> decode_network_call(const CommandInput& in,
       !r.opt_int("statusCode", &call.status_code) ||
       !decode_outcome(r, &call.outcome) ||
       !r.opt_int("attemptCount", &call.attempt_count) ||
-      !decode_error_body(r, &call.error_body, error)) {
+      !decode_error_body(r, &call.error_body, error) ||
+      !apply_error_body_url_rules(r, &call, error)) {
     return nullptr;
   }
   if (!start) {

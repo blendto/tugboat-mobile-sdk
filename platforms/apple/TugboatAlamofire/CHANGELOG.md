@@ -6,6 +6,9 @@ Versioned on its own (ADR 0008).
 
 Unpublished. SwiftPM only (no podspec).
 
+- `TugboatAlamofireMonitor(errorBodyDenyUrls:errorBodyUrls:routeResolver:)` (BLE-623): which request
+  URLs may keep an error body, with `tugboat_dio`'s rules, applied by the engine. Redirect hops come from the
+  request's metrics. Defaults keep every error body.
 - `TugboatAlamofireMonitor(routeResolver:)`: an Alamofire `EventMonitor`
   that records one `network_call` per logical `Request`, with
   `attemptCount` (`retryCount + 1`). It times each request on the host

@@ -330,7 +330,7 @@ error-body normalization, and duration arithmetic, written once in C++:
 | Message | `at` | Input | Records |
 | --- | --- | --- | --- |
 | `evidence.externalEvent` | mono | `{name, source?, policy {mode, allowedKeys?}, parameters?, atMonoUs?}` | `external_event` on the evidence stream, data `{source?, name, parameterKeys, parameters?, capture}` |
-| `evidence.networkCall` | mono | `{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?}` | `network_call` on the evidence stream at its finish (`endMonoUs`), data `{method, route, statusCode?, outcome, durationMs, attemptCount?, errorResponseBody?, errorResponseBodyCapture?}` |
+| `evidence.networkCall` | mono | `{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?, errorBodyDenyUrls?, errorBodyUrls?, requestUrls?}` | `network_call` on the evidence stream at its finish (`endMonoUs`), data `{method, route, statusCode?, outcome, durationMs, attemptCount?, errorResponseBody?, errorResponseBodyCapture?}` |
 
 Both are event-producing and never inherit an action context. An invalid
 name, method, or route, or a call that began before the live session,

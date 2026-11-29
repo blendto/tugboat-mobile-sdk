@@ -56,6 +56,45 @@ final class DataHelperTests: XCTestCase {
     XCTAssertFalse(posts.first?.inputJSON.contains("s3cr3t") ?? true)
   }
 
+  /// BLE-623: the helper hands the engine the rules and the host and path of the request URL and of
+  /// every redirect hop (the middle one included: the per-task delegate has the metrics before
+  /// `data(for:delegate:)` returns). Never the query.
+  func testTheHelperSendsTheErrorBodyUrlRulesAndEveryHop() async throws {
+    NetworkStubProtocol.reset([
+      "/start": .redirect(location: "/hop"), "/hop": .redirect(location: "/final"),
+      "/final": .ok(500, "text/plain", "boom"),
+    ])
+    let session = URLSession(configuration: NetworkStubProtocol.configuration())
+
+    _ = try await Tugboat.data(
+      for: request("/start"), session: session, route: "/start", errorBodyDenyUrls: ["api.example.test/hop"],
+      errorBodyUrls: nil)
+
+    let posts = try await self.posts(1)
+    XCTAssertEqual(posts.count, 1)
+    let input = try XCTUnwrap(posts.first?.input)
+    XCTAssertEqual(input["errorBodyDenyUrls"] as? [String], ["api.example.test/hop"])
+    XCTAssertNil(input["errorBodyUrls"])
+    let urls = try XCTUnwrap(input["requestUrls"] as? [[String: String]])
+    XCTAssertTrue(urls.contains(["host": "api.example.test", "path": "/start"]), "the request URL is sent: \(urls)")
+    XCTAssertTrue(urls.contains(["host": "api.example.test", "path": "/hop"]), "the middle hop is sent: \(urls)")
+    XCTAssertTrue(urls.contains(["host": "api.example.test", "path": "/final"]))
+    XCTAssertFalse(posts.first?.inputJSON.contains("s3cr3t") ?? true, "the query never leaves the adapter")
+  }
+
+  func testTheHelperWithoutRulesSendsNoUrls() async throws {
+    NetworkStubProtocol.reset(["/orders": .ok(500, "text/plain", "boom")])
+    let session = URLSession(configuration: NetworkStubProtocol.configuration())
+
+    _ = try await Tugboat.data(for: request("/orders"), session: session, route: "/orders")
+
+    let posts = try await self.posts(1)
+    let input = try XCTUnwrap(posts.first?.input)
+    XCTAssertNil(input["requestUrls"])
+    XCTAssertNil(input["errorBodyDenyUrls"])
+    XCTAssertEqual(input["errorResponseBody"] as? NSDictionary, ["value": "boom"])
+  }
+
   func testOnAnInstrumentedSessionTheCallIsRecordedOnce() async throws {
     NetworkStubProtocol.reset(["/orders/123": .ok(500, "text/plain", "down")])
     let resolved = LockedBox(0)

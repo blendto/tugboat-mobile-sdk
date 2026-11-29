@@ -17,6 +17,39 @@ public enum TugboatAdapters {
     TugboatNetworkCall.begin(method: method, route: route, channel: .shared)
   }
 
+  /// `beginNetworkCall(method:route:)` for a call whose error body is kept only
+  /// when `errorBodyDenyUrls` and `errorBodyUrls` allow every URL it went
+  /// through (BLE-623; the rules are those of `Tugboat.instrumentedSession`).
+  /// Finish it with `complete(_:statusCode:attemptCount:errorResponseBody:requestUrls:)`.
+  public static func beginNetworkCall(
+    method: String, route: String?, errorBodyDenyUrls: [String], errorBodyUrls: [String]?
+  ) -> TugboatNetworkCall {
+    TugboatNetworkCall.begin(
+      method: method, route: route, channel: .shared,
+      urlRules: ErrorBodyUrlRules(denyUrls: errorBodyDenyUrls, urls: errorBodyUrls))
+  }
+
+  /// The error-body URL lists from untyped option values (React Native's
+  /// `networkErrorBodyDenyUrls` / `networkErrorBodyUrls`). Unset lists restrict
+  /// nothing. A value that is not an array of strings fails closed: `urls` is
+  /// empty, so no body is kept, and `malformed` is true (the host warns once).
+  public static func errorBodyUrlOptions(
+    denyUrls: Any?, urls: Any?
+  ) -> (denyUrls: [String], urls: [String]?, malformed: Bool) {
+    ErrorBodyUrlRules.options(denyUrls: denyUrls, urls: urls)
+  }
+
+  /// Completes a call begun with error-body URL rules. `requestUrls` are the
+  /// request URL and every redirect hop; only each one's host and path are
+  /// read. A nil URL, or an empty list, cannot be judged, so no body is kept.
+  public static func complete(
+    _ call: TugboatNetworkCall, statusCode: Int?, attemptCount: Int?, errorResponseBody: Any?, requestUrls: [URL?]
+  ) {
+    call.complete(
+      statusCode: statusCode, attemptCount: attemptCount, errorResponseBody: errorResponseBody,
+      requestUrls: RequestHostPath.all(requestUrls))
+  }
+
   /// The resolver's route, trimmed as Dart's `String.trim`; nil when it
   /// returns nil or an empty route, or throws.
   public static func route(for request: URLRequest, _ resolver: TugboatRouteResolver) -> String? {

@@ -1,0 +1,42 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "url-allow-no-match-drops",
+  "description": "A non-empty allow list that matches no URL drops the body. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "method": "GET",
+    "route": "/v1/orders/123",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response",
+    "statusCode": 503,
+    "errorResponseBody": {
+      "value": "busy"
+    },
+    "errorBodyUrls": [
+      "api.example.com/v2/*"
+    ],
+    "requestUrls": [
+      {
+        "host": "api.example.com",
+        "path": "/v1/orders/123"
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "method": "GET",
+      "route": "/v1/orders/123",
+      "statusCode": 503,
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

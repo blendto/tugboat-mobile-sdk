@@ -1,7 +1,9 @@
 package com.tugboat.android.evidence
 
+import com.tugboat.android.ErrorBodyUrlRules
 import com.tugboat.android.NetworkCall
 import com.tugboat.android.ParameterPolicy
+import com.tugboat.android.RequestUrl
 import com.tugboat.android.host.HostClock
 import com.tugboat.android.host.HostTime
 
@@ -67,6 +69,8 @@ internal class EvidenceRecorder(
         statusCode: Int?,
         attemptCount: Int?,
         errorResponseBody: Any?,
+        errorBodyUrlRules: ErrorBodyUrlRules? = null,
+        requestUrls: List<RequestUrl>? = null,
     ) {
         if (!isAccepting) return
         val input = NetworkCallInput(
@@ -78,6 +82,8 @@ internal class EvidenceRecorder(
             outcome = outcome,
             attemptCount = attemptCount,
             errorResponseBody = errorResponseBody,
+            errorBodyUrlRules = errorBodyUrlRules,
+            requestUrls = requestUrls,
         )
         post(EvidenceMessages.NETWORK_CALL, encoder.networkCall(input), end)
     }

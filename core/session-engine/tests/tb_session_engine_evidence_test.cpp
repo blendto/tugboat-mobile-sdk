@@ -3,9 +3,13 @@
 // bounded work on pathological inputs (huge counts, exponential cycles).
 // Behaviour itself is pinned by conformance/evidence/.
 #include <chrono>
+#include <fstream>
+#include <sstream>
 #include <string>
 
+#include "conformance_files.h"
 #include "evidence.h"
+#include "evidence_url_rules.h"
 #include "evidence_value.h"
 #include "json.h"
 #include "text.h"
@@ -130,10 +134,36 @@ void test_parameter_counts_stay_bounded() {
 
 }  // namespace
 
+// BLE-623: every raw path a host may send normalises to Dart's form
+// (conformance/url_path_vectors.json, also run by Dart, OkHttp and Swift).
+void test_url_path_vectors() {
+  std::ifstream in(std::string(TB_CONFORMANCE_DIR) + "/" +
+                   conformance::kUrlPathVectorsFile);
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  const Value doc = parse(buffer.str());
+  const Value* vectors = doc.find("vectors");
+  CHECK(vectors && vectors->is_array());
+  size_t count = 0;
+  for (const Value& vector : vectors->items()) {
+    const std::string expected = vector.find("path")->as_string();
+    CHECK_EQ(tugboat::engine::normalize_url_path(expected), expected);
+    for (const char* key : {"rawPath", "okhttpPath", "swiftPath"}) {
+      const Value* raw = vector.find(key);
+      if (raw == nullptr) continue;
+      CHECK_EQ(tugboat::engine::normalize_url_path(raw->as_string()),
+               expected);
+    }
+    ++count;
+  }
+  CHECK(count >= 15);
+}
+
 int main() {
   test_dart_strings();
   test_parse_options();
   test_error_body_cycles_stay_bounded();
   test_parameter_counts_stay_bounded();
+  test_url_path_vectors();
   return unit::finish("evidence");
 }

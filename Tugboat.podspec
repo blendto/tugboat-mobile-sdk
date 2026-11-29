@@ -1,9 +1,13 @@
 # The Swift host (`Tugboat`): the engine host, the UIKit and SwiftUI adapter,
 # capture and the network helpers. Published to CocoaPods trunk from tag
 # `apple-host-v<version>` (publish-apple-sdk.yml). The same sources as the
-# `Tugboat` target in Package.swift; the version is `TugboatVersion.current`.
-# The dependencies are exact: the host needs TugboatCaptureRuntime 0.2.0's
-# maskSupplier capture.
+# `Tugboat` target in Package.swift. `s.version` is the last version published to
+# trunk (0.1.3); `TugboatVersion.current` may be newer, and those newer entries ship
+# vendored in the React Native package, not as a pod. The dependencies are exact: the
+# host needs TugboatCaptureRuntime 0.2.0's maskSupplier capture. The pod pins the trunk
+# engine, TugboatSessionEngine 0.1.1, which rejects the `errorBodyDenyUrls`,
+# `errorBodyUrls` and `requestUrls` fields: a pod build of these sources with error-body
+# URL rules set drops the whole network call (it fails closed, nothing leaks).
 Pod::Spec.new do |s|
   s.name             = 'Tugboat'
   s.version          = '0.1.3'

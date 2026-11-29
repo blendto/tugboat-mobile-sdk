@@ -8,7 +8,7 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 def tugboatAndroidVersion = "0.1.5"
-def tugboatOkhttpVersion = "0.1.0"
+def tugboatOkhttpVersion = "0.1.2"
 
 android {
     namespace "com.tugboat.reactnative"

@@ -54,7 +54,37 @@ internal object EngineEvidenceEncoder : EvidenceEncoder {
         // Bodies of other statuses are never read (4.5).
         val status = call.statusCode
         if (status != null && status >= ERROR_STATUS) writeErrorBody(out, call.errorResponseBody)
+        writeUrlRules(out, call)
         return out.append('}').toString()
+    }
+
+    /** BLE-623: the URL rules and the URLs they judge; the engine decides (evidence-messages.md section 5). */
+    private fun writeUrlRules(out: StringBuilder, call: NetworkCallInput) {
+        val rules = call.errorBodyUrlRules ?: return
+        out.append(",\"errorBodyDenyUrls\":")
+        out.appendJsonStringList(rules.denyUrls)
+        rules.urls?.let {
+            out.append(",\"errorBodyUrls\":")
+            out.appendJsonStringList(it)
+        }
+        call.requestUrls?.let { urls ->
+            out.append(",\"requestUrls\":[")
+            urls.forEachIndexed { index, url ->
+                if (index > 0) out.append(',')
+                out.append("{\"host\":").appendJsonString(url.host)
+                out.append(",\"path\":").appendJsonString(url.path).append('}')
+            }
+            out.append(']')
+        }
+    }
+
+    private fun StringBuilder.appendJsonStringList(items: List<String>): StringBuilder {
+        append('[')
+        items.forEachIndexed { index, item ->
+            if (index > 0) append(',')
+            appendJsonString(item)
+        }
+        return append(']')
     }
 
     /**

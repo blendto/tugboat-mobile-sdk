@@ -52,6 +52,7 @@ set(_tb_engine_sources
   src/evidence_module.cpp
   src/evidence_network.cpp
   src/evidence_parameters.cpp
+  src/evidence_url_rules.cpp
   src/evidence_value.cpp
   src/fingerprint.cpp
   src/flush_pass.cpp

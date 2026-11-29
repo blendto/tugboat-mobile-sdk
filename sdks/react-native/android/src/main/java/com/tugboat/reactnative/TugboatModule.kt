@@ -64,7 +64,10 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         )
         if (config.bool("captureNetwork", true)) {
             val hosts = config.getArray("networkAllowHosts")?.toArrayList()?.mapNotNull { it as? String }.orEmpty()
-            TugboatNetwork.enable(hosts.toSet())
+            // Raw values: a wrong type (or a non-string entry) must keep no error body, not be ignored.
+            val raw = config.toHashMap()
+            val rules = TugboatNetwork.rulesOf(raw["networkErrorBodyDenyUrls"], raw["networkErrorBodyUrls"])
+            TugboatNetwork.enable(hosts.toSet(), rules)
         } else {
             TugboatNetwork.disable()
         }

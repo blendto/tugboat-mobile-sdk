@@ -6,6 +6,7 @@ import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
+import { failClosedErrorBodyUrls } from './errorBodyUrls';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -39,10 +40,33 @@ export interface TugboatConfig {
   captureNetwork?: boolean;
   /** Record only calls to these hosts. Empty (default): every host. */
   networkAllowHosts?: string[];
+  /**
+   * URLs whose HTTP error responses never keep a body (status 400 or more:
+   * the call and its status are still recorded). Each entry is a `host[/path]`
+   * glob: `*` is the only wildcard, a `*` in the host never reaches into the
+   * path, and matching ignores case. Only the host and path of a URL are
+   * compared (never the query). A match always wins over `networkErrorBodyUrls`.
+   * An unusable entry (a scheme, port, query, space, non-ASCII character, ...)
+   * drops every error body, so a typo never leaks one. Every redirect hop is
+   * checked too. The same rules as `tugboat_dio`'s `errorBodyDenyUrls`.
+   * Default: none. Read for every request, so a later `start` applies from then on. A value that
+   * is not an array of strings keeps no error body at all (with one warning). An internationalized
+   * host is matched as its punycode name. Android and iOS.
+   */
+  networkErrorBodyDenyUrls?: string[];
+  /**
+   * When set, only URLs matching one of these `host[/path]` globs keep an error
+   * body (an empty list keeps none; every redirect hop must match). Default
+   * (unset): every URL not denied. Same syntax as `networkErrorBodyDenyUrls`;
+   * the same as `tugboat_dio`'s `errorBodyUrls`. Read for every request; a value that is not an
+   * array of strings keeps no error body at all. Android and iOS.
+   */
+  networkErrorBodyUrls?: string[];
 }
 
 let warned = false;
 let warnedVersion = false;
+let warnedErrorBodyUrls = false;
 
 const supported = Platform.OS === 'android' || Platform.OS === 'ios';
 
@@ -158,7 +182,19 @@ const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
 export const Tugboat = {
   start(config: TugboatConfig): void {
     warnIfMasksUnverified();
-    call('start', () => NativeTugboat!.start({ ...config, sdkVersion: SDK_VERSION }));
+    let safe: TugboatConfig = config;
+    try {
+      // A malformed error-body URL option keeps no error body (fail closed); native also checks.
+      const checked = failClosedErrorBodyUrls(config);
+      safe = checked.config;
+      if (checked.warning != null && !warnedErrorBodyUrls) {
+        warnedErrorBodyUrls = true;
+        console.warn(checked.warning);
+      }
+    } catch {
+      // never throws into the app
+    }
+    call('start', () => NativeTugboat!.start({ ...safe, sdkVersion: SDK_VERSION }));
     // After the native call: a reload's new context clears its navigation inside `start`.
     try {
       navigation.afterStart();

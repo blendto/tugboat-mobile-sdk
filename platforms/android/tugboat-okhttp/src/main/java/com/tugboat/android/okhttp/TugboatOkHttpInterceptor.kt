@@ -1,7 +1,9 @@
 package com.tugboat.android.okhttp
 
+import com.tugboat.android.ErrorBodyUrlRules
 import com.tugboat.android.NetworkCall
 import com.tugboat.android.NetworkFailure
+import com.tugboat.android.RequestUrl
 import com.tugboat.android.Tugboat
 import com.tugboat.android.adapter.TugboatAdapters
 import okhttp3.Call
@@ -59,7 +61,33 @@ import java.io.InterruptedIOException
  * success response bodies, and exception messages. The request and response
  * are passed on unchanged, and nothing Tugboat does throws into the call.
  */
-class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) : Interceptor {
+class TugboatOkHttpInterceptor(
+    private val errorBodyUrlRules: () -> ErrorBodyUrlRules?,
+    private val routeResolver: (Request) -> String?,
+) : Interceptor {
+    /** The default: every error body is retained. */
+    constructor(routeResolver: (Request) -> String?) : this({ null }, routeResolver)
+
+    /**
+     * Keeps an error body only for URLs these rules allow, as `tugboat_dio`'s
+     * `errorBodyDenyUrls` and `errorBodyUrls` do (BLE-623, which has the rules'
+     * exact meaning): `host[/path]` globs, `*` the only wildcard, ignoring case.
+     * A [errorBodyDenyUrls] match always wins; a non-null [errorBodyUrls] allows
+     * only matching URLs (an empty list none); an unusable pattern in
+     * [errorBodyDenyUrls] drops every body. The request URL and every redirect
+     * hop must be allowed. Only each URL's host and path are compared, and
+     * never recorded. The defaults keep every error body.
+     */
+    constructor(
+        errorBodyDenyUrls: List<String> = emptyList(),
+        errorBodyUrls: List<String>? = null,
+        routeResolver: (Request) -> String?,
+    ) : this(rulesOf(errorBodyDenyUrls, errorBodyUrls), routeResolver)
+
+    /** The rules for this call: null (read no URL) when nothing is restricted. */
+    private val urlRules: ErrorBodyUrlRules?
+        get() = errorBodyUrlRules()
+
     @Throws(IOException::class)
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -104,10 +132,38 @@ class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) 
         try {
             val status = response.code()
             val body = if (status >= ERROR_STATUS) readErrorBody(response) else null
-            begun.call.complete(statusCode = status, attemptCount = attemptCount(response), errorResponseBody = body)
+            val rules = if (body != null) urlRules else null
+            begun.call.complete(
+                statusCode = status,
+                attemptCount = attemptCount(response),
+                errorResponseBody = body,
+                errorBodyUrlRules = rules,
+                requestUrls = if (rules != null) requestUrls(response) else null,
+            )
         } catch (_: Throwable) {
             // Observation never affects the call.
         }
+    }
+
+    /**
+     * The host and path of the request URL and of every redirect hop behind
+     * [response] (each hop's request, found on `priorResponse`), or null when
+     * a URL cannot be read, which fails closed. Only the host and path are
+     * read: the host is `HttpUrl`'s ASCII (punycode) host and the path its raw
+     * percent-encoded path, which the engine normalises like Flutter does
+     * (evidence-messages.md section 5); the query and fragment never leave this
+     * function.
+     */
+    private fun requestUrls(response: Response): List<RequestUrl>? = try {
+        val urls = mutableListOf<RequestUrl>()
+        var hop: Response? = response
+        while (hop != null) {
+            urls += requestUrlOf(hop.request().url())
+            hop = hop.priorResponse()
+        }
+        urls
+    } catch (_: Throwable) {
+        null
     }
 
     /** 1 plus the retried (non-redirect) requests behind [response]. */
@@ -197,6 +253,18 @@ private object ActiveCalls {
  * function once the C ABI exports one.
  */
 internal fun dartTrim(value: String): String = value.trim(::isDartWhitespace)
+
+/**
+ * What the engine gets for one URL: `HttpUrl`'s ASCII (punycode) host and its raw percent-encoded
+ * path; the engine normalises the path (`conformance/url_path_vectors.json`).
+ */
+internal fun requestUrlOf(url: okhttp3.HttpUrl): RequestUrl = RequestUrl(url.host().lowercase(), url.encodedPath())
+
+/** Fixed rules for the list constructor: null (no URL is read) when the lists restrict nothing. */
+private fun rulesOf(denyUrls: List<String>, urls: List<String>?): () -> ErrorBodyUrlRules? {
+    val rules = if (denyUrls.isEmpty() && urls == null) null else ErrorBodyUrlRules(denyUrls.toList(), urls?.toList())
+    return { rules }
+}
 
 private fun isDartWhitespace(c: Char): Boolean = when (c.code) {
     in 0x09..0x0D, 0x20, 0x85, 0xA0, 0x1680, in 0x2000..0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF -> true

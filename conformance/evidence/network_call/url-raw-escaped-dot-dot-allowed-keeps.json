@@ -1,0 +1,48 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "url-raw-escaped-dot-dot-allowed-keeps",
+  "description": "The raw path /admin/%2E%2E/public resolves to /public, which an allow list of api.example.com/public allows: the body is kept. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "method": "GET",
+    "route": "/public",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response",
+    "statusCode": 503,
+    "errorResponseBody": {
+      "value": "busy"
+    },
+    "errorBodyUrls": [
+      "api.example.com/public"
+    ],
+    "requestUrls": [
+      {
+        "host": "api.example.com",
+        "path": "/admin/%2E%2E/public"
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "method": "GET",
+      "route": "/public",
+      "statusCode": 503,
+      "outcome": "response",
+      "durationMs": 150,
+      "errorResponseBody": "busy",
+      "errorResponseBodyCapture": {
+        "format": "text",
+        "representation": "native",
+        "truncated": false
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "url-raw-escaped-letter-denied",
+  "description": "The host sends the raw path /%61dmin/users; the engine decodes the escaped unreserved letter (/admin/users) so a deny pattern for /admin/* drops the body, as in Flutter. Run by the engine and by tugboat_dio's Dart error-body URL policy (which parses https://host + path).",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "method": "GET",
+    "route": "/users",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response",
+    "statusCode": 500,
+    "errorResponseBody": {
+      "value": "secret"
+    },
+    "errorBodyDenyUrls": [
+      "api.example.com/admin/*"
+    ],
+    "requestUrls": [
+      {
+        "host": "api.example.com",
+        "path": "/%61dmin/users"
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "method": "GET",
+      "route": "/users",
+      "statusCode": 500,
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}
