@@ -81,8 +81,8 @@ cd ios
 pod install
 echo "::endgroup::"
 
-if grep -q "^  - Tugboat (" Podfile.lock; then
-  echo "::error::Podfile.lock lists a Tugboat pod: the package must not depend on trunk pods."
+if grep -Eq "^  - (Tugboat|TugboatCaptureRuntime) \(" Podfile.lock; then
+  echo "::error::Podfile.lock lists a Tugboat or TugboatCaptureRuntime trunk pod: the package must not depend on trunk pods."
   exit 1
 fi
 grep -q "TugboatReactNative" Podfile.lock || {

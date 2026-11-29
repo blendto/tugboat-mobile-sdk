@@ -17,6 +17,7 @@ on:
       - 'conformance/network/route_patterns.json'
       - 'conformance/url_path_vectors.json'
       - 'tool/ci/build-react-native-ios-from-pack.sh'
+      - 'tool/ci/build-expo-ios-from-pack.sh'
       - 'tool/ci/test-react-native-swift-routes.sh'
       - '.github/workflows/react-native-ios.yml'
   workflow_dispatch:
