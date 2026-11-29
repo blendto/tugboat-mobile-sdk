@@ -115,6 +115,7 @@ final class RnExampleUITests: XCTestCase {
     func point(_ x: Double, _ y: Double) -> XCUICoordinate {
       window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x / 720 * size.width, dy: y / 1560 * size.height))
     }
+    var lastItem: String?  // BLE-749: the list item the script tapped last; `tap Like` taps in its row
     for raw in script.split(separator: "\n") {
       let line = raw.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init)?
         .trimmingCharacters(in: .whitespaces) ?? ""
@@ -125,13 +126,15 @@ final class RnExampleUITests: XCTestCase {
       switch parts[0] {
       case "tap":
         if rest == "Like" {
-          tapLike()
+          tapLike(inRowOf: lastItem)
         } else {
+          if rest.hasPrefix("Item ") { lastItem = rest }
           textElement(rest).tap()
         }
       case "tapat":
         let pieces = rest.split(separator: " ").map(String.init)
         let text = pieces.dropLast(2).joined(separator: " ")
+        if text.hasPrefix("Item ") { lastItem = text }
         let dx = (Double(pieces[pieces.count - 2]) ?? 0) / 720 * size.width
         let dy = (Double(pieces[pieces.count - 1]) ?? 0) / 1560 * size.height
         textElement(text).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: dx, dy: dy)).tap()
@@ -160,8 +163,13 @@ final class RnExampleUITests: XCTestCase {
   /// tap. `firstMatch` would be row 0 even when it is scrolled away, and XCUITest then scrolls it back into view
   /// and taps during that scroll's momentum, which lands as a scroll: pick a hittable row below the chip bar and
   /// wait until it has stopped moving.
-  private func tapLike() {
-    let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", ", Like"))
+  private func tapLike(inRowOf item: String?) {
+    // The row of the item the script tapped just before (its title starts the row's label), so the choice
+    // does not depend on where the list happens to stop scrolling (item 8 or 9 first below the bar); without
+    // such an item, any row.
+    let rows = app.descendants(matching: .any).matching(
+      item.map { NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", $0 + ", ", ", Like") }
+        ?? NSPredicate(format: "label ENDSWITH %@", ", Like"))
     // A row that is hittable can still sit partly under the chip bar above the list, where a tap at its
     // button lands on a chip: take only rows that start below the bar.
     let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Popular")).firstMatch
