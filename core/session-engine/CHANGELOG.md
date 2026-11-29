@@ -24,16 +24,22 @@ the repository, so they get this change.
   encoded), so every host agrees. `conformance/url_path_vectors.json` pins raw URL to host and
   path for the engine, Dart, OkHttp and Swift.
 - Gestures inside a sensitive region (BLE-688, a privacy contract change awaiting
-  sign-off): `input.pointer` (`down`, `up`) and a `scroll` `start` accept
-  `sensitive: true`. The gesture's `interaction` keeps its event, time, `gesture`,
-  `route`, `routeKey` and frames, adds `redaction: "sensitive"` (now a collector
-  key) and records no target fingerprint, target anchor (one sent with the pointer
-  is discarded), position, end position, delta or scale; a scroll records no
-  offsets, scroll anchor or scroll samples, and a navigation that claims the gesture
-  has no `causeTargetFingerprint`. `sensitive` on a pointer `move` or `cancel`, on a
-  scroll `update`, `end` or `overscroll`, or a non-boolean, is `invalid_message`. The
-  engine does nothing different until a host sends `sensitive`; no
-  `interactionSchema`, session schema or fingerprint schema change.
+  sign-off): `input.pointer` (`down`, `up`), `input.panZoom` (`start`, `end`) and a
+  `scroll` `start` accept `sensitive: true`. The gesture's `interaction` keeps its
+  event, time, `gesture`, `route`, `routeKey` and frames, adds `redaction:
+  "sensitive"` (now a collector key) and records no target fingerprint, target
+  anchor (one sent with the pointer is discarded), position, end position, delta or
+  scale. A scroll of a marked scrollable records no offsets, scroll anchor or
+  scroll samples (a sensitive pointer over an ordinary scrollable keeps the
+  samples). A navigation that claims the gesture has no `causeTargetFingerprint`.
+  The mark is sticky per multi-finger gesture: any contact's mark, on `down` or
+  `up`, before the gesture publishes, redacts all of it. A redacted tap's
+  `routeKey` is the engine's visible route, never the discarded anchor's key.
+  `sensitive: null` is absent. `sensitive` on a pointer `move` or `cancel`, on a
+  `panZoom` `update`, on a scroll `update`, `end` or `overscroll`, or a
+  non-boolean, is `invalid_message`. The engine does nothing different until a
+  host sends `sensitive`; no `interactionSchema`, session schema or fingerprint
+  schema change.
 - New conformance fixtures only (`interaction-sensitive-*`,
   `navigation-sensitive-tap-claims-push`, collector `interaction-sensitive-*`,
   `fingerprint/sensitive_hit`); no pinned fixture changed.

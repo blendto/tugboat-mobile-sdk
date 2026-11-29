@@ -71,7 +71,7 @@ files `fingerprint/react_native_*/*.json` and `fingerprint/sensitive_hit/cases.j
 `fingerprint/sensitive_hit/cases.json` (kind `interaction.sensitiveHit`, not an
 envelope fixture; host tests only, the engine and the Dart runner skip it)
 pins the host side of BLE-688: when a host sends `sensitive: true` on a pointer
-`down` or `up` or a scroll `start`. Each case gives a small node tree with
+`down` or `up`, a trackpad `panZoom` `start` or `end`, or a scroll `start`. Each case gives a small node tree with
 bounds and marks, the gesture's point, and the answer. The cases are: a marked
 node, a marked ancestor, padding inside the mark, a sibling outside it, an
 overlay drawn above the region (both answers are allowed: a hit test says

@@ -152,8 +152,8 @@ SwiftUI's verified layer allowlist, where plain colour fills stay visible.
 A mark only adds mask coverage; it never removes any (the shared
 [privacy model](../architecture/native-capture-contracts.md#privacy-model)). It is not a tag:
 it masks pixels, and canonical paths and fingerprints are the same with or
-without it. A gesture that starts inside the mark also stops recording its
-target and position: it keeps its time, route and frames and is marked
+without it. A gesture that starts inside the mark (or that any finger of touches) also stops
+recording its target and position: it keeps its time, route and frames and is marked
 `redaction: "sensitive"`
 ([gestures inside a sensitive region](../architecture/native-capture-contracts.md#gestures-inside-a-sensitive-region)).
 

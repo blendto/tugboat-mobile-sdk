@@ -229,9 +229,10 @@ A gesture whose down point is inside a `sensitive` region (BLE-688) adds
 `gesture`. It has no `targetFingerprint`, no `targetAnchor`, no
 `fingerprintConfidence`, no `targetResolutionFailureReason`, and in `payload` no
 `position`, `endPosition`, `delta`, `scale`, `startOffset` or `endOffset`; a
-scroll in a region records no scroll anchor and no scroll samples, and the
+scroll whose scrollable is in a region records no scroll anchor and no scroll
+samples (a sensitive pointer over an ordinary scrollable keeps them), and the
 `route_change` a redacted gesture causes has no `causeTargetFingerprint`. Its
-event, time, `gesture`, `route`, `routeKey` and frames stay. The key is absent
+event, time, `gesture`, `route`, `routeKey` (the visible route) and frames stay. The key is absent
 on a plain gesture, so `interactionSchema` does not change. The rule, the test
 for "inside" and what remains visible are in
 [native capture contracts](../architecture/native-capture-contracts.md#gestures-inside-a-sensitive-region).
