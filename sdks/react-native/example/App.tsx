@@ -17,6 +17,7 @@ import PaymentScreen from './src/screens/PaymentScreen';
 import ScrollPlaygroundScreen from './src/screens/ScrollPlaygroundScreen';
 import NetworkScreen from './src/screens/NetworkScreen';
 import RealisticScreen from './src/screens/RealisticScreen';
+import TextInputLabScreen from './src/screens/TextInputLabScreen';
 import MaskLabScreen, { MaskLabCoverScreen, MaskLabPushScreen, MaskLabTabsScreen } from './src/screens/MaskLabScreen';
 
 export type RootStackParams = {
@@ -29,6 +30,7 @@ export type RootStackParams = {
   Network: undefined;
   Realistic: undefined;
   MaskLab: undefined;
+  TextInputLab: undefined;
   MaskLabPush: undefined;
   MaskLabCover: undefined;
   MaskLabTabs: undefined;
@@ -94,6 +96,7 @@ export default function App() {
             <Stack.Screen name="Network" component={NetworkScreen} />
             <Stack.Screen name="Realistic" component={RealisticScreen} />
             <Stack.Screen name="MaskLab" component={MaskLabScreen} options={{ title: 'Mask lab' }} />
+            <Stack.Screen name="TextInputLab" component={TextInputLabScreen} options={{ title: 'Text input lab' }} />
             <Stack.Screen name="MaskLabPush" component={MaskLabPushScreen} options={{ title: 'Mask lab push' }} />
             <Stack.Screen name="MaskLabCover" component={MaskLabCoverScreen} options={{ presentation: 'transparentModal', headerShown: false, animation: 'none' }} />
             <Stack.Screen name="MaskLabTabs" component={MaskLabTabsScreen} options={{ title: 'Mask lab tabs' }} />

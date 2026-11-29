@@ -36,6 +36,12 @@
   without it behaves as before (rows are numbered among the attached ones). FlashList is not covered.
   Needs `tugboat-android` 0.1.5 and `Tugboat` 0.1.3, which this version pins.
 
+- Text inputs (BLE-686). A tap on a `TextInput` carries the role token `TextInput` and the anchor fields of
+  other controls, and `captureFocusChanges: true` records `focus {kind}` facts, on Android and iOS, from the
+  native view with no JavaScript. Typed text is in no fact, and every text input, `secureTextEntry` included,
+  is masked in the captured frame. This release checked it on Android and the iOS Simulator and added
+  tests; no host code changed.
+
 ## 0.0.13
 
 - Navigation (BLE-687): the container state (React Navigation, Expo Router) is diffed in
