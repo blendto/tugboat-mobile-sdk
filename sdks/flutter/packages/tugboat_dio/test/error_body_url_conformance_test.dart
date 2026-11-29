@@ -3,9 +3,14 @@
 // the same files, so native adapters and Flutter keep one set of rules.
 //
 // The fixture input carries the rules (`errorBodyDenyUrls`, `errorBodyUrls`)
-// and the host and path of the request URL and of each redirect hop
-// (`requestUrls`). The expected `data` keeps the error body exactly when the
-// policy permits every URL.
+// and the host and the raw percent-encoded path of the request URL and of
+// each redirect hop (`requestUrls`), as a native host sends them; the engine
+// normalises the path, and here the URL is parsed from them as Dart does. The
+// expected `data` keeps the error body exactly when the policy permits every
+// URL.
+//
+// `conformance/url_path_vectors.json` pins how a raw URL reads (host and
+// normalised path); the C++ engine, OkHttp and Swift run it too.
 import 'dart:convert';
 import 'dart:io';
 
@@ -23,13 +28,7 @@ bool _retained(Map<String, Object?> input) {
   if (policy.isUnrestricted) return true;
   final urls = (input['requestUrls'] as List<Object?>? ?? const [])
       .cast<Map<String, Object?>>()
-      .map(
-        (url) => Uri(
-          scheme: 'https',
-          host: url['host']! as String,
-          path: url['path']! as String,
-        ),
-      )
+      .map((url) => Uri.parse('https://${url['host']}${url['path']}'))
       .toList();
   // No URL: the host could not read one, so a restricted policy fails closed.
   if (urls.isEmpty) return false;
@@ -77,4 +76,32 @@ void main() {
       );
     });
   }
+
+  group('url_path_vectors.json', () {
+    final vectors =
+        ((jsonDecode(
+                  File(
+                    '../../../../conformance/url_path_vectors.json',
+                  ).readAsStringSync(),
+                )
+                as Map<String, Object?>)['vectors']!
+            as List<Object?>)
+        .cast<Map<String, Object?>>();
+
+    test('has the vectors', () {
+      expect(vectors.length, greaterThanOrEqualTo(15));
+    });
+
+    for (final vector in vectors) {
+      test(vector['name']! as String, () {
+        final subject = hostAndPathOf(Uri.parse(vector['url']! as String));
+        expect(
+          subject.host,
+          (vector['dartHost'] ?? vector['host']) as String,
+          reason: 'host',
+        );
+        expect(subject.path, vector['path'], reason: 'path');
+      });
+    }
+  });
 }

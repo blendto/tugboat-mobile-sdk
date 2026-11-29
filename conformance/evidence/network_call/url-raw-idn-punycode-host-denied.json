@@ -1,0 +1,42 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "url-raw-idn-punycode-host-denied",
+  "description": "Hosts send an IDN host in its ASCII (punycode) form, so an ASCII deny pattern can name it: xn--bcher-kva.example/admin/* drops the body. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "method": "GET",
+    "route": "/admin/users",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response",
+    "statusCode": 500,
+    "errorResponseBody": {
+      "value": "secret"
+    },
+    "errorBodyDenyUrls": [
+      "xn--bcher-kva.example/admin/*"
+    ],
+    "requestUrls": [
+      {
+        "host": "xn--bcher-kva.example",
+        "path": "/admin/users"
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "method": "GET",
+      "route": "/admin/users",
+      "statusCode": 500,
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

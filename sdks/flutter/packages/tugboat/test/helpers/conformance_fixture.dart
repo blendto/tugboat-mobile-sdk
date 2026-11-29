@@ -100,6 +100,10 @@ const conformanceReactNativeListItemFile =
 const conformanceInteractionPayloadVectorsFile =
     'interaction_payload_vectors.json';
 
+/// Raw URL to the host and path of the per-URL error-body rules (BLE-623),
+/// run by tugboat_dio, the engine and the native hosts. Not a fixture.
+const conformanceUrlPathVectorsFile = 'url_path_vectors.json';
+
 /// Shared `engine.scenario` configuration presets, shared with the C++
 /// runner (conformance/README.md "Presets"). Not a fixture.
 const conformancePresetsFile = 'engine/presets.json';
@@ -177,6 +181,7 @@ List<File> listFixtureFiles(Directory root) {
             relative != conformanceRetryAfterVectorsFile &&
             relative != conformanceCaptureIdVectorsFile &&
             relative != conformanceInteractionPayloadVectorsFile &&
+            relative != conformanceUrlPathVectorsFile &&
             relative != conformanceReactNativeTestIdFile &&
             relative != conformanceReactNativeMaskFile &&
             relative != conformanceReactNativeListItemFile &&

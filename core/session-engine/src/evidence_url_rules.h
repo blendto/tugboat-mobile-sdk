@@ -19,12 +19,21 @@ struct UrlGlob {
 };
 
 // The host and path of one URL as the host reads them (request URL first,
-// then each redirect hop). Matching lowercases both (ASCII) and treats an
-// empty path as `/`.
+// then each redirect hop): the ASCII (punycode) host and the raw
+// percent-encoded path, which `permits` normalises with
+// `normalize_url_path`. Matching lowercases both (ASCII).
 struct UrlHostPath {
   std::string host;
   std::string path;
 };
+
+// A URL path in the form Dart's `hostAndPathOf` reads it (BLE-623): the raw
+// percent-encoded path a host sends, with escapes of unreserved characters
+// decoded (`%61` -> `a`, `%2e` -> `.`), `.` and `..` segments resolved (RFC
+// 3986, before runs of `/` are collapsed), runs of `/` collapsed, `[` and `]`
+// encoded as `%5B` and `%5D`, and `/` when empty. Case is left alone (the
+// matcher lowercases both sides).
+std::string normalize_url_path(std::string_view raw_path);
 
 // Dart `compileUrlGlob`: nullopt when the pattern is unusable.
 std::optional<UrlGlob> compile_url_glob(std::string_view pattern);

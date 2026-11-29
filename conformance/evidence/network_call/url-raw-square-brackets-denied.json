@@ -1,0 +1,42 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "url-raw-square-brackets-denied",
+  "description": "A raw [ or ] in the path reads as %5B / %5D, as Dart does: a deny pattern written api.example.com/a%5Bb%5D/* drops the body for the raw path /a[b]/c. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "method": "GET",
+    "route": "/c",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response",
+    "statusCode": 500,
+    "errorResponseBody": {
+      "value": "secret"
+    },
+    "errorBodyDenyUrls": [
+      "api.example.com/a%5Bb%5D/*"
+    ],
+    "requestUrls": [
+      {
+        "host": "api.example.com",
+        "path": "/a[b]/c"
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "method": "GET",
+      "route": "/c",
+      "statusCode": 500,
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <utility>
+#include <vector>
 
 #include "text.h"
 
@@ -123,11 +124,11 @@ bool glob_matches(std::string_view glob, std::string_view text) {
   return true;
 }
 
+// `url.path` is already normalised (see `permits`).
 bool glob_hits(const UrlGlob& glob, const UrlHostPath& url) {
   if (!glob_matches(glob.host, lower_ascii(url.host))) return false;
   if (!glob.path) return true;
-  return glob_matches(*glob.path,
-                      lower_ascii(url.path.empty() ? "/" : url.path));
+  return glob_matches(*glob.path, lower_ascii(url.path));
 }
 
 bool any_hit(const std::vector<UrlGlob>& globs, const UrlHostPath& url) {
@@ -153,6 +154,59 @@ std::vector<UrlGlob> compile_all(const std::vector<std::string>& patterns,
 }
 
 }  // namespace
+
+std::string normalize_url_path(std::string_view raw_path) {
+  // Unreserved escapes decoded and `[` `]` encoded first, as `Uri.parse` does.
+  std::string path;
+  for (size_t i = 0; i < raw_path.size(); ++i) {
+    const char c = raw_path[i];
+    if (c == '%' && i + 2 < raw_path.size() && is_hex(raw_path[i + 1]) &&
+        is_hex(raw_path[i + 2])) {
+      const char decoded = static_cast<char>(hex_value(raw_path[i + 1]) * 16 +
+                                             hex_value(raw_path[i + 2]));
+      if (decoded == '-' || decoded == '.' || decoded == '_' ||
+          decoded == '~' || is_alnum(decoded)) {
+        path.push_back(decoded);
+      } else {
+        path.append(raw_path.substr(i, 3));
+      }
+      i += 2;
+    } else if (c == '[') {
+      path += "%5B";
+    } else if (c == ']') {
+      path += "%5D";
+    } else {
+      path.push_back(c);
+    }
+  }
+  // Dot segments (RFC 3986 remove_dot_segments: `..` drops the previous
+  // segment, an empty one included), then runs of `/` collapse.
+  std::vector<std::string> kept;
+  std::string_view rest = path;
+  if (!rest.empty() && rest[0] == '/') rest.remove_prefix(1);
+  bool trailing_dot = false;
+  size_t start = 0;
+  while (start <= rest.size()) {
+    size_t end = rest.find('/', start);
+    if (end == std::string_view::npos) end = rest.size();
+    const std::string_view segment = rest.substr(start, end - start);
+    trailing_dot = segment.empty() || segment == "." || segment == "..";
+    if (segment == "..") {
+      if (!kept.empty()) kept.pop_back();
+    } else if (segment != ".") {
+      kept.emplace_back(segment);
+    }
+    start = end + 1;
+  }
+  std::string out;
+  for (const std::string& segment : kept) {
+    if (segment.empty()) continue;
+    out += '/';
+    out += segment;
+  }
+  if (trailing_dot && !out.empty()) out += '/';
+  return out.empty() ? "/" : out;
+}
 
 std::optional<UrlGlob> compile_url_glob(std::string_view pattern) {
   const std::string_view trimmed = dart_trim(pattern);
@@ -183,9 +237,11 @@ ErrorBodyUrlPolicy::ErrorBodyUrlPolicy(
   }
 }
 
-bool ErrorBodyUrlPolicy::permits(const std::vector<UrlHostPath>& urls) const {
-  if (deny_all_ || urls.empty()) return false;
-  for (const UrlHostPath& url : urls) {
+bool ErrorBodyUrlPolicy::permits(
+    const std::vector<UrlHostPath>& raw_urls) const {
+  if (deny_all_ || raw_urls.empty()) return false;
+  for (const UrlHostPath& raw : raw_urls) {
+    const UrlHostPath url{raw.host, normalize_url_path(raw.path)};
     if (any_hit(deny_, url)) return false;
     if (allow_ && !any_hit(*allow_, url)) return false;
   }

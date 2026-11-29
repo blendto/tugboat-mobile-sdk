@@ -1,0 +1,42 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.networkCall",
+  "name": "url-raw-slashes-before-dot-dot-denied",
+  "description": "The raw path /a//../b resolves its dot segments before runs of / collapse (/a/b), as Dart does: a deny pattern for api.example.com/a/* drops the body. Collapsing // first would give /b and miss. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 7
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "method": "GET",
+    "route": "/b",
+    "startMonoUs": 2000000,
+    "endMonoUs": 2150500,
+    "outcome": "response",
+    "statusCode": 500,
+    "errorResponseBody": {
+      "value": "secret"
+    },
+    "errorBodyDenyUrls": [
+      "api.example.com/a/*"
+    ],
+    "requestUrls": [
+      {
+        "host": "api.example.com",
+        "path": "/a//../b"
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "method": "GET",
+      "route": "/b",
+      "statusCode": 500,
+      "outcome": "response",
+      "durationMs": 150
+    }
+  }
+}

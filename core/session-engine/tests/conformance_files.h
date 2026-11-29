@@ -16,6 +16,11 @@ constexpr char kCaptureIdVectorsFile[] = "capture_id_vectors.json";
 constexpr char kInteractionPayloadVectorsFile[] =
     "interaction_payload_vectors.json";
 
+// Raw URL to the host and path the per-URL error-body rules compare (BLE-623):
+// the engine checks its path normalisation, Dart, OkHttp and Swift check how
+// they read a URL.
+constexpr char kUrlPathVectorsFile[] = "url_path_vectors.json";
+
 // Accepted and rejected React Native testIDs, read by the platform hosts' tests
 // (Android now, Swift in BLE-683); the engine neither reads nor runs it.
 constexpr char kReactNativeTestIdFile[] =

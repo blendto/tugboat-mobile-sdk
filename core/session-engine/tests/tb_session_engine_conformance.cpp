@@ -257,6 +257,7 @@ int main(int argc, char** argv) {
           relative != conformance::kRetryAfterVectorsFile &&
           relative != conformance::kCaptureIdVectorsFile &&
           relative != conformance::kInteractionPayloadVectorsFile &&
+          relative != conformance::kUrlPathVectorsFile &&
           relative != conformance::kReactNativeTestIdFile &&
           relative != conformance::kReactNativeMaskFile &&
           relative != conformance::kReactNativeListItemFile &&

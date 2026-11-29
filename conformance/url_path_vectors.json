@@ -1,0 +1,26 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.urlPathVectors",
+  "description": "Raw URL to the host and path that the per-URL error-body rules compare (BLE-623). Not an envelope fixture. `host` and `path` are the normal form: the lowercased ASCII (punycode) host, and the path as Dart's hostAndPathOf reads it (escapes of unreserved characters decoded, dot segments resolved before runs of `/` collapse, `[` and `]` encoded, `/` when empty). Four runners share this file. Dart (tugboat_dio) parses `url` with Uri.parse and expects `dartHost` (default `host`) and `path`. The C++ engine normalises every raw path below with normalize_url_path and expects `path`. Android (OkHttp HttpUrl) and Swift (URL) extract the host and the raw percent-encoded path a host sends the engine from `url` and expect `host` and `okhttpPath` / `swiftPath` (default `path`), so a platform that reads a URL differently is pinned, not silently different. Hosts send the raw path and the engine normalises it, so every raw form must normalise to `path`.",
+  "vectors": [
+    { "name": "plain", "url": "https://api.example.com/v1/orders", "host": "api.example.com", "path": "/v1/orders" },
+    { "name": "empty-path", "url": "https://api.example.com", "host": "api.example.com", "path": "/", "okhttpPath": "/", "swiftPath": "" },
+    { "name": "root", "url": "https://api.example.com/", "host": "api.example.com", "path": "/" },
+    { "name": "host-case-port-query-fragment", "url": "https://API.Example.COM:8443/x?token=SECRET#frag", "host": "api.example.com", "path": "/x" },
+    { "name": "escaped-letter", "url": "https://api.example.com/%61dmin/users", "host": "api.example.com", "path": "/admin/users" },
+    { "name": "escaped-tilde", "url": "https://api.example.com/%7Eadmin/x", "host": "api.example.com", "path": "/~admin/x" },
+    { "name": "escaped-dot-in-segment", "url": "https://api.example.com/a%2e/b", "host": "api.example.com", "path": "/a./b" },
+    { "name": "escaped-dot-dot-segment", "url": "https://api.example.com/admin/%2e%2e/public", "host": "api.example.com", "path": "/public", "okhttpPath": "/public", "swiftPath": "/admin/%2e%2e/public" },
+    { "name": "escaped-single-dot-segment", "url": "https://api.example.com/admin/%2E/x", "host": "api.example.com", "path": "/admin/x", "okhttpPath": "/admin/x", "swiftPath": "/admin/%2E/x" },
+    { "name": "escaped-reserved-kept", "url": "https://api.example.com/a%2Fb/c", "host": "api.example.com", "path": "/a%2Fb/c" },
+    { "name": "dot-dot-then-slashes", "url": "https://api.example.com/a//../b", "host": "api.example.com", "path": "/a/b", "okhttpPath": "/a/b", "swiftPath": "/a//../b" },
+    { "name": "double-slash", "url": "https://api.example.com/admin//users", "host": "api.example.com", "path": "/admin/users" },
+    { "name": "dot-segment", "url": "https://api.example.com/a/./b", "host": "api.example.com", "path": "/a/b", "okhttpPath": "/a/b", "swiftPath": "/a/./b" },
+    { "name": "trailing-dot-dot", "url": "https://api.example.com/a/b/..", "host": "api.example.com", "path": "/a/", "okhttpPath": "/a/", "swiftPath": "/a/b/.." },
+    { "name": "dot-dot-above-root", "url": "https://api.example.com/a/../../b", "host": "api.example.com", "path": "/b", "okhttpPath": "/b", "swiftPath": "/a/../../b" },
+    { "name": "trailing-slash", "url": "https://api.example.com/a/b/", "host": "api.example.com", "path": "/a/b/" },
+    { "name": "square-brackets", "url": "https://api.example.com/a[b]/c", "host": "api.example.com", "path": "/a%5Bb%5D/c", "okhttpPath": "/a[b]/c", "swiftPath": "/a%5Bb%5D/c" },
+    { "name": "idn-host", "url": "https://bücher.example/admin", "host": "xn--bcher-kva.example", "dartHost": "b%c3%bccher.example", "path": "/admin" },
+    { "name": "punycode-host", "url": "https://xn--bcher-kva.example/admin", "host": "xn--bcher-kva.example", "path": "/admin" }
+  ]
+}
