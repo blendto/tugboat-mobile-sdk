@@ -52,6 +52,13 @@ jobs:
       - name: Install NDK and CMake
         run: |
           yes | sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0"
+      # Robolectric's android-all jars (BLE-742): cached so warm runs do not reach
+      # Maven Central (HTTP 429). Same key as react-native-ios.yml, which shares it.
+      - name: Restore Robolectric android-all jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.14.1-sdk23-25-26-28-29-34-35-${{ runner.os }}
       - name: Build runtime, tests, local Maven, sample
         env:
           # Pull requests: the capture runtime only. Nightly and manual runs: all modules.
@@ -80,3 +87,6 @@ jobs:
       - name: Check release AAR sizes
         if: github.event_name != 'pull_request'
         run: bash tool/ci/check-binary-size.sh aar
+      - name: Robolectric jars after the tests (cache evidence)
+        if: always()
+        run: find ~/.m2/repository/org/robolectric -name '*.jar' -exec ls -l --time-style=+%F_%T {} + || echo "no Robolectric jars"
