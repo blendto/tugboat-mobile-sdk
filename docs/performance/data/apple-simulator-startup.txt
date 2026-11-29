@@ -1,0 +1,36 @@
+# launch 1
+start_ms=7.6 state=active proc_to_launch_ms=1713.3
+session_start_ms=33.2 proc_to_launch_ms=1713.3
+# launch 2
+start_ms=5.9 state=active proc_to_launch_ms=1639.4
+session_start_ms=54.6 proc_to_launch_ms=1639.4
+# launch 3
+start_ms=5.0 state=active proc_to_launch_ms=1750.1
+session_start_ms=276.5 proc_to_launch_ms=1750.1
+# launch 4
+start_ms=4.9 state=active proc_to_launch_ms=1584.4
+session_start_ms=21.2 proc_to_launch_ms=1584.4
+# launch 5
+start_ms=5.4 state=active proc_to_launch_ms=8758.1
+session_start_ms=22.7 proc_to_launch_ms=8758.1
+# launch 6
+start_ms=3.7 state=active proc_to_launch_ms=1282.0
+session_start_ms=13.2 proc_to_launch_ms=1282.0
+# launch 7
+start_ms=4.1 state=active proc_to_launch_ms=1741.4
+session_start_ms=23.8 proc_to_launch_ms=1741.4
+# launch 8
+start_ms=3.5 state=active proc_to_launch_ms=1128.9
+session_start_ms=13.5 proc_to_launch_ms=1128.9
+# launch 9
+start_ms=3.5 state=active proc_to_launch_ms=1128.2
+session_start_ms=14.1 proc_to_launch_ms=1128.2
+# launch 10
+start_ms=3.9 state=active proc_to_launch_ms=1281.7
+session_start_ms=13.7 proc_to_launch_ms=1281.7
+# launch 11
+start_ms=4.3 state=active proc_to_launch_ms=1354.4
+session_start_ms=683.6 proc_to_launch_ms=1354.4
+# launch 12
+start_ms=4.8 state=active proc_to_launch_ms=1944.5
+session_start_ms=494.6 proc_to_launch_ms=1944.5

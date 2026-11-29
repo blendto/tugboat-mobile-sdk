@@ -73,3 +73,10 @@ jobs:
           cache: true
       - name: Flutter plugin against the pinned and the in-repo runtime
         run: bash tool/ci/verify-flutter-plugin-runtime.sh
+      # Last step, so a size mismatch cannot skip the checks above.
+      # Release AAR sizes (all four modules are built above) against
+      # tool/ci/binary-size-baseline.csv; nightly and manual runs only, where
+      # every module is built. Per-app APK and iOS numbers: docs/performance.
+      - name: Check release AAR sizes
+        if: github.event_name != 'pull_request'
+        run: bash tool/ci/check-binary-size.sh aar

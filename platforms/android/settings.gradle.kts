@@ -34,6 +34,11 @@ include(":tugboat-sample")
 include(":tugboat-compose")
 include(":tugboat-okhttp")
 
+// Measurement-only app for docs/performance (BLE-632); built only with -Ptugboat.sizeProbe=<variant>.
+if (providers.gradleProperty("tugboat.sizeProbe").isPresent) {
+    include(":size-probe")
+}
+
 val runtimeVersion =
     java.util.Properties()
         .apply { rootDir.resolve("gradle.properties").inputStream().use(::load) }

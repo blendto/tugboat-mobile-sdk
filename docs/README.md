@@ -52,6 +52,7 @@ gates, canaries) are not listed below.
 ## Performance
 
 - [CPU capture baseline](performance/cpu-capture-baseline.md) — comparison contract and JPEG envelope, not a device-lab result
+- [Binary size and cold start](performance/binary-size-and-cold-start.md) — what each Tugboat piece adds to an Android or iOS app, launch cost on a low-end Android phone, and the size regression check
 
 ## Releases
 
