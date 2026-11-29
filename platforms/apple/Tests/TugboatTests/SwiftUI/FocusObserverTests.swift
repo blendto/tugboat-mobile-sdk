@@ -55,6 +55,28 @@ final class FocusObserverTests: XCTestCase {
     XCTAssertEqual(kinds, ["text_input"])
   }
 
+  /// BLE-686: React Native's `TextInput` wraps an `RCTUITextField` / `RCTUITextView` (a `UITextField` /
+  /// `UITextView` subclass), so its editing notifications are the focus signal with no JavaScript.
+  func testSubclassedFieldsAndTheirTypedTextAreOnlyAKind() {
+    final class ReactTextField: UITextField {}
+    final class ReactTextView: UITextView {}
+    let field = ReactTextField()
+    field.isSecureTextEntry = true
+    field.text = "hunter2"
+    center.post(name: UITextField.textDidBeginEditingNotification, object: field)
+    center.post(name: UITextField.textDidEndEditingNotification, object: field)
+    center.post(name: UITextView.textDidBeginEditingNotification, object: ReactTextView())
+    observer.onFrame()
+    center.post(name: UITextView.textDidEndEditingNotification, object: nil)
+    clock.advance(ms: 16)
+    observer.onFrame()
+    XCTAssertEqual(kinds, ["text_input", "none"])
+    for fact in facts {
+      XCTAssertEqual(Set(fact.decodedInput.keys), ["kind"])
+      XCTAssertFalse(String(describing: fact.decodedInput).contains("hunter2"))
+    }
+  }
+
   func testStopRemovesTheObservers() {
     observer.stop(center: center)
     center.post(name: UITextField.textDidBeginEditingNotification, object: UITextField())
