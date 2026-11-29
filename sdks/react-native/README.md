@@ -220,8 +220,9 @@ Network:
   with `/`), an empty, `.` or `..` segment, a `:name` that is not a letter or `_` followed by letters,
   digits and `_`, a character a path does not keep as typed (a space, a non-ASCII character, `[`, `]`,
   `{`, ...), or more than 256 characters, is refused: it is skipped with one warning, and unmatched paths
-  are then not recorded (as with `'drop'`), so a typo never records the raw path it was written to
-  replace. The same holds for a `networkRoutes` that is not an array of strings and a
+  are then not recorded (as with `'drop'`), so a refused pattern never records the raw path it was written
+  to replace. A well-formed pattern that matches nothing (`/order/:id` for `/orders/...`) does not turn
+  that on: its paths are recorded as their path, so check the collector after you add a route. The same holds for a `networkRoutes` that is not an array of strings and a
   `networkUnmatchedRoutes` that is neither `'path'` nor `'drop'`. Read for every request; a later `start`
   applies from then on. The same cases (`conformance/network/route_patterns.json`) run on Android, iOS and
   in `npm test`.

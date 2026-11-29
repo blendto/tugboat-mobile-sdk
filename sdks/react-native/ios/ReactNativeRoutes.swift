@@ -15,8 +15,9 @@ import Foundation
 ///   against `conformance/url_path_vectors.json`), then one trailing `/` is ignored. A segment that
 ///   still holds a `%` escape is one segment and matches `:name`.
 /// - A pattern with a `?`, `#` or `%`, a host, an empty or dot segment, or a character a path does not
-///   keep as typed is refused: skipped, with one warning, and `drop` is turned on so a typo never
-///   records the raw path it was written to replace. A `networkRoutes` that is not an array of strings
+///   keep as typed is refused: skipped, with one warning, and `drop` is turned on so a refused pattern
+///   never records the raw path it was written to replace. (A well-formed pattern that matches nothing
+///   does not turn it on: its paths are recorded under `path`.) A `networkRoutes` that is not an array of strings
 ///   or a `networkUnmatchedRoutes` that is neither `path` nor `drop` fails closed the same way.
 ///
 /// This file imports nothing from the Swift host, so the example's unit tests compile it on its own.
@@ -57,7 +58,7 @@ struct ReactNativeRoutes {
         for pattern in list.compactMap({ $0 as? String }) {
           if let segments = compile(pattern) {
             compiled.append(segments)
-            kept.append(pattern)
+            kept.append(recordedRoute(pattern))
           } else {
             drop = true
             problems.append("refused route pattern \(describe(pattern))")
@@ -96,6 +97,11 @@ struct ReactNativeRoutes {
       if let literal = segment.literal, literal != segments[index] { return false }
     }
     return true
+  }
+
+  /// The route a call is recorded with: the pattern as written, minus one trailing `/` (matching ignores it).
+  static func recordedRoute(_ pattern: String) -> String {
+    pattern.utf16.count > 1 && pattern.hasSuffix("/") ? String(pattern.dropLast()) : pattern
   }
 
   /// The compiled pattern, or nil when it is refused.

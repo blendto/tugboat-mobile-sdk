@@ -31,8 +31,9 @@ package com.tugboat.reactnative
  * sub-delimiter characters, `:` and `@` (a path with any other character reaches the engine
  * percent-encoded and would never match), or it is longer than the engine's 256-character route
  * limit. A refused pattern is skipped, and [warning] says so, once. Because the application meant
- * that pattern to hide a path, any refused pattern also turns on `'drop'` for the others: a typo
- * never records the raw path it was written to replace. A `networkRoutes` that is not a list of
+ * that pattern to hide a path, any refused pattern also turns on `'drop'` for the others: a refused
+ * pattern never records the raw path it was written to replace. (A well-formed pattern that matches
+ * nothing, such as `/order/:id` for `/orders/...`, does not: its paths are recorded under `'path'`.) A `networkRoutes` that is not a list of
  * strings, or a `networkUnmatchedRoutes` that is neither `"path"` nor `"drop"`, fails closed the
  * same way.
  */
@@ -103,7 +104,7 @@ internal class RoutePatterns private constructor(
                             problems += "refused route pattern ${describe(pattern)}"
                         } else {
                             compiled += segments
-                            kept += pattern
+                            kept += recordedRoute(pattern)
                         }
                     }
                 }
@@ -121,6 +122,10 @@ internal class RoutePatterns private constructor(
             if (compiled.isEmpty() && !drop) return NONE
             return RoutePatterns(compiled, kept, drop, warning)
         }
+
+        /** The route a call is recorded with: the pattern as written, minus one trailing `/` (matching ignores it). */
+        internal fun recordedRoute(pattern: String): String =
+            if (pattern.length > 1 && pattern.endsWith("/")) pattern.dropLast(1) else pattern
 
         /** The compiled pattern, or null when it is refused. */
         internal fun compile(pattern: String): List<Segment>? {

@@ -79,8 +79,9 @@ export interface TugboatConfig {
    * route otherwise). A pattern is a path of plain segments: one with a `?`, `#` or `%`, a host or
    * scheme, an empty, `.` or `..` segment, or a character a path does not keep as typed is refused
    * with one warning, and unmatched paths are then not recorded (as with `networkUnmatchedRoutes:
-   * 'drop'`) so a typo never records the raw path it was meant to replace. A value that is not an
-   * array of strings is refused the same way. Default: none (every path is its own route). Read
+   * 'drop'`) so a refused pattern never records the raw path it was meant to replace. A well-formed
+   * pattern that matches nothing does not: its paths are recorded as their path. A value that is not
+   * an array of strings is refused the same way. Default: none (every path is its own route). Read
    * for every request; a later `start` applies from then on. Android and iOS.
    */
   networkRoutes?: string[];

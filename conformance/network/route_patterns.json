@@ -1,7 +1,7 @@
 {
   "fixtureFormat": 1,
   "kind": "network.routePatterns",
-  "description": "BLE-671: the route a React Native network call is recorded with. Each case gives the start options `networkRoutes` and `networkUnmatchedRoutes` (any JSON, as JavaScript sends them; absent is unset), the raw percent-encoded URL `path` the host reads (OkHttp encodedPath, Swift percentEncodedPath; never a query) and the `route` recorded: a pattern, the raw path itself (an unmatched path with 'path', the default), or null (nothing is recorded). `warns` (default false) is whether the options are refused with one warning. A pattern is a path of plain segments, `:name` matches one segment, the first match wins, the path is normalised as the engine's normalize_url_path does (conformance/url_path_vectors.json), one trailing `/` is ignored. A refused pattern is skipped and turns on 'drop', and a malformed option fails closed the same way. Not an envelope fixture: run by the Android (RoutePatternsTest) and Swift (ReactNativeRoutesTests) React Native hosts and by npm test; the engine and the Dart runner skip it.",
+  "description": "BLE-671: the route a React Native network call is recorded with. Each case gives the start options `networkRoutes` and `networkUnmatchedRoutes` (any JSON, as JavaScript sends them; absent is unset), the raw percent-encoded URL `path` the host reads (OkHttp encodedPath, Swift percentEncodedPath; never a query) and the `route` recorded: a pattern, the raw path itself (an unmatched path with 'path', the default), or null (nothing is recorded). `warns` (default false) is whether the options are refused with one warning. A pattern is a path of plain segments, `:name` matches one segment, the first match wins, the path is normalised as the engine's normalize_url_path does (conformance/url_path_vectors.json), one trailing `/` is ignored in matching, and the recorded route is the pattern without it (the root `/` is kept). A refused pattern is skipped and turns on 'drop', and a malformed option fails closed the same way; a well-formed pattern that matches nothing does not. Not an envelope fixture: run by the Android (RoutePatternsTest) and Swift (ReactNativeRoutesTests) React Native hosts and by npm test; the engine and the Dart runner skip it.",
   "cases": [
     {"name": "param-matches-one-segment", "networkRoutes": ["/orders/:id"], "path": "/orders/123", "route": "/orders/:id"},
     {"name": "param-takes-any-characters-but-slash", "networkRoutes": ["/orders/:id"], "path": "/orders/a-b_c.d~e@f", "route": "/orders/:id"},
@@ -23,7 +23,8 @@
     {"name": "param-needs-a-non-empty-segment", "networkRoutes": ["/orders/:id"], "path": "/orders/", "route": "/orders/"},
     {"name": "pattern-must-cover-the-whole-path", "networkRoutes": ["/orders"], "path": "/orders/123", "route": "/orders/123"},
     {"name": "trailing-slash-on-the-path-is-ignored", "networkRoutes": ["/orders/:id"], "path": "/orders/123/", "route": "/orders/:id"},
-    {"name": "trailing-slash-on-the-pattern-is-ignored", "networkRoutes": ["/orders/:id/"], "path": "/orders/123", "route": "/orders/:id/"},
+    {"name": "trailing-slash-on-the-pattern-is-ignored", "networkRoutes": ["/orders/:id/"], "path": "/orders/123", "route": "/orders/:id"},
+    {"name": "trailing-slash-on-the-root-pattern-is-kept", "networkRoutes": ["/"], "path": "/", "route": "/"},
     {"name": "dot-segment", "networkRoutes": ["/orders/:id"], "path": "/orders/./123", "route": "/orders/:id"},
     {"name": "dot-dot-segment-resolved", "networkRoutes": ["/orders/:id"], "path": "/orders/x/../123", "route": "/orders/:id"},
     {"name": "dot-dot-leaves-the-pattern", "networkRoutes": ["/orders/:id"], "path": "/orders/../admin/123", "route": "/orders/../admin/123"},

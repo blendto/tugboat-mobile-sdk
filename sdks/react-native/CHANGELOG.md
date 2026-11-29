@@ -11,8 +11,9 @@
   segments resolved, runs of `/` collapsed, unreserved `%` escapes decoded); the query is never read. A
   segment with other `%` escapes matches `:name`, which records a path the engine would otherwise refuse. A
   pattern with a `?`, `#` or `%`, a host or another character a path does not keep as typed is refused with
-  one warning, and unmatched paths are then not recorded; a `networkRoutes` that is not an array of strings
-  and an unknown `networkUnmatchedRoutes` fail closed the same way. Both platforms and `npm test` run the
+  one warning (JavaScript names the pattern in the console), and unmatched paths are then not recorded; a
+  `networkRoutes` that is not an array of strings and an unknown `networkUnmatchedRoutes` fail closed the
+  same way. A trailing `/` on a pattern is ignored when matching and not recorded. Both platforms and `npm test` run the
   same cases (`conformance/network/route_patterns.json`). Capture itself stays native (README, "Network
   capture is native, on purpose"). No native SDK change: `tugboat-android` 0.1.5 and `tugboat-okhttp` 0.1.2.
 

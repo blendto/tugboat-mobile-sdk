@@ -574,7 +574,7 @@ Tugboat.start({
 - A pattern with a `?`, `#` or `%`, a host, an empty or dot segment or a character a
   path does not keep as typed is refused with one warning. Because the app meant the
   pattern to hide a path, a refused pattern (or a malformed option) also turns on
-  `'drop'` for unmatched paths: a typo never records the raw path (fail closed, as for
+  `'drop'` for unmatched paths: a refused pattern never records the raw path (fail closed, as for
   `networkErrorBodyDenyUrls`). JavaScript guards only the option types.
 - `networkUnmatchedRoutes` defaults to `'path'`, the shipped behaviour. `'drop'` is the
   stricter choice and the project lead's to make (Flutter and the native SDKs record
