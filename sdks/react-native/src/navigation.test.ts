@@ -116,6 +116,47 @@ test('removing a route below the top is an invisible remove', () => {
   assert.deepEqual(brief(diff(from, to)), ['remove root C <- B']);
 });
 
+test('a middle route removed while another is pushed: remove, then push, never a replace of a survivor', () => {
+  const from = stack('root', [route('A'), route('B'), route('C')]);
+  const to = stack('root', [route('A'), route('C'), route('D')]);
+  assert.deepEqual(brief(diff(from, to)), ['remove root C <- B', 'push root D <- C']);
+});
+
+test('a middle route removed and the top replaced: remove, then replace the old top', () => {
+  const from = stack('root', [route('A'), route('B'), route('C'), route('D')]);
+  const to = stack('root', [route('A'), route('C'), route('E')]);
+  assert.deepEqual(brief(diff(from, to)), ['remove root D <- B', 'replace root E <- D']);
+});
+
+test('several middle routes removed with several pushed', () => {
+  const from = stack('root', [route('A'), route('B'), route('C'), route('D')]);
+  const to = stack('root', [route('A'), route('D'), route('E'), route('F')]);
+  assert.deepEqual(brief(diff(from, to)), [
+    'remove root D <- B',
+    'remove root D <- C',
+    'push root E <- D',
+    'push root F <- E',
+  ]);
+});
+
+test('a reset to a stack that shares only the bottom route keeps it', () => {
+  const from = stack('root', [route('A'), route('B'), route('C')]);
+  const to = stack('root', [route('A'), route('X')]);
+  assert.deepEqual(brief(diff(from, to)), ['remove root C <- B', 'replace root X <- C']);
+});
+
+test('the same number of routes with the top swapped is one replace', () => {
+  const from = stack('root', [route('A'), route('B')]);
+  const to = stack('root', [route('A'), route('C')]);
+  assert.deepEqual(brief(diff(from, to)), ['replace root C <- B']);
+});
+
+test('the same length with a changed middle and top: remove, replace, nothing else', () => {
+  const from = stack('root', [route('A'), route('B'), route('C')]);
+  const to = stack('root', [route('A'), route('X'), route('Y')]);
+  assert.deepEqual(brief(diff(from, to)), ['remove root C <- B', 'replace root X <- C', 'push root Y <- X']);
+});
+
 test('a reset goes out as the equivalent facts, in order', () => {
   const from = stack('root', [route('A'), route('B'), route('C')]);
   const to = stack('root', [route('X'), route('Y')]);

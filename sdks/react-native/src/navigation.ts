@@ -148,6 +148,16 @@ function diffStack(nav: NavigatorModel, from: FactRoute[], to: FactRoute[]): Nav
     return facts;
   }
 
+  // A route that survives but sits after a removed one (`[A,B,C]` to `[A,C,D]`) must not be
+  // seen as replaced or re-added: remove the routes that went, then diff what is left.
+  const fromKeys = new Set(from.map((r) => r.instanceId));
+  const goneBelowTop = from.slice(0, -1).filter((r) => !toKeys.has(r.instanceId));
+  if (goneBelowTop.length > 0 && to.some((r, i) => fromKeys.has(r.instanceId) && from[i]?.instanceId !== r.instanceId)) {
+    const kept = from.filter((r) => toKeys.has(r.instanceId) || r === top(from));
+    const removes = goneBelowTop.map((gone) => ({ ...base('remove'), route: top(from), departing: departingOf(gone) }));
+    return [...removes, ...diffStack(nav, kept, to)];
+  }
+
   let p = 0;
   while (p < from.length && p < to.length && from[p].instanceId === to[p].instanceId) p++;
   const removed = from.slice(p);
