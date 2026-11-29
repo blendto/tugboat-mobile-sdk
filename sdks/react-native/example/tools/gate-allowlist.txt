@@ -1,0 +1,11 @@
+# BLE-730: known exceptions to tools/gate.py. Everything not listed here fails the gate.
+# Format: <kind> <os|*> <variant|*> <step as in the tap script>   # why
+#   shared-fingerprint: <step A> || <step B>    unstable: <step>    unresolved: <step>
+# Remove an entry when its cause is fixed; gate.py lists entries that matched nothing.
+
+# Text onPress: a <Text onPress> is a plain text view with a click handler, not a Pressable, so the
+# engine finds no actionable view (role none). Known limit of the native-view approach (BLE-726, BLE-683).
+unresolved * * tap Dismiss
+
+# No exceptions for the list row yet: the un-hinted list row (BLE-729) is added here, as a
+# shared-fingerprint or unstable entry, if the run shows it. See docs/performance/data/ble-730-rn-tap-gate.

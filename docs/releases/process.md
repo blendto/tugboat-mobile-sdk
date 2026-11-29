@@ -130,6 +130,29 @@ So each React Native release ships the iOS host, engine and runtime from the
 tagged commit, while Android uses the pinned published artifacts. Dynamic
 frameworks are not tested.
 
+### Tap identity gate (before every React Native release and version bump)
+
+Run it from a Mac with the Nokia test phone on adb and Xcode (BLE-730):
+
+```sh
+sdks/react-native/example/tools/gate.sh            # --android or --ios for one platform
+```
+
+It builds the example in Release with and without `testID`s (it checks the stripped
+bundle), runs the fixed tap script for 3 cold launches of each build on the phone and on
+an iOS simulator, and prints a verdict. It **passes** only when no two distinct controls
+share a fingerprint and every step keeps its fingerprint across launches. It also prints,
+without gating, the resolved-tap share per OS (a warning under 90%) and the share of steps
+whose `canonicalPath` and fingerprint match across the two OSes. It picks a free collector
+port, takes the shared device lock, and cleans up after itself.
+
+Known exceptions are listed in `sdks/react-native/example/tools/gate-allowlist.txt`
+(`Text onPress` taps resolve to no control). A failure is a new collision or an unstable
+step: fix the cause, or add an allowlist entry only with a reason and an issue. Commit the
+run's `summary.txt` with the release PR or paste it into the release issue. The release
+checklist (BLE-668) runs the gate; a React Native version bump runs it too. CI cannot run
+it (it needs a phone and a simulator), so it is a manual step.
+
 Authentication is npm trusted publishing (GitHub Actions OIDC; npm adds
 provenance). The trusted publisher is set on npmjs.com: the package's
 **Settings** > **Trusted publishing**, GitHub Actions, organization

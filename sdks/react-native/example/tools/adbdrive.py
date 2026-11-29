@@ -15,13 +15,14 @@ A script is a text file, one step per line (`#` comments):
   wait <seconds>
   mark <label>            write a marker line to the step log (for the analysis)
 """
+import os
 import re
 import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
 
-SERIAL = "PD21ADD664007704"
+SERIAL = os.environ.get("ANDROID_SERIAL", "PD21ADD664007704")
 PKG = "com.tugboat.rnexample"
 
 
