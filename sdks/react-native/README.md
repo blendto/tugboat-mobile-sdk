@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.13 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.14 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -300,8 +300,9 @@ How iOS differs from Android:
   view takes touches and is not marked not-enabled); iOS cannot tell a `Pressable` from a plain view, so every named view
   reports `tap`. `<Text
   testID>` and a `testID` on a `TextInput` or scroll view are not used as the tag.
-  `captureSystemInput` is ignored on iOS. `accessibilityIdentifier` values are sent
-  as the tag (as Android sends `testID`): data-derived ids are sent too.
+  `captureSystemInput` is ignored on iOS. On iOS a `testID` is read as the view's
+  `accessibilityIdentifier`, under the same rule as Android: a value that looks built
+  from data is dropped, and the view is named by its ordinal.
 - Network: remote `<Image>` downloads also go through React Native's networking
   but are not recorded (as on Android and in Flutter): the handler skips requests
   React Native's image loader tags (`trackingName` `RCTImageLoader`). A `fetch` or
@@ -338,9 +339,6 @@ Known gaps in 0.0.14 (Android unless noted):
   routes. Because JavaScript owns the model, a recreated activity, a paused
   activity and a reused instance id (a rename is a `replace`) no longer lose or
   mis-name a screen.
-- Not yet: a tab bar or a JavaScript header is rooted at the focused leaf, not at
-  its enclosing route, so its fingerprint differs per tab (it needs a view-to-route
-  mapping that native hit-testing does not have; tracked in BLE-687).
 - A `pop` or `replace` that follows a tap is attributed to it as `delayed_likely`:
   the navigation fact arrives after the native pointer-up (stateful-engine.md
   9.3 item 6).

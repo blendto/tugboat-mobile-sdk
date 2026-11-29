@@ -99,8 +99,8 @@ innermost. See the README, "Expo".
 
 Screenshots are masked **before** they leave native code. React Native text,
 text inputs (a `secureTextEntry` field included) and images are masked by
-default (`allTextAndMedia`), with nothing to set. There is no way to reveal
-them.
+default (`allTextAndMedia`), with nothing to set *(0.0.14 classifies them by view
+type on Android)*. There is no way to reveal them.
 
 Wrap anything that must never be recorded, whatever its type, in
 `<Tugboat.Sensitive>`:
@@ -111,14 +111,15 @@ Wrap anything that must never be recorded, whatever its type, in
 </Tugboat.Sensitive>
 ```
 
-- It masks its view and everything below it. It changes no identity: it is not
-  a path segment and never changes a fingerprint.
-- It fails closed: a mark that no native view backs masks the whole React root
-  view until it goes away.
-- A `<Modal>` or a portal rendered inside it is a different native tree: wrap
-  the modal's content in its own `<Tugboat.Sensitive>`.
-- Masks are verified on React Native 0.88 only. On another version the app
-  view is masked whole, and the SDK warns once.
+- It masks its view and everything below it *(0.0.14; 0.0.11 masked only the
+  mark's own frame on iOS)*. It changes no identity: it is not a path segment and
+  never changes a fingerprint.
+- It fails closed *(0.0.14)*: a mark that no native view backs masks the whole
+  React root view until it goes away.
+- A `<Modal>` or a portal rendered inside it is a different native tree *(0.0.14)*:
+  wrap the modal's content in its own `<Tugboat.Sensitive>`.
+- Masks are verified on React Native 0.88 only *(0.0.14)*. On another version the
+  app view is masked whole, and the SDK warns once.
 
 The privacy model is in
 [native-capture-contracts.md](../architecture/native-capture-contracts.md#privacy-model).
@@ -136,7 +137,7 @@ Use the naming rules of [tagging.md](tagging.md). A `testID` that looks built
 from data (`item-8841`, a UUID, an email, an all-digit value, 16 or more hex
 digits, over 64 bytes) is ignored and the view is named by its ordinal.
 `testID`s leave the device, so if yours can carry user data, start with
-`identity: { testIdInPath: false }`.
+`identity: { testIdInPath: false }` *(0.0.12)*.
 
 For a `FlatList`, give each row its data index so a path does not change as the
 list scrolls *(0.0.14)*:
@@ -152,7 +153,8 @@ natively, below JavaScript: once per call, with the path and never the query or
 a body (except a bounded error body). Add nothing to your requests and no
 interceptor.
 
-- Android: an OkHttp client factory installed at process start. If your app
+- Android: an OkHttp client factory installed at process start *(0.0.13; 0.0.11
+  replaced the app's own builder)*. If your app
   sets its own factory (for example for certificate pinning), see the README,
   "Known gaps".
 - iOS: `TugboatHTTPRequestHandler` replaces React Native's HTTP handler.

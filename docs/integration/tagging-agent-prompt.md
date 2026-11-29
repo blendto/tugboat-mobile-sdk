@@ -51,7 +51,7 @@ navigation tabs).
    `ForEach` with an interpolated id such as `"row_${item.id}"`. If every
    row has the same control, give it one constant tag
    (`cart.item_remove`), or leave it untagged. In React Native never build a
-   `testID` from an item id: the SDK ignores it and it is still sent.
+   `testID` from an item id: the SDK ignores it, so the control ends up untagged.
 
 5. Prefer tagging once in shared code:
    - If a component exists for one purpose (a `CheckoutPayButton`, the app's
