@@ -15,6 +15,14 @@
 - iOS: the same marks, the same ladder, and the same verified-version rule (needs `Tugboat` 0.1.3). A
   `<Tugboat.Sensitive>` now masks every visible native view below it, not only its own frame: React Native
   children overflow their parent, and an overflowing child was not masked before.
+- iOS: React Native content presented outside the root view in the same window (a `<Modal>`, a modally
+  presented native-stack screen) is masked whole too while a mark is missing or the React Native version
+  is not verified.
+- One warning per process, in JavaScript (`start`) and natively, when the React Native version is not
+  verified: "React Native X.Y is not verified for Tugboat masks; the app view is masked whole". Verified
+  is 0.88 only; a minor becomes verified when the mask lab passes on it.
+- A `<Modal>` or portal rendered inside `<Tugboat.Sensitive>` is not covered by that mark (it is not a
+  native descendant): wrap the modal's content in its own `<Tugboat.Sensitive>`.
 - `<Tugboat.Sensitive>` never changes identity: it is neither a path segment nor an excluded subtree.
 
 ## 0.0.13

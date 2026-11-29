@@ -324,10 +324,25 @@ nothing the model lacks:
   longer renders is not expected. The React root view is masked whole for an
   unverified React Native version too, the same pattern as
   `composeVersionUnverified`: *verified* means a version the package is tested
-  on (0.88). Both are reported as `walkExhausted` until the engine's closed
-  reason vocabulary has a reason of its own.
+  on (0.88): the mask lab passes on it, on Android and on iOS; a minor is
+  added to the list (one list per host, plus the JavaScript one) when the lab
+  passes on it. Each host and the JavaScript side log one warning per process
+  for an unverified version, naming it and the effect. Both are reported as
+  `walkExhausted` (Android as `wholeHost`, iOS as `walkExhausted` on a precise
+  or whole-frame result, by the box's share of the window) until the engine's
+  closed reason vocabulary has a reason of its own.
+- React Native content presented outside the React root view (iOS: a `Modal`
+  and a modally presented native-stack screen, which UIKit presents in the same
+  window) is covered by the same steps: while a mark is missing or the version
+  is unverified, every React Native view the walk reaches outside the root view
+  is masked whole as well. On Android a `Modal` is a separate window that is
+  not captured today; when overlay windows are captured the same rule applies
+  to them.
+- The mark follows the native view tree, not the React tree. A `Modal` or a
+  portal rendered inside `<Tugboat.Sensitive>` is not a native descendant of the
+  mark, so only the default text and image masking applies to it. The wrapper
+  goes inside the modal.
 - Modals and overlays follow [Overlays and modals](#overlays-and-modals).
-  A `Modal` is its own window: masked when in the captured frame.
 - Tests: the same two properties as every adapter (a mark adds and never
   removes, an unplaceable mask masks more), and device checks of the captured
   frame: a covered stack screen, a clipped list row, an inactive tab, a
@@ -426,7 +441,7 @@ adds and never removes.
 | Views | `ViewSensitiveMasksTest` (add-only), `MaskCoverageTest`, `WindowMasksTest.anUnreadableWindowFailsClosed` in `tugboat-android` | Gradle unit tests |
 | Compose | `ComposeSensitiveMasksTest` (add-only), `ComposeWholeHostMasksTest` and `ComposeSemanticsMasksTest` (in `ComposeMasksTest.kt`), `ComposeRegionTest` (unverified version, unavailable owner) | Gradle unit tests |
 | SwiftUI | `SwiftUISensitiveTests`, `WindowMaskFailClosedTests`, `MaskCoverageTests` | `swift test` on a Mac |
-| React Native | Android: `HostMaskClassifierTest` (the seam adds and never removes, a failing classifier masks the frame) in `tugboat-android`; `ReactNativeMasksTest` (root view, missing mark, unknown views) and `SensitiveIdentityTest` in the module; `ReactNativeIdentityTest` against the shared transparency fixture. iOS: the same, in `platforms/apple` and the example's `RnExampleTests`. Device checks of the captured frame: `sdks/react-native/example/tools/maskdrive.py` (Android), the XCUITest and `maskcheck_ios.py` (iOS Simulator); results in `internal/docs/lab/rn-masks/` | Gradle unit tests, `swift test`, a device or simulator |
+| React Native | Android: `HostMaskClassifierTest` (the seam adds and never removes, a failing classifier masks the frame) in `tugboat-android`; `ReactNativeMasksTest` (root view, missing mark, unknown views) and `SensitiveIdentityTest` in the module; `ReactNativeIdentityTest` against the shared transparency fixture. iOS: `HostMaskClassifierTests` and `ReactNativeIdentityTests` (which runs the same transparency fixture) in `platforms/apple`, and the example's `ReactNativeMasksTests` (root view, missing mark, a React Native view presented outside the root, the one-time warning). Device checks of the captured frame: `sdks/react-native/example/tools/maskdrive.py` (Android), the XCUITest and `maskcheck_ios.py` (iOS Simulator); results in `internal/docs/lab/rn-masks/` | Gradle unit tests, `swift test`, a device or simulator |
 
 ## Coverage
 

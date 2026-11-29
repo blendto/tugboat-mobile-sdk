@@ -37,6 +37,12 @@ EXPECT = {
     "relaunch-lab-screen": {"cyan": "present", "magenta": "absent"},
     "fail-closed-expect-missing-mark": {"cyan": "absent", "magenta": "absent"},
     "mark-released": {"cyan": "present", "magenta": "absent"},
+    # A Modal's magenta view has no mark of its own: visible while nothing is wrong (the check can see it),
+    # masked (the whole modal view, cyan included) while a mark is missing.
+    "rn-modal-open": {"magenta": "present", "cyan": "present"},
+    "rn-modal-closed": {"cyan": "present", "magenta": "absent"},
+    "rn-modal-fail-closed-expect-missing-mark": {"magenta": "absent", "cyan": "absent"},
+    "rn-modal-fail-closed-closed-and-released": {"cyan": "present", "magenta": "absent"},
 }
 
 

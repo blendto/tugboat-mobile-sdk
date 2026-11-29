@@ -8,8 +8,9 @@ entry here must match it.
 - `TugboatAdapters.setMaskClassifier(_:)` and `TugboatHostMask` (new `@_spi(TugboatAdapters)` API): a host
   framework adapter (React Native) tells the screenshot mask walk how to mask a view it owns, once per
   visible view per capture on the main thread. `.text` and `.media` mask the view's frame, `.wholeView`
-  masks its whole bounds as a box (nothing below it is walked), and `.wholeFrame` masks the whole frame,
-  reported as `walkExhausted`. An answer only adds coverage and never removes a mask the host adds itself;
+  masks its whole bounds as a box (nothing below it is walked; the frame's coverage reports
+  `walkExhausted`, and `wholeFrame` when the box covers nearly the whole window), and `.wholeFrame` masks
+  the whole frame, reported as `walkExhausted`. An answer only adds coverage and never removes a mask the host adds itself;
   nil from the classifier leaves the view to the host's rules. No change for an app that does not set it.
 - `markSensitive(_:)` now masks the frame of every visible view below the marked view too, not only the
   marked view's frame: a React Native view does not clip, so a child can be drawn outside its parent. No

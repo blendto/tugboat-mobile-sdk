@@ -202,6 +202,17 @@ final class RnExampleUITests: XCTestCase {
     step("relaunch-lab-screen") { tap("home-mask-lab") }
     step("fail-closed-expect-missing-mark") { tap("lab-expect") }
     step("mark-released") { tap("lab-release") }
+    // A React Native Modal is presented by UIKit outside the root view. Its magenta view has no mark.
+    step("rn-modal-open") { tap("lab-modal") }
+    step("rn-modal-closed") { tap("lab-modal-close") }
+    step("rn-modal-fail-closed-expect-missing-mark") {
+      tap("lab-expect")
+      tap("lab-modal")
+    }
+    step("rn-modal-fail-closed-closed-and-released") {
+      tap("lab-modal-close")
+      tap("lab-release")
+    }
   }
 
   /// Memory and time while scrolling the Browse feed, on a running app.

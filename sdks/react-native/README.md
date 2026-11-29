@@ -145,7 +145,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.13 (Android unless noted):
+Known gaps in 0.0.14 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -204,7 +204,9 @@ Known gaps in 0.0.13 (Android unless noted):
   React Native view with no children the SDK does not know (an SVG, a map) is masked at
   its bounds as an image; the React root view is masked whole on a React Native version
   this package is not tested on (0.88 only for now), so an untested version records
-  blank frames until a release adds it. Needs `tugboat-android` 0.1.5.
+  blank frames until a release adds it. `Tugboat.start` and the native module log one
+  warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
+  the app view is masked whole"). Needs `tugboat-android` 0.1.5.
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
 
@@ -223,6 +225,21 @@ segment (whatever `testID` you give it) and never changes a target's fingerprint
   it, the React root view is masked whole until the mark goes away, and the whole frame if
   the root view cannot be found. A view that was created and is now detached (a screen
   covered by another, an inactive tab) draws nothing and is not a failure.
+- On iOS a React Native `<Modal>` and a modally presented native-stack screen are
+  presented by UIKit in the same window, outside the React root view. While a mark is
+  missing or the React Native version is not verified, every React Native view the
+  capture reaches there is masked whole too, not only the root view.
+- **The mark follows the native view tree, not the React tree.** A `<Modal>` or a
+  portal rendered inside `<Tugboat.Sensitive>` is not a native descendant of the mark,
+  so the mark does not cover it: only the default text and image masking applies to it.
+  Wrap the modal's content in its own `<Tugboat.Sensitive>`
+  (`<Modal><Tugboat.Sensitive>…</Tugboat.Sensitive></Modal>`). A mark that never got a
+  native view still fails closed, as above.
+- **Verified versions.** The masks are verified on React Native 0.88 only; any other
+  version masks the app view whole (and warns once). A minor becomes verified when the
+  mask lab (`example/`, `internal/docs/lab/rn-masks/`) passes on it on Android and iOS;
+  then it is added to the verified lists in `src/maskVersion.ts`, `ReactNativeMasks.kt`
+  and `ReactNativeMasks.swift`, and to the docs and the changelog.
 - Device checks of the captured frame, Android (Nokia 5.4) and iOS (Simulator, not a
   device), are in `internal/docs/lab/rn-masks/`; `example/` has the "Mask lab" screens
   they drive (`example/tools/maskdrive.py`).

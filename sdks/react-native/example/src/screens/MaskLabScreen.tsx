@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -38,6 +38,7 @@ export function Blocks({ wrap, control = CYAN }: { wrap: boolean; control?: stri
 export default function MaskLabScreen() {
   const nav = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [wrap, setWrap] = useState(true);
+  const [modal, setModal] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: '#fff', padding: 12 }}>
       <Text>Mask lab</Text>
@@ -57,7 +58,19 @@ export default function MaskLabScreen() {
         <Button testID="lab-unwrap" label={wrap ? 'Unwrap marks' : 'Wrap marks'} onPress={() => setWrap(!wrap)} />
         <Button testID="lab-expect" label="Expect missing mark" onPress={() => NativeTugboat?.expectMask('lab-missing-mark')} />
         <Button testID="lab-release" label="Release missing mark" onPress={() => NativeTugboat?.releaseMask('lab-missing-mark')} />
+        <Button testID="lab-modal" label="Open Modal" onPress={() => setModal(true)} />
       </View>
+      {/* A React Native Modal: on iOS UIKit presents it in the same window, outside the React root view. Its
+          magenta view has no mark of its own (a mark does not follow a Modal): only the fail-closed path
+          (a missing mark, an unverified version) masks it. */}
+      <Modal visible={modal} animationType="none" onRequestClose={() => setModal(false)}>
+        <View style={{ flex: 1, backgroundColor: '#fff', padding: 12, paddingTop: 60 }}>
+          <Text>Lab modal</Text>
+          <View testID="lab-modal-control" style={{ height: 36, backgroundColor: CYAN, marginBottom: 8 }} />
+          <View testID="lab-modal-magenta" style={{ height: 90, backgroundColor: MAGENTA, marginBottom: 8 }} />
+          <Button testID="lab-modal-close" label="Close Modal" onPress={() => setModal(false)} />
+        </View>
+      </Modal>
     </View>
   );
 }
