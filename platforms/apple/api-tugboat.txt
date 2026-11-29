@@ -26,6 +26,7 @@ extension TugboatAdapters
   public static func setViewRoleClassifier(_ classifier: ((AnyClass) -> TugboatViewRole?)?)
   public static func setReactNativeIdentity(testIdInPath: Bool?)
   public static func setMaskClassifier(_ classifier: ((UIView) -> TugboatHostMask?)?)
+  public static func setListItemIndex(_ index: Int?, on view: UIView)
   public static func markSensitive(_ view: UIView)
 
 ## Evidence/TugboatEventHook.swift

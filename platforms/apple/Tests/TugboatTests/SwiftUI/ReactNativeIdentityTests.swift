@@ -160,6 +160,95 @@ final class ReactNativeIdentityTests: XCTestCase {
     XCTAssertEqual(third.confidence, .low)
   }
 
+  // MARK: List rows (BLE-729)
+
+  /// Builds a fixture node as React Native's views: the children are stacked top to bottom inside the parent.
+  private func build(_ node: [String: Any], in parent: UIView, frame: CGRect, taps: inout [UIView]) {
+    let role = node["role"] as? String
+    let id = node["testID"] as? String
+    let view: UIView
+    switch role {
+    case "Scrollable": view = rn(FakeRNScroll.self, in: parent, frame, id: id)
+    case "Text": view = rn(FakeRNParagraph.self, in: parent, frame, id: id)
+    case "Pressable": view = rn(in: parent, frame, id: id, accessible: true)
+    default: view = rn(in: parent, frame, id: id)
+    }
+    if let item = node["item"] as? Int { TugboatAdapters.setListItemIndex(item, on: view) }
+    if node["tap"] as? Bool == true { taps.append(view) }
+    let children = node["children"] as? [[String: Any]] ?? []
+    let height = max(frame.height / CGFloat(max(children.count, 1)), 4)
+    for (index, child) in children.enumerated() {
+      let childFrame = CGRect(x: 0, y: CGFloat(index) * height, width: frame.width, height: height)
+      build(child, in: view, frame: childFrame, taps: &taps)
+    }
+  }
+
+  func testTheSharedListRowFixtureGivesTheSamePathsAsTheAndroidHost() throws {
+    let url = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("conformance/fingerprint/react_native_list_item/rows.json")
+    let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let cases = try XCTUnwrap(object["cases"] as? [[String: Any]])
+    XCTAssertGreaterThanOrEqual(cases.count, 8)
+    for entry in cases {
+      let name = try XCTUnwrap(entry["name"] as? String)
+      let tree = try XCTUnwrap(entry["tree"] as? [String: Any])
+      var taps: [UIView] = []
+      hosted?.close()
+      let window = makeWindow { root in
+        // The root of the tree is the route root: not in the path.
+        let children = tree["children"] as? [[String: Any]] ?? []
+        let height = max(root.bounds.height / CGFloat(max(children.count, 1)), 4)
+        for (index, child) in children.enumerated() {
+          let frame = CGRect(x: 0, y: CGFloat(index) * height, width: root.bounds.width, height: height)
+          build(child, in: root, frame: frame, taps: &taps)
+        }
+      }
+      XCTAssertEqual(taps.count, 1, name)
+      guard let target = taps.first else { continue }
+      XCTAssertEqual(try anchor(target, in: window).canonicalPath, entry["path"] as? String, name)
+    }
+  }
+
+  func testAHintedRowKeepsItsPathWhenTheAttachedRowsChangeAndAnUnhintedOneDoesNot() throws {
+    func path(rows range: Range<Int>, tapping index: Int, hinted: Bool) throws -> String? {
+      var tapped: UIView!
+      hosted?.close()
+      let window = makeWindow { root in
+        let list = rn(FakeRNScroll.self, in: root, CGRect(x: 0, y: 0, width: 390, height: 800))
+        let container = rn(in: list, CGRect(x: 0, y: 0, width: 390, height: 2000))
+        for (position, row) in range.enumerated() {
+          let view = rn(
+            in: container, CGRect(x: 0, y: CGFloat(position) * 100, width: 390, height: 90), id: "like", accessible: true)
+          if hinted { TugboatAdapters.setListItemIndex(row, on: view) }
+          if row == index { tapped = view }
+        }
+      }
+      return try anchor(tapped, in: window).canonicalPath
+    }
+    XCTAssertEqual(try path(rows: 0..<3, tapping: 2, hinted: false), "Scrollable#0/Pressable#like#2")
+    XCTAssertEqual(try path(rows: 2..<5, tapping: 2, hinted: false), "Scrollable#0/Pressable#like")
+    XCTAssertEqual(try path(rows: 0..<3, tapping: 2, hinted: true), "Scrollable#0/[item:2]")
+    XCTAssertEqual(try path(rows: 2..<5, tapping: 2, hinted: true), "Scrollable#0/[item:2]")
+  }
+
+  func testTheHintIsClearedByNilOrANegativeIndexAndAHintedWrapperIsNoTarget() throws {
+    var wrapper: UIView!
+    let window = makeWindow { root in
+      wrapper = rn(in: root, CGRect(x: 20, y: 100, width: 200, height: 50))
+    }
+    TugboatAdapters.setListItemIndex(4, on: wrapper)
+    XCTAssertEqual(HostViewSeams.listItemIndex(of: wrapper), 4)
+    // A tap on a row's empty area has no target; the wrapper is a segment, never a target.
+    if case .anchor = tap(wrapper, in: window) { XCTFail("a hinted row wrapper is no target") }
+    TugboatAdapters.setListItemIndex(-1, on: wrapper)
+    XCTAssertNil(HostViewSeams.listItemIndex(of: wrapper))
+    TugboatAdapters.setListItemIndex(4, on: wrapper)
+    TugboatAdapters.setListItemIndex(nil, on: wrapper)
+    XCTAssertNil(HostViewSeams.listItemIndex(of: wrapper))
+  }
+
   func testModalPresentedOverTheRootStartsWithTheWindowSegment() throws {
     var close: UIView!
     let window = makeWindow { root in

@@ -16,6 +16,7 @@ enum HostViewSeams {
 
   private static let state = Locked(State())
   private static var sensitiveKey: UInt8 = 0
+  private static var listItemKey: UInt8 = 0
 
   static func setNameProvider(_ provider: ((UIView) -> String?)?) {
     state.withLock { $0.nameProvider = provider }
@@ -56,6 +57,17 @@ enum HostViewSeams {
 
   static func isSensitive(_ view: UIView) -> Bool {
     (objc_getAssociatedObject(view, &sensitiveKey) as? Bool) == true
+  }
+
+  /// A list row's data index (React Native): stored on the row's native wrapper view, read when a
+  /// path is built. nil, or a negative value, clears it.
+  static func setListItemIndex(_ view: UIView, _ index: Int?) {
+    let value = index.flatMap { $0 >= 0 ? NSNumber(value: $0) : nil }
+    objc_setAssociatedObject(view, &listItemKey, value, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+  }
+
+  static func listItemIndex(of view: UIView) -> Int? {
+    (objc_getAssociatedObject(view, &listItemKey) as? NSNumber)?.intValue
   }
 }
 #endif
