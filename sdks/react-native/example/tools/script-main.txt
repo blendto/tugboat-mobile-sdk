@@ -43,3 +43,25 @@ tap 🏠, Home
 tap 👤, Profile
 tap 🛍, Catalog
 tap 🏠, Home
+# BLE-744: FlashList (recycled cells; the [item:N] hint follows the cell) and SectionList (the flat index counts headers).
+# Each list: Like on the first row, after a swipe, after a long scroll and (FlashList) after scrolling back up.
+tap FlashList
+tap Like
+swipe 360 1200 360 400 300
+tap Like
+swipe 360 1200 360 200 300
+swipe 360 1200 360 200 300
+tap Like
+swipe 360 300 360 1200 300
+swipe 360 300 360 1200 300
+swipe 360 300 360 1200 300
+tap Like
+tap Navigate up
+tap SectionList
+tap Like
+swipe 360 1200 360 400 300
+tap Like
+swipe 360 1200 360 200 300
+swipe 360 1200 360 200 300
+tap Like
+tap Navigate up
