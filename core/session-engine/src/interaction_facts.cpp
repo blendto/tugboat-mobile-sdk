@@ -123,11 +123,13 @@ bool decode_pointer_fact(const Value& input, const std::string& path,
 bool decode_pan_zoom_fact(const Value& input, const std::string& path,
                           PanZoomFact* out, Error* error) {
   const ObjectReader r(input, path, error);
-  if (!r.check_keys({"pointerId", "phase", "x", "y", "panX", "panY",
-                     "scale"}) ||
+  if (!r.check_keys({"pointerId", "phase", "x", "y", "panX", "panY", "scale",
+                     "sensitive"}) ||
       !r.req_int("pointerId", &out->pointer_id) ||
       !read_named(r, "phase", kPanZoomPhases, &out->phase) ||
-      !read_point(r, "x", "y", &out->position)) {
+      !read_point(r, "x", "y", &out->position) ||
+      !decode_sensitive(r, out->phase != PanZoomPhase::kUpdate,
+                        &out->sensitive)) {
     return false;
   }
   if (out->phase != PanZoomPhase::kUpdate) {

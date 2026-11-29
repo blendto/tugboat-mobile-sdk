@@ -76,8 +76,10 @@ void put_tap_resolution(const Transaction& tx, const OptString& fingerprint,
   // Dart `_writeRouteKey`: the route key the fingerprint was hashed under,
   // which a native adapter carries in the anchor's `fingerprintParts`.
   if (tx.sensitive) {
-    if (non_empty(tx.redacted_route_key)) {
-      envelope->set("routeKey", Value::string(*tx.redacted_route_key));
+    // BLE-688: the visible route at gesture time, never the discarded
+    // anchor's key, so its presence does not tell a target from a gap.
+    if (non_empty(tx.origin.route.route)) {
+      envelope->set("routeKey", Value::string(*tx.origin.route.route));
     }
     return;
   }

@@ -58,14 +58,16 @@ void apply_pan_zoom(const ModuleRegistry&, EngineState* state,
   PointerSignals signals;
   switch (fact.phase) {
     case PanZoomPhase::kStart:
-      tracker.pan_zoom_start(fact.pointer_id, fact.position, &signals);
+      tracker.pan_zoom_start(fact.pointer_id, fact.position, fact.sensitive,
+                             &signals);
       break;
     case PanZoomPhase::kUpdate:
       tracker.pan_zoom_update(state->config.gesture, fact.pointer_id,
                               fact.position, fact.pan, fact.scale, &signals);
       break;
     case PanZoomPhase::kEnd:
-      tracker.pan_zoom_end(fact.pointer_id, fact.position, &signals);
+      tracker.pan_zoom_end(fact.pointer_id, fact.position, fact.sensitive,
+                           &signals);
       break;
   }
   Turn turn = live_turn(state, at, out);
