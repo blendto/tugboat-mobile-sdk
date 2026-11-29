@@ -10,6 +10,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
+import { Tugboat } from '@tugboat-ai/react-native';
 import { colors, s } from '../ui';
 
 // BLE-726 measurement screen: the controls a typical app has, written the way
@@ -68,6 +69,9 @@ export default function RealisticScreen() {
 
       {/* list cells: container card with nested pressable image and text link */}
       <FlatList
+        // BLE-729: each cell carries its data index, so a row's tap paths read `[item:N]/...` and
+        // do not change when the list scrolls.
+        CellRendererComponent={Tugboat.CellRenderer}
         data={ITEMS}
         keyExtractor={x => x.id}
         renderItem={({ item }) => (

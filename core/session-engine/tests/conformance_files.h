@@ -26,6 +26,10 @@ constexpr char kReactNativeTestIdFile[] =
 // the engine neither reads nor runs it.
 constexpr char kReactNativeMaskFile[] =
     "fingerprint/react_native_mask/transparent.json";
+// React Native list rows: trees with the native index hint and the path of a tap (BLE-729),
+// read by the platform hosts' tests; the engine neither reads nor runs it.
+constexpr char kReactNativeListItemFile[] =
+    "fingerprint/react_native_list_item/rows.json";
 
 }  // namespace conformance
 

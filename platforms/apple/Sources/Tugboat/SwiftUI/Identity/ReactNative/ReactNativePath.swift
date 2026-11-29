@@ -36,6 +36,9 @@ struct ReactNativeNode {
   let name: String?
   /// Untagged internals of a component: no segment, no ordinal; a hit on it is a hit on the component.
   let isTransparent: Bool
+  /// The data index of a list row's native wrapper (`Tugboat.ListItem`): the view is one `[item:N]`
+  /// segment, replacing its own, and scopes the ordinals inside it. Never a target.
+  var listItem: Int? = nil
 
   var token: String? { role?.rawValue ?? hostToken }
 
@@ -44,12 +47,14 @@ struct ReactNativeNode {
 
   var isKept: Bool {
     if isTransparent { return false }
+    if listItem != nil { return true }
     if let role = role { return role.isKeptAlways || name != nil }
     return hostToken != nil
   }
 
   /// The full token (role or host token, and name): what ordinals count.
   var key: String {
+    if let item = listItem { return "[item:\(item)]" }
     guard let token = token else { return "" }
     return name.map { token + "#" + ReactNativeTestID.escaped($0) } ?? token
   }
@@ -63,6 +68,8 @@ struct ReactNativeResolution {
   /// The nearest usable `testID` at or above the target: the alias.
   let alias: String?
   let isModal: Bool
+  /// Whether a hinted list row (`[item:N]`) is on the path.
+  let hasListItem: Bool
 }
 
 /// Builds React Native paths from the native view tree.
@@ -133,7 +140,12 @@ enum ReactNativePath {
         scopeTagged = nil
         tagged = nil
       }
-      if node.isKept, let token = node.token {
+      if let item = node.listItem {
+        // A hinted list row is its `[item:N]` segment, not counted in its siblings' ordinals.
+        segments.append("[item:\(item)]")
+        scope = node.view
+        scopeTagged = node.role ?? tagged
+      } else if node.isKept, let token = node.token {
         let ordinal = ordinal(of: node, in: scope, tagged: scopeTagged, settings: settings)
         segments.append(segment(token: token, name: node.name, ordinal: ordinal))
         scope = node.view
@@ -142,7 +154,8 @@ enum ReactNativePath {
       tagged = node.role ?? tagged
     }
     if let hosted = hosted { segments.append("Control#\(hosted.ordinal)") }
-    return ReactNativeResolution(target: target, path: segments.joined(separator: "/"), alias: alias, isModal: surface.isModal)
+    return ReactNativeResolution(target: target, path: segments.joined(separator: "/"), alias: alias, isModal: surface.isModal,
+      hasListItem: nodes.contains { $0.listItem != nil })
   }
 
   // MARK: React Native views inside a hosting view
@@ -260,7 +273,9 @@ enum ReactNativePath {
     }
     if let role = ReactNativeViews.role(of: view) {
       let name = settings.testIdInPath ? ReactNativeTestID.usable(ReactNativeViews.rawTestID(of: view)) : nil
-      return ReactNativeNode(view: view, role: role, hostToken: nil, name: name, isTransparent: false)
+      return ReactNativeNode(
+        view: view, role: role, hostToken: nil, name: name, isTransparent: false,
+        listItem: HostViewSeams.listItemIndex(of: view))
     }
     if let above = taggedAbove, above.ownsUntaggedViews {
       return ReactNativeNode(view: view, role: nil, hostToken: nil, name: nil, isTransparent: true)
@@ -298,10 +313,11 @@ enum ReactNativePath {
   }
 
   private static func targetIndex(in chain: [ReactNativeNode], rule: TargetRule) -> Int? {
-    if rule == .component { return chain.lastIndex(where: { $0.isKept }) }
+    // A list row's wrapper is never a target (a tap on a row's empty area has none, as on Android).
+    if rule == .component { return chain.lastIndex(where: { $0.isKept && $0.listItem == nil }) }
     // A hit on a transparent view is a hit on the component around it: both rules skip it.
     if let index = chain.lastIndex(where: { !$0.isTransparent && $0.role?.isTapTarget == true }) { return index }
-    return chain.lastIndex(where: { $0.isKept })
+    return chain.lastIndex(where: { $0.isKept && $0.listItem == nil })
   }
 
   // MARK: Segments

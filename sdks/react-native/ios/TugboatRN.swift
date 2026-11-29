@@ -143,6 +143,12 @@ public final class TugboatRN: NSObject {
     ReactNativeMasks.shared.dropped(id)
   }
 
+  /// `<Tugboat.ListItem index>`: the Fabric view calls this when its `index` prop changes (main
+  /// thread). Below 0 clears the hint.
+  @objc public static func setListItemIndex(_ index: Int, onView view: UIView) {
+    TugboatAdapters.setListItemIndex(index >= 0 ? index : nil, on: view)
+  }
+
   // MARK: Network
 
   /// True after `start` with `captureNetwork` not false: React Native's HTTP

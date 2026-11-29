@@ -238,6 +238,14 @@ extension TugboatAdapters {
     HostViewSeams.setMaskClassifier(classifier)
   }
 
+  /// Marks `view` as a list row of data index `index` (nil, or a negative value, clears it): a React
+  /// Native path gets one `[item:<index>]` segment in place of the view's own segment, and the
+  /// ordinals of everything inside it count from the row. The React Native adapter calls it on the
+  /// native view of `Tugboat.ListItem`. Main thread.
+  public static func setListItemIndex(_ index: Int?, on view: UIView) {
+    HostViewSeams.setListItemIndex(view, index)
+  }
+
   /// Masks `view`'s frame in every screenshot, as `.tugboatSensitive()`
   /// does, without changing identity. Not undone.
   public static func markSensitive(_ view: UIView) {

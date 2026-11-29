@@ -19,6 +19,10 @@ the last trunk release of the engine pod. React Native uses the copy vendored in
 - `markSensitive(_:)` now masks the frame of every visible view below the marked view too, not only the
   marked view's frame: a React Native view does not clip, so a child can be drawn outside its parent. No
   change for an app that does not call it.
+- `TugboatAdapters.setListItemIndex(_:on:)` (for the React Native adapter): a view carrying a list
+  row's data index is one `[item:N]` segment of a React Native path, in place of its own segment, so
+  the same row has the same path before and after a scroll. Ordinals inside the row count from the
+  row; the row is not counted in its siblings' ordinals; a row wrapper is never a tap target, and a target inside a hinted row has `medium` confidence. BLE-729.
 
 ## 0.1.2
 

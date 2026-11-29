@@ -7,6 +7,12 @@
   its bounds, nothing below it walked) or `WholeFrame`. An answer only adds coverage; a classifier that
   throws masks the whole frame (`walkExhausted`). React Native uses it for its own text, input and image
   views, for views it cannot classify, and for its root view (BLE-644).
+- `TugboatAdapters.setListItemIndex(view, index)` (`@TugboatAdapterApi`, for the React Native
+  adapter): a view carrying a list row's data index is one `[item:N]` segment of the path, in place
+  of its own segment, so the same row has the same path before and after a scroll. Ordinals inside
+  the row count from the row, and the row is not counted in its siblings' ordinals. It is stored in
+  the new view tag `R.id.tugboat_list_item_index`. The row wrapper is never a fallback tap target (a
+  tap on its empty area resolves to the nearest kept ancestor, as on iOS). BLE-729.
 
 ## 0.1.4
 

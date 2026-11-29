@@ -29,6 +29,12 @@
   visible (`[X, Y, Y]`). JavaScript now seeds a hidden navigator at the stack it last reported for it,
   the stack its later diff starts from, so the engine and JavaScript agree after any restart. No native,
   engine or Swift change.
+- List rows carry their data index (BLE-729). `<FlatList CellRendererComponent={Tugboat.CellRenderer} />`
+  (also `VirtualizedList` and `SectionList`), or `<Tugboat.ListItem index={i}>` around a row, puts the
+  index on a native view, and the Android and iOS hosts read it into the path as `[item:N]`, so a
+  row's controls keep their path and fingerprint when the list scrolls. Opt-in, per list; a list
+  without it behaves as before (rows are numbered among the attached ones). FlashList is not covered.
+  Needs `tugboat-android` 0.1.5 and `Tugboat` 0.1.3, which this version pins.
 
 ## 0.0.13
 
