@@ -111,7 +111,8 @@
   client checks hold in minified release builds. An app that sets its own client factory (certificate pinning) replaces ours:
   `start` logs it and falls back to `setCustomClientBuilder`, so React Native's `fetch` and
   XHR are still recorded but `expo/fetch` (Expo's global `fetch`) is not. `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS
-  `expo/fetch` is not yet recorded.
+  `expo/fetch` is not recorded: checked (BLE-745), it makes its own `URLSession`, which
+  `TugboatHTTPRequestHandler` never sees. The README says so.
 - Not yet: a tab bar or JavaScript header is rooted at the focused leaf route, not its
   enclosing route.
 
