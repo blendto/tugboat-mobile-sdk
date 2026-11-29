@@ -8,4 +8,8 @@
     <!-- View tag key for `tugboatSensitive`: the view and its subtree are
          always masked. Masks read it; identity never does. -->
     <item name="tugboat_sensitive" type="id" />
+    <!-- View tag key for a React Native list row's data index (an `Int`), set by
+         the React Native adapter through `TugboatAdapters.setListItemIndex`. A
+         view that carries it is one `[item:<index>]` path segment. -->
+    <item name="tugboat_list_item_index" type="id" />
 </resources>

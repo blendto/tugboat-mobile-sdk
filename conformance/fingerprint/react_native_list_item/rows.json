@@ -1,0 +1,231 @@
+{
+  "kind": "identity.reactNativeListItem",
+  "spec": "docs/design/capture-and-fingerprint.md, React Native canonicalization, Lists (BLE-729)",
+  "carrier": {
+    "nativeComponent": "TugboatListItemView",
+    "prop": "index",
+    "androidTagKey": "R.id.tugboat_list_item_index",
+    "iosStorage": "associated object set by TugboatAdapters.setListItemIndex",
+    "javascript": ["Tugboat.ListItem", "Tugboat.CellRenderer"]
+  },
+  "nodeFields": {
+    "role": "View | Pressable | Text | Scrollable (a React Native view of that role)",
+    "testID": "optional, a usable testID",
+    "item": "optional: the native wrapper of a list row carrying this data index (a View)",
+    "tap": "true on the node the tap resolves to; its path is the case's path",
+    "children": "optional"
+  },
+  "note": "The root is the route root and is not in the path. A Scrollable holds one View, its content container, as React Native builds it; the container has no testID and collapses. A host builds each tree with its own view classes and checks the path of the tap node.",
+  "cases": [
+    {
+      "name": "a button in a row is the row's index, then the button",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  { "role": "View", "item": 0, "children": [{ "role": "Pressable", "testID": "like" }] },
+                  { "role": "View", "item": 1, "children": [{ "role": "Pressable", "testID": "like" }] },
+                  { "role": "View", "item": 2, "children": [{ "role": "Pressable", "testID": "like", "tap": true }] }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/[item:2]/Pressable#like"
+    },
+    {
+      "name": "the same row after a scroll has the same path (rows 2 to 4 attached, the first two gone)",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  { "role": "View", "item": 2, "children": [{ "role": "Pressable", "testID": "like", "tap": true }] },
+                  { "role": "View", "item": 3, "children": [{ "role": "Pressable", "testID": "like" }] },
+                  { "role": "View", "item": 4, "children": [{ "role": "Pressable", "testID": "like" }] }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/[item:2]/Pressable#like"
+    },
+    {
+      "name": "a row that scrolled to the front of the attached views still has its own index",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  { "role": "View", "item": 13, "children": [{ "role": "Pressable", "tap": true }] },
+                  { "role": "View", "item": 14, "children": [{ "role": "Pressable" }] }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/[item:13]/Pressable#0"
+    },
+    {
+      "name": "ordinals inside a row count from the row; a second unnamed button is Pressable#1",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "View",
+                    "item": 7,
+                    "children": [{ "role": "Pressable" }, { "role": "Pressable", "tap": true }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/[item:7]/Pressable#1"
+    },
+    {
+      "name": "a repeated testID inside a row gets the repeat ordinal",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "View",
+                    "item": 4,
+                    "children": [
+                      { "role": "Pressable", "testID": "like" },
+                      { "role": "Pressable", "testID": "like", "tap": true }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/[item:4]/Pressable#like#1"
+    },
+    {
+      "name": "a hinted row is not counted in its siblings' ordinals",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  { "role": "Pressable" },
+                  { "role": "View", "item": 0, "children": [{ "role": "Pressable" }] },
+                  { "role": "Pressable", "tap": true }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/Pressable#1"
+    },
+    {
+      "name": "the index is decimal with no padding",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  { "role": "View", "item": 100, "children": [{ "role": "Text", "testID": "title", "tap": true }] }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/[item:100]/Text#title"
+    },
+    {
+      "name": "a nested list gives one item segment per level",
+      "tree": {
+        "role": "View",
+        "children": [
+          {
+            "role": "Scrollable",
+            "children": [
+              {
+                "role": "View",
+                "children": [
+                  {
+                    "role": "View",
+                    "item": 1,
+                    "children": [
+                      {
+                        "role": "Scrollable",
+                        "children": [
+                          {
+                            "role": "View",
+                            "children": [
+                              { "role": "View", "item": 3, "children": [{ "role": "Pressable", "testID": "like", "tap": true }] }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "path": "Scrollable#0/[item:1]/Scrollable#0/[item:3]/Pressable#like"
+    },
+    {
+      "name": "a tap on a button outside any row keeps the plain grammar",
+      "tree": {
+        "role": "View",
+        "children": [
+          { "role": "Pressable", "testID": "filter", "tap": true },
+          {
+            "role": "Scrollable",
+            "children": [
+              { "role": "View", "children": [{ "role": "View", "item": 0, "children": [{ "role": "Pressable" }] }] }
+            ]
+          }
+        ]
+      },
+      "path": "Pressable#filter"
+    }
+  ]
+}

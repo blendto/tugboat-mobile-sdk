@@ -446,4 +446,81 @@ class ReactNativeIdentityTest {
         }
         assertNull(ReactNativeIdentity.usableTestId(null))
     }
+
+    // List rows (BLE-729)
+
+    /** A fixture node as the view React Native would build for it; [tap] collects the node marked `tap`. */
+    private fun fromFixture(node: JSONObject, tap: MutableList<View>): View {
+        val role = node.getString("role")
+        val view: View = when (role) {
+            "Scrollable" -> tagged(ReactScrollView(context))
+            "Text" -> tagged(ReactTextView(context))
+            else -> group()
+        }
+        if (role == "Pressable") view.isClickable = true
+        if (node.has("testID")) view.testId(node.getString("testID"))
+        if (node.has("item")) TugboatAdapters.setListItemIndex(view, node.getInt("item"))
+        if (node.optBoolean("tap")) tap += view
+        val children = node.optJSONArray("children")
+        if (children != null && view is ViewGroup) {
+            for (i in 0 until children.length()) {
+                view.addView(fromFixture(children.getJSONObject(i), tap), FrameLayout.LayoutParams(100, 100))
+            }
+        }
+        return view
+    }
+
+    @Test
+    fun theSharedListRowFixtureGivesTheSamePathsAsTheSwiftHost() {
+        val fixture = JSONObject(File(System.getProperty("tugboat.reactNativeListItemFixture")!!).readText())
+        val cases = fixture.getJSONArray("cases")
+        assertTrue(cases.length() >= 8)
+        for (i in 0 until cases.length()) {
+            val case = cases.getJSONObject(i)
+            val taps = ArrayList<View>()
+            val tree = case.getJSONObject("tree")
+            // The root of the tree is the route root: a plain view, not in the path.
+            val root = FrameLayout(context)
+            val children = tree.getJSONArray("children")
+            for (c in 0 until children.length()) {
+                root.addView(fromFixture(children.getJSONObject(c), taps), FrameLayout.LayoutParams(100, 100))
+            }
+            assertEquals(case.getString("name"), 1, taps.size)
+            assertEquals(case.getString("name"), case.getString("path"), pathOf(root, taps[0]))
+        }
+    }
+
+    @Test
+    fun aRowWithoutTheHintKeepsOrdinalsAmongAttachedViewsAndAHintedRowDoesNot() {
+        fun list(first: Int, hinted: Boolean): Pair<FrameLayout, View> {
+            val rows = (first until first + 3).map { index ->
+                pressable().testId("like").also { if (hinted) TugboatAdapters.setListItemIndex(it, index) }
+            }
+            val content = group(*rows.toTypedArray())
+            val scroll = tagged(ReactScrollView(context)).apply { addView(content, FrameLayout.LayoutParams(100, 100)) }
+            return FrameLayout(context).apply { addView(scroll, FrameLayout.LayoutParams(100, 100)) } to rows[2 - first % 3]
+        }
+        // Unhinted: the row for data index 2 is the third attached view, then the first after a scroll of two.
+        val (beforeRoot, beforeRow) = list(0, hinted = false)
+        val (afterRoot, afterRow) = list(2, hinted = false)
+        assertEquals("Scrollable#0/Pressable#like#2", pathOf(beforeRoot, beforeRow))
+        assertEquals("Scrollable#0/Pressable#like", pathOf(afterRoot, afterRow))
+        // Hinted: the same row has the same path in both.
+        val (hintedBeforeRoot, hintedBeforeRow) = list(0, hinted = true)
+        val (hintedAfterRoot, hintedAfterRow) = list(2, hinted = true)
+        assertEquals("Scrollable#0/[item:2]", pathOf(hintedBeforeRoot, hintedBeforeRow))
+        assertEquals("Scrollable#0/[item:2]", pathOf(hintedAfterRoot, hintedAfterRow))
+    }
+
+    @Test
+    fun theHintIsReadBackAndAnIndexBelowZeroOrNullClearsIt() {
+        val row = group()
+        TugboatAdapters.setListItemIndex(row, 5)
+        assertEquals(5, CanonicalPathBuilder.itemIndex(row))
+        TugboatAdapters.setListItemIndex(row, -1)
+        assertNull(CanonicalPathBuilder.itemIndex(row))
+        TugboatAdapters.setListItemIndex(row, 3)
+        TugboatAdapters.setListItemIndex(row, null)
+        assertNull(CanonicalPathBuilder.itemIndex(row))
+    }
 }

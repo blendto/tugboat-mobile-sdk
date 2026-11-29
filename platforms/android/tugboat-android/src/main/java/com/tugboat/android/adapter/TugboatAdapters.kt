@@ -3,6 +3,7 @@ package com.tugboat.android.adapter
 import android.app.Application
 import android.view.View
 import com.tugboat.android.Tugboat
+import com.tugboat.android.views.identity.ViewTags
 import com.tugboat.android.views.navigation.NavigationObservation
 import com.tugboat.android.evidence.EngineEvidenceEncoder
 import com.tugboat.android.evidence.EvidenceRecorder
@@ -78,6 +79,17 @@ object TugboatAdapters {
     @JvmStatic
     fun setMaskClassifier(classifier: ((View) -> HostMask?)?) {
         maskClassifier = classifier
+    }
+
+    /**
+     * Marks [view] as a list row of data index [index] (null or a negative value clears it): its path
+     * gets one `[item:<index>]` segment in place of the view's own segment, and the ordinals of
+     * everything inside it count from the row. The React Native adapter calls it on the native view of
+     * `Tugboat.ListItem`. Call from the main thread. Never throws.
+     */
+    @JvmStatic
+    fun setListItemIndex(view: View, index: Int?) {
+        Tugboat.guarded("setListItemIndex") { ViewTags.setListItemIndex(view, index) }
     }
 
     /**

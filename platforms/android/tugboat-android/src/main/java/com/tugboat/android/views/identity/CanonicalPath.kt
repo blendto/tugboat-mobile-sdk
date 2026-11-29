@@ -25,7 +25,8 @@ internal class CanonicalPath(val segments: List<String>, val inListItem: Boolean
  *   list items) whose nearest kept ancestor is the same, in child order.
  * - A list child (`RecyclerView` adapter position, `AbsListView` first
  *   visible position + child index) adds `[item:<index>]` and scopes the
- *   ordinals of everything inside it.
+ *   ordinals of everything inside it. So does a view with a list row hint
+ *   ([ViewTags.listItemIndex], a React Native row), which replaces its own segment.
  *
  * The route root itself is not part of the path.
  */
@@ -46,7 +47,8 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
                 segments += "[item:$item]"
                 inListItem = true
                 scope = view
-                if (isKept(view)) segments += segment(token(view), 0)
+                // A hinted row (React Native) is the `[item:N]` segment itself; a native list's row adds its own.
+                if (ViewTags.listItemIndex(view) == null && isKept(view)) segments += segment(token(view), 0)
                 continue
             }
             if (!isKept(view) || isTransparent(view)) continue
@@ -169,8 +171,12 @@ internal class CanonicalPathBuilder(private val names: ResourceNames) {
         const val MODAL_WINDOW = "Window#modal"
         private val TRANSPARENT_UNDER = setOf("TextInput", "Switch", "Image", "Text", "Scrollable")
 
-        /** [child]'s list item index when its parent is a list, else null. */
+        /**
+         * [child]'s list item index: the hint a React Native list row's wrapper carries
+         * ([ViewTags.listItemIndex]), else its position when its parent is a native list, else null.
+         */
         fun itemIndex(child: View): Int? {
+            ViewTags.listItemIndex(child)?.let { return it }
             val parent = child.parent as? View ?: return null
             if (parent is AbsListView) return parent.firstVisiblePosition + parent.indexOfChild(child)
             val recycler = OptionalAndroidx.recycler

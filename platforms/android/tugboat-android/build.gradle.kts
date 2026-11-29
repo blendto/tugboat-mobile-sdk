@@ -80,6 +80,8 @@ android {
         val rnTestIdFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_testid/usable.json").canonicalFile
         // `<Tugboat.Sensitive>` is transparent to the path (BLE-644), shared with the Swift host.
         val rnMaskFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_mask/transparent.json").canonicalFile
+        // React Native list rows with their index hint and the path of a tap, shared with the Swift host.
+        val rnListItemFixture = rootProject.projectDir.resolve("../../conformance/fingerprint/react_native_list_item/rows.json").canonicalFile
         // Evidence messages as the engine takes them, and the data it records (EvidenceConformanceTest).
         val evidenceFixtures = rootProject.projectDir.resolve("../../conformance/evidence").canonicalFile
         unitTests.all { test ->
@@ -96,6 +98,8 @@ android {
             test.inputs.file(rnTestIdFixture)
             test.systemProperty("tugboat.reactNativeMaskFixture", rnMaskFixture.path)
             test.inputs.file(rnMaskFixture)
+            test.systemProperty("tugboat.reactNativeListItemFixture", rnListItemFixture.path)
+            test.inputs.file(rnListItemFixture)
             test.systemProperty("tugboat.evidenceFixtures", evidenceFixtures.path)
             test.inputs.dir(evidenceFixtures)
             // Full stack traces in the CI log: the short form names only the test class's topmost frame.

@@ -21,4 +21,10 @@ internal object ViewTags {
 
     /** `tugboatSensitive`: masks only, never identity. There is no un-mark. */
     fun markSensitive(view: View) = view.setTag(R.id.tugboat_sensitive, true)
+
+    /** The data index a React Native list row's wrapper carries; null when none (a negative value is none). */
+    fun listItemIndex(view: View): Int? = (view.getTag(R.id.tugboat_list_item_index) as? Int)?.takeIf { it >= 0 }
+
+    fun setListItemIndex(view: View, index: Int?) =
+        view.setTag(R.id.tugboat_list_item_index, index?.takeIf { it >= 0 })
 }
