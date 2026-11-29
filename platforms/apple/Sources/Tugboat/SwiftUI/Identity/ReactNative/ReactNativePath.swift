@@ -77,11 +77,22 @@ struct ReactNativeResolution {
 /// - **Target.** The nearest `Pressable`, `TextInput` or `Switch` at or above the hit view; else the
 ///   nearest kept view; else none.
 enum ReactNativePath {
+  /// Which node of the lineage is the anchor's target.
+  enum TargetRule {
+    /// A tap: the nearest `Pressable`, `TextInput` or `Switch` at or above the hit, else the nearest kept view.
+    case tap
+    /// A view's own component (a scrollable at scroll start): the nearest kept view at or above it, even
+    /// when an accessible `Pressable` is further up.
+    case component
+  }
+
   /// Resolves a hit at `hit` in `window`, or nil when the tap has no target.
-  static func resolve(hit: UIView, in window: UIWindow, settings: ReactNativeIdentity.Settings) -> ReactNativeResolution? {
+  static func resolve(
+    hit: UIView, in window: UIWindow, settings: ReactNativeIdentity.Settings, rule: TargetRule = .tap
+  ) -> ReactNativeResolution? {
     let surface = surface(of: hit, in: window)
     let chain = lineage(from: surface.root, to: hit, settings: settings)
-    guard let index = targetIndex(in: chain) else { return nil }
+    guard let index = targetIndex(in: chain, rule: rule) else { return nil }
     let target = chain[index]
     let alias = settings.testIdInPath ? chain[...index].reversed().compactMap { $0.name }.first : nil
     var segments: [String] = surface.isModal ? [ReactNativeIdentity.modalWindowSegment] : []
@@ -174,7 +185,8 @@ enum ReactNativePath {
     return nodes
   }
 
-  private static func targetIndex(in chain: [ReactNativeNode]) -> Int? {
+  private static func targetIndex(in chain: [ReactNativeNode], rule: TargetRule) -> Int? {
+    if rule == .component { return chain.lastIndex(where: { $0.isKept }) }
     // A hit on a transparent view is a hit on the component around it: both rules skip it.
     if let index = chain.lastIndex(where: { !$0.isTransparent && $0.role?.isTapTarget == true }) { return index }
     return chain.lastIndex(where: { $0.isKept })

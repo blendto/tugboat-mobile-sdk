@@ -26,6 +26,8 @@ import XCTest
 }
 @objc(RCTScrollViewComponentView) class FakeRNScroll: FakeRNView {}
 @objc(RCTSafeAreaViewComponentView) class FakeRNSafeArea: FakeRNView {}
+/// A navigation bar button on iOS 27: a SwiftUI hosting view that is not a React Native view.
+final class FakeBarButtonHostingView: UIView {}
 
 /// The React Native path grammar on iOS, with the worked examples of the design note as cases.
 final class ReactNativeIdentityTests: XCTestCase {
@@ -86,6 +88,16 @@ final class ReactNativeIdentityTests: XCTestCase {
 
   private func anchor(_ view: UIView, in window: UIWindow, route: String? = "Home", file: StaticString = #filePath, line: UInt = #line) throws -> TargetAnchor {
     guard case let .anchor(anchor) = tap(view, in: window, route: route) else {
+      XCTFail("expected an anchor", file: file, line: line)
+      throw XCTSkip("no anchor")
+    }
+    return anchor
+  }
+
+  private func scrollAnchor(_ view: UIView, in window: UIWindow, file: StaticString = #filePath, line: UInt = #line) throws -> TargetAnchor {
+    TugboatAdapters.setScreen(name: "Home", instanceId: "Home")
+    let resolver = AnchorResolver(tags: TagRegistry(), screens: screens)
+    guard let anchor = resolver.anchor(for: view, in: window) else {
       XCTFail("expected an anchor", file: file, line: line)
       throw XCTSkip("no anchor")
     }
@@ -285,6 +297,64 @@ final class ReactNativeIdentityTests: XCTestCase {
     let result = try anchor(back, in: window)
     XCTAssertEqual(result.canonicalPath, "Control#0")
     XCTAssertEqual(result.role, "button")
+  }
+
+  // MARK: Scroll anchors and native chrome
+
+  func testAScrollAnchorIsTheScrollViewEvenUnderAnAccessiblePressable() throws {
+    var enhanced: UIView!
+    let window = makeWindow { root in
+      let card = rn(in: root, CGRect(x: 0, y: 0, width: 390, height: 800), id: "card", accessible: true)
+      let list = rn(FakeRNScroll.self, in: card, CGRect(x: 0, y: 0, width: 390, height: 800))
+      enhanced = plain(in: list, list.bounds, as: UIScrollView.self)  // RCTEnhancedScrollView
+    }
+    let result = try scrollAnchor(enhanced, in: window)
+    XCTAssertEqual(result.canonicalPath, "Pressable#card/Scrollable#0")
+    XCTAssertEqual(result.role, "scrollable")
+    XCTAssertEqual(result.actions, ["scroll"])
+    XCTAssertNil(result.enabled)
+    // A tap on the same scroll view still resolves to the Pressable above it.
+    let tapped = try anchor(enhanced, in: window)
+    XCTAssertEqual(tapped.canonicalPath, "Pressable#card")
+    XCTAssertEqual(tapped.role, "button")
+  }
+
+  func testAFlatListScrollAnchorEndsAtTheList() throws {
+    var enhanced: UIView!
+    let window = makeWindow { root in
+      let list = rn(FakeRNScroll.self, in: root, CGRect(x: 0, y: 0, width: 390, height: 800), id: "feed")
+      enhanced = plain(in: list, list.bounds, as: UIScrollView.self)
+      let container = plain(in: enhanced, CGRect(x: 0, y: 0, width: 390, height: 2000))
+      for index in 0..<3 {
+        rn(in: container, CGRect(x: 0, y: CGFloat(index) * 100, width: 390, height: 90), accessible: true)
+      }
+    }
+    let result = try scrollAnchor(enhanced, in: window)
+    XCTAssertEqual(result.canonicalPath, "Scrollable#feed")
+    XCTAssertEqual(result.role, "scrollable")
+    XCTAssertEqual(result.tag, "feed")
+    XCTAssertEqual(result.confidence, .medium)
+    // Anchoring the Scrollable component itself gives the same anchor.
+    XCTAssertEqual(try scrollAnchor(enhanced.superview!, in: window).canonicalPath, "Scrollable#feed")
+  }
+
+  func testANativeBarButtonIsAHostControlTarget() throws {
+    var back: UIView!
+    var more: UIView!
+    let window = makeWindow { root in
+      let bar = rn(FakeRNSafeArea.self, in: root, CGRect(x: 0, y: 0, width: 390, height: 60))
+      back = plain(in: bar, CGRect(x: 10, y: 10, width: 44, height: 44), as: FakeBarButtonHostingView.self)
+      more = plain(in: bar, CGRect(x: 330, y: 10, width: 44, height: 44), as: FakeBarButtonHostingView.self)
+      _ = plain(in: back, CGRect(x: 0, y: 0, width: 44, height: 44))  // the hosted content
+    }
+    let first = try anchor(back, in: window)
+    XCTAssertEqual(first.canonicalPath, "Host#0")
+    XCTAssertEqual(first.role, "button")
+    XCTAssertEqual(first.actions, ["tap"])
+    XCTAssertEqual(first.enabled, true)
+    let second = try anchor(more, in: window)
+    XCTAssertEqual(second.canonicalPath, "Host#1")
+    XCTAssertNotEqual(first.fingerprint, second.fingerprint)
   }
 
   func testNoRoleTokenEverNamesAReactClass() throws {

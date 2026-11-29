@@ -71,11 +71,12 @@ final class AnchorResolver {
   }
 
   /// The anchor of `view` (a scrollable at scroll start), or nil when it is
-  /// not in `window`.
+  /// not in `window`. React Native: the view's own component, not the tap
+  /// target above it (as on Android).
   func anchor(for view: UIView, in window: UIWindow) -> TargetAnchor? {
     if let settings = ReactNativeIdentity.settings {
       guard view === window || view.isDescendant(of: window) else { return nil }
-      guard case let .anchor(anchor) = reactNativeEvidence(hit: view, in: window, settings: settings) else { return nil }
+      guard case let .anchor(anchor) = reactNativeEvidence(hit: view, in: window, settings: settings, rule: .component) else { return nil }
       return anchor
     }
     return anchor(for: view, in: window, leaf: nil)
