@@ -2,6 +2,9 @@
 
 ## 0.0.14
 
+- CI builds an Expo SDK 58 app for the iOS simulator from the packed tarball (BLE-737):
+  `npx expo prebuild --platform ios --clean` with the config plugin, `pod install` and `xcodebuild`, with no
+  `expo-dev-client`. The package needed no change. No native pin change.
 - Android and iOS: stopping makes one last, immediate attempt at a `session_end` that only a collector
   `Retry-After` wait (a 429 or 503 on the lifecycle lane) was holding back (BLE-754), as Flutter 0.12.16
   does. Before, a `session_end` still waiting out the `Retry-After` when the host closed was never sent (on

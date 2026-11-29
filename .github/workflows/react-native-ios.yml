@@ -2,6 +2,7 @@
 # @tugboat-ai/react-native tarball, as a customer installs it: the package compiles
 # the Swift host, the engine and the capture runtime itself (ios/vendor/), with
 # default static linking and with `use_frameworks! :linkage => :static`.
+# The expo job does the same for an Expo SDK 58 app (`expo prebuild --platform ios --clean`, BLE-737).
 # Runs only when the package or the native sources it vendors change.
 # The swift-route-patterns job runs the Swift route matcher against the shared conformance fixture (BLE-752).
 name: React Native iOS
@@ -45,6 +46,20 @@ jobs:
           node-version: '24'
       - name: Pack, install into a bare app, build for the simulator
         run: bash tool/ci/build-react-native-ios-from-pack.sh ${{ matrix.mode }}
+
+  expo:
+    name: Expo SDK 58 app from tarball
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pack, install into an Expo app, prebuild for iOS, build for the simulator
+        run: bash tool/ci/build-expo-ios-from-pack.sh
 
   swift-route-patterns:
     name: React Native Swift route-pattern fixture
