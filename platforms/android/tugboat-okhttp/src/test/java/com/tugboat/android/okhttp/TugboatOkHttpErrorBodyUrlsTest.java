@@ -79,12 +79,12 @@ public class TugboatOkHttpErrorBodyUrlsTest {
     public void aDenyListSendsTheRulesAndTheRequestHostAndPath() throws Exception {
         server.enqueue(new MockResponse().setResponseCode(500).setBody("boom"));
 
-        run(withRules(Collections.singletonList("localhost/admin/*"), null), "/admin//users/./7").close();
+        run(withRules(Collections.singletonList("localhost/admin/*"), null), "/%61dmin//users/7").close();
 
         String call = onlyCall();
         assertTrue(call, call.contains("\"errorBodyDenyUrls\":[\"localhost/admin/*\"]"));
         assertFalse(call, call.contains("\"errorBodyUrls\""));
-        assertTrue(call, call.contains("\"requestUrls\":[{\"host\":\"" + host + "\",\"path\":\"/admin/users/7\"}]"));
+        assertTrue(call, call.contains("\"requestUrls\":[{\"host\":\"" + host + "\",\"path\":\"/%61dmin//users/7\"}]"));
     }
 
     @Test

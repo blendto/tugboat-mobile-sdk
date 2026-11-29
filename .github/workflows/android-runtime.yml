@@ -61,6 +61,12 @@ jobs:
           bash tool/ci/build-android-runtime.sh $RUNTIME_ONLY
       - name: Verify public API dump
         run: bash tool/ci/verify-android-runtime-api.sh
+      # The published tugboat-okhttp AARs must still resolve against this
+      # tree's tugboat-android (an app can bump tugboat-android alone). All
+      # modules are built only on nightly and manual runs.
+      - name: Published adapters still link against tugboat-android
+        if: github.event_name != 'pull_request'
+        run: bash tool/ci/verify-android-published-adapters.sh
       # The Flutter plugin must compile against this runtime as well as the
       # published one it pins, so a runtime change cannot break the plugin
       # unnoticed. Uses the .local-maven AAR built above.

@@ -410,12 +410,20 @@ backslash in the path part, a `//`, a `.` or `..` segment, a `%` not followed by
 hex digits, or an escape of an unreserved character (`%41`, `%7E`, `%2D`, `%2E`, `%5F`).
 Unusable patterns never throw.
 
-**Matching.** A URL is `{host, path}`. The host is compared lowercased (the host sends
-it lowercased; the engine lowercases ASCII again). The path is compared lowercased,
-and an empty path is `/`. The host sends the path as the request has it, percent-encoded,
-with dot segments resolved and runs of `/` collapsed to one (as Dart's
-`hostAndPathOf`); the engine does not normalize it. Only host and path are ever
-compared: the query, fragment, user-info, and port never reach the engine.
+**Matching.** A URL is `{host, path}`. The host is the ASCII form of the URL's host:
+punycode for an internationalized name (`xn--bcher-kva.example`, never `bücher.example`),
+without brackets for an IPv6 literal. Hosts send it as their URL type reads it (OkHttp
+`HttpUrl.host`, Swift `URL.host`) and the engine lowercases ASCII again. (Dart's own `Uri`
+gives `b%c3%bccher.example` for a URL written in Unicode, so a Unicode host cannot be
+named by an ASCII pattern there; write the punycode name.) The host sends the path raw, as
+the request has it, percent-encoded, and **the engine normalises it once** so every host
+agrees with Flutter's `hostAndPathOf`. In this order: escapes of unreserved characters are
+decoded (`/%61dmin` is `/admin`, `%7E` is `~`, `%2e` is `.`), `[` and `]` are encoded as
+`%5B` and `%5D`, `.` and `..` segments are resolved (RFC 3986; an empty segment counts, so
+`/a//../b` is `/a/b`), runs of `/` are collapsed to one, and an empty path is `/`. The path
+is then compared lowercased. Only host and path are ever compared: the query, fragment,
+user-info, and port never reach the engine. `conformance/url_path_vectors.json` pins raw
+URL to host and path for the engine, Dart, OkHttp and Swift.
 
 **Decision** (Dart `ErrorBodyUrlPolicy.permits`). In order:
 

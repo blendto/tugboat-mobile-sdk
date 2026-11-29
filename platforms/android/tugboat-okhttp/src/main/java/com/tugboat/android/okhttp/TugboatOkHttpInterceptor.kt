@@ -149,15 +149,16 @@ class TugboatOkHttpInterceptor(
      * The host and path of the request URL and of every redirect hop behind
      * [response] (each hop's request, found on `priorResponse`), or null when
      * a URL cannot be read, which fails closed. Only the host and path are
-     * read: dot segments are already resolved by `HttpUrl`, runs of `/` are
-     * collapsed here, and the query and fragment never leave this function.
+     * read: the host is `HttpUrl`'s ASCII (punycode) host and the path its raw
+     * percent-encoded path, which the engine normalises like Flutter does
+     * (evidence-messages.md section 5); the query and fragment never leave this
+     * function.
      */
     private fun requestUrls(response: Response): List<RequestUrl>? = try {
         val urls = mutableListOf<RequestUrl>()
         var hop: Response? = response
         while (hop != null) {
-            val url = hop.request().url()
-            urls += RequestUrl(url.host().lowercase(), url.encodedPath().replace(SLASH_RUNS, "/"))
+            urls += requestUrlOf(hop.request().url())
             hop = hop.priorResponse()
         }
         urls
@@ -209,7 +210,6 @@ class TugboatOkHttpInterceptor(
 
     private companion object {
         const val ERROR_STATUS = 400
-        val SLASH_RUNS = Regex("/{2,}")
 
         /** A prior response in this range is a redirect hop, not a retry. */
         val REDIRECT_STATUSES = 300..399
@@ -253,6 +253,12 @@ private object ActiveCalls {
  * function once the C ABI exports one.
  */
 internal fun dartTrim(value: String): String = value.trim(::isDartWhitespace)
+
+/**
+ * What the engine gets for one URL: `HttpUrl`'s ASCII (punycode) host and its raw percent-encoded
+ * path; the engine normalises the path (`conformance/url_path_vectors.json`).
+ */
+internal fun requestUrlOf(url: okhttp3.HttpUrl): RequestUrl = RequestUrl(url.host().lowercase(), url.encodedPath())
 
 /** Fixed rules for the list constructor: null (no URL is read) when the lists restrict nothing. */
 private fun rulesOf(denyUrls: List<String>, urls: List<String>?): () -> ErrorBodyUrlRules? {

@@ -56,9 +56,11 @@ class ErrorBodyUrlRules @JvmOverloads constructor(
 
 /**
  * The host and path of one URL a call went through, for [ErrorBodyUrlRules]:
- * give the request URL and the URL of each redirect hop. Pass the host
- * lowercased, and the path without a query, with dot segments resolved and
- * runs of `/` collapsed; an empty path is compared as `/`.
+ * give the request URL and the URL of each redirect hop. Pass the host in
+ * ASCII (punycode for an internationalized name) and the raw percent-encoded
+ * path without a query; the engine normalises the path (escapes of unreserved
+ * characters decoded, dot segments resolved, runs of `/` collapsed) and
+ * compares an empty path as `/`.
  */
 class RequestUrl(val host: String, val path: String)
 
@@ -84,28 +86,41 @@ class NetworkCall internal constructor(
      * [attemptCount] is the number of attempts, retries included, when you
      * know it.
      *
-     * With [errorBodyUrlRules], the body is kept only when it permits every
-     * URL in [requestUrls] (the request URL and each redirect hop). Rules
-     * without [requestUrls] (the host could not read a URL) keep no body.
+     * This signature (and its `@JvmOverloads` forms and the Kotlin default
+     * accessor) is frozen: tugboat-okhttp 0.1.0 and 0.1.1 are compiled against it.
      */
     @JvmOverloads
+    fun complete(statusCode: Int? = null, attemptCount: Int? = null, errorResponseBody: Any? = null) =
+        finish(NetworkOutcome.Response, statusCode, attemptCount, errorResponseBody, null, null)
+
+    /**
+     * As [complete], with the error-body URL rules (BLE-623): the body is kept
+     * only when [errorBodyUrlRules] permits every URL in [requestUrls] (the
+     * request URL and each redirect hop). Rules without [requestUrls] (the
+     * host could not read a URL) keep no body. A separate overload with no
+     * defaults, so [complete] stays binary compatible.
+     */
     fun complete(
-        statusCode: Int? = null,
-        attemptCount: Int? = null,
-        errorResponseBody: Any? = null,
-        errorBodyUrlRules: ErrorBodyUrlRules? = null,
-        requestUrls: List<RequestUrl>? = null,
+        statusCode: Int?,
+        attemptCount: Int?,
+        errorResponseBody: Any?,
+        errorBodyUrlRules: ErrorBodyUrlRules?,
+        requestUrls: List<RequestUrl>?,
     ) = finish(NetworkOutcome.Response, statusCode, attemptCount, errorResponseBody, errorBodyUrlRules, requestUrls)
 
     /** No response arrived, because of [failure]. The other arguments are as for [complete]. */
     @JvmOverloads
+    fun fail(failure: NetworkFailure, statusCode: Int? = null, attemptCount: Int? = null, errorResponseBody: Any? = null) =
+        finish(NetworkOutcome.of(failure), statusCode, attemptCount, errorResponseBody, null, null)
+
+    /** As [fail], with the error-body URL rules, as for the matching [complete] overload. */
     fun fail(
         failure: NetworkFailure,
-        statusCode: Int? = null,
-        attemptCount: Int? = null,
-        errorResponseBody: Any? = null,
-        errorBodyUrlRules: ErrorBodyUrlRules? = null,
-        requestUrls: List<RequestUrl>? = null,
+        statusCode: Int?,
+        attemptCount: Int?,
+        errorResponseBody: Any?,
+        errorBodyUrlRules: ErrorBodyUrlRules?,
+        requestUrls: List<RequestUrl>?,
     ) = finish(NetworkOutcome.of(failure), statusCode, attemptCount, errorResponseBody, errorBodyUrlRules, requestUrls)
 
     private fun finish(

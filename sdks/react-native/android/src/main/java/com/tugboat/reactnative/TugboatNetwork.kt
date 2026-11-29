@@ -70,12 +70,43 @@ internal object TugboatNetwork {
      * `TugboatOkHttpInterceptor` (null [errorBodyUrls]: any URL; both unset: every body).
      */
     @Synchronized
-    fun enable(hosts: Set<String>, errorBodyDenyUrls: List<String> = emptyList(), errorBodyUrls: List<String>? = null) {
+    fun enable(hosts: Set<String>, rules: ErrorBodyUrlRules? = null) {
         // OkHttp lower-cases hosts.
         allowHosts = hosts.map { it.lowercase() }.toSet()
-        errorBodyRules =
-            if (errorBodyDenyUrls.isEmpty() && errorBodyUrls == null) null else ErrorBodyUrlRules(errorBodyDenyUrls, errorBodyUrls)
+        errorBodyRules = rules
         if (factoryIsOurs()) clearFallback() else setFallback()
+    }
+
+    private var warnedMalformedRules = false
+
+    /**
+     * The rules from the raw `networkErrorBodyDenyUrls` / `networkErrorBodyUrls` option values
+     * (BLE-623). Unset (null) lists restrict nothing: null. A value that is not a list of strings
+     * fails CLOSED, never open: the rules allow no URL, so no error body is kept, and one warning
+     * says why.
+     */
+    @Synchronized
+    fun rulesOf(denyUrls: Any?, allowUrls: Any?): ErrorBodyUrlRules? {
+        val deny = stringList(denyUrls)
+        val allow = stringList(allowUrls)
+        if (deny === MALFORMED || allow === MALFORMED) {
+            if (!warnedMalformedRules) {
+                warnedMalformedRules = true
+                Log.w(TAG, "networkErrorBodyDenyUrls and networkErrorBodyUrls must be arrays of strings: no error body is kept.")
+            }
+            return ErrorBodyUrlRules(emptyList(), emptyList())
+        }
+        if (deny == null && allow == null) return null
+        return ErrorBodyUrlRules(deny.orEmpty(), allow)
+    }
+
+    private val MALFORMED: List<String> = listOf("malformed")
+
+    /** null: unset. The strings. [MALFORMED]: anything else. */
+    private fun stringList(value: Any?): List<String>? = when {
+        value == null -> null
+        value is List<*> && value.all { it is String } -> value.map { it as String }
+        else -> MALFORMED
     }
 
     /** `captureNetwork: false`: the factory stays (clients are cached) but records nothing. */

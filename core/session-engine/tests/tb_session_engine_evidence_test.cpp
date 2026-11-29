@@ -148,7 +148,7 @@ void test_url_path_vectors() {
   for (const Value& vector : vectors->items()) {
     const std::string expected = vector.find("path")->as_string();
     CHECK_EQ(tugboat::engine::normalize_url_path(expected), expected);
-    for (const char* key : {"okhttpPath", "swiftPath"}) {
+    for (const char* key : {"rawPath", "okhttpPath", "swiftPath"}) {
       const Value* raw = vector.find(key);
       if (raw == nullptr) continue;
       CHECK_EQ(tugboat::engine::normalize_url_path(raw->as_string()),

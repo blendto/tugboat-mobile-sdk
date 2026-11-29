@@ -81,6 +81,32 @@ class TugboatNetworkTest {
     }
 
     @Test
+    fun unsetErrorBodyListsRestrictNothing() {
+        assertNull(TugboatNetwork.rulesOf(null, null))
+    }
+
+    @Test
+    fun wellFormedErrorBodyListsBecomeRules() {
+        val rules = TugboatNetwork.rulesOf(arrayListOf("api.example.com/auth/*"), null)!!
+        assertEquals(listOf("api.example.com/auth/*"), rules.denyUrls)
+        assertNull(rules.urls)
+        val allow = TugboatNetwork.rulesOf(null, arrayListOf("api.example.com"))!!
+        assertEquals(emptyList<String>(), allow.denyUrls)
+        assertEquals(listOf("api.example.com"), allow.urls)
+    }
+
+    @Test
+    fun aMalformedErrorBodyListKeepsNoErrorBody() {
+        // A string, a map, a non-string entry: fail closed (allow no URL), never open.
+        for (bad in listOf<Any>("api.example.com/auth/*", mapOf("a" to 1), arrayListOf("ok.example.com", 7), arrayListOf<Any?>(null))) {
+            val deny = TugboatNetwork.rulesOf(bad, null)!!
+            assertEquals(emptyList<String>(), deny.urls)
+            val allow = TugboatNetwork.rulesOf(arrayListOf("ok.example.com"), bad)!!
+            assertEquals(emptyList<String>(), allow.urls)
+        }
+    }
+
+    @Test
     fun routeSkipsWebSocketHandshakes() {
         assertNull(TugboatNetwork.route(emptySet(), get("http://localhost:8081/message", upgrade = "WebSocket")))
     }

@@ -6,6 +6,7 @@ import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
+import { failClosedErrorBodyUrls } from './errorBodyUrls';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -62,6 +63,7 @@ export interface TugboatConfig {
 
 let warned = false;
 let warnedVersion = false;
+let warnedErrorBodyUrls = false;
 
 const supported = Platform.OS === 'android' || Platform.OS === 'ios';
 
@@ -177,7 +179,19 @@ const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
 export const Tugboat = {
   start(config: TugboatConfig): void {
     warnIfMasksUnverified();
-    call('start', () => NativeTugboat!.start({ ...config, sdkVersion: SDK_VERSION }));
+    let safe: TugboatConfig = config;
+    try {
+      // A malformed error-body URL option keeps no error body (fail closed); native also checks.
+      const checked = failClosedErrorBodyUrls(config);
+      safe = checked.config;
+      if (checked.warning != null && !warnedErrorBodyUrls) {
+        warnedErrorBodyUrls = true;
+        console.warn(checked.warning);
+      }
+    } catch {
+      // never throws into the app
+    }
+    call('start', () => NativeTugboat!.start({ ...safe, sdkVersion: SDK_VERSION }));
     // After the native call: a reload's new context clears its navigation inside `start`.
     try {
       navigation.afterStart();
