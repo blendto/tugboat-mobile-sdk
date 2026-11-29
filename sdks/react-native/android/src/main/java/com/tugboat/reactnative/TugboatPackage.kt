@@ -24,5 +24,5 @@ class TugboatPackage : BaseReactPackage() {
     }
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
-        listOf(TugboatSensitiveViewManager())
+        listOf(TugboatSensitiveViewManager(), TugboatListItemViewManager())
 }

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import type { ViewProps } from 'react-native';
 import NativeTugboat from './NativeTugboat';
+import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
@@ -112,6 +113,33 @@ function warnIfMasksUnverified(): void {
   }
 }
 
+export interface ListItemProps extends ViewProps {
+  /** The row's data index (`index` of `renderItem`), a whole number from 0. */
+  index: number;
+}
+
+/**
+ * A list row's wrapper (a view): the native view carries `index`, and a tap path inside the row
+ * reads `[item:<index>]/...`, the same row before and after the list scrolls. Use it as the root of
+ * the row, or let `Tugboat.CellRenderer` do it for every row of a list. Never `collapsable`.
+ */
+function ListItem({ index, ...props }: ListItemProps) {
+  if (!supported) return React.createElement(View, props);
+  const Native = require('./TugboatListItemNativeComponent').default;
+  return React.createElement(Native, { ...props, index: listItemIndex(index), collapsable: false });
+}
+
+/**
+ * `CellRendererComponent` for `FlatList`, `VirtualizedList` and `SectionList`: wraps every cell in a
+ * `Tugboat.ListItem` with the cell's `index` (for a `SectionList`, the flat index that counts section
+ * headers and footers). A list opts in:
+ * `<FlatList CellRendererComponent={Tugboat.CellRenderer} ... />`. A list without it has no list
+ * segment, and its paths count rows among the attached ones (see the README).
+ */
+function CellRenderer({ index, cellKey: _cellKey, item: _item, children, ...props }: any) {
+  return React.createElement(ListItem, { ...props, index }, children);
+}
+
 // What the adapter tells native about navigation (see NavigationReporter).
 const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
   call('navigation', () =>
@@ -186,6 +214,8 @@ export const Tugboat = {
     call('setTraits', () => NativeTugboat!.setTraits({ ...traits }));
   },
   Sensitive,
+  ListItem,
+  CellRenderer,
 };
 
 export default Tugboat;

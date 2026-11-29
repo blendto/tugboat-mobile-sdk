@@ -65,6 +65,9 @@
       "components": {
         "TugboatSensitiveView": {
           "className": "TugboatSensitiveViewComponentView"
+        },
+        "TugboatListItemView": {
+          "className": "TugboatListItemViewComponentView"
         }
       }
     }
