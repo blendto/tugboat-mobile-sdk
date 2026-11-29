@@ -56,4 +56,6 @@ internal class NetworkCallInput(
     val outcome: NetworkOutcome,
     val attemptCount: Int?,
     val errorResponseBody: Any?,
+    val errorBodyUrlRules: com.tugboat.android.ErrorBodyUrlRules? = null,
+    val requestUrls: List<com.tugboat.android.RequestUrl>? = null,
 )

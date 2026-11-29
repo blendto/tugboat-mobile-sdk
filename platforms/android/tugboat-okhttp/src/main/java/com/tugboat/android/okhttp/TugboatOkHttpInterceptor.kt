@@ -1,7 +1,9 @@
 package com.tugboat.android.okhttp
 
+import com.tugboat.android.ErrorBodyUrlRules
 import com.tugboat.android.NetworkCall
 import com.tugboat.android.NetworkFailure
+import com.tugboat.android.RequestUrl
 import com.tugboat.android.Tugboat
 import com.tugboat.android.adapter.TugboatAdapters
 import okhttp3.Call
@@ -59,7 +61,22 @@ import java.io.InterruptedIOException
  * success response bodies, and exception messages. The request and response
  * are passed on unchanged, and nothing Tugboat does throws into the call.
  */
-class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) : Interceptor {
+class TugboatOkHttpInterceptor(
+    errorBodyDenyUrls: List<String> = emptyList(),
+    errorBodyUrls: List<String>? = null,
+    private val routeResolver: (Request) -> String?,
+) : Interceptor {
+    /** The default: every error body is retained. */
+    constructor(routeResolver: (Request) -> String?) : this(emptyList(), null, routeResolver)
+
+    /** `null` when no list restricts anything, so no URL is read at all. */
+    private val urlRules: ErrorBodyUrlRules? =
+        if (errorBodyDenyUrls.isEmpty() && errorBodyUrls == null) {
+            null
+        } else {
+            ErrorBodyUrlRules(errorBodyDenyUrls.toList(), errorBodyUrls?.toList())
+        }
+
     @Throws(IOException::class)
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -104,10 +121,36 @@ class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) 
         try {
             val status = response.code()
             val body = if (status >= ERROR_STATUS) readErrorBody(response) else null
-            begun.call.complete(statusCode = status, attemptCount = attemptCount(response), errorResponseBody = body)
+            begun.call.complete(
+                statusCode = status,
+                attemptCount = attemptCount(response),
+                errorResponseBody = body,
+                errorBodyUrlRules = urlRules.takeIf { body != null },
+                requestUrls = if (urlRules != null && body != null) requestUrls(response) else null,
+            )
         } catch (_: Throwable) {
             // Observation never affects the call.
         }
+    }
+
+    /**
+     * The host and path of the request URL and of every redirect hop behind
+     * [response] (each hop's request, found on `priorResponse`), or null when
+     * a URL cannot be read, which fails closed. Only the host and path are
+     * read: dot segments are already resolved by `HttpUrl`, runs of `/` are
+     * collapsed here, and the query and fragment never leave this function.
+     */
+    private fun requestUrls(response: Response): List<RequestUrl>? = try {
+        val urls = mutableListOf<RequestUrl>()
+        var hop: Response? = response
+        while (hop != null) {
+            val url = hop.request().url()
+            urls += RequestUrl(url.host().lowercase(), url.encodedPath().replace(SLASH_RUNS, "/"))
+            hop = hop.priorResponse()
+        }
+        urls
+    } catch (_: Throwable) {
+        null
     }
 
     /** 1 plus the retried (non-redirect) requests behind [response]. */
@@ -154,6 +197,7 @@ class TugboatOkHttpInterceptor(private val routeResolver: (Request) -> String?) 
 
     private companion object {
         const val ERROR_STATUS = 400
+        val SLASH_RUNS = Regex("/{2,}")
 
         /** A prior response in this range is a redirect hop, not a retry. */
         val REDIRECT_STATUSES = 300..399
