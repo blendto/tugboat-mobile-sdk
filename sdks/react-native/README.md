@@ -182,24 +182,42 @@ Network:
   (for example `react-native-worklets`) are recorded. No `EXPO_PUBLIC_USE_RN_FETCH`
   workaround is needed. If your app sets its own `OkHttpClientFactory` (for example
   for certificate pinning), `expo/fetch` is not recorded: see "Known gaps".
-- **iOS:** `fetch` from `expo/fetch` (Expo's global `fetch`, and also a direct
-  `import { fetch } from 'expo/fetch'`) is **not recorded**. It sends its requests through its own
-  `URLSession`, not through React Native's networking, so `TugboatHTTPRequestHandler` never sees them.
-  `EXPO_PUBLIC_USE_RN_FETCH=1` only replaces the global `fetch` with React Native's, so calls made
-  through the global are recorded with the flag set, but a direct `expo/fetch` import stays
-  unrecorded even with the flag. `XMLHttpRequest`, libraries built on it (axios) and React Native's
-  `fetch` are expected to be recorded on iOS in Expo, but this is not yet checked in an Expo iOS
-  build. Tracked as BLE-745.
+- **iOS:** `fetch` and `XMLHttpRequest` in a bare React Native app, and `XMLHttpRequest` and axios in Expo,
+  are recorded natively, once each. Expo's `fetch` (`expo/fetch`, the global `fetch` in Expo 58) builds its
+  own `URLSession` that React Native's networking never sees, so `Tugboat.start` records it with a
+  JavaScript wrapper around the global `fetch` instead (BLE-745): it tells the native SDK when a call
+  begins and how it ends, passes your arguments through unchanged and returns a promise derived from the original, so
+  your app gets the same `Response` or the same error object and the same streamed body as without
+  Tugboat, and an unhandled rejection of a `fetch` you never awaited is still reported by your
+  unhandled-rejection tracker. Only
+  the method, status and the route (scheme, host and path, never the query) are recorded. For a direct
+  import, pass it through the helper: `import { fetch as expoFetch } from 'expo/fetch'; const fetch =
+  Tugboat.wrapFetch(expoFetch);` (it returns its argument unchanged on Android, and for a function that
+  is already wrapped or is React Native's own `fetch`).
+  Limits of this path: no error body is kept for these calls; the call ends when the response headers
+  arrive, not when the body ends; a `fetch` reference captured before `Tugboat.start` is not recorded; a library that wraps the global
+  `fetch` before `Tugboat.start` (crash reporters and RUM SDKs often do) hides Expo's mark, so nothing
+  is recorded and nothing warns; an `AbortSignal.timeout` abort is recorded as `cancelled`; a
+  direct `expo/fetch` import is recorded only through `Tugboat.wrapFetch`. The wrapper is installed only
+  on iOS, with `captureNetwork` not `false`, when the global `fetch` is Expo's. With
+  `EXPO_PUBLIC_USE_RN_FETCH=1` the global is React Native's `fetch`, which is recorded natively, so it is
+  not wrapped (one event per call, never two). `networkRoutes`, `networkUnmatchedRoutes` and `networkAllowHosts` apply to this path as to every
+  native call. `Tugboat.stop()` puts the original back. Device-checked
+  on the iOS simulator in Expo 58 (see the CHANGELOG).
 - **Each call is recorded once.** Network capture is native and sits below `fetch`, `XMLHttpRequest` and
-  every library built on them, so there is one recorder per call and no JS-side adapter to double it. No
-  mark is needed on a request: do not add `tugboat_dio`-style interceptors or a second native Tugboat
+  every library built on them, so there is one recorder per call and no JS-side adapter to double it. The
+  one exception is Expo's `fetch` on iOS, above, which is recorded by the JavaScript wrapper and, by
+  construction, not also natively. No mark is needed on a request: do not add `tugboat_dio`-style interceptors or a second native Tugboat
   adapter to the same app.
 - **Network capture is native, on purpose.** Calls are recorded by the OkHttp client factory on Android
   and by `TugboatHTTPRequestHandler` on iOS, not by a JavaScript `XMLHttpRequest` wrapper. A wrapper
-  cannot see `expo/fetch` (Expo's global `fetch`); it would need a request header to avoid recording a call
-  twice, and a header reaches your servers (CORS, signed requests); and nothing may block a network
-  thread on the JavaScript thread. So no JavaScript runs per request, and the route is chosen by patterns
-  native code applies.
+  around `XMLHttpRequest` would record a call twice (React Native's `fetch` is built on it) unless it
+  added a request header, and a header reaches your servers (CORS, signed requests); and nothing may block
+  a network thread on the JavaScript thread. So no JavaScript runs per request, and the route is chosen by
+  patterns native code applies. The one exception is Expo's `fetch` on iOS: BLE-745 checked (by reading the
+  Expo source, not by a run) that it builds its own `URLSession`, which native capture cannot see, so a
+  small JavaScript wrapper reports its begin and end to native code, which applies the same route rules.
+  It adds no header and runs no JavaScript before the request is sent.
 - **Which route a call is recorded with** (Android and iOS): by default the URL path, so an id, an email
   or a token in a path (`/reset/<token>`) is recorded as it is. `networkRoutes` lists path patterns
   instead; `:name` matches exactly one path segment, the first pattern that matches wins, and the call is
@@ -352,6 +370,9 @@ Known gaps in 0.0.14 (Android unless noted):
   started is not told apart, so brownfield apps are not supported. A `start` after
   the first screen is up (`Tugboat.start` runs from JavaScript) adopts that screen on
   Android, so a first `setScreen` and the launch correlation are not missed.
+- iOS network: Expo's `fetch` is recorded by a JavaScript wrapper, with no error body, ending at the response
+  headers, and not for a `fetch` reference captured before `Tugboat.start` or a direct `expo/fetch` import
+  not passed through `Tugboat.wrapFetch` (see "Network" above).
 - Network: a call whose URL path has percent-encoded characters (spaces,
   non-ASCII) is not recorded, unless a `networkRoutes` pattern matches it (the pattern is
   then the route, and it has no `%`).

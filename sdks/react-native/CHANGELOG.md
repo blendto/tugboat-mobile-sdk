@@ -2,6 +2,23 @@
 
 ## 0.0.14
 
+- Expo's `fetch` on iOS is recorded (BLE-745, iOS only; contract change). `expo/fetch` builds its own `URLSession`, so
+  React Native's native recorder never saw it and a default Expo app on iOS recorded no `fetch` call.
+  `Tugboat.start` now wraps the global `fetch` in JavaScript when the platform is iOS, `captureNetwork`
+  is not `false` and the global is Expo's (Expo marks its globals; React Native's own `fetch`, as with
+  `EXPO_PUBLIC_USE_RN_FETCH=1`, and a bare app are never wrapped: they are recorded natively already, so
+  there is one event per call). The wrapper reports through two new TurboModule methods (`beginFetchCall`,
+  `endFetchCall`, no-ops on Android) into the Swift host's existing `Tugboat.beginNetworkCall`, with the
+  route rules and `networkAllowHosts` of the native path. It does not touch the request: arguments, the
+  `Response` and its body stream are the app's own, and the returned promise is derived from the original (same `Response`, same error object; an unhandled rejection is still reported). Only scheme, host and path leave
+  JavaScript (never the query, fragment or user info). Outcomes: a response (its status), `network_error`,
+  or `cancelled` (the signal was aborted). Idempotent across `start`, Fast Refresh and reload; `stop`
+  restores the original `fetch` if it is still ours. New `Tugboat.wrapFetch(fetch)` for a direct
+  `import { fetch } from 'expo/fetch'` (a pass-through on Android, for a wrapped function and for React
+  Native's own `fetch`). Limits: no error body for these calls, the call ends at the response headers, and
+  a `fetch` reference captured before `Tugboat.start` is not recorded. No `URLProtocol`, no provider hook,
+  no `URLSession` swizzle, and no `platforms/apple` change. `networkRoutes`, `networkUnmatchedRoutes` and `networkAllowHosts` apply to the wrapper. A library that wraps `fetch` before `Tugboat.start` hides Expo's mark, so nothing is recorded.
+
 - `networkRoutes` and `networkUnmatchedRoutes` start options (BLE-671, Android and iOS): the route a network
   call is recorded with. `networkRoutes` is a list of path patterns (`['/orders/:id']`): `:name` matches one
   path segment, the first match wins, and the call is recorded with the PATTERN as its route, so an id, an
@@ -126,8 +143,8 @@
   client checks hold in minified release builds. An app that sets its own client factory (certificate pinning) replaces ours:
   `start` logs it and falls back to `setCustomClientBuilder`, so React Native's `fetch` and
   XHR are still recorded but `expo/fetch` (Expo's global `fetch`) is not. `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS
-  `expo/fetch` is not recorded: checked (BLE-745), it makes its own `URLSession`, which
-  `TugboatHTTPRequestHandler` never sees. The README says so.
+  `expo/fetch` makes its own `URLSession`, which `TugboatHTTPRequestHandler` never sees: BLE-745's finding was a
+  source check, and the JavaScript wrapper above now records it on iOS.
 - Not yet: a tab bar or JavaScript header is rooted at the focused leaf route, not its
   enclosing route.
 
