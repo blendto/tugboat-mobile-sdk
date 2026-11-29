@@ -8,9 +8,9 @@ plugins {
 
 val probe = providers.gradleProperty("tugboat.sizeProbe").get()
 val usesTugboat = probe in setOf("android", "android-okhttp", "okhttp", "android-compose", "compose", "full")
-val usesOkHttp = probe in setOf("base-okhttp", "android-okhttp", "okhttp", "full")
+val usesOkHttp = probe in setOf("base-okhttp", "android-okhttp", "okhttp", "full", "full-nosdk")
 val usesAdapterOkHttp = probe in setOf("okhttp", "full")
-val usesCompose = probe in setOf("base-compose", "android-compose", "compose", "full")
+val usesCompose = probe in setOf("base-compose", "android-compose", "compose", "full", "full-nosdk")
 val usesAdapterCompose = probe in setOf("compose", "full")
 if (usesCompose) apply(plugin = "org.jetbrains.kotlin.plugin.compose")
 
@@ -34,6 +34,7 @@ android {
         java.srcDir("src/variants/$probe/java")
         if (usesTugboat) java.srcDir("src/tugboat/java")
         if (usesCompose) java.srcDir("src/composeActivity/java")
+        if (probe == "full" || probe == "full-nosdk") java.srcDir("src/startup/java")
     }
     // One APK per ABI: the closest local stand-in for what a store delivers to a device
     // (bundletool is not installed here). The universal APK is kept for the all-ABI total.

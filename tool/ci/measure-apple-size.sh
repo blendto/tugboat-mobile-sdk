@@ -3,14 +3,17 @@
 #
 # Builds the package's targets for iOS arm64 in Release (xcodebuild, no
 # signing), then links three tiny apps from platforms/apple/SizeProbe with
-# swiftc (-O, dead-strip, symbols stripped as an App Store build strips them):
+# swiftc (-O, dead-strip, stripped the way Xcode strips an app executable:
+# STRIP_STYLE=all plus Swift symbols, i.e. `strip -u -r -T`):
 #
 #   base     nothing added
 #   runtime  + TugboatCaptureRuntime (pixel runtime and the C++ image core)
 #   tugboat  + Tugboat (Swift host, SwiftUI adapter, session engine, runtime)
 #
-# Writes `variant,binary_bytes,text_bytes,data_bytes` (Mach-O file size and
-# the __TEXT / __DATA sizes `size -m` reports) and keeps the linkmaps. An
+# Writes `variant,binary_bytes,text_bytes,data_bytes,binary_bytes_strip_x`
+# (Mach-O file size and the __TEXT / __DATA sizes `size -m` reports, then the
+# size with only `strip -x`, the framework style that keeps global symbols,
+# as an upper bound) and keeps the linkmaps. An
 # app's download is this binary plus its other files, compressed; the diff
 # between variants is what the SDK adds. Needs Xcode; no simulator is used,
 # so the numbers do not depend on one.
@@ -38,7 +41,7 @@ done
 sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
 runtime_objs=("$products/TugboatCaptureRuntime.o" "$products/TugboatImageCoreBridge.o" "$products/TugboatImageCore.o")
 tugboat_objs=("${runtime_objs[@]}" "$products/Tugboat.o" "$products/TugboatSessionEngine.o")
-echo "variant,binary_bytes,text_bytes,data_bytes" >"$out"
+echo "variant,binary_bytes,text_bytes,data_bytes,binary_bytes_strip_x" >"$out"
 for v in base runtime tugboat; do
   case "$v" in
     base) objs=() ;;
@@ -49,10 +52,13 @@ for v in base runtime tugboat; do
   swiftc -O -parse-as-library -target arm64-apple-ios15.0 -sdk "$sdk" -I "$products" "${modflags[@]}" \
     "$root/platforms/apple/SizeProbe/$v.swift" ${objs[@]+"${objs[@]}"} \
     -lc++ -Xlinker -dead_strip -Xlinker -map -Xlinker "$work/probe-$v.linkmap" -o "$bin" >&2
-  strip -x "$bin"
+  cp "$bin" "$bin.x"
+  strip -x "$bin.x"
+  strip -u -r -T "$bin"
   bytes="$(stat -f %z "$bin")"
+  bytes_x="$(stat -f %z "$bin.x")"
   text="$(size -m "$bin" | awk '/Segment __TEXT:/ {print $3}')"
   data="$(size -m "$bin" | awk '/Segment __DATA:/ {print $3}')"
-  echo "$v,$bytes,${text:-0},${data:-0}" >>"$out"
+  echo "$v,$bytes,${text:-0},${data:-0},$bytes_x" >>"$out"
 done
 echo "wrote $out" >&2

@@ -5,9 +5,11 @@
     check_binary_size.py apk CSV [--update] CSV from tool/ci/measure-android-size.sh
     check_binary_size.py apple CSV [--update] CSV from tool/ci/measure-apple-size.sh
 
-A metric fails when it grows past the baseline by more than the tolerance
-(default 5%) AND by more than the floor (default 16 KiB), so small modules do
-not trip on a few bytes. Shrinking never fails; it is reported so the baseline
+A metric fails when it grows past the baseline by more than the larger of the
+tolerance (default 5%) and the floor (default 16 KiB), so small modules do not
+trip on a few bytes. Growth over the cap (default 64 KiB) fails whatever the
+percentage, so a large AAR (5% of 2.4 MB is about 121 KiB) cannot take big steps.
+Shrinking never fails; it is reported so the baseline
 can be lowered with --update. Baseline: tool/ci/binary-size-baseline.csv
 (`metric,bytes`).
 """
@@ -80,6 +82,7 @@ def main():
     ap.add_argument("--update", action="store_true", help="write the measured values as the baseline")
     ap.add_argument("--tolerance-pct", type=float, default=5.0)
     ap.add_argument("--floor-bytes", type=int, default=16384)
+    ap.add_argument("--cap-bytes", type=int, default=65536, help="absolute growth limit per metric")
     args = ap.parse_args()
     if args.mode != "aar" and not args.csv:
         ap.error(f"{args.mode} needs a CSV")
@@ -108,7 +111,7 @@ def main():
             failed = True
             continue
         grew = now - was
-        limit = max(was * args.tolerance_pct / 100, args.floor_bytes)
+        limit = min(max(was * args.tolerance_pct / 100, args.floor_bytes), args.cap_bytes)
         status = "FAIL" if grew > limit else ("ok" if grew >= -limit else "SHRUNK")
         failed |= status == "FAIL"
         print(f"{status:6} {metric}: {now} (baseline {was}, {grew:+d})")
