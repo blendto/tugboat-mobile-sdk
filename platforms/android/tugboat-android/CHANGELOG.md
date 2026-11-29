@@ -2,6 +2,10 @@
 
 ## 0.1.5
 
+- Fix: a frame stored while the host was closing could stay in the host's frame table for good (BLE-755).
+  `ConcurrentHashMap.clear()` does not remove an entry a concurrent put is still inserting, so the
+  store-then-check-`closed` guard in `FrameHandleTable.put` could miss it (about 1 in 400 close races in a
+  stress run). `put` and `close` now exclude each other. Internal; no API change.
 - `Tugboat.stop()` and a closing host make one last, immediate attempt at a `session_end` that only a
   lifecycle `Retry-After` wait was holding back (BLE-754), as Flutter 0.12.16 does. Before, a `session_end`
   still waiting out the `Retry-After` (at most 10 seconds) when the host closed was never sent. The attempt

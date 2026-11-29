@@ -56,13 +56,16 @@ class FrameHandleTableTest {
 
     @Test
     fun putsRacingCloseRetainNothing() {
-        val table = FrameHandleTable()
         val pool = Executors.newFixedThreadPool(4)
         try {
-            val puts = (1..400).map { pool.submit(Callable { table.put(byteArrayOf(0)) }) }
-            table.close()
-            puts.forEach { it.get() }
-            assertEquals(0, table.size)
+            // The race is rare (about 1 in 400 rounds before the fix), so run many rounds.
+            repeat(300) { round ->
+                val table = FrameHandleTable()
+                val puts = (1..400).map { pool.submit(Callable { table.put(byteArrayOf(0)) }) }
+                table.close()
+                puts.forEach { it.get() }
+                assertEquals("round $round retained frames after close", 0, table.size)
+            }
         } finally {
             pool.shutdownNow()
         }
