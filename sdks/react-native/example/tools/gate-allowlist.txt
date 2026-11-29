@@ -1,0 +1,29 @@
+# BLE-730: known exceptions to tools/gate.py. Everything not listed here fails the gate.
+# Format: <kind> <os|*> <variant|*> <step as in the tap script>   # why
+#   shared-fingerprint: <step A> || <step B>    unstable: <step>    unresolved: <step>
+# Remove an entry when its cause is fixed; gate.py lists entries that matched nothing.
+
+# Text onPress: a <Text onPress> is a plain text view with a click handler, not a Pressable, so the
+# engine finds no actionable view (role none). Known limit of the native-view approach (BLE-726, BLE-683).
+unresolved * * tap Dismiss
+
+# The un-hinted list row (BLE-729): without a per-row testID or hint, Android reports a recycled list row
+# by its position among the views currently attached, so Item 2 and Item 13 (after the scroll) are both
+# Scrollable#0/Pressable#2 and share a fingerprint. iOS resolves the row index and does not collide.
+# Remove this entry when BLE-729 lands.
+shared-fingerprint android * tap Item 13 || tapat Item 2 -360 0
+
+# The same Like row on Android (BLE-729): the first tap Like is on the row at y=0.28 before the swipe and the
+# second on the row two above Item 13 at y=0.26 after it. They are different list rows, but without a per-row
+# testID or hint both are reported by position (Scrollable#0/Pressable#0/Pressable#0) and share a fingerprint.
+# Remove this entry when BLE-729 lands.
+shared-fingerprint android * tap Like#1 || tap Like#2
+
+# Declared repeats: steps written several times that tap one and the same control.
+# tap New: the same "New" chip, three times (it moves from y=0.21 to 0.28 when the banner shows).
+same-control * * tap New
+# iOS tap Like: one control by accident of the driver, not by design. XCUITest's first match for the
+# label "Like" is the whole list row (its accessibility label ends with ", Like"), so both steps tap the centre
+# of row 0 at (0.5, 0.3), after the swipe too (XCUITest scrolls row 0 back into view). Android taps the Like
+# text at x=0.94. Fix the driver (tap the Like child, or a row-specific label) and drop this entry.
+same-control ios * tap Like

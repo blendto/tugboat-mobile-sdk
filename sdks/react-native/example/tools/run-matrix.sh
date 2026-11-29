@@ -5,6 +5,8 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
 label="$1"; n="$2"; out="$3"
+pid=""
+trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null || true' EXIT  # also when adbdrive.py fails (set -e)
 for i in $(seq 1 "$n"); do
   run="$out/$label-$i"; rm -rf "$run"; mkdir -p "$run"
   python3 "$root/tool/dev/capture-collector/capture_collector.py" --port "${PORT:-3000}" --out "$run/collector" > "$run/collector.log" 2>&1 &
