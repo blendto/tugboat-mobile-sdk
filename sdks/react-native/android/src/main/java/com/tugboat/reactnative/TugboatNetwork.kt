@@ -5,6 +5,7 @@ import android.util.Log
 import com.facebook.react.modules.network.NetworkingModule
 import com.facebook.react.modules.network.OkHttpClientFactory
 import com.facebook.react.modules.network.OkHttpClientProvider
+import com.tugboat.android.ErrorBodyUrlRules
 import com.tugboat.android.okhttp.TugboatOkHttpInterceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,6 +37,10 @@ internal object TugboatNetwork {
     @Volatile
     private var allowHosts: Set<String>? = null
 
+    /** The error-body URL rules from `start` (BLE-623), or null: keep every error body. Read per call. */
+    @Volatile
+    private var errorBodyRules: ErrorBodyUrlRules? = null
+
     private var factory: OkHttpClientFactory? = null
     private var factoryFailed = false
 
@@ -59,11 +64,17 @@ internal object TugboatNetwork {
         }
     }
 
-    /** `captureNetwork: true`: records calls to [hosts] (all when empty). */
+    /**
+     * `captureNetwork: true`: records calls to [hosts] (all when empty). Error bodies are kept
+     * only for URLs the rules allow: [errorBodyDenyUrls] and [errorBodyUrls] are as for
+     * `TugboatOkHttpInterceptor` (null [errorBodyUrls]: any URL; both unset: every body).
+     */
     @Synchronized
-    fun enable(hosts: Set<String>) {
+    fun enable(hosts: Set<String>, errorBodyDenyUrls: List<String> = emptyList(), errorBodyUrls: List<String>? = null) {
         // OkHttp lower-cases hosts.
         allowHosts = hosts.map { it.lowercase() }.toSet()
+        errorBodyRules =
+            if (errorBodyDenyUrls.isEmpty() && errorBodyUrls == null) null else ErrorBodyUrlRules(errorBodyDenyUrls, errorBodyUrls)
         if (factoryIsOurs()) clearFallback() else setFallback()
     }
 
@@ -71,6 +82,7 @@ internal object TugboatNetwork {
     @Synchronized
     fun disable() {
         allowHosts = null
+        errorBodyRules = null
         clearFallback()
     }
 
@@ -105,7 +117,7 @@ internal object TugboatNetwork {
         NetworkingModule.setCustomClientBuilder(
             object : NetworkingModule.CustomClientBuilder {
                 override fun apply(builder: OkHttpClient.Builder) {
-                    builder.addInterceptor(TugboatOkHttpInterceptor(::route))
+                    builder.addInterceptor(TugboatOkHttpInterceptor({ errorBodyRules }, ::route))
                 }
             },
         )
@@ -129,7 +141,7 @@ internal object TugboatNetwork {
             } else {
                 OkHttpClientProvider.createClientBuilder()
             }
-        if (recorded) builder.addInterceptor(TugboatOkHttpInterceptor(::route))
+        if (recorded) builder.addInterceptor(TugboatOkHttpInterceptor({ errorBodyRules }, ::route))
         return builder.build()
     }
 

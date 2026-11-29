@@ -112,6 +112,26 @@ public class TugboatOkHttpErrorBodyUrlsTest {
     }
 
     @Test
+    public void aRulesProviderIsReadForEachCall() throws Exception {
+        // React Native builds its client before `Tugboat.start` brings the options.
+        java.util.concurrent.atomic.AtomicReference<com.tugboat.android.ErrorBodyUrlRules> rules =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        TugboatOkHttpInterceptor interceptor =
+                new TugboatOkHttpInterceptor(rules::get, request -> request.url().encodedPath());
+        server.enqueue(new MockResponse().setResponseCode(500).setBody("one"));
+        server.enqueue(new MockResponse().setResponseCode(500).setBody("two"));
+
+        run(interceptor, "/orders").close();
+        rules.set(new com.tugboat.android.ErrorBodyUrlRules(Collections.singletonList("localhost"), null));
+        run(interceptor, "/orders").close();
+
+        List<String> calls = tap.raw();
+        assertEquals(calls.toString(), 2, calls.size());
+        assertFalse(calls.get(0), calls.get(0).contains("errorBodyDenyUrls"));
+        assertTrue(calls.get(1), calls.get(1).contains("\"errorBodyDenyUrls\":[\"localhost\"]"));
+    }
+
+    @Test
     public void aBodylessSuccessSendsNoRules() throws Exception {
         server.enqueue(new MockResponse().setBody("ok"));
 

@@ -15,6 +15,8 @@ public final class TugboatRN: NSObject {
   private static let lock = NSLock()
   private static var capture = false
   private static var allowHosts: Set<String> = []
+  private static var errorBodyDenyUrls: [String] = []
+  private static var errorBodyUrls: [String]?
   // The module instance (one per JavaScript context) that last called `start`, until `stop`. A reload
   // creates a new instance and runs `start` again; a repeated `start` in the same context does not restart.
   private static var startedFromJs = false
@@ -46,9 +48,15 @@ public final class TugboatRN: NSObject {
     let identity = config["identity"] as? [String: Any]
     TugboatAdapters.setReactNativeIdentity(testIdInPath: (identity?["testIdInPath"] as? Bool) ?? true)
     let hosts = (config["networkAllowHosts"] as? [Any])?.compactMap { $0 as? String } ?? []
+    // `networkErrorBodyDenyUrls` / `networkErrorBodyUrls` (BLE-623): which URLs may keep an error body.
+    // Unset: every body. Read at start; the session `instrumentedSession` makes keeps what it read.
+    let denyUrls = (config["networkErrorBodyDenyUrls"] as? [Any])?.compactMap { $0 as? String } ?? []
+    let allowUrls = (config["networkErrorBodyUrls"] as? [Any])?.compactMap { $0 as? String }
     lock.lock()
     capture = (config["captureNetwork"] as? Bool) ?? true
     allowHosts = Set(hosts.map { $0.lowercased() })
+    errorBodyDenyUrls = denyUrls
+    errorBodyUrls = allowUrls
     let reloaded = startedFromJs && starter !== owner
     startedFromJs = true
     starter = owner
@@ -165,7 +173,14 @@ public final class TugboatRN: NSObject {
   @objc public static func instrumentedSession(
     configuration: URLSessionConfiguration, delegate: URLSessionDelegate, queue: OperationQueue
   ) -> URLSession {
-    Tugboat.instrumentedSession(configuration: configuration, delegate: delegate, delegateQueue: queue) { request in
+    lock.lock()
+    let denyUrls = errorBodyDenyUrls
+    let allowUrls = errorBodyUrls
+    lock.unlock()
+    return Tugboat.instrumentedSession(
+      configuration: configuration, delegate: delegate, delegateQueue: queue, errorBodyDenyUrls: denyUrls,
+      errorBodyUrls: allowUrls
+    ) { request in
       route(of: request)
     }
   }

@@ -39,6 +39,25 @@ export interface TugboatConfig {
   captureNetwork?: boolean;
   /** Record only calls to these hosts. Empty (default): every host. */
   networkAllowHosts?: string[];
+  /**
+   * URLs whose HTTP error responses never keep a body (status 400 or more:
+   * the call and its status are still recorded). Each entry is a `host[/path]`
+   * glob: `*` is the only wildcard, a `*` in the host never reaches into the
+   * path, and matching ignores case. Only the host and path of a URL are
+   * compared (never the query). A match always wins over `networkErrorBodyUrls`.
+   * An unusable entry (a scheme, port, query, space, non-ASCII character, ...)
+   * drops every error body, so a typo never leaks one. Every redirect hop is
+   * checked too. The same rules as `tugboat_dio`'s `errorBodyDenyUrls`.
+   * Default: none. Read at `start`. Android and iOS.
+   */
+  networkErrorBodyDenyUrls?: string[];
+  /**
+   * When set, only URLs matching one of these `host[/path]` globs keep an error
+   * body (an empty list keeps none; every redirect hop must match). Default
+   * (unset): every URL not denied. Same syntax as `networkErrorBodyDenyUrls`;
+   * the same as `tugboat_dio`'s `errorBodyUrls`. Read at `start`. Android and iOS.
+   */
+  networkErrorBodyUrls?: string[];
 }
 
 let warned = false;

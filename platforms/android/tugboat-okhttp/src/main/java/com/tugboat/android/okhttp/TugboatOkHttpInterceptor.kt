@@ -62,20 +62,31 @@ import java.io.InterruptedIOException
  * are passed on unchanged, and nothing Tugboat does throws into the call.
  */
 class TugboatOkHttpInterceptor(
-    errorBodyDenyUrls: List<String> = emptyList(),
-    errorBodyUrls: List<String>? = null,
+    private val errorBodyUrlRules: () -> ErrorBodyUrlRules?,
     private val routeResolver: (Request) -> String?,
 ) : Interceptor {
     /** The default: every error body is retained. */
-    constructor(routeResolver: (Request) -> String?) : this(emptyList(), null, routeResolver)
+    constructor(routeResolver: (Request) -> String?) : this({ null }, routeResolver)
 
-    /** `null` when no list restricts anything, so no URL is read at all. */
-    private val urlRules: ErrorBodyUrlRules? =
-        if (errorBodyDenyUrls.isEmpty() && errorBodyUrls == null) {
-            null
-        } else {
-            ErrorBodyUrlRules(errorBodyDenyUrls.toList(), errorBodyUrls?.toList())
-        }
+    /**
+     * Keeps an error body only for URLs these rules allow, as `tugboat_dio`'s
+     * `errorBodyDenyUrls` and `errorBodyUrls` do (BLE-623, which has the rules'
+     * exact meaning): `host[/path]` globs, `*` the only wildcard, ignoring case.
+     * A [errorBodyDenyUrls] match always wins; a non-null [errorBodyUrls] allows
+     * only matching URLs (an empty list none); an unusable pattern in
+     * [errorBodyDenyUrls] drops every body. The request URL and every redirect
+     * hop must be allowed. Only each URL's host and path are compared, and
+     * never recorded. The defaults keep every error body.
+     */
+    constructor(
+        errorBodyDenyUrls: List<String> = emptyList(),
+        errorBodyUrls: List<String>? = null,
+        routeResolver: (Request) -> String?,
+    ) : this(rulesOf(errorBodyDenyUrls, errorBodyUrls), routeResolver)
+
+    /** The rules for this call: null (read no URL) when nothing is restricted. */
+    private val urlRules: ErrorBodyUrlRules?
+        get() = errorBodyUrlRules()
 
     @Throws(IOException::class)
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -121,12 +132,13 @@ class TugboatOkHttpInterceptor(
         try {
             val status = response.code()
             val body = if (status >= ERROR_STATUS) readErrorBody(response) else null
+            val rules = if (body != null) urlRules else null
             begun.call.complete(
                 statusCode = status,
                 attemptCount = attemptCount(response),
                 errorResponseBody = body,
-                errorBodyUrlRules = urlRules.takeIf { body != null },
-                requestUrls = if (urlRules != null && body != null) requestUrls(response) else null,
+                errorBodyUrlRules = rules,
+                requestUrls = if (rules != null) requestUrls(response) else null,
             )
         } catch (_: Throwable) {
             // Observation never affects the call.
@@ -241,6 +253,12 @@ private object ActiveCalls {
  * function once the C ABI exports one.
  */
 internal fun dartTrim(value: String): String = value.trim(::isDartWhitespace)
+
+/** Fixed rules for the list constructor: null (no URL is read) when the lists restrict nothing. */
+private fun rulesOf(denyUrls: List<String>, urls: List<String>?): () -> ErrorBodyUrlRules? {
+    val rules = if (denyUrls.isEmpty() && urls == null) null else ErrorBodyUrlRules(denyUrls.toList(), urls?.toList())
+    return { rules }
+}
 
 private fun isDartWhitespace(c: Char): Boolean = when (c.code) {
     in 0x09..0x0D, 0x20, 0x85, 0xA0, 0x1680, in 0x2000..0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF -> true
