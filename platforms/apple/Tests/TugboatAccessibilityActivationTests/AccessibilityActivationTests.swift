@@ -12,14 +12,39 @@ import XCTest
 ///
 /// The OS gate is overridden to a verified major, so CI's simulator (not
 /// iOS 18) runs the path. `TBDUMP` lines record what the simulator exposed.
+///
+/// Activation also persists: `accessibilityActivate()` writes
+/// `AccessibilityEnabled` and `ApplicationAccessibilityEnabled` into the
+/// simulator's `com.apple.Accessibility` preferences, and every later process
+/// on that simulator then starts with the tree already built, so "no tree
+/// without an assistive client" fails on a reused simulator. `setUp` and
+/// `tearDown` both clear the keys, so a simulator left dirty by an earlier or
+/// crashed run also starts clean (BLE-728).
 final class AccessibilityActivationTests: XCTestCase {
   private var window: UIWindow?
+
+  /// The `com.apple.Accessibility` keys activation turns on.
+  private static let persistedKeys = ["AccessibilityEnabled", "ApplicationAccessibilityEnabled"]
+
+  override func setUp() {
+    super.setUp()
+    Self.resetPersistedAccessibilityState()
+  }
 
   override func tearDown() {
     window?.isHidden = true
     window?.rootViewController = nil
     window = nil
+    Self.resetPersistedAccessibilityState()
     super.tearDown()
+  }
+
+  private static func resetPersistedAccessibilityState() {
+    let domain = "com.apple.Accessibility" as CFString
+    for key in persistedKeys {
+      CFPreferencesSetValue(key as CFString, kCFBooleanFalse, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+    }
+    CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
   }
 
   func testActivationBuildsTheTreeAndTapsResolveByElementFrame() throws {
