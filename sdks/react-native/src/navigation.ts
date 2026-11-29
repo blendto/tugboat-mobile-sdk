@@ -66,6 +66,15 @@ function routePath(hostPath: string, name: string): string {
   return path.startsWith(`${EXPO_ROOT}/`) ? path.slice(EXPO_ROOT.length + 1) : path;
 }
 
+/** The path of the focused leaf under [route]: where a route that hosts a navigator is "at". */
+function leafPath(route: any, path: string): string {
+  const state = route?.state;
+  if (state == null || !Array.isArray(state.routes) || state.routes.length === 0) return path;
+  const index = Math.min(Math.max(Number(state.index ?? 0), 0), state.routes.length - 1);
+  const child = state.routes[index];
+  return leafPath(child, routePath(path, String(child.name)));
+}
+
 /**
  * Walks a container state (`navigationRef.getRootState()`). `state.key` is the
  * navigator id and `route.key` the route instance id. Only `routes`, `index`,
@@ -86,9 +95,13 @@ export function modelOf(rootState: any): NavigationModel {
     for (const route of shown) {
       model.routes.push({
         instanceId: String(route.key ?? route.name),
-        name: routePath(hostPath, String(route.name)),
+        // A route that hosts a navigator is named by its focused leaf (`Tabs` is `Tabs/Home` while
+        // Home is focused): every fact that reveals it then names the route taps are anchored at.
+        // Facts compare route keys only, so a name that moves with focus creates none.
+        name: leafPath(route, routePath(hostPath, String(route.name))),
         type: ROUTE_TYPE,
-        overlayKind: overlayKindOf(route.params?.presentation ?? route.options?.presentation),
+        // Container state carries no screen options, so only an explicit option, if any, is read.
+        overlayKind: overlayKindOf(route.options?.presentation),
         transitionMs: 0,
       });
     }
@@ -199,11 +212,32 @@ export function diffModels(prev: NavigationModel | null, next: NavigationModel):
   const before = new Map(prev.navigators.map((n) => [n.navigatorId, n]));
   const facts: NavigationFact[] = [];
   for (const nav of next.navigators) {
-    const old = before.get(nav.navigatorId);
+    // A navigator off the visible chain moves nothing the user sees: its change waits in
+    // `reportedAfter` until it joins the chain (after its parent's own fact).
+    if (!nav.visible) continue;
     // A late navigator is a stack that starts empty.
-    facts.push(...diffStackOrLate(nav, old));
+    facts.push(...diffStackOrLate(nav, before.get(nav.navigatorId)));
   }
   return facts;
+}
+
+/**
+ * The model the engine has now been told about: [next], except that a hidden navigator keeps
+ * what was last reported for it (nothing, if it was never reported), so that its accumulated
+ * change goes out as live facts when it becomes visible.
+ */
+export function reportedAfter(prev: NavigationModel | null, next: NavigationModel): NavigationModel {
+  if (prev == null) return next;
+  const before = new Map(prev.navigators.map((n) => [n.navigatorId, n]));
+  const navigators: NavigatorModel[] = [];
+  for (const nav of next.navigators) {
+    if (nav.visible) navigators.push(nav);
+    else {
+      const old = before.get(nav.navigatorId);
+      if (old != null) navigators.push({ ...nav, routes: old.routes });
+    }
+  }
+  return { navigators, focusedPath: next.focusedPath };
 }
 
 function diffStackOrLate(nav: NavigatorModel, old: NavigatorModel | undefined): NavigationFact[] {
@@ -241,4 +275,61 @@ export function modelAfterSetScreen(prev: NavigationModel | null, name: string, 
   };
   const routes = at < 0 ? [...old, route] : renamed ? [...old.slice(0, at), route] : old.slice(0, at + 1);
   return { navigators: [{ navigatorId, routes, visible: true }], focusedPath: name };
+}
+
+/** Where the reporter sends: the facts, the seeds for every session start, the focused route path. */
+export type NavigationSink = (facts: NavigationFact[], seeds: NavigationFact[], focusedPath: string | null) => void;
+
+/**
+ * Keeps the two models (React Navigation's container state, and the one custom navigator
+ * `setScreen` names) and sends what changed. Native keeps the seeds and replays them at every
+ * session start, so the engine has the stack whenever a session begins.
+ */
+export class NavigationReporter {
+  private container: NavigationModel | null = null;
+  private custom: NavigationModel | null = null;
+  /** What the engine was told (hidden navigators keep their last reported stack). */
+  private reported: NavigationModel | null = null;
+  /** The latest state of every navigator: what a new session is seeded with. */
+  private current: NavigationModel | null = null;
+
+  private readonly sink: NavigationSink;
+
+  constructor(sink: NavigationSink) {
+    this.sink = sink;
+  }
+
+  /** The container state changed. A state with no navigator is ignored. */
+  containerState(rootState: any): void {
+    const model = modelOf(rootState);
+    if (model.navigators.length === 0) return;
+    this.container = model;
+    this.report(model);
+  }
+
+  setScreen(name: string, instanceId: string): void {
+    this.custom = modelAfterSetScreen(this.custom, name, instanceId);
+    this.report(this.custom);
+  }
+
+  /**
+   * Native `start` ran. A reload makes a new native context that drops what the earlier one was
+   * told when `start` runs, even if this context reported first (`NavigationContainer` is ready
+   * before a root `useEffect` calls `start`): send the current seeds and route again, no facts.
+   */
+  afterStart(): void {
+    if (this.current != null) this.sink([], seedsOf(this.current), this.current.focusedPath);
+  }
+
+  private report(focusedFrom: NavigationModel): void {
+    const parts = [this.container, this.custom].filter((m): m is NavigationModel => m != null);
+    const next: NavigationModel = {
+      navigators: parts.flatMap((m) => m.navigators),
+      focusedPath: focusedFrom.focusedPath,
+    };
+    const facts = diffModels(this.reported, next);
+    this.reported = reportedAfter(this.reported, next);
+    this.current = next;
+    this.sink(facts, seedsOf(next), next.focusedPath);
+  }
 }

@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { ViewProps } from 'react-native';
 import NativeTugboat from './NativeTugboat';
 import { SDK_VERSION } from './sdkVersion';
-import { diffModels, modelAfterSetScreen, modelOf, seedsOf, type NavigationModel } from './navigation';
+import { NavigationReporter } from './navigation';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -78,30 +78,22 @@ function Sensitive(props: ViewProps) {
   return React.createElement(Native, { ...props, collapsable: false });
 }
 
-// The navigators the adapter has told native about: React Navigation's container state, and the one
-// custom navigator `setScreen` names. Native keeps the seeds and replays them at every session start
-// (activation, a restart), so the engine has the stack whenever a session begins.
-let containerModel: NavigationModel | null = null;
-let customModel: NavigationModel | null = null;
-let reported: NavigationModel | null = null;
-
-/** Sends what changed since the last report, and the seeds for the next session start. */
-function reportNavigation(focusedFrom: NavigationModel): void {
-  const parts = [containerModel, customModel].filter((m): m is NavigationModel => m != null);
-  const next: NavigationModel = {
-    navigators: parts.flatMap((m) => m.navigators),
-    focusedPath: focusedFrom.focusedPath,
-  };
-  const facts = diffModels(reported, next);
-  reported = next;
+// What the adapter tells native about navigation (see NavigationReporter).
+const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
   call('navigation', () =>
-    NativeTugboat!.reportNavigation(JSON.stringify(facts), JSON.stringify(seedsOf(next)), next.focusedPath),
-  );
-}
+    NativeTugboat!.reportNavigation(JSON.stringify(facts), JSON.stringify(seeds), focusedPath),
+  ),
+);
 
 export const Tugboat = {
   start(config: TugboatConfig): void {
     call('start', () => NativeTugboat!.start({ ...config, sdkVersion: SDK_VERSION }));
+    // After the native call: a reload's new context clears its navigation inside `start`.
+    try {
+      navigation.afterStart();
+    } catch (e) {
+      console.warn('[Tugboat] start failed to resend navigation', e);
+    }
   },
   activate(activationRequestId: string): void {
     call('activate', () => NativeTugboat!.activate(activationRequestId));
@@ -120,8 +112,7 @@ export const Tugboat = {
   setScreen(name: string, instanceId?: string): void {
     try {
       if (!name || name.trim() === '') return;
-      customModel = modelAfterSetScreen(customModel, name, instanceId?.trim() ? instanceId : name);
-      reportNavigation(customModel);
+      navigation.setScreen(name, instanceId?.trim() ? instanceId : name);
     } catch (e) {
       console.warn('[Tugboat] setScreen failed', e);
     }
@@ -139,10 +130,7 @@ export const Tugboat = {
       try {
         const state = navigationRef?.getRootState?.();
         if (state == null) return;
-        const model = modelOf(state);
-        if (model.navigators.length === 0) return;
-        containerModel = model;
-        reportNavigation(model);
+        navigation.containerState(state);
       } catch (e) {
         console.warn('[Tugboat] trackNavigation failed', e);
       }

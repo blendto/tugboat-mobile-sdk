@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { diffModels, modelAfterSetScreen, modelOf, seedsOf } from './navigation.ts';
+import {
+  diffModels,
+  modelAfterSetScreen,
+  modelOf,
+  NavigationReporter,
+  reportedAfter,
+  seedsOf,
+  type NavigationFact,
+} from './navigation.ts';
 
 const route = (name: string, key = `${name}-key`, extra: object = {}) => ({ name, key, ...extra });
 const stack = (key: string, routes: any[], index = routes.length - 1) => ({ key, type: 'stack', index, routes });
@@ -18,6 +26,44 @@ const appState = (tabIndex = 0, extra: any[] = []) =>
 const diff = (a: any, b: any) => diffModels(a == null ? null : modelOf(a), modelOf(b));
 const brief = (facts: any[]) =>
   facts.map((f) => `${f.kind} ${f.navigatorId} ${f.route?.name ?? ''}${f.departing ? ` <- ${f.departing.name}` : ''}`);
+
+// What the adapter sends over a sequence of states, and the engine's visible route after each
+// (the last push / pop / replace names it; a remove's route does not move it).
+function replay(states: any[]) {
+  const sent: NavigationFact[][] = [];
+  const reporter = new NavigationReporter((facts) => sent.push(facts));
+  const out: { facts: string[]; engineRoute: string | null; focusedPath: string | null }[] = [];
+  let engineRoute: string | null = null;
+  for (const state of states) {
+    sent.length = 0;
+    reporter.containerState(state);
+    const facts = sent.flat();
+    for (const f of facts) if (f.kind !== 'remove' && f.route) engineRoute = f.route.name;
+    out.push({ facts: brief(facts), engineRoute, focusedPath: modelOf(state).focusedPath });
+  }
+  return out;
+}
+
+// Root stack [Tabs (tabs: Home, Profile (stack: ProfileHome, ...)), Detail?]
+const exampleState = (o: { tab?: number; detail?: boolean; profile?: any[] }) =>
+  stack('root', [
+    route('Tabs', 'tabs-route', {
+      state: tabs(
+        'tabs',
+        [route('Home'), route('Profile', 'profile', { state: stack('profile-nav', o.profile ?? [route('ProfileHome')]) })],
+        o.tab ?? 0,
+      ),
+    }),
+    ...(o.detail ? [route('Detail')] : []),
+  ]);
+
+// Tabs: Home, Feed (stack: feed routes).
+const feedState = (o: { tab: number; feed: any[] }) =>
+  stack('root', [
+    route('Tabs', 'tabs-route', {
+      state: tabs('tabs', [route('Home'), route('Feed', 'feed', { state: stack('feed-nav', o.feed) })], o.tab),
+    }),
+  ]);
 
 test('route names are the path of names, ids are route keys', () => {
   const model = modelOf(appState());
@@ -94,7 +140,7 @@ test('a navigator that mounts late sends push for its routes, parents first', ()
   ]);
   // The auth switch replaces Login with Main, whose tab navigator is new.
   assert.deepEqual(brief(diff(before, after)), [
-    'replace root Main <- Login',
+    'replace root Main/Home <- Login',
     'push tabs Main/Home',
   ]);
 });
@@ -107,7 +153,7 @@ test('a lazy tab navigator appears after the first report', () => {
     }),
   ]);
   assert.deepEqual(brief(diff(before, after)), [
-    'replace tabs Tabs/Feed <- Tabs/Home',
+    'replace tabs Tabs/Feed/Inbox <- Tabs/Home',
     'push feed-nav Tabs/Feed/Inbox',
   ]);
 });
@@ -120,13 +166,13 @@ test('Expo Router: the __root prefix is dropped', () => {
   assert.deepEqual(inner.routes.map((r) => r.name), ['index', 'detail/[id]']);
 });
 
-test('overlay kind follows the presentation', () => {
+test('overlay kind: container state has no screen options, so a route is a page; a param is not read', () => {
   const state = stack('root', [
     route('A'),
     route('B', 'b', { params: { presentation: 'formSheet' } }),
-    route('C', 'c', { params: { presentation: 'transparentModal' } }),
+    route('C', 'c', { options: { presentation: 'transparentModal' } }),
   ]);
-  assert.deepEqual(modelOf(state).navigators[0].routes.map((r) => r.overlayKind), ['page', 'sheet', 'dialog']);
+  assert.deepEqual(modelOf(state).navigators[0].routes.map((r) => r.overlayKind), ['page', 'page', 'dialog']);
 });
 
 test('empty and malformed states are ignored', () => {
@@ -146,4 +192,139 @@ test('setScreen: a new id pushes, a seen id pops, a renamed id replaces', () => 
   assert.deepEqual(step('Detail', 'detail'), ['push custom Detail <- Home']);
   assert.deepEqual(step('Home', 'home'), ['pop custom Home <- Detail']);
   assert.deepEqual(step('Start', 'home'), ['replace custom Start <- Home']);
+});
+
+test('a route that hosts a navigator is named by its focused leaf', () => {
+  const model = modelOf(appState());
+  assert.deepEqual(model.navigators.find((n) => n.navigatorId === 'root')!.routes.map((r) => r.name), ['Tabs/Home']);
+  assert.equal(model.focusedPath, 'Tabs/Home');
+});
+
+test('popping Detail back to a host route: the engine route is the focused leaf, as taps are', () => {
+  const steps = replay([exampleState({}), exampleState({ detail: true }), exampleState({})]);
+  assert.deepEqual(steps[1].facts, ['push root Detail <- Tabs/Home']);
+  assert.deepEqual(steps[2].facts, ['pop root Tabs/Home <- Detail']);
+  assert.equal(steps[2].engineRoute, 'Tabs/Home');
+});
+
+test("re-visiting a tab: the replace names the tab's focused leaf, the same string every visit", () => {
+  const steps = replay([exampleState({ tab: 0 }), exampleState({ tab: 1 }), exampleState({ tab: 0 }), exampleState({ tab: 1 })]);
+  assert.deepEqual(steps[1].facts, ['replace tabs Tabs/Profile/ProfileHome <- Tabs/Home']);
+  assert.deepEqual(steps[3].facts, ['replace tabs Tabs/Profile/ProfileHome <- Tabs/Home']);
+  assert.equal(steps[3].engineRoute, 'Tabs/Profile/ProfileHome');
+});
+
+test('the engine route equals the focused path after every step of a sequence', () => {
+  const two = [route('ProfileHome'), route('ProfileSettings')];
+  const steps = replay([
+    exampleState({}),
+    exampleState({ tab: 1 }),
+    exampleState({ tab: 1, profile: two }),
+    exampleState({ tab: 1, profile: two, detail: true }),
+    exampleState({ tab: 1, profile: two }),
+    exampleState({ tab: 1 }),
+    exampleState({ tab: 0 }),
+    exampleState({ tab: 0, detail: true }),
+    exampleState({ tab: 0 }),
+  ]);
+  steps.forEach((step, i) => i > 0 && assert.equal(step.engineRoute, step.focusedPath, `step ${i}`));
+});
+
+test('removing a route below a host route keeps the engine route on the focused leaf', () => {
+  const tabsRoute = () => route('Tabs', 'tabs-route', { state: tabs('tabs', [route('Home')]) });
+  const before = stack('root', [route('Login'), tabsRoute()]);
+  const after = stack('root', [tabsRoute()]);
+  const [fact, ...rest] = diff(before, after);
+  assert.equal(rest.length, 0);
+  assert.equal(fact.kind, 'remove');
+  assert.equal(fact.route!.name, modelOf(after).focusedPath);
+});
+
+test("popToTopOnBlur: the blurred tab's pop does not move the visible route", () => {
+  const thread = [route('Inbox'), route('Thread')];
+  const steps = replay([
+    feedState({ tab: 1, feed: thread }),
+    feedState({ tab: 0, feed: thread }), // switch to Home; Feed still shows Thread
+    feedState({ tab: 0, feed: [route('Inbox')] }), // Feed pops to top after the blur
+  ]);
+  assert.deepEqual(steps[1].facts, ['replace tabs Tabs/Home <- Tabs/Feed/Thread']);
+  assert.deepEqual(steps[2].facts, []);
+  assert.equal(steps[2].engineRoute, 'Tabs/Home');
+});
+
+test("a hidden navigator's accumulated change goes out when it becomes visible, after its parent", () => {
+  const thread = [route('Inbox'), route('Thread')];
+  const steps = replay([
+    feedState({ tab: 1, feed: thread }),
+    feedState({ tab: 0, feed: thread }),
+    feedState({ tab: 0, feed: [route('Inbox')] }),
+    feedState({ tab: 1, feed: [route('Inbox')] }),
+  ]);
+  assert.deepEqual(steps[3].facts, [
+    'replace tabs Tabs/Feed/Inbox <- Tabs/Home',
+    'pop feed-nav Tabs/Feed/Inbox <- Tabs/Feed/Thread',
+  ]);
+  assert.equal(steps[3].engineRoute, steps[3].focusedPath);
+});
+
+test('a preloaded navigator that pushes late while hidden sends nothing until it is visible', () => {
+  const steps = replay([
+    feedState({ tab: 0, feed: [route('Inbox')] }),
+    feedState({ tab: 0, feed: [route('Inbox'), route('Thread')] }), // a preloaded Feed pushes Thread
+    feedState({ tab: 1, feed: [route('Inbox'), route('Thread')] }),
+  ]);
+  assert.deepEqual(steps[1].facts, []);
+  assert.deepEqual(steps[2].facts, [
+    'replace tabs Tabs/Feed/Thread <- Tabs/Home',
+    'push feed-nav Tabs/Feed/Thread <- Tabs/Feed/Inbox',
+  ]);
+  assert.equal(steps[2].engineRoute, 'Tabs/Feed/Thread');
+});
+
+test('a navigator first seen while hidden is pushed when it becomes visible', () => {
+  const plain = stack('root', [route('Tabs', 'tabs-route', { state: tabs('tabs', [route('Home'), route('Feed')], 0) })]);
+  const steps = replay([plain, feedState({ tab: 0, feed: [route('Inbox')] }), feedState({ tab: 1, feed: [route('Inbox')] })]);
+  assert.deepEqual(steps[1].facts, []);
+  assert.deepEqual(steps[2].facts, ['replace tabs Tabs/Feed/Inbox <- Tabs/Home', 'push feed-nav Tabs/Feed/Inbox']);
+});
+
+test('a remove in a hidden stack sends nothing', () => {
+  const steps = replay([
+    feedState({ tab: 0, feed: [route('A'), route('B'), route('C')] }),
+    feedState({ tab: 0, feed: [route('A'), route('C')] }),
+  ]);
+  assert.deepEqual(steps[1].facts, []);
+});
+
+test("reportedAfter keeps a hidden navigator's last reported stack", () => {
+  const a = modelOf(feedState({ tab: 0, feed: [route('Inbox'), route('Thread')] }));
+  const b = modelOf(feedState({ tab: 0, feed: [route('Inbox')] }));
+  const kept = reportedAfter(a, b).navigators.find((n) => n.navigatorId === 'feed-nav')!;
+  assert.deepEqual(kept.routes.map((r) => r.instanceId), ['Inbox-key', 'Thread-key']);
+});
+
+// Mimics the native module: `start` of a new context clears what was reported (TugboatModule).
+test('a report before Tugboat.start is resent after start, and the engine has the route', () => {
+  const native = { seeds: [] as NavigationFact[], route: null as string | null };
+  const reporter = new NavigationReporter((_facts, seeds, route) => {
+    native.seeds = seeds;
+    native.route = route;
+  });
+  reporter.containerState(exampleState({ tab: 1 })); // the new context reports first
+  const start = () => {
+    native.seeds = [];
+    native.route = null;
+    reporter.afterStart();
+  };
+  start();
+  assert.equal(native.route, 'Tabs/Profile/ProfileHome');
+  assert.ok(native.seeds.length > 0 && native.seeds.at(-1)!.captureFrame === true);
+  start(); // a repeated start sends the same
+  assert.equal(native.route, 'Tabs/Profile/ProfileHome');
+});
+
+test('afterStart before any report sends nothing', () => {
+  let calls = 0;
+  new NavigationReporter(() => calls++).afterStart();
+  assert.equal(calls, 0);
 });
