@@ -62,9 +62,9 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         )
         if (config.bool("captureNetwork", true)) {
             val hosts = config.getArray("networkAllowHosts")?.toArrayList()?.mapNotNull { it as? String }.orEmpty()
-            TugboatNetwork.install(hosts.toSet())
+            TugboatNetwork.enable(hosts.toSet())
         } else {
-            TugboatNetwork.uninstall()
+            TugboatNetwork.disable()
         }
     }
 

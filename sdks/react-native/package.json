@@ -25,6 +25,7 @@
     "TugboatReactNative.podspec",
     "LICENSE",
     "CHANGELOG.md",
+    "!android/src/test",
     "!android/build",
     "!android/.gradle",
     "!android/.cxx"

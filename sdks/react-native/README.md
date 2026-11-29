@@ -27,9 +27,11 @@ Tugboat.start({
 <Tugboat.Sensitive>{/* card fields, ... */}</Tugboat.Sensitive>
 ```
 
-Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch` and
-`XMLHttpRequest` are recorded through an OkHttp interceptor (path only), which
-replaces an app's own `NetworkingModule.setCustomClientBuilder`.
+Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`. `fetch`,
+`XMLHttpRequest` and, in Expo, `expo/fetch` are recorded through an OkHttp interceptor
+(path only). On Android the interceptor comes from an `OkHttpClientProvider` client
+factory that the package installs at process start. React Native has one factory slot:
+see "Known gaps" if your app sets its own.
 
 ## Expo
 
@@ -72,13 +74,18 @@ Screens are named by route file name: `index`, `detail/[id]` (Expo Router's `__r
 prefix is dropped). The development build's dev menu is not a screen.
 
 Network:
-- **`fetch` is not recorded.** Expo replaces the global `fetch` with `expo/fetch`,
-  which uses its own OkHttp client; the interceptor never sees it. `expo/fetch`
-  imported directly is likewise not recorded. `XMLHttpRequest` and libraries built
-  on it (axios) are.
-- To record `fetch`, build with `EXPO_PUBLIC_USE_RN_FETCH=1` (for example in `.env`),
-  which keeps React Native's `fetch`; the trade-off is losing `expo/fetch`'s
-  streaming as the global `fetch`.
+- **Android:** `fetch` (Expo's `expo/fetch`, also imported directly), `XMLHttpRequest`
+  and libraries built on it (axios) are each recorded once. Expo's client is built
+  from the same `OkHttpClientProvider` factory as React Native's. Not recorded:
+  `Image` and `expo-image` loads (the factory skips the clients React Native's Fresco
+  and `expo-image`'s Glide build), the shared `OkHttpClientProvider.getOkHttpClient()`
+  client, and `expo-file-system` transfers (they use `createClientBuilder()`, which
+  never calls the factory). Libraries that call `OkHttpClientProvider.createClient()`
+  (for example `react-native-worklets`) are recorded. No `EXPO_PUBLIC_USE_RN_FETCH`
+  workaround is needed. If your app sets its own `OkHttpClientFactory` (for example
+  for certificate pinning), `expo/fetch` is not recorded: see "Known gaps".
+- **iOS:** not yet checked with Expo; `expo/fetch` probably bypasses
+  `TugboatHTTPRequestHandler` (BLE-732 follow-up).
 - A development build allows cleartext HTTP, so a local collector at
   `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
 
@@ -175,8 +182,22 @@ Known gaps in 0.0.13 (Android unless noted):
   the first screen is up (`Tugboat.start` runs from JavaScript) adopts that screen on
   Android, so a first `setScreen` and the launch correlation are not missed.
 - Network: a call whose URL path has percent-encoded characters (spaces,
-  non-ASCII) is not recorded. `captureNetwork: false` leaves an app's own
-  `setCustomClientBuilder` alone; the default replaces it.
+  non-ASCII) is not recorded.
+- Android network: the package installs `OkHttpClientProvider.setOkHttpClientFactory`
+  at process start and never removes it (clients are cached on first use); with
+  `captureNetwork: false` it records nothing and the clients it builds equal the
+  defaults, except for third-party `OkHttpClientProvider.createClient()` callers that
+  pass no context (`react-native-worklets`): they get React Native's HTTP disk cache
+  (10 MB, `cacheDir/http-cache`, shared with `fetch` and XHR), which they would not
+  have by default. The package ships `consumer-rules.pro` (keep rules) so the client
+  checks hold in minified release builds. The slot is single. A factory set before ours is wrapped. A factory
+  your app (or another library) sets later, usually for certificate pinning, replaces
+  ours (the package starts first): at `Tugboat.start` the package then logs a
+  `TugboatRN` warning and records React Native's `fetch` and `XMLHttpRequest` through
+  `NetworkingModule.setCustomClientBuilder`, as 0.0.11 did, replacing an app's own
+  custom builder. `expo/fetch` is not recorded in that case, because the app's factory
+  builds its client; in Expo the global `fetch` is `expo/fetch`, so only XHR and axios
+  are recorded there (device-checked). Otherwise an app's own custom builder is not replaced and still applies.
 - `<Tugboat.Sensitive>` is a real view on Android and iOS; on other platforms it
   renders its children only (no wrapper view, `style` ignored).
 - If the native module is not linked, calls warn once ("the native module is not

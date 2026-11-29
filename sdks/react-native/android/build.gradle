@@ -16,6 +16,7 @@ android {
 
     defaultConfig {
         minSdk 24
+        consumerProguardFiles "consumer-rules.pro"
     }
 
     compileOptions {
@@ -38,4 +39,7 @@ dependencies {
     implementation "com.facebook.react:react-android"
     implementation "com.gettugboat.sdk:tugboat-android:${tugboatAndroidVersion}"
     implementation "com.gettugboat.sdk:tugboat-okhttp:${tugboatOkhttpVersion}"
+
+    // Plain JVM tests (no Robolectric): from an app, `./gradlew :<this project>:testDebugUnitTest`.
+    testImplementation "junit:junit:4.13.2"
 }
