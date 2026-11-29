@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.0.13
+
+- Navigation (BLE-687): the container state (React Navigation, Expo Router) is diffed in
+  JavaScript into `push`, `pop`, `replace` and `remove` per navigator, with the navigator
+  and route ids the state already has. A route is named by the path of route names
+  without params (`Main/Tabs/Home`); the same string names the route of every tap anchor
+  on Android and iOS (`rn:root`, low confidence, before the first route).
+- A route that hosts a navigator is named by its focused leaf (`Tabs/Home`), so a pop back
+  to it or a switch to a mounted tab names the route taps are anchored at. Navigators off
+  the visible chain (a blurred tab, a preloaded one) send nothing until they are visible.
+  After a reload, `start` resends the current navigation.
+- `overlayKind` is `page` for every route (container state has no screen options); real
+  modals and sheets are not told apart yet.
+- A navigator that mounts later (a lazy tab, an auth switch) sends `push` for its routes.
+- A tab or drawer switch is a `replace` on that navigator.
+- Native keeps the seeds and replays them at every session start (activation, restart),
+  not only when the container is ready.
+- `Tugboat.setScreen` runs on the same model: a new id is a push, a seen id a pop back to
+  it, the same id with a new name a `replace`. It no longer needs a resumed activity, and
+  a screen name survives an activity recreation (the three Android known gaps).
+- Expo Router: the `__root/` prefix is dropped from route names, and the development
+  build's dev menu fragment is no longer a screen (Android; iOS has no such fragment).
+- Native module: `setScreen` is replaced by `reportNavigation(facts, seeds, focusedRoute)`.
+  Needs `tugboat-android` 0.1.4, which this version pins.
+- Not yet: a tab bar or JavaScript header is rooted at the focused leaf route, not its
+  enclosing route.
+
 ## 0.0.12
 
 - Android: a tap's path uses portable role names, the same names iOS will use, in

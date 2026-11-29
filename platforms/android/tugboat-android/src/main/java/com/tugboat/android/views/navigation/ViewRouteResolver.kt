@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.View
+import com.tugboat.android.adapter.TugboatAdapters
 import com.tugboat.android.views.identity.Confidence
 import com.tugboat.android.views.identity.RouteKey
 import com.tugboat.android.views.identity.RouteResolver
@@ -37,6 +38,13 @@ internal class ViewRouteResolver(
     }
 
     override fun routeFor(view: View): RouteKey? {
+        // The host names every route (React Native): one string for every view, the focused route path.
+        // Without one yet, the root: neither a fragment nor the activity class is a route here.
+        if (TugboatAdapters.hostNamesScreens) {
+            if (activityOf(view.context) == null) return null
+            val host = HostNavigation.focusedRoute
+            return RouteKey(host ?: HOST_ROOT, if (host != null) Confidence.High else Confidence.Low, contentRoot(view))
+        }
         var current: View? = view
         while (current != null) {
             fragmentRoute(current)?.let { return RouteKey(it.routeKey, it.confidence, current) }
@@ -60,6 +68,9 @@ internal class ViewRouteResolver(
     }
 
     companion object {
+        /** The route key of a host-named app before the host names its first route. */
+        const val HOST_ROOT = "rn:root"
+
         fun activityOf(context: Context?): Activity? {
             var current = context
             while (current is ContextWrapper) {

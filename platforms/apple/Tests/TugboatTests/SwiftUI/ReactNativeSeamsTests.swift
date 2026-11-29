@@ -23,6 +23,8 @@ final class ReactNativeSeamsTests: XCTestCase {
     TugboatAdapters.setViewRoleClassifier(nil)
     screens.seedsFirstScreen = false
     screens.isRecording = false
+    HostNavigation.shared.setPosting(nil)
+    HostNavigation.shared.clear()
     hosted?.close()
     hosted = nil
     screens.reset()
@@ -236,6 +238,43 @@ final class ReactNativeSeamsTests: XCTestCase {
     screens.isRecording = true
     TugboatAdapters.setScreen(name: "Cart", instanceId: "cart-1")
     XCTAssertTrue(screens.takeFacts().map(\.input.json)[0].contains("\"kind\":\"push\""))
+  }
+
+  func testHostReportedNavigationIsPostedLiveKeptAsSeedsAndNamesTheRouteKey() {
+    screens.seedsFirstScreen = true
+    // Before the host names a route: the root.
+    XCTAssertEqual(screens.visibleTop?.name, "rn:root")
+
+    let route = { (id: String, name: String) in
+      "{\"instanceId\":\"\(id)\",\"name\":\"\(name)\",\"type\":\"ReactNavigationRoute\",\"overlayKind\":\"page\",\"transitionMs\":0}"
+    }
+    let root = "{\"kind\":\"session_start\",\"navigatorId\":\"root\",\"routes\":[\(route("m", "Main/Tabs"))]}"
+    let tabs =
+      "{\"kind\":\"session_start\",\"navigatorId\":\"tabs\",\"parentNavigatorId\":\"root\",\"routes\":[\(route("h", "Main/Tabs/Home"))]}"
+    let replace =
+      "{\"kind\":\"replace\",\"navigatorId\":\"tabs\",\"parentNavigatorId\":\"root\",\"route\":\(route("f", "Main/Tabs/Feed")),\"departing\":{\"instanceId\":\"h\",\"name\":\"Main/Tabs/Home\",\"type\":\"ReactNavigationRoute\"}}"
+
+    // Reported while no session runs: dropped as a fact, kept as the seeds.
+    TugboatAdapters.reportNavigation(factsJSON: "[\(root),\(tabs)]", seedsJSON: "[\(root),\(tabs)]", focusedRoute: "Main/Tabs/Home")
+    XCTAssertEqual(HostNavigation.shared.seedInputs.map(\.json).count, 2)
+    XCTAssertEqual(screens.visibleTop?.name, "Main/Tabs/Home")
+
+    var posted: [[JSONObject]] = []
+    HostNavigation.shared.setPosting { posted.append($0) }
+    TugboatAdapters.reportNavigation(factsJSON: "[\(replace)]", seedsJSON: "[\(root),\(tabs)]", focusedRoute: "Main/Tabs/Feed")
+    XCTAssertEqual(posted.count, 1)
+    let json = posted[0][0].json
+    XCTAssertTrue(json.contains("\"kind\":\"replace\""), json)
+    XCTAssertTrue(json.contains("Main/Tabs/Feed"), json)
+    XCTAssertEqual(screens.visibleTop?.name, "Main/Tabs/Feed")
+
+    // Malformed JSON posts nothing and keeps nothing.
+    TugboatAdapters.reportNavigation(factsJSON: "nope", seedsJSON: "nope", focusedRoute: nil)
+    XCTAssertEqual(posted.count, 1)
+    XCTAssertTrue(HostNavigation.shared.seedInputs.isEmpty)
+
+    TugboatAdapters.clearHostNavigation()
+    XCTAssertEqual(screens.visibleTop?.name, "rn:root")
   }
 }
 #endif

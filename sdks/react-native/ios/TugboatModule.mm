@@ -36,9 +36,9 @@ RCT_EXPORT_MODULE(Tugboat)
   [TugboatRN stop];
 }
 
-- (void)setScreen:(NSString *)name instanceId:(NSString *)instanceId
+- (void)reportNavigation:(NSString *)facts seeds:(NSString *)seeds focusedRoute:(NSString *)focusedRoute
 {
-  [TugboatRN setScreen:name instanceId:instanceId];
+  [TugboatRN reportNavigation:facts seeds:seeds focusedRoute:focusedRoute];
 }
 
 - (void)setUserId:(NSString *)userId

@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import type { ViewProps } from 'react-native';
 import NativeTugboat from './NativeTugboat';
 import { SDK_VERSION } from './sdkVersion';
+import { NavigationReporter } from './navigation';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -77,22 +78,22 @@ function Sensitive(props: ViewProps) {
   return React.createElement(Native, { ...props, collapsable: false });
 }
 
-/** The focused route path (`Main/Feed`) and its leaf route key, from a React Navigation state. */
-function focusedRoute(state: any): { name: string; key: string } | null {
-  const names: string[] = [];
-  let key = '';
-  while (state && Array.isArray(state.routes) && state.routes.length > 0) {
-    const route = state.routes[Math.min(state.index ?? 0, state.routes.length - 1)];
-    names.push(String(route.name));
-    key = String(route.key ?? route.name);
-    state = route.state;
-  }
-  return names.length > 0 ? { name: names.join('/'), key } : null;
-}
+// What the adapter tells native about navigation (see NavigationReporter).
+const navigation = new NavigationReporter((facts, seeds, focusedPath) =>
+  call('navigation', () =>
+    NativeTugboat!.reportNavigation(JSON.stringify(facts), JSON.stringify(seeds), focusedPath),
+  ),
+);
 
 export const Tugboat = {
   start(config: TugboatConfig): void {
     call('start', () => NativeTugboat!.start({ ...config, sdkVersion: SDK_VERSION }));
+    // After the native call: a reload's new context clears its navigation inside `start`.
+    try {
+      navigation.afterStart();
+    } catch (e) {
+      console.warn('[Tugboat] start failed to resend navigation', e);
+    }
   },
   activate(activationRequestId: string): void {
     call('activate', () => NativeTugboat!.activate(activationRequestId));
@@ -104,27 +105,32 @@ export const Tugboat = {
     call('stop', () => NativeTugboat!.stop());
   },
   /**
-   * Names the current screen (a custom navigator). A new `instanceId` is a push, one
-   * already seen is a pop back to it. `instanceId` defaults to `name`.
+   * Names the current screen (a custom navigator): a new `instanceId` is a push, one already
+   * seen is a pop back to it, and the same id with a new name replaces it. `instanceId`
+   * defaults to `name`. Do not combine it with `trackNavigation` for the same screens.
    */
   setScreen(name: string, instanceId?: string): void {
-    call('setScreen', () => NativeTugboat!.setScreen(name, instanceId ?? null));
+    try {
+      if (!name || name.trim() === '') return;
+      navigation.setScreen(name, instanceId?.trim() ? instanceId : name);
+    } catch (e) {
+      console.warn('[Tugboat] setScreen failed', e);
+    }
   },
   /**
-   * React Navigation: one `route_change` per navigation, named by the focused route
-   * path. Pass the ref given to `NavigationContainer`. Returns a function that stops
-   * tracking. Never throws.
+   * React Navigation and Expo Router: the container state, diffed into `push`, `pop`, `replace`
+   * and `remove` per navigator. A route is named by the path of route names without params
+   * (`Main/Tabs/Home`); a tab switch is a `replace` on the tab navigator; a navigator that mounts
+   * later (a lazy tab, an auth switch) sends `push` for its routes. Pass the ref given to
+   * `NavigationContainer` (`useNavigationContainerRef()` in Expo Router). Returns a function that
+   * stops tracking. Never throws.
    */
   trackNavigation(navigationRef: any): () => void {
-    let last = '';
     const report = () => {
       try {
-        const focused = focusedRoute(navigationRef?.getRootState?.());
-        if (focused == null) return;
-        const id = `${focused.name}\u0000${focused.key}`;
-        if (id === last) return;
-        Tugboat.setScreen(focused.name, focused.key);
-        last = id;
+        const state = navigationRef?.getRootState?.();
+        if (state == null) return;
+        navigation.containerState(state);
       } catch (e) {
         console.warn('[Tugboat] trackNavigation failed', e);
       }

@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.12 (unreleased; npm has 0.0.8): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.13 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -68,9 +68,8 @@ export default function RootLayout() {
 }
 ```
 
-Screens are named by route path with Expo Router's root prefix: `__root/index`,
-`__root/detail/[id]`. In a development build the first screen of a session is the
-dev menu's `ExpoDevMenuFragment`; release builds do not have it.
+Screens are named by route file name: `index`, `detail/[id]` (Expo Router's `__root`
+prefix is dropped). The development build's dev menu is not a screen.
 
 Network:
 - **`fetch` is not recorded.** Expo replaces the global `fetch` with `expo/fetch`,
@@ -140,11 +139,11 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.12, unreleased (Android unless noted):
-- Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation) or
-  `Tugboat.setScreen(name, instanceId?)`. A usable `testID` is the view's tag and
-  path name (see "Tap identity" below). A content provider installs the observation before the first
-  activity, so `Tugboat.start` may run late.
+Known gaps in 0.0.13 (Android unless noted):
+- Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
+  or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
+  view's tag and fingerprint name. A content provider installs the observation
+  before the first activity, so `Tugboat.start` may run late.
 - Tap identity: a tap's path uses the same role names as on iOS, never an Android class
   name: `Pressable#pay` for a view with `testID="pay"`, `Pressable#0` without one, then
   `Pressable#pay/Text#0` below it. A `testID` that looks built from data (`item-8841`, a
@@ -153,9 +152,21 @@ Known gaps in 0.0.12, unreleased (Android unless noted):
   user data. If yours can, start with `identity: { testIdInPath: false }`: no `testID` enters
   a path or becomes the tag, and every segment is `Role#<ordinal>`. Views that are not React
   Native views (a native header, a third-party native view) keep their Android names.
-- Not yet handled: the screen name is lost when the activity is recreated; a
-  `setScreen` while the activity is paused is dropped; a reused instance id with
-  a new name keeps the old name.
+- Navigation: JavaScript diffs the container state into `push`, `pop`, `replace` and
+  `remove` per navigator and keeps the seeds in native, which replays them at every
+  session start (activation, restart). A route is named by the path of route names
+  without params (`Main/Tabs/Home`), the same string in navigation facts and tap
+  anchors on Android and iOS. A tab or drawer switch is a `replace` on that navigator;
+  a navigator that mounts later (a lazy tab, an auth switch) sends `push` for its
+  routes. Because JavaScript owns the model, a recreated activity, a paused
+  activity and a reused instance id (a rename is a `replace`) no longer lose or
+  mis-name a screen.
+- Not yet: a tab bar or a JavaScript header is rooted at the focused leaf, not at
+  its enclosing route, so its fingerprint differs per tab (it needs a view-to-route
+  mapping that native hit-testing does not have; tracked in BLE-687).
+- A `pop` or `replace` that follows a tap is attributed to it as `delayed_likely`:
+  the navigation fact arrives after the native pointer-up (stateful-engine.md
+  9.3 item 6).
 - Reload: when the JavaScript context is recreated (a reload) and `Tugboat.start` runs
   again, the session this package started ends and a new one begins (a new session
   id; the activation, user id and traits carry over). A repeated `start` in the same

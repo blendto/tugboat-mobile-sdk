@@ -55,7 +55,11 @@ public final class TugboatRN: NSObject {
     // so a session the earlier start never began (a refused configuration) still starts below. A repeated
     // `start` in the same context is not a reload. A session native code started first is not told apart:
     // brownfield is out of scope.
-    if reloaded { Tugboat.restart() }
+    if reloaded {
+      // The navigation the earlier context reported is stale: the new one reports its own.
+      TugboatAdapters.clearHostNavigation()
+      Tugboat.restart()
+    }
     Tugboat.start(
       TugboatConfig(
         collector: .init(baseURL: baseUrl, apiKey: apiKey),
@@ -85,9 +89,8 @@ public final class TugboatRN: NSObject {
     Tugboat.stop()
   }
 
-  @objc public static func setScreen(_ name: String, instanceId: String?) {
-    let id = instanceId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 } ?? name
-    TugboatAdapters.setScreen(name: name, instanceId: id)
+  @objc public static func reportNavigation(_ facts: String, seeds: String, focusedRoute: String?) {
+    TugboatAdapters.reportNavigation(factsJSON: facts, seedsJSON: seeds, focusedRoute: focusedRoute)
   }
 
   @objc public static func setUserId(_ id: String?) {

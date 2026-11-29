@@ -30,7 +30,8 @@ import com.tugboat.android.views.inventory.SceneInventoryBuilder
 import com.tugboat.android.views.inventory.SceneInventoryEmitter
 import com.tugboat.android.views.mask.WindowMaskResult
 import com.tugboat.android.views.mask.WindowMasks
-import com.tugboat.android.views.navigation.ActivityNavigation
+import com.tugboat.android.views.navigation.ControllerNavigation
+import com.tugboat.android.views.navigation.HostNavigation
 import com.tugboat.android.views.navigation.NavigationChange
 import com.tugboat.android.views.navigation.NavigationKind
 import com.tugboat.android.views.navigation.NavigationObservation
@@ -132,6 +133,7 @@ internal class ViewsAdapter(
         batcher.flush()
         if (postNavigationFacts) {
             NavigationObservation.setRecording(::reportNavigation)
+            HostNavigation.setRecording { input -> emit(ViewsFact(FactTypes.NAVIGATION, input, clock.now())) }
         }
         attachLiveActivities()
     }
@@ -161,6 +163,7 @@ internal class ViewsAdapter(
         watchArmed = false
         detachDrawListener()
         NavigationObservation.setRecording(null)
+        HostNavigation.setRecording(null)
         unregisterWindowCallbacks()
         sessions.values.toList().forEach(WindowSession::detach)
         sessions.clear()
@@ -312,11 +315,12 @@ internal class ViewsAdapter(
     private fun reportNavigation(change: NavigationChange) {
         if (!postNavigationFacts) return
         if (TugboatAdapters.hostNamesScreens) {
-            // The host names its screens: the activity is not a route, and the
-            // first screen of the session is its initial route (`session_start`,
-            // as in Flutter). The host names it after the first frame, so the
-            // seed asks for a frame of its own.
-            if (ActivityNavigation.isActivityNavigator(change.navigatorId)) return
+            // The host names its screens: the activity is not a route, nor is a fragment (the host's own
+            // navigation arrives through `HostNavigation`). Only a `NavController` destination the host
+            // names with `Tugboat.setScreen` is a route here; the first of a session is its initial route
+            // (`session_start`, as in Flutter), and the host names it after the first frame, so the seed
+            // asks for a frame of its own.
+            if (!ControllerNavigation.isControllerNavigator(change.navigatorId)) return
             if (!navigationPosted && change.kind == NavigationKind.Push && change.departing == null) {
                 navigationPosted = true
                 emit(SessionStartSnapshot(change.navigatorId, change.parentNavigatorId, listOf(change.route), captureFrame = true).toFact(clock.now()))
@@ -331,12 +335,20 @@ internal class ViewsAdapter(
         navigationPosted = false
         if (!postNavigationFacts) return
         val now = clock.now()
+        val hostNames = TugboatAdapters.hostNamesScreens
         NavigationProcessState.sessionStartSnapshots()
-            .filterNot { TugboatAdapters.hostNamesScreens && ActivityNavigation.isActivityNavigator(it.navigatorId) }
+            .filter { !hostNames || ControllerNavigation.isControllerNavigator(it.navigatorId) }
             .forEach { snapshot ->
                 navigationPosted = true
                 emit(snapshot.toFact(now))
             }
+        // The host's own seeds, the visible chain last (the last asks for a frame of its own).
+        if (hostNames) {
+            HostNavigation.seedFacts(now).forEach { fact ->
+                navigationPosted = true
+                emit(fact)
+            }
+        }
     }
 
     private fun onFrame() {

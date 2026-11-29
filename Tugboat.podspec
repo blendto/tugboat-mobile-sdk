@@ -6,7 +6,7 @@
 # maskSupplier capture.
 Pod::Spec.new do |s|
   s.name             = 'Tugboat'
-  s.version          = '0.1.1'
+  s.version          = '0.1.2'
   s.summary          = 'Tugboat session capture for iOS apps.'
   s.homepage         = 'https://github.com/blendto/tugboat-mobile-sdk'
   s.license          = { :type => 'AGPL-3.0-only', :file => 'LICENSE' }

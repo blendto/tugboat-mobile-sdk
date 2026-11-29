@@ -86,7 +86,14 @@ final class ScreenTracker {
   /// The top route of the visible chain as of the last `settle()`: the
   /// route the last `session_start` seed ends on.
   var visibleTop: RouteEntry? {
-    chain.last?.top
+    // A host that names its routes (React Native) has one route path for every target.
+    if seedsFirstScreen {
+      if let host = HostNavigation.shared.focusedEntry { return host }
+      if chain.isEmpty {
+        return RouteEntry(instanceId: "host-route", name: HostNavigation.rootRoute, type: HostNavigation.routeType)
+      }
+    }
+    return chain.last?.top
   }
 
   /// The known navigators, sorted (tests and diagnostics).

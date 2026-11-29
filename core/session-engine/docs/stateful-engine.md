@@ -1019,6 +1019,20 @@ Each one gets a scenario fixture in the phase that can express it:
    before or after its pointer-up fact decides `direct` versus
    `delayedLikely`, so each adapter must document its order. *(Phase 3d:
    needs navigation facts.)*
+   - The attribution values are `same_turn` (the navigation arrives while the
+     pointer is down; fixture `navigation-tap-claim-direct`) and `delayed_likely`
+     (it arrives after the pointer-up, inside the claim window; fixture
+     `navigation-tap-claim-delayed`). Each adapter documents its own order; the
+     React Native one is below.
+   - **React Native.** The pointer-up fact is posted from native touch dispatch
+     and never waits for JavaScript. `onPress` runs in JavaScript after the
+     touch-end event crosses the bridge, React Navigation updates its state, and
+     the tracker's `state` listener sends the diffed facts to native, which posts
+     them: the navigation fact **arrives after the pointer-up**, so a
+     navigation a tap causes is `delayed_likely` (never `same_turn`), provided it
+     lands inside the interaction's claim window. A navigation caused by a
+     press-in handler or a gesture still in progress can arrive first. Fixture
+     `navigation-rn-tab-switch-replace-claims-tap`.
 
 A known Dart defect is fixed instead of preserved (change C12):
 

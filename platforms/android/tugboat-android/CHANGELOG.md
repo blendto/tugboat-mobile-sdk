@@ -1,5 +1,16 @@
 # tugboat-android
 
+## 0.1.4
+
+- `TugboatAdapters.reportNavigation(factsJson, seedsJson, focusedRoute)` and
+  `clearHostNavigation()` (`@TugboatAdapterApi`, for the React Native adapter): a host that names its
+  own routes sends the engine's `navigation` facts, the `session_start` seeds of every navigator
+  and the route path every tap anchor is rooted at. The seeds are kept and replayed at every
+  session start, and nothing depends on an activity, so a recreated or paused activity loses no
+  screen. With `setHostNamesScreens(true)`, no fragment or activity navigation reaches the engine
+  (only a `NavController` destination named with `Tugboat.setScreen`), and a tap's route key is the
+  host's route, else `rn:root` (low confidence). BLE-687.
+
 ## 0.1.3
 
 - React Native paths use portable role tokens. `TugboatAdapters.setViewTokenMapper` (new seam, no
