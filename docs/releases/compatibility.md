@@ -36,6 +36,8 @@
 | Flutter `tugboat` | 0.8.17 | Android `capture-runtime` `0.1.0`; Apple `TugboatCaptureRuntime` `0.1.1`; blank iOS engine captures retry with explicit hierarchy coverage. |
 | Android `tugboat-android` | 0.1.0 | Published on Maven Central as `com.gettugboat.sdk:tugboat-android:0.1.0`. Native Android SDK on the session engine, with Android `capture-runtime` `0.3.1`. Includes coded events (`Tugboat.eventHook`) and manual `network_call` evidence (`Tugboat.beginNetworkCall`), with the same payload as Flutter, bounded in the engine. |
 | Android `tugboat-okhttp` | 0.1.0 | Published on Maven Central as `com.gettugboat.sdk:tugboat-okhttp:0.1.0`. OkHttp interceptor for `network_call` evidence; needs `tugboat-android` 0.1.0 and OkHttp 3.14.9 or later (`compileOnly`). |
+| Apple `Tugboat` (CocoaPods) | 0.1.3 | **Last CocoaPods trunk version.** Pins `TugboatSessionEngine` `0.1.1` and `TugboatCaptureRuntime` `0.2.0`. Includes the 0.1.1 changes (already on trunk) and the never-published 0.1.2 changes: `restart()`, the settled re-sample, the React Native adapter SPI (identity, navigation, mask classifier) and the engine's route-removal fix. A contract change in captured evidence for React Native apps on iOS; native SwiftUI apps keep their fingerprints and route keys. |
+| Apple `TugboatSessionEngine` (CocoaPods) | 0.1.1 | **Last CocoaPods trunk version.** Press duration behind `capabilities.pressDuration`, `network_call` stamped at its finish with Dart's method upper-casing, and the route-removal fix. See `core/session-engine/CHANGELOG.md`. |
 | Apple `Tugboat` (SwiftPM) | 0.1.0 | Published on CocoaPods trunk as `Tugboat` 0.1.0 (the SwiftPM product is unverified, BLE-639). Native SwiftUI SDK on the session engine, with Apple `TugboatCaptureRuntime` `0.2.0`. Includes coded events, manual `network_call` evidence, an opt-in instrumented `URLSession`, and the `async` `Tugboat.data(for:)` helper (no swizzling). |
 | Apple `TugboatAlamofire` (SwiftPM) | 0.1.0 | Not published (SwiftPM only, no podspec; no release tag). Alamofire `EventMonitor` for `network_call` evidence; its own package, needing `Tugboat` 0.1.0 and Alamofire 5.9.0 or later. |
 | Apple `TugboatCaptureRuntime` | 0.2.0 | Published on CocoaPods trunk as `TugboatCaptureRuntime` 0.2.0. Additive `capture(view:request:maskSupplier:onComplete:)`: masks computed on the main thread immediately before each draw (`MaskSnapshot`); `CaptureRequest.lastStructureSignature` and `pixelsPerPoint`, `CaptureTimings.maskComputeMicros`, `CaptureResult.maskSnapshot`. No new `CaptureStatus` or `CaptureCoverage` cases. |
@@ -63,6 +65,11 @@ time (`WindowMaskSupplier`) for native Android hosts. `0.3.1` also makes
 `CaptureRuntime.dispose()` answer queued captures with `Disposed` (no API
 change). Only the native SDK (`tugboat-android`) consumes it;
 Flutter `tugboat` still pins `0.1.0`.
+
+CocoaPods trunk turns read-only on 2 December 2026, so `Tugboat` 0.1.3 and
+`TugboatSessionEngine` 0.1.1 are the last versions of those pods on trunk (the last
+`TugboatCaptureRuntime` on trunk stays 0.2.0). React Native uses the copy of the Apple host
+and engine vendored in its npm package, not CocoaPods. SwiftPM distribution is BLE-639.
 
 Apple `TugboatCaptureRuntime` `0.2.0` is on CocoaPods trunk. It adds a mask
 supplier that runs in the same main-thread turn as the draw, for the native

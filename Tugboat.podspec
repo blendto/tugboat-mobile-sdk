@@ -17,7 +17,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.source_files     = 'platforms/apple/Sources/Tugboat/**/*.swift'
   s.resource_bundles = { 'TugboatPrivacy' => ['platforms/apple/Sources/Tugboat/PrivacyInfo.xcprivacy'] }
-  s.dependency 'TugboatSessionEngine', '0.1.0'
+  s.dependency 'TugboatSessionEngine', '0.1.1'
   s.dependency 'TugboatCaptureRuntime', '0.2.0'
   s.frameworks       = 'UIKit', 'SwiftUI'
   s.pod_target_xcconfig = {
