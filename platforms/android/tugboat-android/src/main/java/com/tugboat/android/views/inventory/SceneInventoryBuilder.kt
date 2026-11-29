@@ -195,7 +195,7 @@ private class InventoryWalk(
         val region = Regions.regionOf(view)
         if (region != null) return region(RegionHost(view, region))
         considerScrollable(view)
-        if (ViewRules.isKept(view, names)) candidate(view)
+        if (anchors.isKept(view)) candidate(view)
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) visit(view.getChildAt(i))
         }

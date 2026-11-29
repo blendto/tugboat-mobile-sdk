@@ -18,6 +18,7 @@ import com.tugboat.android.views.identity.AnchorResolver
 import com.tugboat.android.views.identity.CanonicalPathBuilder
 import com.tugboat.android.views.identity.FallbackNames
 import com.tugboat.android.views.identity.ResourceNames
+import com.tugboat.android.views.inventory.SceneInventoryBuilder
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.json.JSONObject
@@ -343,6 +344,29 @@ class ReactNativeIdentityTest {
         card.tag = "card"
         testIdInPath = false
         assertNull(anchors.anchorFor(label, root)!!.tag)
+    }
+
+    private class FastImage(context: android.content.Context) : android.widget.ImageView(context)
+
+    @Test
+    fun theInventoryUsesTheReactNativeKeptRule() {
+        val pay = pressable().testId("pay")
+        val image = tagged(FastImage(context)) // untagged, unlisted class, an ImageView: no segment
+        val native = android.widget.ImageView(context) // untagged native view inside a Scrollable: transparent
+        val text = tagged(ReactScrollView(context)).apply { addView(native, FrameLayout.LayoutParams(10, 10)) }
+        val root = FrameLayout(context).apply { addView(group(pay, image, text), FrameLayout.LayoutParams(100, 100)) }
+        layOut(root)
+        TugboatAdapters.setViewTokenMapper(reactMapper)
+        installProvider()
+        val routes = FixedRoutes(root, "Tabs/Home")
+        val anchors = AnchorResolver(names, routes)
+        assertTrue(anchors.isKept(pay))
+        assertTrue(!anchors.isKept(image))
+        assertTrue(!anchors.isKept(native))
+        val inventory = SceneInventoryBuilder(names, routes, anchors).build(root, "Tabs/Home")!!.toJson()
+        val array = inventory.getJSONArray("elements")
+        val fingerprints = (0 until array.length()).map { array.getJSONObject(it).getString("fingerprint") }
+        assertEquals(listOf(anchors.anchorFor(pay, root)!!.fingerprint), fingerprints)
     }
 
     // The testID filter

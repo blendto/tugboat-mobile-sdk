@@ -66,6 +66,14 @@ internal class AnchorResolver(
         )
     }
 
+    /**
+     * Whether [view] gets a path segment of its own: the kept rule the tap path uses, so an inventory
+     * entry never carries an ancestor's fingerprint. With a token mapper (React Native) a mapped view
+     * needs a testID and an untagged view inside a component is not kept; without one it is
+     * [ViewRules.isKept].
+     */
+    fun isKept(view: View): Boolean = paths.isKept(view) && !paths.isTransparent(view)
+
     private fun pathConfidence(view: View, path: CanonicalPath): Confidence =
         when {
             names.entryName(view) != null || path.inListItem -> Confidence.Medium
@@ -89,13 +97,13 @@ internal class AnchorResolver(
         return name.takeIf { ids.count(root, view.id) == 1 }
     }
 
+    private fun testId(view: View): String? = ViewTokens.mapped(TugboatAdapters.viewNameProvider, view)
+
     /**
      * The view a tap resolves to first: an actionable view; with a token mapper (React Native) the
      * nearest `Pressable`, `TextInput` or `Switch` (a `Text` or `Image` is not a target while one
      * encloses it), and never an untagged view inside another component.
      */
-    private fun testId(view: View): String? = ViewTokens.mapped(TugboatAdapters.viewNameProvider, view)
-
     private fun isTarget(view: View): Boolean {
         if (!ViewRules.isActionable(view)) return false
         if (paths.isTransparent(view)) return false
