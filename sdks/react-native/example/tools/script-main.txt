@@ -26,6 +26,7 @@ tap Item 1
 tapat Item 2 -360 0
 tap Like
 swipe 360 1200 360 400 300
+wait 3
 tap Item 13
 tap Like
 tap Menu
@@ -43,3 +44,17 @@ tap 🏠, Home
 tap 👤, Profile
 tap 🛍, Catalog
 tap 🏠, Home
+# BLE-744: FlashList (recycled cells) and SectionList (flat index counts headers), both with Tugboat.CellRenderer.
+# Each list: tap Like on a row near the top, swipe so cells recycle, tap Like on a row that is now on screen.
+tap FlashList
+tap Like
+swipe 360 1200 360 500 300
+wait 3
+tap Like
+tap Navigate up
+tap SectionList
+tap Like
+swipe 360 1450 360 150 300
+wait 3
+tap Like
+tap Navigate up

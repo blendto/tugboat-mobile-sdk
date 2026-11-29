@@ -79,9 +79,13 @@ Without it, a list works, with a weaker path:
   fingerprint for all rows, so pass the hint when rows repeat a `testID`.
 - `testID`s built from the data (`item-8841`) are never used (see `identity.testIdInPath`).
 
-`FlashList` and other list components need their own hint and are not covered yet; they behave as
-a list without the hint. Do not use `Tugboat.CellRenderer` or `Tugboat.ListItem` with them until
-they are covered, as a recycled row would keep an index that is no longer its own.
+`FlashList` (`@shopify/flash-list` 2) and `SectionList` take the same opt-in:
+`CellRendererComponent={Tugboat.CellRenderer}`. A `FlashList` recycles its cells, and it passes the
+cell's *current* `index` to the renderer on every render, so the hint follows the recycled cell
+(checked on Android and an iOS simulator: after a scroll, a tap in a recycled cell reads the
+`[item:N]` of the row it shows). A `SectionList` gives the flat index, which counts section headers
+and footers, so the first row of a section that has a header is `[item:1]`. Other list components
+(`RecyclerListView`, `LegendList`, ...) are not tested: do not use the hint with them until they are.
 
 ## Scrolls
 
@@ -102,10 +106,8 @@ and paths are the same on both OSes. Run it from `sdks/react-native/example`:
 
 - A swipe in the first second or so after a navigation can lose its `position` (and `beforeFrame`) on
   Android: the route change is reported after the swipe. The scroll still has its anchor.
-- `FlashList` is not tested: it is not a dependency of the example. It is built on `ScrollView`, so its
-  scroll view should be recorded like any other, but its rows are not hinted (see "Lists").
-- `SectionList` is not tested. It is built on `VirtualizedList` and should be recorded like a `FlatList`,
-  but no run in the example covers it.
+- `FlashList` and `SectionList` scroll views are recorded like a `FlatList`'s (the BLE-744 gate steps
+  scroll both on Android and iOS).
 
 ## Expo
 

@@ -2,6 +2,9 @@
 
 ## 0.0.14
 
+- `FlashList` and `SectionList` are checked on Android and iOS with `Tugboat.CellRenderer` (BLE-744): the
+  `[item:N]` hint follows a recycled `FlashList` cell, and a `SectionList` reports the flat index (headers
+  count). The example has a screen for each, and the tap identity gate has steps for both. README only; no code change.
 - CI builds an Expo SDK 58 app for the iOS simulator from the packed tarball (BLE-737):
   `npx expo prebuild --platform ios --clean` with the config plugin, `pod install` and `xcodebuild`, with no
   `expo-dev-client`. No native pin change.
