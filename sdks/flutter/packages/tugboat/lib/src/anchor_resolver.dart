@@ -1300,7 +1300,11 @@ class AnchorResolver {
       // disabled state here.
       enabled: described.role == _scrollableRole ? true : described.enabled,
       actions: described.actions,
-      codeChain: _tugboatCodeChain(fpElement, enabled: recordCodeChain),
+      codeChain: _tugboatCodeChain(
+        fpElement,
+        enabled: recordCodeChain,
+        pass: tokenMap,
+      ),
     );
   }
 

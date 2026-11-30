@@ -12,11 +12,12 @@ const String _tugboatCodeRootOverride = String.fromEnvironment(
 /// The most entries a code chain holds.
 const int _maxCodeChain = 8;
 
-/// How many elements root detection looks at, shallowest first.
-const int _maxDetectionSample = 300;
+/// The most elements root detection walks (the whole tree, in practice).
+const int _maxDetectionSample = 2000;
 
-/// The fewest widgets a `lib/` needs before it is taken as the app's: a tree
-/// that only has a bootstrap wrapper so far must not settle the root.
+/// The fewest widgets the single candidate `lib/` needs before it is taken as
+/// the app's: a tree that only has a few widgets of it so far (the app has not
+/// mounted yet) must not settle the root.
 const int _minRootVotes = 3;
 
 /// Where each widget was created, as `path:line:column` (empty when unknown).
@@ -24,7 +25,16 @@ const int _minRootVotes = 3;
 final Expando<String> _creationLocations = Expando<String>('tugboatCreation');
 
 String? _detectedCodeRoot;
-bool _loggedAmbiguousRoot = false;
+
+/// The pass (token map) that already failed to settle the root: detection is
+/// tried at most once per pass, not once per element.
+Object? _failedDetectionPass;
+
+/// Which no-root outcomes were already logged (once per process each).
+final Set<String> _loggedNoRoot = <String>{};
+
+String? _flutterPackages;
+String? _sdkLib;
 
 /// How many times the widget inspector was asked for a creation location. For
 /// tests: it must not move outside exploration mode.
@@ -35,16 +45,22 @@ int debugTugboatCreationLookups = 0;
 @visibleForTesting
 void debugResetTugboatCodeRoot() {
   _detectedCodeRoot = null;
-  _loggedAmbiguousRoot = false;
+  _failedDetectionPass = null;
+  _loggedNoRoot.clear();
 }
 
 /// The code chain of [element] when [enabled] (exploration mode) and Flutter
 /// tracks widget creation: the creation locations of [element] and its
 /// ancestors that are in the app's own `lib/`, nearest first, at most
 /// [_maxCodeChain], each as `Type@<path under lib/>:line:column`. Empty
-/// otherwise, and then the widget inspector is never called. Evidence only:
+/// otherwise, and then the widget inspector is never called. [pass] is the
+/// token map the call belongs to: detection is tried once per pass. Evidence only:
 /// never hash input.
-List<String> _tugboatCodeChain(Element element, {required bool enabled}) {
+List<String> _tugboatCodeChain(
+  Element element, {
+  required bool enabled,
+  required Object? pass,
+}) {
   if (!enabled) return const [];
   try {
     if (!WidgetInspectorService.instance.isWidgetCreationTracked()) {
@@ -52,7 +68,7 @@ List<String> _tugboatCodeChain(Element element, {required bool enabled}) {
     }
     final root = _tugboatCodeRootOverride.isNotEmpty
         ? _tugboatCodeRootOverride
-        : _appCodeRoot();
+        : _appCodeRoot(pass);
     if (root == null) return const [];
     return _codeChainUnder(root, element);
   } catch (_) {
@@ -112,20 +128,26 @@ String _fileOf(String location) {
 /// Where the Flutter SDK's `packages/` directory is, from a widget Flutter
 /// itself creates (the root of the tree). Null when it cannot be told.
 String? _flutterPackagesDir(Element rootElement) {
+  final known = _flutterPackages;
+  if (known != null) return known;
   final file = _fileOf(_creationLocationOf(rootElement));
   const marker = '/packages/flutter/lib/';
   final at = file.indexOf(marker);
-  return at < 0 ? null : file.substring(0, at + '/packages/'.length);
+  if (at < 0) return null;
+  return _flutterPackages = file.substring(0, at + '/packages/'.length);
 }
 
 /// Where this SDK's own `lib/` is, from a widget this file creates.
 String? _sdkLibDir() {
+  final known = _sdkLib;
+  if (known != null) return known;
   final file = _fileOf(
     // ignore: prefer_const_constructors
     _readCreationLocation(SizedBox().toDiagnosticsNode()) ?? '',
   );
   final at = file.lastIndexOf('/lib/');
-  return at < 0 ? null : file.substring(0, at + '/lib/'.length);
+  if (at < 0) return null;
+  return _sdkLib = file.substring(0, at + '/lib/'.length);
 }
 
 /// The directory segments a Dart package keeps outside its `lib/`. A file
@@ -143,15 +165,26 @@ String? _enclosingLib(String file) {
   return file.substring(0, at + '/lib/'.length);
 }
 
-/// The app's `lib/`, chosen by majority: among the widgets in the tree that
-/// were created outside Flutter, pub packages and this SDK, the `lib/` most of
-/// them were created in (so a bootstrap package that wraps the app with a few
-/// widgets loses to the app). Detected once a clear winner exists and cached;
-/// until then the next call tries again (the tree may not have the app yet).
-/// Null, so no chain and never a guess, when there is no winner or a tie.
-String? _appCodeRoot() {
+/// The app's `lib/`, settled only when it is unambiguous: after ignoring
+/// widgets created in Flutter's `packages/`, in this SDK and in the pub cache
+/// (by name: git dependencies, a custom `PUB_CACHE` or a private registry
+/// count as candidates), exactly one `lib/` is left and at least
+/// [_minRootVotes] widgets were created in it. A single-package app is found
+/// this way. With two or more candidate `lib/`s (an in-repo UI kit, a
+/// bootstrap package) or too little evidence, it returns null, caches nothing
+/// and logs once: a missing chain is acceptable, a wrong one is not, and
+/// `TUGBOAT_CODE_ROOT` is how a multi-package app chooses. A settled root is
+/// cached; an unsettled one is tried again, at most once per [pass].
+String? _appCodeRoot(Object? pass) {
   final known = _detectedCodeRoot;
   if (known != null) return known;
+  if (pass != null && identical(pass, _failedDetectionPass)) return null;
+  final root = _detectAppCodeRoot();
+  if (root == null) _failedDetectionPass = pass;
+  return _detectedCodeRoot = root;
+}
+
+String? _detectAppCodeRoot() {
   final rootElement = WidgetsBinding.instance.rootElement;
   if (rootElement == null) return null;
   final flutterPackages = _flutterPackagesDir(rootElement);
@@ -177,19 +210,33 @@ String? _appCodeRoot() {
     final lib = _enclosingLib(file);
     if (lib != null) votes[lib] = (votes[lib] ?? 0) + 1;
   }
-  if (votes.isEmpty) return null;
-  final ranked = votes.entries.toList()
-    ..sort((a, b) => b.value.compareTo(a.value));
-  if (ranked.first.value < _minRootVotes) return null;
-  if (ranked.length > 1 && ranked[0].value == ranked[1].value) {
-    if (!_loggedAmbiguousRoot) {
-      _loggedAmbiguousRoot = true;
-      debugPrint(
-        'Tugboat: no codeChain, the app lib/ is ambiguous '
-        '(${ranked[0].key} and ${ranked[1].key}); set TUGBOAT_CODE_ROOT.',
-      );
-    }
+  if (votes.isEmpty) {
+    _logNoRoot('none', 'no widget created in an app lib/ yet');
     return null;
   }
-  return _detectedCodeRoot = ranked.first.key;
+  if (votes.length > 1) {
+    _logNoRoot(
+      'several',
+      'widgets were created in ${votes.length} different lib/ directories '
+          '(path packages), so the app lib/ is ambiguous',
+    );
+    return null;
+  }
+  final only = votes.entries.single;
+  if (only.value < _minRootVotes) {
+    _logNoRoot('few', 'only ${only.value} widgets in the app lib/ so far');
+    return null;
+  }
+  return only.key;
+}
+
+/// Logs a no-root outcome once per process per [kind]. `debugPrint` prints in
+/// profile builds too, which is where exploration builds run.
+void _logNoRoot(String kind, String why) {
+  if (!_loggedNoRoot.add(kind)) return;
+  debugPrint(
+    'Tugboat: no codeChain recorded ($why). Set '
+    "--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/ "
+    'to choose the app lib/.',
+  );
 }

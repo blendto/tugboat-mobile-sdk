@@ -19,6 +19,9 @@ run_package() {
   # behaviour needs creation tracking off, so each has its own run.
   flutter test --dart-define=TUGBOAT_CODE_ROOT="$PWD/test/" test/code_chain_test.dart
   flutter test --no-track-widget-creation test/code_chain_test.dart
+  # An app with an in-repo UI kit has two candidate lib/ directories: no chain
+  # (the plain run above), or the app's own when the define chooses it.
+  flutter test --dart-define=TUGBOAT_CODE_ROOT="$PWD/test/code_chain_fixtures/kit_app/lib/" test/code_chain_kit_test.dart
   if [ "${TUGBOAT_SKIP_BENCHMARKS:-0}" != 1 ]; then
     flutter test -j 1 test/tap_resolution_benchmark_test.dart
   fi

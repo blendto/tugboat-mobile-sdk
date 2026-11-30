@@ -1,6 +1,8 @@
-// How the app's `lib/` is detected for `codeChain` (BLE-761): by majority of
-// the widgets the app created, never locked onto a bootstrap package, a
-// look-alike directory name, or a `/lib/` that is only a parent directory.
+// How the app's `lib/` is detected for `codeChain` (BLE-761): only when exactly
+// one candidate `lib/` has widgets (after Flutter, this SDK and the pub cache
+// are left out), so a single-package app is found and anything with two or more
+// candidates (a bootstrap package, a UI kit) gets no chain. It is not fooled by
+// a look-alike directory name or a `/lib/` that is only a parent directory.
 // The fixtures live under test/code_chain_fixtures/. A `TUGBOAT_CODE_ROOT`
 // override replaces detection, so this file only runs without it.
 import 'package:flutter/material.dart';
@@ -49,23 +51,18 @@ void main() {
       expect(chain.every((e) => e.contains('@app.dart:')), isTrue);
     });
 
-    testWidgets('a bootstrap package around the app does not become the root', (
-      tester,
-    ) async {
-      final key = GlobalKey();
-      final chain = await _chainOf(
-        tester,
-        bootstrap(buildCodeChainApp(rootKey: key)),
-        key,
-      );
-      // The app's widgets, not the bootstrap's (`boot.dart` is dropped).
-      expect(chain, isNotEmpty);
-      expect(
-        chain.every((e) => e.contains('@app.dart:')),
-        isTrue,
-        reason: '$chain',
-      );
-    });
+    testWidgets(
+      'a bootstrap package around the app: two candidates, no chain',
+      (tester) async {
+        final key = GlobalKey();
+        final chain = await _chainOf(
+          tester,
+          bootstrap(buildCodeChainApp(rootKey: key)),
+          key,
+        );
+        expect(chain, isEmpty);
+      },
+    );
 
     testWidgets('an app under packages/flutter_shop/lib/ is not Flutter', (
       tester,

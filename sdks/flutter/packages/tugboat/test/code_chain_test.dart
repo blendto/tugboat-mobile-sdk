@@ -1,7 +1,8 @@
 // `codeChain` is exploration-only evidence (BLE-761). It is recorded when the
 // SDK is in exploration mode (`emitSceneInventory`) and Flutter tracks widget
-// creation (`flutter test` does). The app's `lib/` is detected from the app's
-// root widget, which here is built in `code_chain_app/lib/app.dart`.
+// creation (`flutter test` does). The app's `lib/` is detected when exactly one
+// package's `lib/` has widgets in the tree, here `code_chain_app/lib/app.dart`
+// (see code_chain_root_test.dart and code_chain_kit_test.dart for the rest).
 //
 // `--dart-define=TUGBOAT_CODE_ROOT=<path>/` overrides the detection. That is a
 // build-time constant, so the override tests only run when the define is set
@@ -110,6 +111,7 @@ void main() {
       tester,
     ) async {
       final controller = await _mountController(tester, _plainConfig);
+      final lookups = debugTugboatCreationLookups;
       final button = tester.getCenter(find.text('Buy'));
       controller.recordPointerDown(button);
       controller.recordPointerUp(button);
@@ -118,6 +120,8 @@ void main() {
       final tap = _lastInteraction(controller);
       expect(tap.targetAnchor, isNotNull);
       expect(tap.targetAnchor!.toJson().containsKey('codeChain'), isFalse);
+      // Nothing asked the widget inspector for a location.
+      expect(debugTugboatCreationLookups, lookups);
     });
   });
 
