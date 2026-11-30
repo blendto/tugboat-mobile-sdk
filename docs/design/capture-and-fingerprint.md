@@ -1189,6 +1189,22 @@ limits:
 - An entry that the exploration tap path adds to an inventory only because the
   tap landed on it has no `visibleFraction`.
 
+**`codeChain`** (per element, and on the tap `targetAnchor` and the collector's
+interaction `targetAnchor`) is exploration-only evidence of where in the app's
+code a control was created: up to eight strings of the form
+`Type@<path under lib/>:line:column`, **nearest first**, for the control and its
+ancestors whose creation location is under the app's own `lib/`. Framework and
+package widgets are left out. It is **off by default**: a build turns it on with
+`--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (the
+trailing slash matters, and empty means off), and without that define no
+`codeChain` key appears anywhere and the widget inspector is never called (the
+compiler drops the code). The SDK reads the creation locations from Flutter's
+public widget inspector, which needs widget creation tracking (on in `flutter
+run` and `flutter test`); without it the field is simply absent. An entry holds
+an app source path and a position, never user data, text or screenshots. It is
+never input to a fingerprint, canonical path, route key, `inventoryHash` or
+de-duplication key, so the same app with and without it has the same identities.
+
 **`scroll`** is `{ "offsetPx": ..., "maxExtentPx": ..., "axis": "vertical" }`,
 the position of the inventory's **primary vertical scrollable**: among the
 vertical `Scrollable`s in the retained tree of the current surface, the one

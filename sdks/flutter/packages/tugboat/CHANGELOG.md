@@ -1,3 +1,18 @@
+## 0.12.17
+
+### Added
+
+- Exploration builds can record where in the app's code each tapped control and each scene inventory
+  entry was created (BLE-761). Build with `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the
+  app's lib/>/` (empty, the default, is off) and tap anchors, the collector's `targetAnchor` and
+  scene inventory entries carry `codeChain`: up to eight `Type@<path under lib/>:line:column`
+  entries, nearest first, for the control and its ancestors created in that directory. It reads the
+  creation locations from Flutter's public widget inspector (widget creation tracking, on in
+  `flutter run` and `flutter test`), so no Flutter patch is needed. Compiled out of normal builds,
+  holds app source paths and never user data, and is never fingerprint, inventory hash or
+  de-duplication input. `TugboatTargetAnchor` and `TugboatSceneInventoryEntry` gain a `codeChain`
+  field (default empty).
+
 ## 0.12.16
 
 ### Changed

@@ -1,3 +1,10 @@
+## 0.12.17
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.17 (exploration `codeChain`, BLE-761). No `tugboat_http`
+  change; its `tugboat` floor is now `^0.12.17`.
+
 ## 0.12.16
 
 ### Changed
