@@ -14,14 +14,12 @@ run_package() {
     return
   fi
   flutter test --exclude-tags benchmark .
-  # The code chain's root is detected from the app's widgets. Its
-  # TUGBOAT_CODE_ROOT override is a build-time define, and its "tracking off"
-  # behaviour needs creation tracking off, so each has its own run.
-  flutter test --dart-define=TUGBOAT_CODE_ROOT="$PWD/test/" test/code_chain_test.dart
+  # The code chain needs the TUGBOAT_CODE_ROOT define (a build-time constant,
+  # here without a trailing slash, which the SDK adds) and creation tracking,
+  # so its "on" and "tracking off" halves each have their own run. The plain
+  # run above covers "define missing".
+  flutter test --dart-define=TUGBOAT_CODE_ROOT="$PWD/test/code_chain_app/lib" test/code_chain_test.dart
   flutter test --no-track-widget-creation test/code_chain_test.dart
-  # An app with an in-repo UI kit has two candidate lib/ directories: no chain
-  # (the plain run above), or the app's own when the define chooses it.
-  flutter test --dart-define=TUGBOAT_CODE_ROOT="$PWD/test/code_chain_fixtures/kit_app/lib/" test/code_chain_kit_test.dart
   if [ "${TUGBOAT_SKIP_BENCHMARKS:-0}" != 1 ]; then
     flutter test -j 1 test/tap_resolution_benchmark_test.dart
   fi

@@ -1,13 +1,11 @@
-// `codeChain` is exploration-only evidence (BLE-761). It is recorded when the
-// SDK is in exploration mode (`emitSceneInventory`) and Flutter tracks widget
-// creation (`flutter test` does). The app's `lib/` is detected when exactly one
-// package's `lib/` has widgets in the tree, here `code_chain_app/lib/app.dart`
-// (see code_chain_root_test.dart and code_chain_kit_test.dart for the rest).
-//
-// `--dart-define=TUGBOAT_CODE_ROOT=<path>/` overrides the detection. That is a
-// build-time constant, so the override tests only run when the define is set
-// (`tool/ci/run-flutter-tests.sh` does that) and the detection tests only run
-// when it is not.
+// `codeChain` is exploration-only evidence (BLE-761). It is recorded only when
+// all three hold: the SDK is in exploration mode (`emitSceneInventory`),
+// Flutter tracks widget creation (`flutter test` does) and the build passed
+// `--dart-define=TUGBOAT_CODE_ROOT=<app lib/>`. The define is a build-time
+// constant, so this file runs three times (tool/ci/run-flutter-tests.sh): plain
+// (define missing), with the define set to `code_chain_app/lib` (the "app" in
+// code_chain_app/lib/app.dart; no trailing slash, which is added) and with
+// `--no-track-widget-creation`.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tugboat/src/anchors.dart';
@@ -16,8 +14,7 @@ import 'package:tugboat/tugboat.dart';
 // ignore: avoid_relative_lib_imports
 import 'code_chain_app/lib/app.dart';
 
-const _override = String.fromEnvironment('TUGBOAT_CODE_ROOT');
-const _overridden = _override != '';
+const _defined = String.fromEnvironment('TUGBOAT_CODE_ROOT') != '';
 
 const _explorationConfig = TugboatReplayConfig(
   enabled: true,
@@ -66,14 +63,8 @@ void main() {
   // `--no-track-widget-creation`, which tool/ci/run-flutter-tests.sh also does.
   final tracked = WidgetInspectorService.instance.isWidgetCreationTracked();
 
-  // The path of an entry under the code root: the file under `lib/` when the
-  // root is detected, the path under the override otherwise.
-  final fileInEntry = _overridden
-      ? r'code_chain_app/lib/app\.dart'
-      : r'app\.dart';
-  final entryFormat = RegExp('^\\w+@$fileInEntry:\\d+:\\d+\$');
-
-  setUp(debugResetTugboatCodeRoot);
+  // Entries are relative to the code root, the app's `lib/`.
+  final entryFormat = RegExp(r'^\w+@app\.dart:\d+:\d+$');
 
   void expectAppChain(List<String> chain) {
     expect(chain, isNotEmpty);
@@ -125,7 +116,7 @@ void main() {
     });
   });
 
-  group('exploration mode', () {
+  group('exploration mode, tracking on, TUGBOAT_CODE_ROOT set', () {
     testWidgets('tap target carries an app-only, nearest-first chain', (
       tester,
     ) async {
@@ -236,7 +227,53 @@ void main() {
         isEmpty,
       );
     });
-  }, skip: !tracked);
+
+    testWidgets('identity does not change: the same JSON without codeChain', (
+      tester,
+    ) async {
+      final rootKey = GlobalKey();
+      await tester.pumpWidget(buildCodeChainApp(rootKey: rootKey));
+      await tester.pumpAndSettle();
+      final center = tester.getCenter(find.text('Buy'));
+      final on = AnchorResolver(rootKey: rootKey, recordCodeChain: true);
+      final off = AnchorResolver(rootKey: rootKey);
+
+      Map<String, Object?> withoutChain(Map<String, Object?> json) =>
+          {...json}..remove('codeChain');
+
+      final onTarget = on.targetAt(center, route: '/home')!;
+      final offTarget = off.targetAt(center, route: '/home')!;
+      expect(onTarget.codeChain, isNotEmpty);
+      expect(withoutChain(onTarget.toJson()), offTarget.toJson());
+      expect(onTarget.fingerprint, offTarget.fingerprint);
+      expect(onTarget.canonicalPath, offTarget.canonicalPath);
+
+      final onInventory = _inventory(on);
+      final offInventory = _inventory(off);
+      expect(onInventory.inventoryHash, offInventory.inventoryHash);
+      expect(
+        [for (final e in onInventory.elements) withoutChain(e.toJson())],
+        [for (final e in offInventory.elements) e.toJson()],
+      );
+      expect(onInventory.elements.any((e) => e.codeChain.isNotEmpty), isTrue);
+    });
+  }, skip: !tracked || !_defined);
+
+  group('TUGBOAT_CODE_ROOT missing', () {
+    testWidgets('exploration mode records no codeChain and never asks the '
+        'inspector', (tester) async {
+      final (resolver, center) = await _pumpApp(tester, exploration: true);
+      final lookups = debugTugboatCreationLookups;
+
+      final target = resolver.targetAt(center, route: '/home');
+      expect(target?.fingerprint, isNotEmpty);
+      expect(target!.toJson().containsKey('codeChain'), isFalse);
+      for (final entry in _inventory(resolver).elements) {
+        expect(entry.toJson().containsKey('codeChain'), isFalse);
+      }
+      expect(debugTugboatCreationLookups, lookups);
+    });
+  }, skip: _defined || !tracked);
 
   group('widget creation not tracked (--no-track-widget-creation)', () {
     testWidgets('exploration mode records no codeChain and throws nothing', (
@@ -254,17 +291,6 @@ void main() {
       expect(debugTugboatCreationLookups, before);
     });
   }, skip: tracked);
-
-  group('TUGBOAT_CODE_ROOT override', () {
-    testWidgets('wins over detection and sets the path root', (tester) async {
-      // The override is `<package>/test/`, so entries start at
-      // `code_chain_app/lib/app.dart`. Detection would have given `app.dart`.
-      final (resolver, center) = await _pumpApp(tester, exploration: true);
-      final chain = resolver.targetAt(center, route: '/home')!.codeChain;
-      expectAppChain(chain);
-      expect(chain.first, contains('@code_chain_app/lib/app.dart:'));
-    }, skip: !_overridden || !tracked);
-  });
 }
 
 Future<TugboatReplayController> _mountController(

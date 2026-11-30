@@ -851,7 +851,7 @@ extension TugboatSceneInventoryApi on AnchorResolver {
         widget,
         bounds,
         visibleFraction,
-        _tugboatCodeChain(element, enabled: recordCodeChain, pass: tokenMap),
+        _tugboatCodeChain(element, enabled: recordCodeChain),
       ),
       structuralFingerprint: structuralFingerprint,
     );
