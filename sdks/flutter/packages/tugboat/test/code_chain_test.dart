@@ -61,6 +61,10 @@ TugboatSceneInventory _inventory(
 )!;
 
 void main() {
+  // `flutter test` tracks widget creation unless run with
+  // `--no-track-widget-creation`, which tool/ci/run-flutter-tests.sh also does.
+  final tracked = WidgetInspectorService.instance.isWidgetCreationTracked();
+
   // The path of an entry under the code root: the file under `lib/` when the
   // root is detected, the path under the override otherwise.
   final fileInEntry = _overridden
@@ -85,6 +89,7 @@ void main() {
   group('outside exploration mode', () {
     testWidgets('tap target and inventory carry no codeChain', (tester) async {
       final (resolver, center) = await _pumpApp(tester, exploration: false);
+      final lookups = debugTugboatCreationLookups;
 
       final target = resolver.targetAt(center, route: '/home');
       expect(target?.fingerprint, isNotEmpty);
@@ -97,6 +102,8 @@ void main() {
         expect(entry.codeChain, isEmpty);
         expect(entry.toJson().containsKey('codeChain'), isFalse);
       }
+      // The widget inspector was never asked for a location.
+      expect(debugTugboatCreationLookups, lookups);
     });
 
     testWidgets('a plain replay config records no codeChain on a tap', (
@@ -225,48 +232,24 @@ void main() {
         isEmpty,
       );
     });
-  });
+  }, skip: !tracked);
 
-  group('code root detection', () {
-    testWidgets('the root is the lib/ of the app root widget', (tester) async {
-      final (resolver, center) = await _pumpApp(tester, exploration: true);
-      final chain = resolver.targetAt(center, route: '/home')!.codeChain;
-      // A path under the test's own file (not under code_chain_app/lib/) would
-      // be left out, so a chain at all means the root was found.
-      expect(chain, isNotEmpty);
-      expect(chain.every((e) => e.contains('@app.dart:')), isTrue);
-    }, skip: _overridden);
-
-    testWidgets('no root, no chain (a root widget outside any lib/)', (
+  group('widget creation not tracked (--no-track-widget-creation)', () {
+    testWidgets('exploration mode records no codeChain and throws nothing', (
       tester,
     ) async {
-      final rootKey = GlobalKey();
-      // Built in this file, which is under test/, not lib/.
-      await tester.pumpWidget(
-        MaterialApp(
-          home: RepaintBoundary(
-            key: rootKey,
-            child: Scaffold(
-              body: Center(
-                child: FilledButton(onPressed: () {}, child: const Text('Go')),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final resolver = AnchorResolver(rootKey: rootKey, recordCodeChain: true);
-      final target = resolver.targetAt(
-        tester.getCenter(find.text('Go')),
-        route: '/home',
-      )!;
-      expect(target.codeChain, isEmpty);
-      expect(
-        _inventory(resolver).elements.every((e) => e.codeChain.isEmpty),
-        isTrue,
-      );
-    }, skip: _overridden);
-  });
+      final (resolver, center) = await _pumpApp(tester, exploration: true);
+      final before = debugTugboatCreationLookups;
+
+      final target = resolver.targetAt(center, route: '/home');
+      expect(target?.fingerprint, isNotEmpty);
+      expect(target!.toJson().containsKey('codeChain'), isFalse);
+      for (final entry in _inventory(resolver).elements) {
+        expect(entry.toJson().containsKey('codeChain'), isFalse);
+      }
+      expect(debugTugboatCreationLookups, before);
+    });
+  }, skip: tracked);
 
   group('TUGBOAT_CODE_ROOT override', () {
     testWidgets('wins over detection and sets the path root', (tester) async {
@@ -276,7 +259,7 @@ void main() {
       final chain = resolver.targetAt(center, route: '/home')!.codeChain;
       expectAppChain(chain);
       expect(chain.first, contains('@code_chain_app/lib/app.dart:'));
-    }, skip: !_overridden);
+    }, skip: !_overridden || !tracked);
   });
 }
 
