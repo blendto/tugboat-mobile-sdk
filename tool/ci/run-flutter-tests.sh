@@ -14,6 +14,13 @@ run_package() {
     return
   fi
   flutter test --exclude-tags benchmark .
+  # The code chain needs the TUGBOAT_CODE_ROOT define (a build-time constant,
+  # here without a trailing slash, which the SDK adds) and creation tracking,
+  # so its "on" and "tracking off" halves each have their own run. The plain
+  # run above covers "define missing".
+  # TUGBOAT_CODE_CHAIN_EXPECT makes a run fail if its groups were skipped.
+  flutter test --dart-define=TUGBOAT_CODE_ROOT="$PWD/test/code_chain_app/lib" --dart-define=TUGBOAT_CODE_CHAIN_EXPECT=on test/code_chain_test.dart
+  flutter test --no-track-widget-creation --dart-define=TUGBOAT_CODE_CHAIN_EXPECT=untracked test/code_chain_test.dart
   if [ "${TUGBOAT_SKIP_BENCHMARKS:-0}" != 1 ]; then
     flutter test -j 1 test/tap_resolution_benchmark_test.dart
   fi

@@ -1189,6 +1189,42 @@ limits:
 - An entry that the exploration tap path adds to an inventory only because the
   tap landed on it has no `visibleFraction`.
 
+**`codeChain`** (per element, and on the tap `targetAnchor` and the collector's
+interaction `targetAnchor`) is exploration-only evidence of where in the app's
+code a control was created: up to eight strings of the form
+`Type@<path under lib/>:line:column`, **nearest first**, where `Type` is the
+widget's class name, for the control and its ancestors whose creation location
+is under the app's own `lib/`. Framework and package widgets are left out.
+
+It is recorded only when all three hold: the SDK is in exploration mode
+(`emitSceneInventory`), Flutter tracks widget creation, and the build passed
+`--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (an
+absolute path, not just `/`; a missing trailing slash is added). Otherwise no
+`codeChain` key appears and no creation location is read
+(`isWidgetCreationTracked()` still runs in exploration mode). When exploration
+mode and tracking are on but the define is missing or not an absolute path, the
+SDK logs one line once per process saying so (no paths).
+
+`flutter run` tracks widget creation by default in debug and profile, and so do
+`flutter build apk` and `flutter build appbundle`; `flutter test` tracks (it has
+no profile mode). On iOS, `flutter build ios` and `flutter build ipa` do not
+register the tracking flag, so they write `TRACK_WIDGET_CREATION=false` and do
+not track; an iOS exploration build should use `flutter run` or a direct Xcode
+build (a direct `xcodebuild` tracks when the variable is unset or true).
+
+Release safety: a release build never records `codeChain`, for two reasons. The
+SDK returns before reading anything when `kReleaseMode` is true, and the Flutter
+tool forces widget creation tracking off in release builds, even with the flag,
+so Flutter has no locations to give. A debug or profile build can record it, but
+only with exploration mode on and the define set at build time. The SDK reads
+the locations from Flutter's public widget inspector and keeps those of the
+control and its ancestors that are under the define's directory.
+
+An entry holds an app source path and a position, never user data, text or
+screenshots. It is never input to a fingerprint, canonical path, route key,
+`inventoryHash` or de-duplication key, so the same app with and without it has
+the same identities.
+
 **`scroll`** is `{ "offsetPx": ..., "maxExtentPx": ..., "axis": "vertical" }`,
 the position of the inventory's **primary vertical scrollable**: among the
 vertical `Scrollable`s in the retained tree of the current surface, the one

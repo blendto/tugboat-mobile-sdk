@@ -1609,6 +1609,8 @@ class TugboatReplayController extends ChangeNotifier {
     final resolver = AnchorResolver(
       rootKey: _boundaryKey,
       widgetNames: config.widgetNames,
+      // Exploration mode: the same switch as the pre-tap inventory evidence.
+      recordCodeChain: config.sceneInventoryEmissionEnabled,
     );
     _anchorResolver = resolver;
     _capturer = ScreenshotCapturer(
@@ -3432,6 +3434,12 @@ class TugboatReplayController extends ChangeNotifier {
       entry.actions.isNotEmpty &&
       !entry.actions.every((action) => action == 'scroll');
 
+  @visibleForTesting
+  TugboatTargetAnchor debugTargetAnchorFromInventory(
+    TugboatSceneInventoryEntry entry, {
+    TugboatTargetAnchor? base,
+  }) => _targetAnchorFromInventory(entry, base: base);
+
   TugboatTargetAnchor _targetAnchorFromInventory(
     TugboatSceneInventoryEntry entry, {
     TugboatTargetAnchor? base,
@@ -3457,6 +3465,9 @@ class TugboatReplayController extends ChangeNotifier {
       relativePosition: base?.relativePosition,
       enabled: entry.enabled ?? base?.enabled,
       actions: entry.actions,
+      codeChain: base?.fingerprint == entry.fingerprint
+          ? base?.codeChain ?? const []
+          : const [],
     );
   }
 

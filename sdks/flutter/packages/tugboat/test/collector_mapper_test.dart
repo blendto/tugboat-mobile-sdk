@@ -132,6 +132,48 @@ void main() {
     );
   });
 
+  test('maps a code chain on the interaction targetAnchor', () {
+    Map<String, Object?> map(TugboatTargetAnchor anchor) =>
+        mapTugboatEventToCollectorEvent(
+          event: TugboatEvent(
+            id: 'evt_interaction_chain',
+            atMs: 100,
+            type: 'interaction',
+            stream: TugboatEventStream.semantic,
+            targetAnchor: anchor,
+            data: const {
+              'interactionSchema': tugboatInteractionSchemaVersion,
+              'route': '/home',
+              'targetFingerprint': 'bef605389f2f5207',
+              'gesture': 'tap',
+              'payload': {
+                'position': {'xNorm': 0.5, 'yNorm': 0.5},
+              },
+            },
+          ),
+          sessionStartedAt: DateTime.utc(2026, 6, 19),
+          collectorConfig: collectorConfig,
+        );
+
+    const chain = ['FilledButton@screens/shop.dart:42:13', 'Row@main.dart:9:5'];
+    final withChain = map(
+      const TugboatTargetAnchor(
+        fingerprint: 'bef605389f2f5207',
+        canonicalPath: 'Scaffold#0/FilledButton#0',
+        codeChain: chain,
+      ),
+    );
+    expect((withChain['targetAnchor'] as Map)['codeChain'], chain);
+
+    final without = map(
+      const TugboatTargetAnchor(
+        fingerprint: 'bef605389f2f5207',
+        canonicalPath: 'Scaffold#0/FilledButton#0',
+      ),
+    );
+    expect((without['targetAnchor'] as Map).containsKey('codeChain'), isFalse);
+  });
+
   test('maps cancelled interactions without payload', () {
     final mapped = mapTugboatEventToCollectorEvent(
       event: TugboatEvent(
