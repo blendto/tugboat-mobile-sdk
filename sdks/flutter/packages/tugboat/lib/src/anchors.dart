@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/gestures.dart'
     show HitTestTarget, LongPressGestureRecognizer, TapGestureRecognizer;
 import 'package:flutter/material.dart';

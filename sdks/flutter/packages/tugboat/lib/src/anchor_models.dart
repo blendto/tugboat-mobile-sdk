@@ -109,6 +109,8 @@ class TugboatTargetAnchor {
     if (codeChain.isNotEmpty) 'codeChain': codeChain,
   };
 
+  // `==` and `hashCode` ignore `codeChain` on purpose: it is evidence, not
+  // identity.
   @override
   bool operator ==(Object other) =>
       other is TugboatTargetAnchor && _hasSameFields(other);
