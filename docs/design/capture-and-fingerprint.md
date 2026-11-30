@@ -1192,18 +1192,33 @@ limits:
 **`codeChain`** (per element, and on the tap `targetAnchor` and the collector's
 interaction `targetAnchor`) is exploration-only evidence of where in the app's
 code a control was created: up to eight strings of the form
-`Type@<path under lib/>:line:column`, **nearest first**, for the control and its
-ancestors whose creation location is under the app's own `lib/`. Framework and
-package widgets are left out. It is **off by default**: a build turns it on with
-`--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (the
-trailing slash matters, and empty means off), and without that define no
-`codeChain` key appears anywhere and the widget inspector is never called (the
-compiler drops the code). The SDK reads the creation locations from Flutter's
-public widget inspector, which needs widget creation tracking (on in `flutter
-run` and `flutter test`); without it the field is simply absent. An entry holds
-an app source path and a position, never user data, text or screenshots. It is
-never input to a fingerprint, canonical path, route key, `inventoryHash` or
-de-duplication key, so the same app with and without it has the same identities.
+`Type@<path under lib/>:line:column`, **nearest first**, where `Type` is the
+widget's class name, for the control and its ancestors whose creation location
+is under the app's own `lib/`. Framework and package widgets are left out.
+
+It is recorded only when **both** hold: the SDK is in exploration mode
+(`emitSceneInventory`, the mode that emits scene inventories and the pre-tap
+evidence) and Flutter tracks widget creation. Otherwise no `codeChain` key
+appears and the widget inspector is never called. `flutter run` and `flutter
+test` track widget creation by default; a profile build needs an explicit
+`--track-widget-creation`. Release builds are safe for two reasons, not one:
+they do not run exploration mode, and they are not built with
+`--track-widget-creation`, so Flutter has no locations to return. (The code is
+in every build; it is not compiled out.)
+
+The SDK reads the locations from Flutter's public widget inspector and detects
+the app's `lib/` once, from the creation location of the app's own root widget
+(the first widget below Flutter's root created outside Flutter, other packages
+and this SDK: `/…/app/lib/main.dart` gives `/…/app/lib/`). If that cannot be
+told, for example a root created outside any `lib/` directory, no chain is
+recorded. `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/`
+(trailing slash) is an optional override that is used instead of the detected
+root.
+
+An entry holds an app source path and a position, never user data, text or
+screenshots. It is never input to a fingerprint, canonical path, route key,
+`inventoryHash` or de-duplication key, so the same app with and without it has
+the same identities.
 
 **`scroll`** is `{ "offsetPx": ..., "maxExtentPx": ..., "axis": "vertical" }`,
 the position of the inventory's **primary vertical scrollable**: among the

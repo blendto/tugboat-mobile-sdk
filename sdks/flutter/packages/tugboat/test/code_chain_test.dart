@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tugboat/src/anchors.dart';
 import 'package:tugboat/tugboat.dart';
 
+// ignore: avoid_relative_lib_imports
 import 'code_chain_app/lib/app.dart';
 
 const _override = String.fromEnvironment('TUGBOAT_CODE_ROOT');
