@@ -163,13 +163,15 @@ enum InteractionRejectionReason {
 
 /// A coordinate has a boundary position when it is available, or when there is
 /// no frame at all (`missing_frame` with no `frameId`: the route-settle
-/// window, BLE-743), as in the engine. The position then comes from the
+/// window, BLE-743) after an earlier capture, as in the engine. The position then comes from the
 /// capture boundary; `beforeFrame` stays absent. A frame with no raster size
 /// still has none.
 bool _hasBoundaryPosition(TugboatCaptureCoordinate coordinate) =>
     coordinate.isAvailable ||
     (coordinate.unavailableReason == 'missing_frame' &&
-        coordinate.frameId == null);
+        coordinate.frameId == null &&
+        coordinate.boundaryWidth > 0 &&
+        coordinate.boundaryHeight > 0);
 
 Map<String, double>? interactionNormalizedPosition(
   TugboatCaptureCoordinate coordinate,

@@ -9,7 +9,8 @@
   over the capture boundary, so it is now kept. `beforeFrame` stays absent
   there; a viewer draws the position on the `afterFrame` or the route's
   `route_change` frame. A gesture outside the boundary, or with no boundary
-  known, still has no position. A contract change in captured evidence
+  known, still has no position. Before any capture has landed there is no
+  position either, as in the engine. A contract change in captured evidence
   (BLE-743, shared with the native engine). No fingerprint or route key change.
 
 ## 0.12.18

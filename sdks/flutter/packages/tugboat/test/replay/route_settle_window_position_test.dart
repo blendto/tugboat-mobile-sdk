@@ -141,6 +141,32 @@ void main() {
       expect(data.containsKey('payload'), isFalse);
     });
 
+    // The boundary is mounted but no capture has ever landed: the engine
+    // learns the rect only from a capture, so there is no position
+    // (`interaction-position-before-any-frame`).
+    testWidgets('a tap with no capture yet has no position', (tester) async {
+      final harness = await _mountedHarness(tester);
+      // The harness lands a first frame on start; drop it to model a session
+      // that never captured.
+      harness.controller.session!.frames.clear();
+      harness.controller.debugSetCurrentRoute('/a');
+      final navigation = harness.controller.route(
+        'route_push',
+        harness.route('/b'),
+      );
+      await harness.pumpMicrotasks();
+      expect(harness.controller.session!.frames, isEmpty);
+
+      harness.controller.recordPointerDown(_tapPoint);
+      harness.controller.recordPointerUp(_tapPoint);
+      await harness.flushScheduler();
+      await navigation;
+
+      final data = _interactionData(harness);
+      expect(data['gesture'], 'tap');
+      expect(data.containsKey('payload'), isFalse);
+    });
+
     // No boundary is mounted, so the controller knows no rect (the engine's
     // `interaction-position-before-any-frame`).
     testWidgets('a tap before any boundary is known has no position', (
