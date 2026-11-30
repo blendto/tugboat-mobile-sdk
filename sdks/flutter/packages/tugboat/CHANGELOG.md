@@ -7,13 +7,14 @@
   (`flutter run` and `flutter test` do, in debug and profile), tap
   anchors, the collector's `targetAnchor` and scene inventory entries carry `codeChain`: up to eight
   `Type@<path under lib/>:line:column` entries, nearest first, for the control and its ancestors
-  created under the app's `lib/`. The `lib/` is detected from the widgets the app created (the one most share; no chain when it
-  is unclear);
-  `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to lib/>/` overrides it. It reads the creation
+  created under the app's `lib/`. The app's `lib/` is detected
+  automatically when exactly one package's `lib/` has widgets in the tree (a single-package app);
+  with an in-repo UI kit or any other second candidate no chain is recorded, and
+  `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to lib/>/` chooses it. It reads the creation
   locations from Flutter's public widget inspector, so no Flutter patch is needed. Flutter never
   tracks widget creation in release builds, so a release build has no locations and never sends
   `codeChain`; debug and profile builds track by default, so any of them running in exploration
-  mode records it. The chain holds app source paths and never user data, and is never
+  mode records it. `flutter build ios` and `build ipa` do not track (iOS exploration needs `flutter run`). The chain holds app source paths and never user data, and is never
   fingerprint, inventory hash or de-duplication input. `TugboatTargetAnchor` and
   `TugboatSceneInventoryEntry` gain a `codeChain` field (default empty).
 

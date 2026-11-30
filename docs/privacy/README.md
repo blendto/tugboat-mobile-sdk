@@ -18,5 +18,5 @@ with the flag), so a release build has no locations to read and never sends
 `flutter build apk` and `flutter build appbundle`, and exploration mode is not
 release-gated (an Android intent extra or an iOS launch argument turns
 `emitSceneInventory` on in any build), so any debug or profile build running in
-exploration mode records it. It is never identity or hash input. See
+exploration mode records it. `flutter build ios` and `flutter build ipa` have no `--track-widget-creation` flag, so those builds do not track (iOS exploration needs `flutter run`). It is never identity or hash input. See
 [capture-and-fingerprint.md](../design/capture-and-fingerprint.md).
