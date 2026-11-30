@@ -424,6 +424,8 @@ extension TugboatSceneInventoryApi on AnchorResolver {
     relativePosition: target.relativePosition,
     enabled: entry.enabled ?? target.enabled,
     actions: entry.actions.isNotEmpty ? entry.actions : target.actions,
+    // The same control (its fingerprint or an alias of it), so the same code.
+    codeChain: target.codeChain,
   );
 
   /// The schema 6 view of this tree, or null when it cannot be built. Only
@@ -765,6 +767,7 @@ extension TugboatSceneInventoryApi on AnchorResolver {
       enabled: target.enabled,
       boundsNorm: bounds,
       tier: 'interactive',
+      codeChain: target.codeChain,
     );
   }
 
@@ -848,6 +851,7 @@ extension TugboatSceneInventoryApi on AnchorResolver {
         widget,
         bounds,
         visibleFraction,
+        _tugboatCodeChain(element),
       ),
       structuralFingerprint: structuralFingerprint,
     );
@@ -860,6 +864,7 @@ extension TugboatSceneInventoryApi on AnchorResolver {
     Widget widget,
     TugboatNormalizedBounds bounds,
     double? visibleFraction,
+    List<String> codeChain,
   ) => TugboatSceneInventoryEntry(
     fingerprint: structuralFingerprint,
     canonicalPath: structuralPath,
@@ -870,6 +875,7 @@ extension TugboatSceneInventoryApi on AnchorResolver {
     boundsNorm: bounds,
     tier: 'interactive',
     visibleFraction: visibleFraction,
+    codeChain: codeChain,
   );
 
   Offset _inventoryEntryCenter(TugboatNormalizedBounds bounds, Size viewport) =>
@@ -920,6 +926,7 @@ extension TugboatSceneInventoryApi on AnchorResolver {
         boundsNorm: bounds,
         tier: 'interactive',
         visibleFraction: visibleFraction,
+        codeChain: resolved?.codeChain ?? const [],
       ),
       structuralFingerprint: structuralFingerprint,
     );

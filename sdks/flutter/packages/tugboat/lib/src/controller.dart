@@ -3457,6 +3457,9 @@ class TugboatReplayController extends ChangeNotifier {
       relativePosition: base?.relativePosition,
       enabled: entry.enabled ?? base?.enabled,
       actions: entry.actions,
+      codeChain: base?.fingerprint == entry.fingerprint
+          ? base?.codeChain ?? const []
+          : const [],
     );
   }
 

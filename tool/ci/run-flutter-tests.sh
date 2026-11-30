@@ -14,6 +14,9 @@ run_package() {
     return
   fi
   flutter test --exclude-tags benchmark .
+  # The code chain is switched on by a build-time define, so its "on" half
+  # needs its own run. Widgets in that test file are the "app" code.
+  flutter test --dart-define=TUGBOAT_CODE_ROOT="$PWD/test/" test/code_chain_test.dart
   if [ "${TUGBOAT_SKIP_BENCHMARKS:-0}" != 1 ]; then
     flutter test -j 1 test/tap_resolution_benchmark_test.dart
   fi

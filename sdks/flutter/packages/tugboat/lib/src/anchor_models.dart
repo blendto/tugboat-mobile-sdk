@@ -66,6 +66,7 @@ class TugboatTargetAnchor {
     this.relativePosition,
     this.enabled,
     this.actions = const [],
+    this.codeChain = const [],
   });
 
   final int schemaVersion;
@@ -84,6 +85,11 @@ class TugboatTargetAnchor {
   final bool? enabled;
   final List<String> actions;
 
+  /// Exploration builds only (`TUGBOAT_CODE_ROOT`): where in the app's own
+  /// code this target and its ancestors were created, nearest first, as
+  /// `Type@<path under lib/>:line:column`. Never hash input.
+  final List<String> codeChain;
+
   Map<String, Object?> toJson() => {
     if (schemaVersion != 1) 'schemaVersion': schemaVersion,
     if (widgetType != null) 'widgetType': widgetType,
@@ -100,6 +106,7 @@ class TugboatTargetAnchor {
     if (relativePosition != null) 'relativePosition': relativePosition,
     if (enabled != null) 'enabled': enabled,
     if (actions.isNotEmpty) 'actions': actions,
+    if (codeChain.isNotEmpty) 'codeChain': codeChain,
   };
 
   @override
@@ -154,6 +161,7 @@ class TugboatSceneInventoryEntry {
     this.aliases = const [],
     this.visibleFraction,
     this.tag,
+    this.codeChain = const [],
   });
 
   final String fingerprint;
@@ -183,6 +191,10 @@ class TugboatSceneInventoryEntry {
   /// hash input.
   bool get positional => canonicalPath.contains('[item:');
 
+  /// Exploration builds only: the control's code creation chain, as
+  /// [TugboatTargetAnchor.codeChain]. Never hash input.
+  final List<String> codeChain;
+
   Map<String, Object?> toJson() => {
     'fingerprint': fingerprint,
     'canonicalPath': canonicalPath,
@@ -196,6 +208,7 @@ class TugboatSceneInventoryEntry {
     if (visibleFraction != null) 'visibleFraction': visibleFraction,
     if (tag != null) 'tag': tag,
     if (positional) 'positional': true,
+    if (codeChain.isNotEmpty) 'codeChain': codeChain,
   };
 
   TugboatSceneInventoryEntry copyWith({List<String>? aliases, String? tag}) {
@@ -211,6 +224,7 @@ class TugboatSceneInventoryEntry {
       aliases: aliases ?? this.aliases,
       visibleFraction: visibleFraction,
       tag: tag ?? this.tag,
+      codeChain: codeChain,
     );
   }
 }

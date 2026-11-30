@@ -20,4 +20,5 @@ part 'anchor_scene_inventory.dart';
 part 'anchor_bounds_evidence.dart';
 part 'anchor_surface.dart';
 part 'anchor_excluded_semantics.dart';
+part 'anchor_code_chain.dart';
 part 'anchor_viewport_semantics.dart';
