@@ -6,6 +6,9 @@
 // (define missing), with the define set to `code_chain_app/lib` (the "app" in
 // code_chain_app/lib/app.dart; no trailing slash, which is added) and with
 // `--no-track-widget-creation`.
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tugboat/src/anchors.dart';
@@ -15,6 +18,10 @@ import 'package:tugboat/tugboat.dart';
 import 'code_chain_app/lib/app.dart';
 
 const _defined = String.fromEnvironment('TUGBOAT_CODE_ROOT') != '';
+
+// What the CI run is meant to exercise (`on`, `untracked`), so a run whose
+// groups are all skipped fails instead of passing quietly.
+const _expect = String.fromEnvironment('TUGBOAT_CODE_CHAIN_EXPECT');
 
 const _explorationConfig = TugboatReplayConfig(
   enabled: true,
@@ -62,6 +69,62 @@ void main() {
   // `flutter test` tracks widget creation unless run with
   // `--no-track-widget-creation`, which tool/ci/run-flutter-tests.sh also does.
   final tracked = WidgetInspectorService.instance.isWidgetCreationTracked();
+
+  test('the CI run exercises what it is meant to', () {
+    if (_expect == 'on') expect(tracked && _defined, isTrue);
+    if (_expect == 'untracked') expect(tracked, isFalse);
+  });
+
+  group('code root helpers', () {
+    test('a root gets a trailing slash; relative or `/` is rejected', () {
+      expect(normalizeTugboatCodeRoot('/app/lib/'), '/app/lib/');
+      expect(normalizeTugboatCodeRoot('/app/lib'), '/app/lib/');
+      expect(normalizeTugboatCodeRoot(''), '');
+      expect(normalizeTugboatCodeRoot('/'), '');
+      expect(normalizeTugboatCodeRoot('app/lib/'), '');
+      expect(normalizeTugboatCodeRoot('lib'), '');
+    });
+
+    test('a location is matched under the root only', () {
+      const root = '/app/lib/';
+      expect(
+        codeLocationUnderTugboatRoot(root, '/app/lib/main.dart:3:5'),
+        'main.dart:3:5',
+      );
+      expect(
+        codeLocationUnderTugboatRoot(root, '/app/lib/ui/a.dart:1:2'),
+        'ui/a.dart:1:2',
+      );
+      // `/app/lib` normalised does not match a sibling directory.
+      expect(
+        codeLocationUnderTugboatRoot(root, '/app/lib_other/x.dart:1:1'),
+        isNull,
+      );
+      expect(codeLocationUnderTugboatRoot(root, '/other/x.dart:1:1'), isNull);
+      expect(codeLocationUnderTugboatRoot(root, ''), isNull);
+    });
+
+    test('file URLs are percent-decoded; plain paths and junk are handled', () {
+      expect(
+        tugboatCreationLocationText('file:///my%20app/lib/a.dart', 3, 7),
+        '/my app/lib/a.dart:3:7',
+      );
+      expect(
+        tugboatCreationLocationText('/app/lib/a.dart', 1, 2),
+        '/app/lib/a.dart:1:2',
+      );
+      expect(tugboatCreationLocationText(null, 1, 2), isNull);
+      expect(tugboatCreationLocationText(42, 1, 2), isNull);
+      // A decoded space matches a root that has one.
+      expect(
+        codeLocationUnderTugboatRoot(
+          '/my app/lib/',
+          tugboatCreationLocationText('file:///my%20app/lib/a.dart', 3, 7)!,
+        ),
+        'a.dart:3:7',
+      );
+    });
+  });
 
   // Entries are relative to the code root, the app's `lib/`.
   final entryFormat = RegExp(r'^\w+@app\.dart:\d+:\d+$');
@@ -272,6 +335,29 @@ void main() {
         expect(entry.toJson().containsKey('codeChain'), isFalse);
       }
       expect(debugTugboatCreationLookups, lookups);
+    });
+
+    testWidgets('logs one line, once, with no path', (tester) async {
+      final lines = <String>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => lines.add(message ?? '');
+      debugResetTugboatCodeChainLog();
+
+      final (resolver, center) = await _pumpApp(tester, exploration: true);
+      try {
+        resolver.targetAt(center, route: '/home');
+        _inventory(resolver);
+        resolver.targetAt(center, route: '/home');
+      } finally {
+        debugPrint = original;
+      }
+
+      final ours = lines.where((l) => l.contains('codeChain')).toList();
+      expect(ours, hasLength(1));
+      expect(ours.single, contains('TUGBOAT_CODE_ROOT'));
+      // No path of this machine or checkout.
+      expect(ours.single, isNot(contains(Directory.current.path)));
+      expect(ours.single, isNot(contains('/Users/')));
     });
   }, skip: _defined || !tracked);
 
