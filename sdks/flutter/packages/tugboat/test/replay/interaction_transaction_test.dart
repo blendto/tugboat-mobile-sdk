@@ -179,6 +179,128 @@ void main() {
       );
     });
 
+    // BLE-743: inside the route-settle window the route has no frame yet; the
+    // position comes from the capture boundary and beforeFrame stays absent.
+    InteractionOrigin settleWindowOrigin(TugboatCaptureCoordinate coordinate) =>
+        InteractionOrigin(
+          interactionId: 'interaction-settle',
+          route: '/cart',
+          routeEpoch: 2,
+          routeInstanceId: 'route-2',
+          navigatorId: 'navigator-1',
+          targetAnchor: null,
+          captureCoordinate: coordinate,
+          beforeFrame: null,
+          atMs: 1,
+          startPosition: const Offset(40, 60),
+          pointerGeneration: 1,
+          captureSessionId: 'session-1',
+        );
+
+    test('missing frame keeps the position, endPosition and delta', () {
+      final coordinate = buildCaptureCoordinate(
+        globalX: 40,
+        globalY: 60,
+        boundaryOriginX: 0,
+        boundaryOriginY: 0,
+        boundaryWidth: 100,
+        boundaryHeight: 200,
+        framePixelWidth: 0,
+        framePixelHeight: 0,
+        frameId: null,
+        boundaryTransformGeneration: 1,
+      );
+      expect(coordinate.unavailableReason, 'missing_frame');
+
+      final tap = InteractionTransaction(
+        origin: settleWindowOrigin(coordinate),
+        pointerId: 1,
+      );
+      final tapData = buildInteractionV2Payload(tap);
+      expect(tapData['payload'], {
+        'position': {'xNorm': 0.4, 'yNorm': 0.3},
+      });
+      expect(tap.origin.beforeFrame, isNull);
+
+      final swipe =
+          InteractionTransaction(
+              origin: settleWindowOrigin(coordinate),
+              pointerId: 1,
+            )
+            ..gesture = InteractionGesture.swipe
+            ..endPosition = const Offset(40, 160);
+      final payload = Map<String, Object?>.from(
+        buildInteractionV2Payload(swipe)['payload']! as Map,
+      );
+      expect(payload['position'], {'xNorm': 0.4, 'yNorm': 0.3});
+      expect(payload['endPosition'], {'xNorm': 0.4, 'yNorm': 0.8});
+      final delta = payload['delta']! as Map;
+      expect(delta['xNorm'], 0);
+      expect(delta['yNorm'], closeTo(0.5, 1e-9));
+    });
+
+    test('a frame with no raster size keeps no position', () {
+      final coordinate = buildCaptureCoordinate(
+        globalX: 40,
+        globalY: 60,
+        boundaryOriginX: 0,
+        boundaryOriginY: 0,
+        boundaryWidth: 100,
+        boundaryHeight: 200,
+        framePixelWidth: 0,
+        framePixelHeight: 0,
+        frameId: 'frame-1',
+        boundaryTransformGeneration: 1,
+      );
+      expect(coordinate.unavailableReason, 'missing_frame');
+      expect(
+        buildInteractionV2Payload(
+          InteractionTransaction(
+            origin: settleWindowOrigin(coordinate),
+            pointerId: 1,
+          ),
+        ).containsKey('payload'),
+        isFalse,
+      );
+    });
+
+    test('outside the boundary or without a boundary keeps no position', () {
+      final outside = buildCaptureCoordinate(
+        globalX: 140,
+        globalY: 60,
+        boundaryOriginX: 0,
+        boundaryOriginY: 0,
+        boundaryWidth: 100,
+        boundaryHeight: 200,
+        framePixelWidth: 0,
+        framePixelHeight: 0,
+        frameId: null,
+        boundaryTransformGeneration: 1,
+      );
+      expect(outside.unavailableReason, 'outside_boundary');
+      expect(
+        buildInteractionV2Payload(
+          InteractionTransaction(
+            origin: settleWindowOrigin(outside),
+            pointerId: 1,
+          ),
+        ).containsKey('payload'),
+        isFalse,
+      );
+      const unknown = TugboatCaptureCoordinate.unavailable(
+        unavailableReason: 'boundary_unavailable',
+      );
+      expect(
+        buildInteractionV2Payload(
+          InteractionTransaction(
+            origin: settleWindowOrigin(unknown),
+            pointerId: 1,
+          ),
+        ).containsKey('payload'),
+        isFalse,
+      );
+    });
+
     test('pan payload omits scroll fields even when offsets are set', () {
       const origin = InteractionOrigin(
         interactionId: 'interaction-pan',

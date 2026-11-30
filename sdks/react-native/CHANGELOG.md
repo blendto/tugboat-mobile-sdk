@@ -150,6 +150,16 @@
   is masked in the captured frame. This release checked it on Android and the iOS Simulator and added
   tests; no host code changed.
 
+- Android and iOS: a tap, swipe or scroll right after a navigation keeps its position (BLE-743). The
+  navigation fact reaches the engine within about 150 ms, but the screen's `route_change` is published
+  `transitionMs` plus the settle delay (about 1.1 to 1.2 s) later, by design and as on Flutter and native.
+  A gesture in that window used to have no position and no `beforeFrame`. It now has `payload.position`
+  (and `endPosition`, `delta`) from the capture boundary, and still no `beforeFrame`: the SDK has no
+  picture of the new screen from before the gesture, and the position is drawn on the gesture's
+  `afterFrame` or the screen's `route_change` frame. A gesture 1.8 s after navigation is unchanged.
+  Needs `tugboat-android` 0.1.5 and iOS the vendored Swift host 0.1.4, which this version pins. No
+  JavaScript API change.
+
 ## 0.0.13
 
 - Navigation (BLE-687): the container state (React Navigation, Expo Router) is diffed in
