@@ -5,7 +5,7 @@
   "description": "BLE-743. A drag that becomes a scroll inside the route-settle window keeps payload.position from the capture boundary rect and has no beforeFrame; the scroll offsets are unchanged.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

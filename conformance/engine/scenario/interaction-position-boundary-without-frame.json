@@ -5,7 +5,7 @@
   "description": "BLE-743. The engine knows the capture boundary rect from a surface signal, but no frame has ever landed (the first capture failed). A tap still has payload.position from that rect, and no beforeFrame: the position needs the rect, not a frame.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

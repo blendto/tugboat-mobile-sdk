@@ -5,7 +5,7 @@
   "description": "BLE-743. Flutter's navigation reports a 300 ms transition. A tap 250 ms after the push, while the page is still animating in, has payload.position, and no beforeFrame and no afterFrame (a transition suppresses the tap's own capture). The route capture is still scheduled after the transition plus the settle delay.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

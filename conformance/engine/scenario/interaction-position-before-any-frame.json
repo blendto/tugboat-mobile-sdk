@@ -5,7 +5,7 @@
   "description": "BLE-743. With no capture yet, the engine knows no boundary rect, so a tap has no position and no beforeFrame, as before. The position needs the boundary rect, not a frame, but a rect only arrives with a capture.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"
