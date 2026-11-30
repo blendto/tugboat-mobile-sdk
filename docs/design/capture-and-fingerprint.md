@@ -1196,28 +1196,15 @@ code a control was created: up to eight strings of the form
 widget's class name, for the control and its ancestors whose creation location
 is under the app's own `lib/`. Framework and package widgets are left out.
 
-It is recorded only when **both** hold: the SDK is in exploration mode
-(`emitSceneInventory`, the mode that emits scene inventories and the pre-tap
-evidence) and Flutter tracks widget creation. Otherwise no `codeChain` key
-appears and the widget inspector is never called. Flutter never tracks widget creation in release builds (the Flutter tool forces it off, even with the flag), so a release build has no locations to read and never sends `codeChain`. Debug and profile builds track by default in `flutter run`, `flutter build apk` and `flutter build appbundle`, and exploration mode is not release-gated (an Android intent extra or an iOS launch argument turns `emitSceneInventory` on in any build), so any debug or profile build running in exploration mode records it. `flutter build ios` and `flutter build ipa` have no `--track-widget-creation` flag, so those builds do not track (iOS exploration needs `flutter run`). The code is in every build; it is not compiled out.
-
-The SDK reads the locations from Flutter's public widget inspector and detects
-the app's `lib/` automatically only when that is unambiguous. It ignores widgets
-created in the Flutter SDK's `packages/` directory (found from a widget Flutter
-itself creates), in this SDK (found from a widget the SDK creates) and in the
-pub cache (by name: `/.pub-cache/` and `/hosted/pub.dev/`; git dependencies, a
-custom `PUB_CACHE` or a private registry count as candidates). It then takes the
-nearest enclosing `lib/` of each remaining file. If exactly one `lib/` is left
-and at least three widgets were created in it, that is the root: a
-single-package app is detected automatically, and the root is cached. If two or
-more `lib/` directories are left (an app with an in-repo UI kit or a bootstrap
-package), or there is too little evidence yet, no chain is recorded, nothing is
-cached and the next pass tries again; the SDK does not choose between
-candidates, because a missing chain is acceptable and a wrong one is not. Each
-of these outcomes is logged once per process (`debugPrint`, which prints in
-profile builds too) with the advice to set the define. A multi-package app sets
-`--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (trailing
-slash), which overrides detection.
+It is recorded only when all three hold: the SDK is in exploration mode (`emitSceneInventory`), Flutter tracks widget creation, and the build passed `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (non-empty; a missing trailing slash is added). Otherwise no `codeChain` key
+appears and the widget inspector is never called; when exploration mode and
+tracking are on but the define is missing, the SDK logs one line once per
+process saying so (no paths). `flutter run` and `flutter test` track widget
+creation by default in debug and profile, and so do `flutter build apk` and
+`flutter build appbundle`. On iOS, `flutter build ios` and `flutter build ipa` do not register the tracking flag, so they write `TRACK_WIDGET_CREATION=false` and do not track; an iOS exploration build should use `flutter run` or a direct Xcode build (a direct `xcodebuild` tracks when the variable is unset or true). Release safety: the Flutter tool forces widget creation tracking off in release builds, even with the flag, so a release build has no locations to read and never sends `codeChain`. A debug or profile build can, but only with exploration mode on and the define set at build time.
+The code is in every build; it is not compiled out. The SDK reads the locations
+from Flutter's public widget inspector and keeps the creation locations of the
+control and its ancestors that are under the define's directory.
 
 An entry holds an app source path and a position, never user data, text or
 screenshots. It is never input to a fingerprint, canonical path, route key,

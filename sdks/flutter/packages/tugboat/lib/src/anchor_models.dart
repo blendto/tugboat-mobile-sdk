@@ -85,7 +85,7 @@ class TugboatTargetAnchor {
   final bool? enabled;
   final List<String> actions;
 
-  /// Exploration mode only (with widget creation tracking): where in the app's
+  /// Exploration mode only (widget creation tracking and TUGBOAT_CODE_ROOT): where in the app's
   /// own code this target and its ancestors were created, nearest first, as
   /// `Type@<path under lib/>:line:column`. Never hash input.
   final List<String> codeChain;

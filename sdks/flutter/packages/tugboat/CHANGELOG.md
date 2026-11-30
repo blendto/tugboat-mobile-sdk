@@ -2,21 +2,21 @@
 
 ### Added
 
-- Exploration mode records where in the app's code each tapped control and each scene inventory
-  entry was created (BLE-761). With `emitSceneInventory` on and Flutter tracking widget creation
-  (`flutter run` and `flutter test` do, in debug and profile), tap
-  anchors, the collector's `targetAnchor` and scene inventory entries carry `codeChain`: up to eight
-  `Type@<path under lib/>:line:column` entries, nearest first, for the control and its ancestors
-  created under the app's `lib/`. The app's `lib/` is detected
-  automatically when exactly one package's `lib/` has widgets in the tree (a single-package app);
-  with an in-repo UI kit or any other second candidate no chain is recorded, and
-  `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to lib/>/` chooses it. It reads the creation
-  locations from Flutter's public widget inspector, so no Flutter patch is needed. Flutter never
-  tracks widget creation in release builds, so a release build has no locations and never sends
-  `codeChain`; debug and profile builds track by default, so any of them running in exploration
-  mode records it. `flutter build ios` and `build ipa` do not track (iOS exploration needs `flutter run`). The chain holds app source paths and never user data, and is never
-  fingerprint, inventory hash or de-duplication input. `TugboatTargetAnchor` and
-  `TugboatSceneInventoryEntry` gain a `codeChain` field (default empty).
+- Exploration builds can record where in the app's code each tapped control and each scene
+  inventory entry was created (BLE-761). It is recorded only when the SDK is in exploration mode
+  (`emitSceneInventory`), Flutter tracks widget creation (`flutter run` and `flutter test` do, in
+  debug and profile) and the build passes
+  `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (a missing trailing slash is
+  added). Then tap anchors, the collector's `targetAnchor` and scene inventory entries carry
+  `codeChain`: up to eight `Type@<path under lib/>:line:column` entries, nearest first, for the
+  control and its ancestors created under that directory. With the define missing, exploration mode
+  logs one line saying code chains need it. It reads the creation locations from Flutter's public
+  widget inspector, so no Flutter patch is needed. The Flutter tool forces tracking off in release
+  builds, so a release build never sends `codeChain`. `flutter build ios` and `flutter build ipa` do
+  not track; an iOS exploration build should use `flutter run` or a direct Xcode build. The chain
+  holds app source paths and never user data, and is never fingerprint, inventory hash or
+  de-duplication input. `TugboatTargetAnchor` and `TugboatSceneInventoryEntry` gain a `codeChain`
+  field (default empty).
 
 ## 0.12.16
 
