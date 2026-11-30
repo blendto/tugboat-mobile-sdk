@@ -11,7 +11,12 @@ Exploration-only evidence is separate from capture. A Flutter app in exploration
 mode (`emitSceneInventory`) with widget creation tracking on adds `codeChain` to
 tap anchors and scene inventory entries: entries of the form
 `Type@<path under lib/>:line:column`, where `Type` is the widget's class name,
-followed by an app source path and a position, never user data. Release builds
-neither run exploration mode nor are built with `--track-widget-creation`, so
-they record none. It is never identity or hash input. See
+followed by an app source path and a position, never user data. Flutter never
+tracks widget creation in release builds (the Flutter tool forces it off, even
+with the flag), so a release build has no locations to read and never sends
+`codeChain`. Debug and profile builds track by default in `flutter run`,
+`flutter build apk` and `flutter build appbundle`, and exploration mode is not
+release-gated (an Android intent extra or an iOS launch argument turns
+`emitSceneInventory` on in any build), so any debug or profile build running in
+exploration mode records it. It is never identity or hash input. See
 [capture-and-fingerprint.md](../design/capture-and-fingerprint.md).

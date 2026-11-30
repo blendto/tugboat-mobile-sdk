@@ -4,14 +4,16 @@
 
 - Exploration mode records where in the app's code each tapped control and each scene inventory
   entry was created (BLE-761). With `emitSceneInventory` on and Flutter tracking widget creation
-  (`flutter run` and `flutter test` do; a profile build needs `--track-widget-creation`), tap
+  (`flutter run` and `flutter test` do, in debug and profile), tap
   anchors, the collector's `targetAnchor` and scene inventory entries carry `codeChain`: up to eight
   `Type@<path under lib/>:line:column` entries, nearest first, for the control and its ancestors
-  created under the app's `lib/`. The `lib/` is detected from the app's root widget;
+  created under the app's `lib/`. The `lib/` is detected from the widgets the app created (the one most share; no chain when it
+  is unclear);
   `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to lib/>/` overrides it. It reads the creation
-  locations from Flutter's public widget inspector, so no Flutter patch is needed. Release builds
-  record nothing (they do not run exploration mode and are not built with
-  `--track-widget-creation`). The chain holds app source paths and never user data, and is never
+  locations from Flutter's public widget inspector, so no Flutter patch is needed. Flutter never
+  tracks widget creation in release builds, so a release build has no locations and never sends
+  `codeChain`; debug and profile builds track by default, so any of them running in exploration
+  mode records it. The chain holds app source paths and never user data, and is never
   fingerprint, inventory hash or de-duplication input. `TugboatTargetAnchor` and
   `TugboatSceneInventoryEntry` gain a `codeChain` field (default empty).
 

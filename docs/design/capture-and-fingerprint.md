@@ -1199,21 +1199,19 @@ is under the app's own `lib/`. Framework and package widgets are left out.
 It is recorded only when **both** hold: the SDK is in exploration mode
 (`emitSceneInventory`, the mode that emits scene inventories and the pre-tap
 evidence) and Flutter tracks widget creation. Otherwise no `codeChain` key
-appears and the widget inspector is never called. `flutter run` and `flutter
-test` track widget creation by default; a profile build needs an explicit
-`--track-widget-creation`. Release builds are safe for two reasons, not one:
-they do not run exploration mode, and they are not built with
-`--track-widget-creation`, so Flutter has no locations to return. (The code is
-in every build; it is not compiled out.)
+appears and the widget inspector is never called. Flutter never tracks widget creation in release builds (the Flutter tool forces it off, even with the flag), so a release build has no locations to read and never sends `codeChain`. Debug and profile builds track by default in `flutter run`, `flutter build apk` and `flutter build appbundle`, and exploration mode is not release-gated (an Android intent extra or an iOS launch argument turns `emitSceneInventory` on in any build), so any debug or profile build running in exploration mode records it. The code is in every build; it is not compiled out.
 
 The SDK reads the locations from Flutter's public widget inspector and detects
-the app's `lib/` once, from the creation location of the app's own root widget
-(the first widget below Flutter's root created outside Flutter, other packages
-and this SDK: `/…/app/lib/main.dart` gives `/…/app/lib/`). If that cannot be
-told, for example a root created outside any `lib/` directory, no chain is
-recorded. `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/`
-(trailing slash) is an optional override that is used instead of the detected
-root.
+the app's `lib/` from the widgets in the tree: it ignores widgets created in
+the Flutter SDK's `packages/` directory (found from a widget Flutter itself
+creates), in this SDK (found from a widget the SDK creates), and in the pub
+cache, then takes the nearest enclosing `lib/` of each remaining file and
+chooses the one most widgets share, so a bootstrap package that wraps the app
+loses to the app. It needs at least three widgets, and records no chain (and
+logs once in debug) when there is no clear winner, never a guess. Detection is
+cached once it succeeds and is retried on later passes until then.
+`--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (trailing
+slash) overrides detection, for layouts it cannot settle.
 
 An entry holds an app source path and a position, never user data, text or
 screenshots. It is never input to a fingerprint, canonical path, route key,
