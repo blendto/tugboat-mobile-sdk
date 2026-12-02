@@ -3,7 +3,7 @@
 
 Reads the newest frame the capture collector received for one launch of the example app's mask level lab
 (`src/screens/MaskLevelLabScreen.tsx`) and counts the pixels of each element's colour. An element is present
-when 150 or more pixels are within 60 of its colour on every channel (JPEG noise), absent at 12 or fewer.
+when 150 or more pixels are within 30 of its colour on every channel (JPEG noise), absent at 12 or fewer.
 
   maskcheck_levels.py --out COLLECTOR_OUT --level allText --evidence DIR [--device "iPhone 18 Pro, iOS 27.2"] [--rn 0.88.1]
 
@@ -33,7 +33,7 @@ COLOURS = {
     "phone": (0x80, 0xFF, 0x00),
     "mark": (0xFF, 0x00, 0xFF),
 }
-TOLERANCE = 60
+TOLERANCE = 30
 
 # present (P) or absent (A), per level. Controls and the sensitive mark do not depend on the level.
 EXPECT = {

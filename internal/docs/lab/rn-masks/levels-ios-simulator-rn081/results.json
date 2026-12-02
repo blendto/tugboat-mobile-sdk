@@ -5,8 +5,8 @@
     "allTextAndMedia": {
       "pass": true,
       "counts": {
-        "cyan": 5544,
-        "yellow": 5718,
+        "cyan": 5491,
+        "yellow": 5280,
         "text": 0,
         "image": 0,
         "plain": 0,
@@ -36,10 +36,10 @@
     "allText": {
       "pass": true,
       "counts": {
-        "cyan": 5544,
-        "yellow": 5718,
+        "cyan": 5491,
+        "yellow": 5280,
         "text": 0,
-        "image": 5766,
+        "image": 5280,
         "plain": 0,
         "secure": 0,
         "email": 0,
@@ -67,11 +67,11 @@
     "sensitiveInputsOnly": {
       "pass": true,
       "counts": {
-        "cyan": 5544,
-        "yellow": 5718,
-        "text": 5543,
-        "image": 5766,
-        "plain": 5694,
+        "cyan": 5491,
+        "yellow": 5280,
+        "text": 4943,
+        "image": 5280,
+        "plain": 5181,
         "secure": 0,
         "email": 0,
         "phone": 0,
