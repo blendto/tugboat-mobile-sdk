@@ -101,6 +101,30 @@ final class MaskLevelTests: XCTestCase {
     }
   }
 
+  func testSensitiveInputsOnlyReadsKeyboardAndContentTypeOnMultilineFieldsToo() {
+    let screen = makeScreen { _, add in
+      let email = UITextView()
+      email.keyboardType = .emailAddress
+      add("emailView", email, CGRect(x: 20, y: 60, width: 200, height: 30))
+      let phone = UITextView()
+      phone.textContentType = .telephoneNumber
+      add("phoneView", phone, CGRect(x: 20, y: 110, width: 200, height: 30))
+      let password = UITextField()
+      password.textContentType = .password
+      add("passwordField", password, CGRect(x: 20, y: 160, width: 200, height: 30))
+      let fresh = UITextView()
+      fresh.textContentType = .newPassword
+      add("newPasswordView", fresh, CGRect(x: 20, y: 210, width: 200, height: 30))
+      let number = UITextField()
+      number.keyboardType = .numberPad
+      add("numberPad", number, CGRect(x: 20, y: 260, width: 200, height: 30))
+    }
+    for name in ["emailView", "phoneView", "passwordField", "newPasswordView"] {
+      XCTAssertTrue(masked(screen, name, level: .sensitiveInputsOnly), name)
+    }
+    XCTAssertFalse(masked(screen, "numberPad", level: .sensitiveInputsOnly))
+  }
+
   func testOpaqueContentAndSensitiveMarksStayMaskedAtEveryLevel() {
     let screen = standardScreen()
     for level in [TugboatConfig.MaskLevel.allTextAndMedia, .allText, .sensitiveInputsOnly] {
