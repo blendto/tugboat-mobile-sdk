@@ -78,7 +78,7 @@ public final class TugboatRN: NSObject {
     starter = owner
     lock.unlock()
     // A reload recreates the JavaScript context and runs `start` again: the session this adapter started
-    // ends and a new one begins, and `start` below is then ignored (the configuration is kept). Called first
+    // ends and a new one begins, and `start` below is then ignored (the configuration is kept, but for `maskLevel`, which the newest start config sets). Called first
     // so a session the earlier start never began (a refused configuration) still starts below. A repeated
     // `start` in the same context is not a reload. A session native code started first is not told apart:
     // brownfield is out of scope.
@@ -87,7 +87,8 @@ public final class TugboatRN: NSObject {
       TugboatAdapters.clearHostNavigation()
       // A new JavaScript context: the marks the old one expected are gone.
       ReactNativeMasks.shared.reset()
-      Tugboat.restart()
+      // The new session masks at the level of this start config, not the first one's (BLE-781).
+      TugboatAdapters.restartWithMaskLevel(maskLevel(config["maskLevel"]))
     }
     Tugboat.start(
       TugboatConfig(

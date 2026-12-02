@@ -187,6 +187,14 @@ extension TugboatAdapters {
     }
   }
 
+  /// `Tugboat.restart()` for a new JavaScript context whose `start` configuration names `maskLevel`: the new
+  /// session, and every later one, masks at that level (a repeated `Tugboat.start` is ignored, so a reload
+  /// would otherwise keep the first level). Nothing else of the configuration changes. While dormant nothing
+  /// restarts and the level applies to the next session. Any thread; never throws.
+  public static func restartWithMaskLevel(_ maskLevel: TugboatConfig.MaskLevel) {
+    Tugboat.restart(maskLevel: maskLevel)
+  }
+
   /// Forgets what `reportNavigation` kept (a new JavaScript context starts
   /// over). Any thread; the change runs on the main thread in call order.
   public static func clearHostNavigation() {
