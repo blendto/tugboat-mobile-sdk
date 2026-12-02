@@ -76,3 +76,9 @@ visible view below the marked view (in `WindowMasks.swift`; in the `Tugboat` 0.1
 with a unit test). The failing first run is recorded in `ios-simulator/README.md`.
 
 A device run on an iPhone is still owed (human gate).
+
+## iOS on React Native 0.81 (BLE-777, 2026-12-02)
+
+The same iOS lab ran on React Native 0.81.6 with `81` in the Swift `verifiedMinors`: Mask lab 15 of 15, text input lab
+5 of 5, text and image masked, taps recorded. See `ios-simulator-rn081/`. A static screen posting no frames after its
+launch frames is by design. Simulator only; a device run is still owed.
