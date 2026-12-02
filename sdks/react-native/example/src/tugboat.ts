@@ -1,4 +1,4 @@
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, Settings } from 'react-native';
 import { Tugboat } from '@tugboat-ai/react-native';
 
 /**
@@ -7,7 +7,9 @@ import { Tugboat } from '@tugboat-ai/react-native';
  * and `adb reverse tcp:3000 tcp:3000` on Android. The iOS simulator shares the Mac's
  * network; `127.0.0.1`, not `localhost`, which can resolve to another process on IPv6.
  */
-const COLLECTOR_URL = Platform.OS === 'ios' ? 'http://127.0.0.1:3000' : 'http://localhost:3000';
+// iOS: `-tugboatCollectorPort <port>` on the launch command line moves the collector (the mask level lab, BLE-781).
+const COLLECTOR_URL =
+  Platform.OS === 'ios' ? `http://127.0.0.1:${Settings.get('tugboatCollectorPort') ?? 3000}` : 'http://localhost:3000';
 
 /**
  * The mask level lab (`tools/maskdrive.py --level`) picks the level with the launch URL, for example
@@ -15,6 +17,9 @@ const COLLECTOR_URL = Platform.OS === 'ios' ? 'http://127.0.0.1:3000' : 'http://
  * gets the default. Any value is handed to `Tugboat.start`, which treats an unknown one as the default.
  */
 async function launchMaskLevel(): Promise<string | undefined> {
+  // iOS: `xcrun simctl launch ... -tugboatMaskLevel <level>` (`tools/run-mask-levels-ios.sh`), no URL needed.
+  const argument = Platform.OS === 'ios' ? Settings.get('tugboatMaskLevel') : undefined;
+  if (typeof argument === 'string') return argument;
   try {
     const match = /[?&]maskLevel=([^&#]*)/.exec((await Linking.getInitialURL()) ?? '');
     return match ? decodeURIComponent(match[1]) : undefined;

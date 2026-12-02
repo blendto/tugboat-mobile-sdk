@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Settings, Text, View } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { Tugboat } from '@tugboat-ai/react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -72,6 +72,14 @@ export default function App() {
   useEffect(() => {
     init();
   }, []);
+  // The mask level lab (BLE-781): `-tugboatLevelLab 1` on the launch command line shows its one screen.
+  if (Settings.get('tugboatLevelLab')) {
+    return (
+      <View style={{ flex: 1, paddingTop: 50 }}>
+        <MaskLevelLabScreen />
+      </View>
+    );
+  }
   return (
     <SafeAreaProvider>
       <CartProvider>
