@@ -37,14 +37,15 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         )
         // A reload recreates the JavaScript context (and this module instance) and runs `start` again.
         // The session this adapter started ends and a new one begins; `start` below is then ignored (the
-        // config is kept). Called first so a session the earlier start never began (a refused config)
+        // config is kept, but for `maskLevel`, which the newest start config sets). Called first so a session the earlier start never began (a refused config)
         // still starts below. A repeated `start` in the same context (Fast Refresh, a StrictMode double
         // effect) does not restart: `start` below is a no-op.
         if (contexts.startedFromNewContext(this)) {
             // The navigation the earlier context reported is stale: the new one reports its own.
             TugboatAdapters.clearHostNavigation()
             ReactNativeMasks.reset()
-            Tugboat.restart()
+            // The new session masks at the level of this start config, not the first one's (BLE-780).
+            TugboatAdapters.restartWithMaskLevel(MaskLevels.parse(config.string("maskLevel")))
         }
         // Read at start; a later `start` in the same process changes it for paths built from then on.
         identity.testIdInPath = config.getMap("identity")?.bool("testIdInPath", true) ?: true

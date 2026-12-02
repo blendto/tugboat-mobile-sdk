@@ -3,14 +3,15 @@
 ## 0.0.15
 
 - `Tugboat.start({ maskLevel })` takes `'allText'` and `'sensitiveInputsOnly'` besides the default
-  `'allTextAndMedia'` (BLE-780), on Android; iOS follows. `'allText'` masks all text and every input, and
+  `'allTextAndMedia'` (BLE-780), on Android and iOS. `'allText'` masks all text and every input, and
   leaves images visible. `'sensitiveInputsOnly'` masks only secure inputs (`secureTextEntry`, email and phone
   keyboards, visible password) and leaves other text and images visible. At every level web views,
   video and other surfaces the SDK cannot see into, `<Tugboat.Sensitive>` marks and the fail-closed rules (an
   unverified React Native version, a mark with no native view) stay masked. Any other value, of any type, becomes
   `'allTextAndMedia'` with one warning, never a narrower level. The default behaves as in 0.0.14. Android
-  needs `tugboat-android` 0.1.6.
-- Android: the module reads `maskLevel` (it ignored it before) and passes it to `tugboat-android`.
+  needs `tugboat-android` 0.1.6. After a reload, the level of the newest `start` applies (Android and iOS).
+- Android: the module reads `maskLevel` (it ignored it before) and passes it to `tugboat-android`, also when a
+  reload recreates the JavaScript context (`TugboatAdapters.restartWithMaskLevel`).
 
 ## 0.0.14
 

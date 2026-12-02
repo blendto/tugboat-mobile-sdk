@@ -48,7 +48,7 @@ export interface TugboatConfig {
    * inputs (a password, email, phone or visible-password field); other text and images stay visible.
    * At every level web views, video and other surfaces the SDK cannot see into, `<Tugboat.Sensitive>`
    * marks and the fail-closed rules (an unverified React Native version, a mark with no native view)
-   * stay masked. Any other value becomes `'allTextAndMedia'`, with one warning. Android; iOS follows.
+   * stay masked. Any other value becomes `'allTextAndMedia'`, with one warning. Android and iOS.
    */
   maskLevel?: MaskLevel;
   captureFocusChanges?: boolean;

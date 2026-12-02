@@ -1,0 +1,100 @@
+[
+  {
+    "n": 1,
+    "step": "level lab at allText",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "yellow": "present",
+      "text": "absent",
+      "image": "present",
+      "plain": "absent",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 5647,
+      "yellow": 5397,
+      "text": 0,
+      "image": 5831,
+      "plain": 0,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-7",
+    "session": "session-ba5d3f28-3268-4d05-aa8c-efa8f0dd3b67",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 2,
+    "step": "level lab at allText: fail closed, a mark expected and no native view",
+    "ok": true,
+    "expect": {
+      "cyan": "absent",
+      "yellow": "absent",
+      "text": "absent",
+      "image": "absent",
+      "plain": "absent",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 0,
+      "yellow": 0,
+      "text": 0,
+      "image": 0,
+      "plain": 0,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-10",
+    "session": "session-ba5d3f28-3268-4d05-aa8c-efa8f0dd3b67",
+    "coverageMode": "wholeHost",
+    "coverageReasons": [
+      "walkExhausted"
+    ],
+    "problems": []
+  },
+  {
+    "n": 3,
+    "step": "level lab at allText: mark released",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "yellow": "present",
+      "text": "absent",
+      "image": "present",
+      "plain": "absent",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 5647,
+      "yellow": 5397,
+      "text": 0,
+      "image": 5831,
+      "plain": 0,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-13",
+    "session": "session-ba5d3f28-3268-4d05-aa8c-efa8f0dd3b67",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  }
+]
