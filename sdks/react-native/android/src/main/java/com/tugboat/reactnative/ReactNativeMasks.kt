@@ -26,8 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 @OptIn(TugboatAdapterApi::class)
 internal object ReactNativeMasks {
-    /** The React Native minors this SDK is tested on. Any other version masks the React root view whole. */
-    private val verifiedMinors = setOf(88)
+    /** The React Native minors the mask lab passes on, on Android. Any other version masks the React root view whole. */
+    private val verifiedMinors = setOf(81, 88)
 
     private val lock = Any()
     private val expected = HashSet<String>()

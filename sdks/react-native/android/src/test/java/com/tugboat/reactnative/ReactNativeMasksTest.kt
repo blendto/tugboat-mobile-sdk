@@ -113,6 +113,8 @@ class ReactNativeMasksTest {
     fun verifiedVersionsAreTheTestedMinorsOnly() {
         fun version(major: Int, minor: Int) = mapOf<String, Any?>("major" to major, "minor" to minor, "patch" to 0)
         assertTrue(ReactNativeMasks.isVerified(version(0, 88)))
+        assertTrue("BLE-774: the mask lab passes on 0.81 on Android", ReactNativeMasks.isVerified(version(0, 81)))
+        assertFalse(ReactNativeMasks.isVerified(version(0, 82)))
         assertFalse(ReactNativeMasks.isVerified(version(0, 87)))
         assertFalse(ReactNativeMasks.isVerified(version(0, 89)))
         assertFalse(ReactNativeMasks.isVerified(version(1, 88)))

@@ -373,7 +373,7 @@ Known gaps in 0.0.14 (Android unless noted):
 - Masks (BLE-644): React Native's own text, input and image views are masked by type; a
   React Native view with no children the SDK does not know (an SVG, a map) is masked at
   its bounds as an image; the React root view is masked whole on a React Native version
-  this package is not tested on (0.88 only for now), so an untested version records
+  this package is not tested on (0.88, and 0.81 on Android, for now), so an untested version records
   blank frames until a release adds it. `Tugboat.start` and the native module log one
   warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
   the app view is masked whole"). Needs `tugboat-android` 0.1.5.
@@ -422,11 +422,13 @@ segment (whatever `testID` you give it) and never changes a target's fingerprint
   Wrap the modal's content in its own `<Tugboat.Sensitive>`
   (`<Modal><Tugboat.Sensitive>…</Tugboat.Sensitive></Modal>`). A mark that never got a
   native view still fails closed, as above.
-- **Verified versions.** The masks are verified on React Native 0.88 only; any other
-  version masks the app view whole (and warns once). A minor becomes verified when the
-  mask lab (`example/`, `internal/docs/lab/rn-masks/`) passes on it on Android and iOS;
-  then it is added to the verified lists in `src/maskVersion.ts`, `ReactNativeMasks.kt`
-  and `ReactNativeMasks.swift`, and to the docs and the changelog.
+- **Verified versions.** The masks are verified on React Native 0.88 (Android and iOS) and on
+  0.81 (Android only: the iOS lab on 0.81 is still to do); any other version masks the app view
+  whole (and warns once). A minor becomes verified when the mask lab (`example/`,
+  `internal/docs/lab/rn-masks/`) passes on it; then it is added to the verified lists in
+  `src/maskVersion.ts`, `ReactNativeMasks.kt` and `ReactNativeMasks.swift`, and to the docs and
+  the changelog. The package still requires React Native 0.88 (`peerDependencies`), so 0.81 is an
+  unsupported install for now; its Android lab result is in `internal/docs/lab/rn-masks/`.
 - Device checks of the captured frame, Android (Nokia 5.4) and iOS (Simulator, not a
   device), are in `internal/docs/lab/rn-masks/`; `example/` has the "Mask lab" screens
   they drive (`example/tools/maskdrive.py`).

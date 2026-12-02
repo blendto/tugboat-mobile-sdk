@@ -76,3 +76,39 @@ visible view below the marked view (in `WindowMasks.swift`; in the `Tugboat` 0.1
 with a unit test). The failing first run is recorded in `ios-simulator/README.md`.
 
 A device run on an iPhone is still owed (human gate).
+
+## Android, React Native 0.81.6: Nokia 5.4, Android 12 (BLE-774, 2026-12-02)
+
+`android-nokia-5-4-rn-0-81/`, `results.json`. **11 of 11 steps pass**, with the same expectations and the
+same pixel counts as the 0.88 run above (cyan 4886 px, magenta 0 px except the unwrapped control at 21756 px,
+step 10 `wholeHost` with `walkExhausted`, every other step `precise`). Debug build with the JavaScript bundle
+embedded, New Architecture, driven by `example/tools/maskdrive.py` with this run's `--pkg` (an application id
+suffix, so no other app on the phone was touched). 0.81 was added to `verifiedMinors` and `VERIFIED_MINORS`
+for the run. The app is a copy of `example/` on `react-native` 0.81.6, `react-native-screens` 4.16.0 and the
+0.81 template's `MainApplication.kt` (the 0.88 example's host API does not exist in 0.81); the SDK sources
+are the ones in this repository. The step 9 and 10 frame numbers restart because the app is relaunched.
+The first read of `coverageMode` by the script came before the diagnostics reached the collector, so the
+mode and reasons in `results.json` were joined from the collector log afterwards.
+
+iOS on 0.81 is not run: the iOS list is unchanged.
+
+### Why frames were dark on 0.81 (and on 0.88): a development build
+
+The "frames are dark with precise masks" report was a **development build** (JavaScript from Metro), not
+React Native 0.81. This lab, like the 0.88 one, embeds the bundle, so it never saw it. `AppContainer` renders a
+`DebuggingOverlay` in every development build: a full-screen, childless native view of an internal class. The
+host's "unknown React Native view with no children is masked as an image" rule boxed it at its bounds, which
+is the whole screen. The walk reported `mode: "precise"` with no reasons, because a view mask is not a
+fallback. Fixed in `ReactNativeMasks.kt` (the overlay only draws inspector highlights and has no content).
+
+Measured on the Nokia, Metro build, a tap after the first render, share of the frame's pixels:
+
+| Build | Frame after a tap |
+| --- | --- |
+| 0.81.6, before the fix | 100% mask fill (`#1a1a1a`), no page |
+| 0.88.1, before the fix | 100% mask fill: not specific to 0.81 |
+| 0.81.6, with the fix | white page, about 9% mask fill (text boxes) |
+
+(0.81.6 with the fix: frames of 207k px and 132k px, 17845 and 12187 px of mask fill.) The first frames of a
+Metro build (before JavaScript has rendered) are the blank window, a uniform `#303030`: real pixels, not a
+mask, and the same with and without the fix. They are the surface of an app that has drawn nothing yet.
