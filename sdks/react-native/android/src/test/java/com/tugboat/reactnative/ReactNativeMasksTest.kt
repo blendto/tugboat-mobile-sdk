@@ -2,6 +2,7 @@ package com.tugboat.reactnative
 
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -168,5 +169,23 @@ class ReactNativeMasksTest {
         ReactNativeMasks.expect("stale")
         ReactNativeMasks.reset()
         assertNull(classify(root))
+    }
+
+    // The real class name, against react-android on the classpath: a typo or a React Native rename fails here,
+    // not only on a device (where it would fail closed, as dark development frames).
+    @Test
+    fun theDebuggingOverlayClassNameIsReactNativesRealViewClass() {
+        val cls = Class.forName(ReactNativeMasks.DEBUGGING_OVERLAY_CLASS)
+        assertTrue(View::class.java.isAssignableFrom(cls))
+        assertFalse(ViewGroup::class.java.isAssignableFrom(cls))
+    }
+
+    @Test
+    fun theRealTypeCheckRecognisesTheRealOverlayAndNothingElse() {
+        val cls = Class.forName(ReactNativeMasks.DEBUGGING_OVERLAY_CLASS)
+        val overlay = cls.getConstructor(Context::class.java).newInstance(context) as View
+        assertTrue(ReactNativeMasks.ReactViewTypes.isDevOverlay(overlay))
+        assertFalse(ReactNativeMasks.ReactViewTypes.isDevOverlay(View(context)))
+        assertFalse(ReactNativeMasks.ReactViewTypes.isDevOverlay(FrameLayout(context)))
     }
 }

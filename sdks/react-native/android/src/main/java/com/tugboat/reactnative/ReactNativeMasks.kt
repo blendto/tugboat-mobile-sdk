@@ -120,7 +120,7 @@ internal object ReactNativeMasks {
     }
 
     /** React Native's own classes by type, never by class name (R8 renames those). */
-    private object ReactViewTypes : ViewTypes {
+    internal object ReactViewTypes : ViewTypes {
         override fun isRoot(view: View) = view is ReactRootView
 
         // `ReactCompoundView` is what `ReactTextView` and `PreparedLayoutTextView` (a ViewGroup, and internal)
@@ -130,12 +130,14 @@ internal object ReactNativeMasks {
         override fun isPlain(view: View) = view.javaClass == ReactViewGroup::class.java
         override fun isManaged(view: View) = isReactNativeView(view)
 
-        // An internal class of React Native, so it is named, not referenced. It exists in debug builds only
-        // (nothing renders it in a release build), which R8 does not rename.
+        // An internal class of React Native, so it is named, not referenced. A minified (R8) build may rename it,
+        // since React Native does not keep it; the match then fails and the view is masked as an unknown leaf. That
+        // fails closed (dark frames in a minified build running Metro JavaScript), never unmasked. Nothing renders
+        // the overlay in a release build.
         override fun isDevOverlay(view: View) = view.javaClass.name == DEBUGGING_OVERLAY_CLASS
     }
 
-    private const val DEBUGGING_OVERLAY_CLASS = "com.facebook.react.views.debuggingoverlay.DebuggingOverlay"
+    internal const val DEBUGGING_OVERLAY_CLASS = "com.facebook.react.views.debuggingoverlay.DebuggingOverlay"
 
     fun classify(view: View, types: ViewTypes): HostMask? {
         if (types.isRoot(view)) {
