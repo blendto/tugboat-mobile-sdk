@@ -14,6 +14,7 @@ import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter, routeMarker } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
+import { isNewArchitecture, LEGACY_ARCHITECTURE_ERROR } from './architecture';
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
 import { readSinkHealth } from './health';
@@ -107,13 +108,26 @@ let warnedVersion = false;
 let warnedErrorBodyUrls = false;
 let warnedNetworkRoutes = false;
 
-const supported = Platform.OS === 'android' || Platform.OS === 'ios';
+// Android or iOS, and not the legacy architecture (unsupported: nothing is started, views render plain).
+const platformSupported = Platform.OS === 'android' || Platform.OS === 'ios';
+const legacyArchitecture = platformSupported && !isNewArchitecture(globalThis);
+const supported = platformSupported && !legacyArchitecture;
+let warnedLegacy = false;
+function warnLegacyOnce(): void {
+  if (!legacyArchitecture || warnedLegacy) return;
+  warnedLegacy = true;
+  console.error(LEGACY_ARCHITECTURE_ERROR);
+}
 
 // Nothing here throws into the app. Where the native module is missing (an
 // unsupported platform, or one that is not linked) every call is a no-op with
 // one warning.
 function call(name: string, run: () => void): void {
   try {
+    if (legacyArchitecture) {
+      if (name === 'start') warnLegacyOnce();
+      return;
+    }
     if (!supported || NativeTugboat == null) {
       if (!warned) {
         warned = true;
@@ -242,6 +256,10 @@ function screenLayout({ route, children }: { route: { key: string }; children: R
 
 export const Tugboat = {
   start(config: TugboatConfig): void {
+    if (legacyArchitecture) {
+      warnLegacyOnce();
+      return;
+    }
     warnIfMasksUnverified();
     let safe: TugboatConfig = config;
     try {
