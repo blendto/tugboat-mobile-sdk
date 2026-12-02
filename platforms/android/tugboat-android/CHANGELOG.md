@@ -1,5 +1,23 @@
 # tugboat-android
 
+## 0.1.6
+
+- `MaskLevel.AllText` and `MaskLevel.SensitiveInputsOnly` (BLE-780), for Views and React Native; the default
+  stays `AllTextAndMedia` and its masks are unchanged. `AllText` masks every `TextView` and editable field
+  and no image. `SensitiveInputsOnly` masks secure inputs only: a field that obscures its value (a password
+  transformation or input type), or whose input type is email address, phone number or visible password.
+  At every level the content the SDK cannot see into (`WebView`, `SurfaceView` including `VideoView`,
+  `TextureView`, a Compose host no region reads), `tugboatSensitive` marks, and a host classifier's
+  `WholeView` and `WholeFrame` answers (React Native's root view, an unverified version, a missing mark)
+  stay masked, as do the whole-frame fail-closed rules (`noDecor`, `noWindowSize`, `walkExhausted`,
+  `animating`). A host classifier's `Text` and `Media` answers follow the level like a `TextView` and an
+  `ImageView`. Compose regions (`tugboat-compose`) are not affected by the level in this release: they
+  mask as at `AllTextAndMedia`. The level is read from `TugboatConfig.maskLevel` at `start`.
+- `TugboatAdapters.restartWithMaskLevel(level)` (`@JvmStatic`, for the React Native adapter): `restart()` that
+  also sets the level the new session masks at. A second `start` is ignored, so a React Native reload that
+  asked for another level kept the first one; the adapter now applies the newest. No change for apps that do
+  not call it.
+
 ## 0.1.5
 
 - The fingerprint schema is now `8` (BLE-757), read from the engine as before

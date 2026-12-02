@@ -24,7 +24,7 @@ Tugboat.start(application, TugboatConfig(
     collector = CollectorConfig(baseUrl, apiKey),
     app = AppInfo(name, version, buildNumber, appId), // installationId optional: the SDK mints and keeps its own
     enabled = false,                         // default: dormant until activate
-    maskLevel = MaskLevel.AllTextAndMedia,   // default, the only level
+    maskLevel = MaskLevel.AllTextAndMedia,   // default; AllText, SensitiveInputsOnly mask less (web views, surfaces, marks stay masked)
     captureFocusChanges = false,             // engine capability focusChanges
     captureSystemInput = false,              // engine capability systemInput
     captureDiagnostics = false,              // engine capability captureDiagnostics

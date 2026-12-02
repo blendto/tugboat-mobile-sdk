@@ -74,7 +74,7 @@ Done when every bullet has an answer.
   capture; importing the package does not throw there.
 - Expo needs a development build (`expo prebuild`, `expo run:android`,
   `expo run:ios` or EAS Build). **Expo Go cannot load the package.**
-- **Package version 0.0.14 or later.** This skill describes 0.0.14. npm may
+- **Package version 0.0.14 or later** (0.0.15 for `maskLevel`). This skill describes 0.0.15. npm may
   still serve `0.0.11` (check `npm view @tugboat-ai/react-native version` and the
   [compatibility table](https://github.com/blendto/tugboat-flutter/blob/main/docs/releases/compatibility.md)):
   it needs React Native 0.88 / Expo SDK 58 and lacks `screenLayout`,
@@ -234,10 +234,14 @@ if (tugboatRecording) {
 - Identity: on sign-in call `Tugboat.setUserId(id)`; on sign-out
   `Tugboat.setUserId(null)` and `Tugboat.setTraits({})`. Traits are evidence
   you choose to send: pass nothing you would not put in a log.
-- Masking: the only level is `allTextAndMedia`, the default. Text, text inputs
-  (`secureTextEntry` included) and images are masked, and there is no way to
-  reveal them. Do not set `maskLevel`; narrower levels are coming (BLE-780) and
-  are not documented here yet.
+- Masking: the default is `allTextAndMedia`: text, text inputs
+  (`secureTextEntry` included) and images are masked. Do not set `maskLevel`
+  unless the user asks to see more of the screen. From 0.0.15, `maskLevel:
+  'allText'` leaves images visible and `'sensitiveInputsOnly'` masks only
+  secure inputs (password, email, phone); web views, video and other surfaces
+  the SDK cannot see into, and `<Tugboat.Sensitive>`, stay masked at every
+  level, and an unknown value is the default. Never choose a narrower level on
+  your own: it records more of what the user's customers see.
 
 Done when the app builds and runs with the variables unset (no capture, no
 Tugboat warnings) and with them set.

@@ -11,7 +11,7 @@ This guide gets an app from install to a verified session. The package
 [README](../../sdks/react-native/README.md) is the reference for every option
 and known gap.
 
-**Versions.** npm has `0.0.11`. This guide is written for `0.0.14`, which is
+**Versions.** npm has `0.0.11`. This guide is written for `0.0.15`, which is
 not published yet. What is missing from `0.0.11` is marked *(0.0.12 or
 later)*. Check what is current in the
 [compatibility table](../releases/compatibility.md).
@@ -103,7 +103,20 @@ innermost. See the README, "Expo".
 Screenshots are masked **before** they leave native code. React Native text,
 text inputs (a `secureTextEntry` field included) and images are masked by
 default (`allTextAndMedia`), with nothing to set *(0.0.14 classifies them by view
-type on Android)*. There is no way to reveal them.
+type on Android)*. To see more of the screen in replays, set `maskLevel` *(0.0.15, Android and iOS)*:
+
+```ts
+Tugboat.start({ /* ... */ maskLevel: 'allText' });
+```
+
+- `'allTextAndMedia'` (default): all text, every input, images.
+- `'allText'`: all text and every input. Images stay visible.
+- `'sensitiveInputsOnly'`: only secure inputs (`secureTextEntry`, email and phone
+  keyboards, visible password). Other text and images stay visible.
+
+At every level web views, video and other surfaces the SDK cannot see into,
+`<Tugboat.Sensitive>` marks and the fail-closed rules below stay masked. Any other
+value falls back to `'allTextAndMedia'` with a warning.
 
 Wrap anything that must never be recorded, whatever its type, in
 `<Tugboat.Sensitive>`:

@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { Tugboat } from '@tugboat-ai/react-native';
 
 /**
@@ -9,9 +9,33 @@ import { Tugboat } from '@tugboat-ai/react-native';
  */
 const COLLECTOR_URL = Platform.OS === 'ios' ? 'http://127.0.0.1:3000' : 'http://localhost:3000';
 
+/**
+ * The device labs (`tools/maskdrive.py`) configure a launch with its URL, for example
+ * `tugboat-lab://start?maskLevel=allText&collectorPort=3780`, so one build serves every level and a lab can use
+ * a collector port of its own. A normal launch has no URL and gets the defaults. Any `maskLevel` is handed to
+ * `Tugboat.start`, which treats an unknown one as the default.
+ */
+async function launchParams(): Promise<{ maskLevel?: string; collectorPort?: string }> {
+  try {
+    const url = (await Linking.getInitialURL()) ?? '';
+    const param = (name: string) => {
+      const match = new RegExp(`[?&]${name}=([^&#]*)`).exec(url);
+      return match ? decodeURIComponent(match[1]) : undefined;
+    };
+    return { maskLevel: param('maskLevel'), collectorPort: param('collectorPort') };
+  } catch {
+    return {};
+  }
+}
+
 export function init(): void {
+  void launchParams().then(start);
+}
+
+function start({ maskLevel, collectorPort }: { maskLevel?: string; collectorPort?: string }): void {
   Tugboat.start({
-    collector: { baseUrl: COLLECTOR_URL, apiKey: 'rn-example' },
+    maskLevel: maskLevel as never,
+    collector: { baseUrl: collectorPort ? COLLECTOR_URL.replace(/:3000$/, `:${collectorPort}`) : COLLECTOR_URL, apiKey: 'rn-example' },
     app: { name: 'Tugboat RN Example' },
     enabled: true,
     // Per-frame masking coverage (`capture_masking`): which masks applied, for the mask lab's device checks.
