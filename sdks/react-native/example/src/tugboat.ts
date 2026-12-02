@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { Tugboat } from '@tugboat-ai/react-native';
 
 /**
@@ -9,8 +9,27 @@ import { Tugboat } from '@tugboat-ai/react-native';
  */
 const COLLECTOR_URL = Platform.OS === 'ios' ? 'http://127.0.0.1:3000' : 'http://localhost:3000';
 
+/**
+ * The mask level lab (`tools/maskdrive.py --level`) picks the level with the launch URL, for example
+ * `tugboat-lab://start?maskLevel=allText`, so one build serves every level. A normal launch has no URL and
+ * gets the default. Any value is handed to `Tugboat.start`, which treats an unknown one as the default.
+ */
+async function launchMaskLevel(): Promise<string | undefined> {
+  try {
+    const match = /[?&]maskLevel=([^&#]*)/.exec((await Linking.getInitialURL()) ?? '');
+    return match ? decodeURIComponent(match[1]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function init(): void {
+  void launchMaskLevel().then(start);
+}
+
+function start(maskLevel: string | undefined): void {
   Tugboat.start({
+    maskLevel: maskLevel as never,
     collector: { baseUrl: COLLECTOR_URL, apiKey: 'rn-example' },
     app: { name: 'Tugboat RN Example' },
     enabled: true,

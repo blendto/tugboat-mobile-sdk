@@ -59,6 +59,7 @@ export default function MaskLabScreen() {
         <Button testID="lab-expect" label="Expect missing mark" onPress={() => NativeTugboat?.expectMask('lab-missing-mark')} />
         <Button testID="lab-release" label="Release missing mark" onPress={() => NativeTugboat?.releaseMask('lab-missing-mark')} />
         <Button testID="lab-modal" label="Open Modal" onPress={() => setModal(true)} />
+        <Button testID="lab-level" label="Level lab" onPress={() => nav.navigate('MaskLevelLab')} />
       </View>
       {/* A React Native Modal: on iOS UIKit presents it in the same window, outside the React root view. Its
           magenta view has no mark of its own (a mark does not follow a Modal): only the fail-closed path
