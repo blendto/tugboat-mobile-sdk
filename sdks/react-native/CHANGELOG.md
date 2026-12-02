@@ -2,6 +2,14 @@
 
 ## 0.0.14
 
+- The minimum is now React Native 0.81 and Expo SDK 54 (BLE-778), down from 0.88 and SDK 58: the peer
+  dependency is `react-native >=0.81.0` (`expo` stays optional). The New Architecture must be on (0.81 still
+  allows turning it off). The package builds and runs on 0.81 on Android and iOS, and the Expo config plugin
+  accepts Expo 54. The README has install notes for apps on Xcode 27 / iOS 27 (neither problem is caused by
+  this package): bare 0.81 needs `CLANG_CXX_LANGUAGE_STANDARD = c++17` for the `fmt` pod, and any app must
+  adopt the UIScene lifecycle or iOS 27 traps at launch (Expo 54 uses precompiled React Native and needs
+  no `fmt` change). `react-native-screens` 4.30.x fails codegen on 0.81; 4.16.x works.
+
 - The fingerprint schema is now `8` (BLE-757). The React Native path grammar ships under schema 8, and the
   data-derived `testID` filter floor is frozen for schema 8. Fingerprint aliases and findings from builds
   with an earlier React Native package (schema 7 paths such as `ViewGroup` tokens) do not carry over; corpora

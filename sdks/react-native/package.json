@@ -39,7 +39,7 @@
     "@react-navigation/native": "*",
     "expo": "*",
     "react": "*",
-    "react-native": ">=0.88.0"
+    "react-native": ">=0.81.0"
   },
   "peerDependenciesMeta": {
     "@react-navigation/native": {

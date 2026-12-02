@@ -11,7 +11,7 @@ JavaScript.
 npm install @tugboat-ai/react-native
 ```
 
-React Native 0.88 or later, New Architecture. The native Android SDKs
+React Native 0.81 or later, New Architecture. The native Android SDKs
 (`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central) come in
 as dependencies of the package. On iOS the package carries its own native code (the
 Swift host, the session engine and the capture runtime) and compiles it with your app,
@@ -111,9 +111,10 @@ and paths are the same on both OSes. Run it from `sdks/react-native/example`:
 
 Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).
 **Expo Go cannot load the package**: it has native code that Expo Go does not
-contain. Expo SDK 58 (React Native 0.88) or later; the New Architecture is always on
-there. Checked on Android with Expo SDK 58, Expo Router and `expo-dev-client`;
-iOS needs no separate native install (see "iOS"); it is not yet checked with Expo.
+contain. Expo SDK 54 (React Native 0.81) or later; the New Architecture must be on (it is
+the default, and always on from SDK 55). Checked on Android with Expo SDK 54 and 58,
+Expo Router and `expo-dev-client`; iOS needs no separate native install (see "iOS"),
+and builds with Expo SDK 54 (see "React Native 0.81 and Xcode 27" below).
 
 ```sh
 npx expo install @tugboat-ai/react-native
@@ -259,6 +260,37 @@ Network:
   entry) keeps no error body at all until it is fixed, with one warning: a typo never leaks one.
 - A development build allows cleartext HTTP, so a local collector at
   `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
+
+## React Native 0.81 and Xcode 27
+
+React Native 0.81 (Expo SDK 54) is the lowest supported version; 0.81 and 0.88 are the
+ones tested. Three notes for apps on it. The first two are not caused by this package:
+a stock app without it fails the same way on Xcode 27 and iOS 27.
+
+- **Xcode 27, bare React Native 0.81:** the `fmt` pod fails to build with `call to consteval
+  function ... is not a constant expression`. Build it as C++17 in the `Podfile`:
+
+  ```ruby
+  post_install do |installer|
+    react_native_post_install(installer)
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'fmt'
+      target.build_configurations.each do |c|
+        c.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+      end
+    end
+  end
+  ```
+
+  Expo SDK 54 builds React Native from precompiled binaries on iOS, so it needs no change
+  (unless `ios.buildReactNativeFromSource` is `true`, which takes the bare path).
+- **iOS 27, any app from a React Native 0.81 or Expo 54 template:** the app crashes at
+  launch (`EXC_BREAKPOINT` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`)
+  until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
+  and a `SceneDelegate` that creates the window. Expo 54 needs this too.
+- **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
+- **Android:** needs `tugboat-android` 0.1.5 and `tugboat-okhttp` 0.1.2 from Maven Central,
+  which this version pins (see "Android").
 
 ## iOS
 
