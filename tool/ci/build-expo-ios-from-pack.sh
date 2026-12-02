@@ -9,6 +9,8 @@
 #   bash tool/ci/build-expo-ios-from-pack.sh
 #
 # Set KEEP=1 to keep the scratch app. EXPO_SDK overrides the template dist-tag (default 58).
+# For SDK 54 (the supported minimum, BLE-776) set EXPO_SDK=54 LEGACY_PEER_DEPS=1: the peer
+# dependency is still react-native >=0.88. SDK 54 uses precompiled React Native.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,7 +29,7 @@ cd "$work"
 CI=1 npx --yes create-expo-app@5.0.0 Consumer --template "expo-template-default@sdk-$sdk" --no-install
 cd Consumer
 npm install --no-audit --no-fund
-npm install --no-audit --no-fund "$tarball"
+npm install --no-audit --no-fund ${LEGACY_PEER_DEPS:+--legacy-peer-deps} "$tarball"
 echo "::endgroup::"
 
 test -d node_modules/@tugboat-ai/react-native/ios/vendor/host || {
