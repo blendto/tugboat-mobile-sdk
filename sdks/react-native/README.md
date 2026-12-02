@@ -269,11 +269,12 @@ ones tested. Three notes for apps on it. The first two are not caused by this pa
 a stock app without it fails the same way on Xcode 27 and iOS 27.
 
 - **Xcode 27, bare React Native 0.81:** the `fmt` pod fails to build with `call to consteval
-  function ... is not a constant expression`. Build it as C++17 in the `Podfile`:
+  function ... is not a constant expression`. Build it as C++17: add the `each` block below to the
+  `post_install` your `Podfile` already has (keep its existing `react_native_post_install(...)` call as it is):
 
   ```ruby
   post_install do |installer|
-    react_native_post_install(installer)
+    react_native_post_install(installer) # your existing call, with its existing arguments
     installer.pods_project.targets.each do |target|
       next unless target.name == 'fmt'
       target.build_configurations.each do |c|
@@ -291,7 +292,8 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   and a `SceneDelegate` that creates the window. Expo 54 needs this too.
 - **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
 - **Android:** needs `tugboat-android` 0.1.5 and `tugboat-okhttp` 0.1.2 from Maven Central,
-  which this version pins (see "Android").
+  which this version pins (see "Android"). At the time of writing neither is published there yet: both must be
+  on Maven Central before this version is released to npm, or an Android build cannot resolve them.
 
 ## iOS
 
@@ -406,7 +408,7 @@ Known gaps in 0.0.14 (Android unless noted):
 - Masks (BLE-644): React Native's own text, input and image views are masked by type; a
   React Native view with no children the SDK does not know (an SVG, a map) is masked at
   its bounds as an image; the React root view is masked whole on a React Native version
-  this package is not tested on (0.88, and 0.81 on Android, for now), so an untested version records
+  this package is not tested on (anything but 0.81 and 0.88), so an untested version records
   blank frames until a release adds it. `Tugboat.start` and the native module log one
   warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
   the app view is masked whole"). Needs `tugboat-android` 0.1.5.
@@ -455,13 +457,13 @@ segment (whatever `testID` you give it) and never changes a target's fingerprint
   Wrap the modal's content in its own `<Tugboat.Sensitive>`
   (`<Modal><Tugboat.Sensitive>…</Tugboat.Sensitive></Modal>`). A mark that never got a
   native view still fails closed, as above.
-- **Verified versions.** The masks are verified on React Native 0.88 (Android and iOS) and on
-  0.81 (Android only: the iOS lab on 0.81 is still to do); any other version masks the app view
+- **Verified versions.** The masks are verified on React Native 0.81 and 0.88 (Android and
+  iOS, both); any other version masks the app view
   whole (and warns once). A minor becomes verified when the mask lab (`example/`,
   `internal/docs/lab/rn-masks/`) passes on it; then it is added to the verified lists in
   `src/maskVersion.ts`, `ReactNativeMasks.kt` and `ReactNativeMasks.swift`, and to the docs and
-  the changelog. The package still requires React Native 0.88 (`peerDependencies`), so 0.81 is an
-  unsupported install for now; its Android lab result is in `internal/docs/lab/rn-masks/`.
+  the changelog. The package requires React Native 0.81 or later (`peerDependencies`); the lab
+  results for 0.81 and 0.88 are in `internal/docs/lab/rn-masks/`.
 - Device checks of the captured frame, Android (Nokia 5.4) and iOS (Simulator, not a
   device), are in `internal/docs/lab/rn-masks/`; `example/` has the "Mask lab" screens
   they drive (`example/tools/maskdrive.py`).

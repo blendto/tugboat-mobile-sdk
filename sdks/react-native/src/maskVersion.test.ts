@@ -24,7 +24,7 @@ test('an unknown version is not verified', () => {
   assert.ok(unverifiedVersionWarning(null)!.includes('React Native unknown'));
 });
 
-test('the verified list is the one the Android host uses', () => {
-  // The iOS host's list (`ReactNativeMasks.swift`) still has 88 only: 0.81 waits for the iOS lab (BLE-774).
+test('the verified list is the one the Android and iOS hosts use', () => {
+  // `ReactNativeMasks.kt` and `ReactNativeMasks.swift` list the same minors.
   assert.deepEqual([...VERIFIED_MINORS], [81, 88]);
 });

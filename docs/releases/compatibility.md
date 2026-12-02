@@ -14,7 +14,7 @@ history is the table below.
 | Android `tugboat-android` (Maven Central) | 0.1.2 | 0.1.5 (**unreleased**; 0.1.3 and 0.1.4 were never published) | Compiled in from `core/session-engine`: 0.1.2 on `main` (**unreleased**) | `capture-runtime` 0.3.1 | `minSdk` 24 |
 | Android `tugboat-okhttp` (Maven Central) | 0.1.1 | 0.1.2 (**unreleased**) | None | Needs `tugboat-android` | `minSdk` 24; OkHttp 3.14.9 or later |
 | Apple `Tugboat` (CocoaPods trunk) | 0.1.3 (the last trunk version) | 0.1.4 (**unreleased**) | 0.1.2 on `main` (**unreleased**); trunk `TugboatSessionEngine` 0.1.1 is the last | `TugboatCaptureRuntime` 0.2.0 | iOS 15 |
-| `@tugboat-ai/react-native` (npm) | 0.0.11 | 0.0.14 (**unreleased**; 0.0.12 and 0.0.13 were never published) | Compiled in: see the React Native rows below | See the React Native rows below | React Native 0.88 or later (New Architecture); Android `minSdk` 24; iOS 15.1; Expo SDK 58 or later |
+| `@tugboat-ai/react-native` (npm) | 0.0.11 | 0.0.14 (**unreleased**; 0.0.12 and 0.0.13 were never published) | Compiled in: see the React Native rows below | See the React Native rows below | React Native 0.81 or later, New Architecture only (0.0.11 needs 0.88); Android `minSdk` 24; iOS 15.1; Expo SDK 54 or later (0.0.11: 58) |
 
 **Collector.** Every SDK sends the wire contract in
 [collector.md](../integration/collector.md) (frames are schema-v10 records).

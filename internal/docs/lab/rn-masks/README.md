@@ -118,3 +118,5 @@ mask, and the same with and without the fix. They are the surface of an app that
 The same iOS lab ran on React Native 0.81.6 with `81` in the Swift `verifiedMinors`: Mask lab 15 of 15, text input lab
 5 of 5, text and image masked, taps recorded. See `ios-simulator-rn081/`. A static screen posting no frames after its
 launch frames is by design. Simulator only; a device run is still owed.
+
+Why the Metro dev overlay is not boxed on iOS 0.81 (by reading the code, not a separate run): `RCTDebuggingOverlayComponentView` sets `self.contentView = _overlay`, a `RCTDebuggingOverlay`, and `RCTViewComponentView` adds that as a subview, so the view is not childless and `isUnknownLeaf` in `ios/ReactNativeMasks.swift` (which needs `subviews.isEmpty`) never matches it; the inner `RCTDebuggingOverlay` is a plain `UIView`, not an `RCTViewComponentView`, so no rule applies to it either. Re-check this case if the unknown-leaf rule changes.
