@@ -8,6 +8,17 @@ entry here must match it.
 Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.3 stays the last trunk release, and
 `Tugboat.podspec` stays at 0.1.3. It ships vendored in the React Native package.
 
+- `TugboatConfig.MaskLevel` has two more cases, `.allText` and `.sensitiveInputsOnly` (BLE-781). `.allText` masks
+  text (UIKit text views, editable fields, allowlisted SwiftUI text layers) and not images; `.sensitiveInputsOnly`
+  masks only secure inputs (`isSecureTextEntry`, an email or phone `keyboardType`, an email, phone or password
+  `textContentType`). At every level these stay masked: web views, representables, renderers, layers with
+  content the allowlist does not know, `.tugboatSensitive` marks, and every whole-frame fallback. The default
+  stays `.allTextAndMedia`, so a `switch` over `MaskLevel` in app code needs the new cases.
+- `TugboatAdapters.restartWithMaskLevel(_:)` (SPI, for the React Native adapter): `restart()` that also makes the
+  stored configuration's `maskLevel` the given one, so after a reload the level of the newest `Tugboat.start`
+  applies, narrower or wider (a second `start` is ignored). The level change and the restart run in one
+  main-thread turn; while dormant nothing restarts and the level applies to the next session.
+
 - The fingerprint schema is now `8` (BLE-757), read from the engine as before
   (`tb_session_engine_fingerprint_schema_version()`). The React Native path grammar ships under schema 8;
   UIKit and SwiftUI paths and hashes are unchanged, but anchors and the collector record carry

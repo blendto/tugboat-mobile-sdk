@@ -1,4 +1,4 @@
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, Settings } from 'react-native';
 import { Tugboat } from '@tugboat-ai/react-native';
 
 /**
@@ -10,29 +10,42 @@ import { Tugboat } from '@tugboat-ai/react-native';
 const COLLECTOR_URL = Platform.OS === 'ios' ? 'http://127.0.0.1:3000' : 'http://localhost:3000';
 
 /**
- * The device labs (`tools/maskdrive.py`) configure a launch with its URL, for example
- * `tugboat-lab://start?maskLevel=allText&collectorPort=3780`, so one build serves every level and a lab can use
- * a collector port of its own. A normal launch has no URL and gets the defaults. Any `maskLevel` is handed to
- * `Tugboat.start`, which treats an unknown one as the default.
+ * The device labs configure a launch with `maskLevel` and `collectorPort`, so one build serves every level and a
+ * lab can use a collector port of its own. A normal launch has neither and gets the defaults. Any `maskLevel` is
+ * handed to `Tugboat.start`, which treats an unknown one as the default.
+ * - Android (`tools/maskdrive.py`): the launch URL, `tugboat-lab://start?maskLevel=allText&collectorPort=3780`.
+ * - iOS (`tools/run-mask-levels-ios.sh`): the same two names as launch arguments,
+ *   `xcrun simctl launch ... -tugboatMaskLevel allText -tugboatCollectorPort 3780`, which the app reads through
+ *   `Settings`. A launch URL, when present, wins on both platforms.
  */
-async function launchParams(): Promise<{ maskLevel?: string; collectorPort?: string }> {
+export type LaunchParams = { maskLevel?: string; collectorPort?: string };
+
+async function launchParams(): Promise<LaunchParams> {
+  const argument = (name: string) => {
+    const value = Platform.OS === 'ios' ? Settings.get(`tugboat${name}`) : undefined;
+    return value == null ? undefined : String(value);
+  };
+  let url = '';
   try {
-    const url = (await Linking.getInitialURL()) ?? '';
-    const param = (name: string) => {
-      const match = new RegExp(`[?&]${name}=([^&#]*)`).exec(url);
-      return match ? decodeURIComponent(match[1]) : undefined;
-    };
-    return { maskLevel: param('maskLevel'), collectorPort: param('collectorPort') };
+    url = (await Linking.getInitialURL()) ?? '';
   } catch {
-    return {};
+    // No URL: the launch arguments, then the defaults.
   }
+  const param = (name: string) => {
+    const match = new RegExp(`[?&]${name}=([^&#]*)`).exec(url);
+    return match ? decodeURIComponent(match[1]) : undefined;
+  };
+  return {
+    maskLevel: param('maskLevel') ?? argument('MaskLevel'),
+    collectorPort: param('collectorPort') ?? argument('CollectorPort'),
+  };
 }
 
 export function init(): void {
   void launchParams().then(start);
 }
 
-function start({ maskLevel, collectorPort }: { maskLevel?: string; collectorPort?: string }): void {
+function start({ maskLevel, collectorPort }: LaunchParams): void {
   Tugboat.start({
     maskLevel: maskLevel as never,
     collector: { baseUrl: collectorPort ? COLLECTOR_URL.replace(/:3000$/, `:${collectorPort}`) : COLLECTOR_URL, apiKey: 'rn-example' },

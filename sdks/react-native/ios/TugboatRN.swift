@@ -78,7 +78,7 @@ public final class TugboatRN: NSObject {
     starter = owner
     lock.unlock()
     // A reload recreates the JavaScript context and runs `start` again: the session this adapter started
-    // ends and a new one begins, and `start` below is then ignored (the configuration is kept). Called first
+    // ends and a new one begins, and `start` below is then ignored (the configuration is kept, but for `maskLevel`, which the newest start config sets). Called first
     // so a session the earlier start never began (a refused configuration) still starts below. A repeated
     // `start` in the same context is not a reload. A session native code started first is not told apart:
     // brownfield is out of scope.
@@ -87,13 +87,15 @@ public final class TugboatRN: NSObject {
       TugboatAdapters.clearHostNavigation()
       // A new JavaScript context: the marks the old one expected are gone.
       ReactNativeMasks.shared.reset()
-      Tugboat.restart()
+      // The new session masks at the level of this start config, not the first one's (BLE-781).
+      TugboatAdapters.restartWithMaskLevel(maskLevel(config["maskLevel"]))
     }
     Tugboat.start(
       TugboatConfig(
         collector: .init(baseURL: baseUrl, apiKey: apiKey),
         app: appInfo,
         enabled: (config["enabled"] as? Bool) ?? false,
+        maskLevel: maskLevel(config["maskLevel"]),
         captureFocusChanges: (config["captureFocusChanges"] as? Bool) ?? false,
         captureDiagnostics: (config["captureDiagnostics"] as? Bool) ?? false,
         // JavaScript names every screen with setScreen; no view controller is a route.
@@ -226,6 +228,17 @@ public final class TugboatRN: NSObject {
     if !hosts.isEmpty, !hosts.contains((url.host ?? "").lowercased()) { return nil }
     let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
     return patterns.route(path.isEmpty ? "/" : path)
+  }
+
+  /// `maskLevel` from `start`'s config. Any value but the two narrower level names (absent, another
+  /// type, a misspelling, a level this platform does not implement) is `allTextAndMedia`: an unknown
+  /// value never selects a narrower level.
+  static func maskLevel(_ value: Any?) -> TugboatConfig.MaskLevel {
+    switch value as? String {
+    case "allText": return .allText
+    case "sensitiveInputsOnly": return .sensitiveInputsOnly
+    default: return .allTextAndMedia
+    }
   }
 
   // MARK: React Native views

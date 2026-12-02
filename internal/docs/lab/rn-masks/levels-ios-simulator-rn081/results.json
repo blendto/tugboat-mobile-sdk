@@ -1,0 +1,99 @@
+{
+  "device": "iPhone 18 Pro, iOS 27.2",
+  "rn": "0.81.6",
+  "levels": {
+    "allTextAndMedia": {
+      "pass": true,
+      "counts": {
+        "cyan": 5491,
+        "yellow": 5280,
+        "text": 0,
+        "image": 0,
+        "plain": 0,
+        "secure": 0,
+        "email": 0,
+        "phone": 0,
+        "mark": 0
+      },
+      "expect": {
+        "cyan": "P",
+        "yellow": "P",
+        "text": "A",
+        "image": "A",
+        "plain": "A",
+        "secure": "A",
+        "email": "A",
+        "phone": "A",
+        "mark": "A"
+      },
+      "frames_received": 2,
+      "capture_masking": [
+        "precise",
+        []
+      ],
+      "failures": []
+    },
+    "allText": {
+      "pass": true,
+      "counts": {
+        "cyan": 5491,
+        "yellow": 5280,
+        "text": 0,
+        "image": 5280,
+        "plain": 0,
+        "secure": 0,
+        "email": 0,
+        "phone": 0,
+        "mark": 0
+      },
+      "expect": {
+        "cyan": "P",
+        "yellow": "P",
+        "text": "A",
+        "image": "P",
+        "plain": "A",
+        "secure": "A",
+        "email": "A",
+        "phone": "A",
+        "mark": "A"
+      },
+      "frames_received": 2,
+      "capture_masking": [
+        "precise",
+        []
+      ],
+      "failures": []
+    },
+    "sensitiveInputsOnly": {
+      "pass": true,
+      "counts": {
+        "cyan": 5491,
+        "yellow": 5280,
+        "text": 4943,
+        "image": 5280,
+        "plain": 5181,
+        "secure": 0,
+        "email": 0,
+        "phone": 0,
+        "mark": 0
+      },
+      "expect": {
+        "cyan": "P",
+        "yellow": "P",
+        "text": "P",
+        "image": "P",
+        "plain": "P",
+        "secure": "A",
+        "email": "A",
+        "phone": "A",
+        "mark": "A"
+      },
+      "frames_received": 2,
+      "capture_masking": [
+        "precise",
+        []
+      ],
+      "failures": []
+    }
+  }
+}
