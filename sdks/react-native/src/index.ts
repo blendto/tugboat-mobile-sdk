@@ -19,6 +19,8 @@ import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter, routeMarker } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
+import { maskLevelWarning, parseMaskLevel } from './maskLevel';
+import type { MaskLevel } from './maskLevel';
 
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
@@ -26,6 +28,7 @@ import { readSinkHealth } from './health';
 import type { TugboatSinkHealth } from './health';
 
 export type { TugboatSinkHealth } from './health';
+export type { MaskLevel } from './maskLevel';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -39,8 +42,15 @@ export interface TugboatConfig {
   };
   /** Default false: dormant until `activate()`. */
   enabled?: boolean;
-  /** Only `'allTextAndMedia'` exists; any other string becomes it. */
-  maskLevel?: 'allTextAndMedia';
+  /**
+   * What the replay frames mask. Default `'allTextAndMedia'`: all text, every input, images and video.
+   * `'allText'`: all text and every input; images stay visible. `'sensitiveInputsOnly'`: only secure
+   * inputs (a password, email, phone or visible-password field); other text and images stay visible.
+   * At every level web views, video and other surfaces the SDK cannot see into, `<Tugboat.Sensitive>`
+   * marks and the fail-closed rules (an unverified React Native version, a mark with no native view)
+   * stay masked. Any other value becomes `'allTextAndMedia'`, with one warning. Android; iOS follows.
+   */
+  maskLevel?: MaskLevel;
   captureFocusChanges?: boolean;
   captureSystemInput?: boolean;
   captureDiagnostics?: boolean;
@@ -112,6 +122,7 @@ let warned = false;
 let warnedVersion = false;
 let warnedErrorBodyUrls = false;
 let warnedNetworkRoutes = false;
+let warnedMaskLevel = false;
 
 // Android or iOS, and not the legacy architecture (unsupported: nothing is started, views render plain).
 const platformSupported = Platform.OS === 'android' || Platform.OS === 'ios';
@@ -290,7 +301,19 @@ export const Tugboat = {
     } catch {
       // never throws into the app
     }
-    call('start', () => NativeTugboat!.start({ ...safe, sdkVersion: SDK_VERSION }));
+    let maskLevel: MaskLevel = 'allTextAndMedia';
+    try {
+      // An unknown level is the default, never a narrower one; native parses the same names too.
+      maskLevel = parseMaskLevel(safe.maskLevel);
+      const warning = maskLevelWarning(safe.maskLevel);
+      if (warning != null && !warnedMaskLevel) {
+        warnedMaskLevel = true;
+        console.warn(warning);
+      }
+    } catch {
+      // never throws into the app
+    }
+    call('start', () => NativeTugboat!.start({ ...safe, maskLevel, sdkVersion: SDK_VERSION }));
     // After the native call: a reload's new context clears its navigation inside `start`.
     try {
       navigation.afterStart();
