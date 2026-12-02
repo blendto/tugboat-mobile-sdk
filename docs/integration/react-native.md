@@ -18,12 +18,15 @@ later)*. Check what is current in the
 
 ## Requirements
 
-- React Native 0.88 or later, New Architecture (the only one 0.88 has).
+- React Native 0.81 or later, New Architecture (the only one from 0.82 on; on 0.81
+  keep `newArchEnabled` on).
 - Android: `minSdk` 24.
 - iOS: 15.1 or later.
-- Expo: SDK 58 or later, in a development build. Expo Go cannot load the
+- Expo: SDK 54 or later, in a development build. Expo Go cannot load the
   package.
 - A collector URL and API key ([collector.md](collector.md)).
+- On React Native 0.81 with Xcode 27 / iOS 27, see "React Native 0.81 and Xcode 27" in the
+  package README (`fmt` pod flag, UIScene lifecycle, `react-native-screens` version).
 
 ## 1. Install
 
@@ -118,7 +121,7 @@ Wrap anything that must never be recorded, whatever its type, in
   React root view until it goes away.
 - A `<Modal>` or a portal rendered inside it is a different native tree *(0.0.14)*:
   wrap the modal's content in its own `<Tugboat.Sensitive>`.
-- Masks are verified on React Native 0.88 only *(0.0.14)*. On another version the
+- Masks are verified on React Native 0.81 and 0.88 *(0.0.14)*. On another version the
   app view is masked whole, and the SDK warns once.
 
 The privacy model is in

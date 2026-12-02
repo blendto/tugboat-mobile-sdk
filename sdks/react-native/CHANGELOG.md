@@ -2,6 +2,28 @@
 
 ## 0.0.14
 
+- The minimum is now React Native 0.81 and Expo SDK 54 (BLE-778), down from 0.88 and SDK 58: the peer
+  dependency is `react-native >=0.81.0` (`expo` stays optional). The New Architecture must be on (0.81 still
+  allows turning it off). The package builds and runs on 0.81 on Android and iOS, and the Expo config plugin
+  accepts Expo 54. The README has install notes for apps on Xcode 27 / iOS 27 (neither problem is caused by
+  this package): bare 0.81 needs `CLANG_CXX_LANGUAGE_STANDARD = c++17` for the `fmt` pod, and any app must
+  adopt the UIScene lifecycle or iOS 27 traps at launch (Expo 54 uses precompiled React Native and needs
+  no `fmt` change). `react-native-screens` 4.30.x fails codegen on 0.81; 4.16.x works.
+- Legacy architecture (BLE-775, Android and iOS): the package supports the New Architecture only. An app that runs the
+  legacy architecture (no Fabric, not bridgeless) now gets one `console.error` from `Tugboat.start` and capture does
+  not start; every other call is a no-op. `<Tugboat.Sensitive>`, `<Tugboat.ListItem>` and
+  `Tugboat.CellRenderer` render a plain `View` with their props (`style`, `testID`, `onLayout`), so the app's UI is not broken (before, the native view failed
+  silently with `Could not find generated setter` and the screen rendered wrongly). No legacy support is added.
+- Android: React Native's development overlay is no longer masked (BLE-774). A development build (JavaScript
+  from Metro) renders a full-screen `DebuggingOverlay` that the "unknown React Native view" rule masked as an
+  image, so every captured frame was a uniform dark fill (`mode: "precise"`, no reasons). It affected 0.81 and
+  0.88 alike; a build with the JavaScript bundle embedded (a Release build, the mask lab) never has it. Frames
+  captured before the first render of a Metro-loaded app are the blank window and are unchanged.
+- Android: React Native 0.81 joins the verified minors (`ReactNativeMasks.kt`, `src/maskVersion.ts`): the mask
+  lab passes 11 of 11 steps on a Nokia 5.4 (`internal/docs/lab/rn-masks/android-nokia-5-4-rn-0-81/`).
+- iOS: React Native 0.81 is on the verified list for masks (BLE-777). On a simulator the mask lab, the text input
+  lab, text and image masks and taps pass on 0.81.6, so `<Tugboat.Sensitive>` is masked precisely and the app view is
+  no longer masked whole there. With BLE-774 and BLE-778, masks are verified on 0.81 and 0.88 on Android and iOS.
 - The fingerprint schema is now `8` (BLE-757). The React Native path grammar ships under schema 8, and the
   data-derived `testID` filter floor is frozen for schema 8. Fingerprint aliases and findings from builds
   with an earlier React Native package (schema 7 paths such as `ViewGroup` tokens) do not carry over; corpora
@@ -52,14 +74,14 @@
   list is `Scrollable`). README "Scrolls" lists what is not covered (`FlashList` and `SectionList` are untested).
 - `<Tugboat.Sensitive>` is a native view of its own class that view flattening never removes, and a
   mask that cannot be placed masks more, never less (BLE-644). New Architecture only (the only one
-  React Native 0.88 has). JavaScript sends marks, not rectangles: each mounted `<Tugboat.Sensitive>`
+  React Native 0.82 and later has; 0.81 still allows turning it off). JavaScript sends marks, not rectangles: each mounted `<Tugboat.Sensitive>`
   tells native its id (`expectMask`, `releaseMask`), and native reads the view's rectangles at draw time.
   A mark JavaScript expects but native never created a view for masks the React root view; if no root
   view can be found, the whole frame. A view created and since detached draws nothing.
 - Android: React Native's own text, input and image views are classified by type (R8 renames class names);
   a React Native view with no children that is not a plain view (a map, an SVG) is masked at its bounds as
   media; the React root view is masked whole on a React Native version this package is not tested on
-  (0.88 only for now). Needs `tugboat-android` 0.1.5, which this version pins.
+  (0.81 and 0.88). Needs `tugboat-android` 0.1.5, which this version pins.
 - iOS: the same marks, the same ladder, and the same verified-version rule (needs `Tugboat` 0.1.3). A
   `<Tugboat.Sensitive>` now masks every visible native view below it, not only its own frame: React Native
   children overflow their parent, and an overflowing child was not masked before.
@@ -68,7 +90,7 @@
   is not verified.
 - One warning per process, in JavaScript (`start`) and natively, when the React Native version is not
   verified: "React Native X.Y is not verified for Tugboat masks; the app view is masked whole". Verified
-  is 0.88 only; a minor becomes verified when the mask lab passes on it.
+  is 0.81 and 0.88; a minor becomes verified when the mask lab passes on it.
 - A `<Modal>` or portal rendered inside `<Tugboat.Sensitive>` is not covered by that mark (it is not a
   native descendant): wrap the modal's content in its own `<Tugboat.Sensitive>`.
 - `<Tugboat.Sensitive>` never changes identity: it is neither a path segment nor an excluded subtree.

@@ -1,0 +1,362 @@
+{
+  "device": "iPhone 17, iOS 27.2, RN 0.81.6",
+  "notADevice": true,
+  "steps": [
+    {
+      "n": 1,
+      "step": "lab-screen",
+      "ok": true,
+      "expect": {
+        "cyan": "present",
+        "magenta": "absent"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 7608,
+        "yellow": 8
+      },
+      "frame": "frame-13",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 2,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 2,
+      "step": "unwrap-marks-control",
+      "ok": true,
+      "expect": {
+        "magenta": "present",
+        "cyan": "present"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 33143,
+        "cyan": 7608,
+        "yellow": 8
+      },
+      "frame": "frame-16",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 3,
+      "step": "wrap-marks-again",
+      "ok": true,
+      "expect": {
+        "magenta": "absent",
+        "cyan": "present"
+      },
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 4744,
+        "yellow": 2
+      },
+      "frame": "frame-19",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 4,
+      "step": "native-stack-push",
+      "ok": true,
+      "expect": {
+        "magenta": "absent",
+        "cyan": "present"
+      },
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 4744,
+        "yellow": 2
+      },
+      "frame": "frame-22",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 5,
+      "step": "cover-screen-transparent-modal",
+      "ok": true,
+      "expect": {
+        "magenta": "absent",
+        "cyan": "present"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 7608,
+        "yellow": 8
+      },
+      "frame": "frame-28",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 2,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 6,
+      "step": "cover-closed",
+      "ok": true,
+      "expect": {
+        "magenta": "absent",
+        "cyan": "present"
+      },
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 4744,
+        "yellow": 2
+      },
+      "frame": "frame-31",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 7,
+      "step": "tabs-tab-a-active",
+      "ok": true,
+      "expect": {
+        "magenta": "absent",
+        "cyan": "present"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 7608,
+        "yellow": 8
+      },
+      "frame": "frame-37",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 2,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 8,
+      "step": "tabs-tab-b-active",
+      "ok": true,
+      "expect": {
+        "magenta": "absent",
+        "yellow": "present",
+        "cyan": "absent"
+      },
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 0,
+        "yellow": 4728
+      },
+      "frame": "frame-46",
+      "session": "session-bed1eefa-fb29-400e-8337-c30339251811",
+      "framesInWindow": 3,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 9,
+      "step": "relaunch-lab-screen",
+      "ok": true,
+      "expect": {
+        "cyan": "present",
+        "magenta": "absent"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 7608,
+        "yellow": 8
+      },
+      "frame": "frame-12",
+      "session": "session-590ce3e0-aef2-486e-89e5-3e252eaee8f0",
+      "framesInWindow": 2,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 10,
+      "step": "fail-closed-expect-missing-mark",
+      "ok": true,
+      "expect": {
+        "cyan": "absent",
+        "magenta": "absent"
+      },
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 0,
+        "yellow": 0
+      },
+      "frame": "frame-15",
+      "session": "session-590ce3e0-aef2-486e-89e5-3e252eaee8f0",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "wholeFrame",
+      "coverageReasons": [
+        "walkExhausted"
+      ]
+    },
+    {
+      "n": 11,
+      "step": "mark-released",
+      "ok": true,
+      "expect": {
+        "cyan": "present",
+        "magenta": "absent"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 7608,
+        "yellow": 8
+      },
+      "frame": "frame-18",
+      "session": "session-590ce3e0-aef2-486e-89e5-3e252eaee8f0",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 12,
+      "step": "rn-modal-open",
+      "ok": true,
+      "expect": {
+        "magenta": "present",
+        "cyan": "present"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 18894,
+        "cyan": 7612,
+        "yellow": 8
+      },
+      "frame": "frame-21",
+      "session": "session-590ce3e0-aef2-486e-89e5-3e252eaee8f0",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": []
+    },
+    {
+      "n": 13,
+      "step": "rn-modal-closed",
+      "ok": true,
+      "expect": {
+        "cyan": "present",
+        "magenta": "absent"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 7608,
+        "yellow": 8
+      },
+      "frame": "frame-24",
+      "session": "session-590ce3e0-aef2-486e-89e5-3e252eaee8f0",
+      "framesInWindow": 1,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    },
+    {
+      "n": 14,
+      "step": "rn-modal-fail-closed-expect-missing-mark",
+      "ok": true,
+      "expect": {
+        "magenta": "absent",
+        "cyan": "absent"
+      },
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 0,
+        "yellow": 0
+      },
+      "frame": "frame-30",
+      "session": "session-590ce3e0-aef2-486e-89e5-3e252eaee8f0",
+      "framesInWindow": 2,
+      "problems": [],
+      "coverageMode": "wholeFrame",
+      "coverageReasons": [
+        "walkExhausted"
+      ]
+    },
+    {
+      "n": 15,
+      "step": "rn-modal-fail-closed-closed-and-released",
+      "ok": true,
+      "expect": {
+        "cyan": "present",
+        "magenta": "absent"
+      },
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 4744,
+        "yellow": 2
+      },
+      "frame": "frame-36",
+      "session": "session-590ce3e0-aef2-486e-89e5-3e252eaee8f0",
+      "framesInWindow": 2,
+      "problems": [],
+      "coverageMode": "precise",
+      "coverageReasons": [
+        "representable",
+        "renderer"
+      ]
+    }
+  ]
+}

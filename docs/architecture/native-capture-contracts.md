@@ -324,7 +324,7 @@ nothing the model lacks:
   longer renders is not expected. The React root view is masked whole for an
   unverified React Native version too, the same pattern as
   `composeVersionUnverified`: *verified* means a version the package is tested
-  on (0.88): the mask lab passes on it, on Android and on iOS; a minor is
+  on (0.81 and 0.88): the mask lab passes on it, on Android and on iOS; a minor is
   added to the list (one list per host, plus the JavaScript one) when the lab
   passes on it. Each host and the JavaScript side log one warning per process
   for an unverified version, naming it and the effect. Both are reported as

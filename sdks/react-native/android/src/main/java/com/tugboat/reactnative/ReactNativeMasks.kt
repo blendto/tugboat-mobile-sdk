@@ -26,8 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 @OptIn(TugboatAdapterApi::class)
 internal object ReactNativeMasks {
-    /** The React Native minors this SDK is tested on. Any other version masks the React root view whole. */
-    private val verifiedMinors = setOf(88)
+    /** The React Native minors the mask lab passes on, on Android. Any other version masks the React root view whole. */
+    private val verifiedMinors = setOf(81, 88)
 
     private val lock = Any()
     private val expected = HashSet<String>()
@@ -111,10 +111,16 @@ internal object ReactNativeMasks {
 
         /** Whether Fabric manages [view] (the mount registry). */
         fun isManaged(view: View): Boolean
+
+        /**
+         * React Native's `DebuggingOverlay`: a full-screen, childless view that `AppContainer` renders in every
+         * development build (JavaScript from Metro). It only draws the inspector's highlight rectangles.
+         */
+        fun isDevOverlay(view: View): Boolean
     }
 
     /** React Native's own classes by type, never by class name (R8 renames those). */
-    private object ReactViewTypes : ViewTypes {
+    internal object ReactViewTypes : ViewTypes {
         override fun isRoot(view: View) = view is ReactRootView
 
         // `ReactCompoundView` is what `ReactTextView` and `PreparedLayoutTextView` (a ViewGroup, and internal)
@@ -123,7 +129,15 @@ internal object ReactNativeMasks {
         override fun isMedia(view: View) = view is ReactImageView
         override fun isPlain(view: View) = view.javaClass == ReactViewGroup::class.java
         override fun isManaged(view: View) = isReactNativeView(view)
+
+        // An internal class of React Native, so it is named, not referenced. A minified (R8) build may rename it,
+        // since React Native does not keep it; the match then fails and the view is masked as an unknown leaf. That
+        // fails closed (dark frames in a minified build running Metro JavaScript), never unmasked. Nothing renders
+        // the overlay in a release build.
+        override fun isDevOverlay(view: View) = view.javaClass.name == DEBUGGING_OVERLAY_CLASS
     }
+
+    internal const val DEBUGGING_OVERLAY_CLASS = "com.facebook.react.views.debuggingoverlay.DebuggingOverlay"
 
     fun classify(view: View, types: ViewTypes): HostMask? {
         if (types.isRoot(view)) {
@@ -132,6 +146,8 @@ internal object ReactNativeMasks {
         if (view === view.rootView && missingMark() && findRoot(view, types) == null) return HostMask.WholeFrame
         if (types.isText(view)) return HostMask.Text
         if (types.isMedia(view)) return HostMask.Media
+        // Not an unknown leaf: masked as an image it covers the whole screen, and a development build's frames go dark.
+        if (types.isDevOverlay(view)) return null
         return if (isUnknownLeaf(view, types) && types.isManaged(view)) HostMask.Media else null
     }
 

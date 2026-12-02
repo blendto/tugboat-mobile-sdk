@@ -11,7 +11,8 @@ JavaScript.
 npm install @tugboat-ai/react-native
 ```
 
-React Native 0.88 or later, New Architecture. The native Android SDKs
+React Native 0.81 or later, New Architecture only. On the legacy architecture `Tugboat.start` logs one
+error and nothing is captured; `Tugboat.Sensitive` and `Tugboat.ListItem` render as plain `View`s with their props so the app still works. The native Android SDKs
 (`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central) come in
 as dependencies of the package. On iOS the package carries its own native code (the
 Swift host, the session engine and the capture runtime) and compiles it with your app,
@@ -111,9 +112,10 @@ and paths are the same on both OSes. Run it from `sdks/react-native/example`:
 
 Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).
 **Expo Go cannot load the package**: it has native code that Expo Go does not
-contain. Expo SDK 58 (React Native 0.88) or later; the New Architecture is always on
-there. Checked on Android with Expo SDK 58, Expo Router and `expo-dev-client`;
-iOS needs no separate native install (see "iOS"); it is not yet checked with Expo.
+contain. Expo SDK 54 (React Native 0.81) or later; the New Architecture must be on (it is
+the default, and always on from SDK 55). Checked on Android with Expo SDK 54 and 58,
+Expo Router and `expo-dev-client`; iOS needs no separate native install (see "iOS"),
+and builds with Expo SDK 54 (see "React Native 0.81 and Xcode 27" below).
 
 ```sh
 npx expo install @tugboat-ai/react-native
@@ -260,6 +262,80 @@ Network:
 - A development build allows cleartext HTTP, so a local collector at
   `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
 
+## React Native 0.81 and Xcode 27
+
+React Native 0.81 (Expo SDK 54) is the lowest supported version; 0.81 and 0.88 are the
+ones tested. Notes for apps on it. The iOS ones are not caused by this package:
+a stock app without it fails the same way on Xcode 27 and iOS 27.
+
+- **Xcode 27, bare React Native 0.81:** the `fmt` pod fails to build with `call to consteval
+  function ... is not a constant expression`. Build it as C++17: add the `each` block below to the
+  `post_install` your `Podfile` already has (keep its existing `react_native_post_install(...)` call as it is):
+
+  ```ruby
+  post_install do |installer|
+    react_native_post_install(installer) # your existing call, with its existing arguments
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'fmt'
+      target.build_configurations.each do |c|
+        c.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+      end
+    end
+  end
+  ```
+
+  Expo SDK 54 builds React Native from precompiled binaries on iOS, so it does not need the
+  `fmt` change (unless `ios.buildReactNativeFromSource` is `true`, which takes the bare path).
+- **Xcode 27, Expo SDK 54 (and bare 0.81):** pods such as `SDWebImage` still declare iOS 9.0 as
+  their deployment target, which Xcode 27 rejects (it supports 15.0 and up). Raise it in the
+  `post_install` of the `Podfile`, after the `react_native_post_install(...)` call:
+
+  ```ruby
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |c|
+      c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+    end
+  end
+  ```
+
+  In Expo the `Podfile` is generated, so a hand edit is lost on `npx expo prebuild --clean`.
+  `expo-build-properties` does not help: its `ios.deploymentTarget` only sets the `platform :ios`
+  line, not each pod. To keep the fix, add a small local config plugin (`plugins/pods-ios-target.js`,
+  listed in `app.json` `plugins` after `@tugboat-ai/react-native`) that patches the `Podfile`
+  at prebuild:
+
+  ```js
+  const { withDangerousMod } = require('@expo/config-plugins');
+  const fs = require('fs');
+  const path = require('path');
+
+  const FIX = `
+      installer.pods_project.targets.each do |target|
+        target.build_configurations.each do |c|
+          c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        end
+      end`;
+
+  module.exports = (config) =>
+    withDangerousMod(config, ['ios', (cfg) => {
+      const file = path.join(cfg.modRequest.platformProjectRoot, 'Podfile');
+      const src = fs.readFileSync(file, 'utf8');
+      if (src.includes('IPHONEOS_DEPLOYMENT_TARGET')) return cfg; // already patched
+      const call = /react_native_post_install\([\s\S]*?\n\s*\)/;
+      if (!call.test(src)) throw new Error('Podfile has no react_native_post_install call');
+      fs.writeFileSync(file, src.replace(call, (m) => m + FIX));
+      return cfg;
+    }]);
+  ```
+- **iOS 27, any app from a React Native 0.81 or Expo 54 template:** the app crashes at
+  launch (`EXC_BREAKPOINT` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`)
+  until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
+  and a `SceneDelegate` that creates the window. Expo 54 needs this too.
+- **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
+- **Android:** needs `tugboat-android` 0.1.5 and `tugboat-okhttp` 0.1.2 from Maven Central,
+  which this version pins (see "Android"). At the time of writing neither is published there yet: both must be
+  on Maven Central before this version is released to npm, or an Android build cannot resolve them.
+
 ## iOS
 
 The module (`ios/`) calls the Swift host through `TugboatRN.swift`. The npm package
@@ -373,7 +449,7 @@ Known gaps in 0.0.14 (Android unless noted):
 - Masks (BLE-644): React Native's own text, input and image views are masked by type; a
   React Native view with no children the SDK does not know (an SVG, a map) is masked at
   its bounds as an image; the React root view is masked whole on a React Native version
-  this package is not tested on (0.88 only for now), so an untested version records
+  this package is not tested on (anything but 0.81 and 0.88), so an untested version records
   blank frames until a release adds it. `Tugboat.start` and the native module log one
   warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
   the app view is masked whole"). Needs `tugboat-android` 0.1.5.
@@ -422,11 +498,13 @@ segment (whatever `testID` you give it) and never changes a target's fingerprint
   Wrap the modal's content in its own `<Tugboat.Sensitive>`
   (`<Modal><Tugboat.Sensitive>…</Tugboat.Sensitive></Modal>`). A mark that never got a
   native view still fails closed, as above.
-- **Verified versions.** The masks are verified on React Native 0.88 only; any other
-  version masks the app view whole (and warns once). A minor becomes verified when the
-  mask lab (`example/`, `internal/docs/lab/rn-masks/`) passes on it on Android and iOS;
-  then it is added to the verified lists in `src/maskVersion.ts`, `ReactNativeMasks.kt`
-  and `ReactNativeMasks.swift`, and to the docs and the changelog.
+- **Verified versions.** The masks are verified on React Native 0.81 and 0.88 (Android and
+  iOS, both); any other version masks the app view
+  whole (and warns once). A minor becomes verified when the mask lab (`example/`,
+  `internal/docs/lab/rn-masks/`) passes on it; then it is added to the verified lists in
+  `src/maskVersion.ts`, `ReactNativeMasks.kt` and `ReactNativeMasks.swift`, and to the docs and
+  the changelog. The package requires React Native 0.81 or later (`peerDependencies`); the lab
+  results for 0.81 and 0.88 are in `internal/docs/lab/rn-masks/`.
 - Device checks of the captured frame, Android (Nokia 5.4) and iOS (Simulator, not a
   device), are in `internal/docs/lab/rn-masks/`; `example/` has the "Mask lab" screens
   they drive (`example/tools/maskdrive.py`).
