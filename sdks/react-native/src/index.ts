@@ -7,13 +7,19 @@ import type NativeTugboatModule from './NativeTugboat';
 // react-native-web `TurboModuleRegistry` is undefined and that call throws. Expo Router loads the root layout
 // there when it builds its server manifest (`web.output: "server"`, the default template), which failed a
 // Release build (BLE-737). Importing the package must not throw: no native module, as on any other platform.
-const nativeLoad = loadNativeModule<typeof NativeTugboatModule>(() => require('./NativeTugboat'));
+// On the legacy architecture it is not loaded at all (BLE-775): `TurboModuleRegistry.get` would do a legacy
+// `NativeModules` lookup and might instantiate the native module while nothing is meant to start.
+const nativeLoad = loadNativeModule<typeof NativeTugboatModule>(() =>
+  isNewArchitecture(globalThis) ? require('./NativeTugboat') : null,
+);
 const NativeTugboat = nativeLoad.module;
 import { loadNativeModule } from './loadNativeModule';
+import { isNewArchitecture, LEGACY_ARCHITECTURE_ERROR, viewMode } from './architecture';
 import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter, routeMarker } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
+
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
 import { readSinkHealth } from './health';
@@ -107,13 +113,26 @@ let warnedVersion = false;
 let warnedErrorBodyUrls = false;
 let warnedNetworkRoutes = false;
 
-const supported = Platform.OS === 'android' || Platform.OS === 'ios';
+// Android or iOS, and not the legacy architecture (unsupported: nothing is started, views render plain).
+const platformSupported = Platform.OS === 'android' || Platform.OS === 'ios';
+const legacyArchitecture = platformSupported && !isNewArchitecture(globalThis);
+const supported = platformSupported && !legacyArchitecture;
+let warnedLegacy = false;
+function warnLegacyOnce(): void {
+  if (!legacyArchitecture || warnedLegacy) return;
+  warnedLegacy = true;
+  console.error(LEGACY_ARCHITECTURE_ERROR);
+}
 
 // Nothing here throws into the app. Where the native module is missing (an
 // unsupported platform, or one that is not linked) every call is a no-op with
 // one warning.
 function call(name: string, run: () => void): void {
   try {
+    if (legacyArchitecture) {
+      if (name === 'start') warnLegacyOnce();
+      return;
+    }
     if (!supported || NativeTugboat == null) {
       if (!warned) {
         warned = true;
@@ -138,9 +157,10 @@ function call(name: string, run: () => void): void {
  * native capture masks this view and everything below it.
  */
 function Sensitive(props: ViewProps) {
-  if (!supported) {
-    return React.createElement(React.Fragment, null, props.children);
-  }
+  const mode = viewMode(platformSupported, legacyArchitecture);
+  if (mode === 'fragment') return React.createElement(React.Fragment, null, props.children);
+  // Legacy architecture: a plain View keeps style, testID and onLayout, so the layout is unchanged.
+  if (mode === 'view') return React.createElement(View, { ...props, collapsable: false });
   return React.createElement(SensitiveNative, props);
 }
 
@@ -189,7 +209,7 @@ export interface ListItemProps extends ViewProps {
  * the row, or let `Tugboat.CellRenderer` do it for every row of a list. Never `collapsable`.
  */
 function ListItem({ index, ...props }: ListItemProps) {
-  if (!supported) return React.createElement(View, props);
+  if (!supported) return React.createElement(View, { ...props, collapsable: false });
   const Native = require('./TugboatListItemNativeComponent').default;
   return React.createElement(Native, { ...props, index: listItemIndex(index), collapsable: false });
 }
@@ -242,6 +262,10 @@ function screenLayout({ route, children }: { route: { key: string }; children: R
 
 export const Tugboat = {
   start(config: TugboatConfig): void {
+    if (legacyArchitecture) {
+      warnLegacyOnce();
+      return;
+    }
     warnIfMasksUnverified();
     let safe: TugboatConfig = config;
     try {
@@ -332,7 +356,12 @@ export const Tugboat = {
    */
   health(): Promise<TugboatSinkHealth> {
     return readSinkHealth(supported ? NativeTugboat : null, (message, error) => {
-      if (error === undefined) {
+      if (legacyArchitecture) {
+        if (!warnedLegacy) {
+          warnedLegacy = true;
+          console.error(LEGACY_ARCHITECTURE_ERROR);
+        }
+      } else if (error === undefined) {
         if (!warned) {
           warned = true;
           console.warn(message);
