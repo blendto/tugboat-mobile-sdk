@@ -74,6 +74,14 @@ Done when every bullet has an answer.
   capture; importing the package does not throw there.
 - Expo needs a development build (`expo prebuild`, `expo run:android`,
   `expo run:ios` or EAS Build). **Expo Go cannot load the package.**
+- **Package version 0.0.14 or later.** This skill describes 0.0.14. npm may
+  still serve `0.0.11` (check `npm view @tugboat-ai/react-native version` and the
+  [compatibility table](https://github.com/blendto/tugboat-flutter/blob/main/docs/releases/compatibility.md)):
+  it needs React Native 0.88 / Expo SDK 58 and lacks `screenLayout`,
+  `CellRenderer`, `health()`, `networkRoutes`, native masks and the legacy
+  architecture check. If only 0.0.11 is available and the app is below those
+  versions, stop and report; do not install a tarball or git ref unless the
+  developer gives one.
 - A collector URL and API key
   ([collector setup](https://github.com/blendto/tugboat-flutter/blob/main/docs/integration/collector.md)).
   If the app has none, ask the developer; if none comes, wire everything with
@@ -177,6 +185,11 @@ apply are listed in the report.
 Call `Tugboat.start` once, as early as possible: the module scope of the entry
 file (`index.js`, or `app/_layout.tsx` in expo-router). Put it in one module
 (`src/tugboat.ts`) so the rest of the app imports from one place.
+
+Import that module for its side effect first thing in the entry file
+(`import './src/tugboat';` at the top of `index.js`, or of `app/_layout.tsx`
+in expo-router), before the navigation and screen imports; a module nothing
+imports never runs, and nothing is captured.
 
 Gate it on the collector values, so the app behaves exactly as before when
 they are not set:
