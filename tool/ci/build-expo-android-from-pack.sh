@@ -92,7 +92,8 @@ echo "::endgroup::"
 
 apk="app/build/outputs/apk/debug/app-debug.apk"
 test -f "$apk" || { echo "::error::No debug APK at $apk."; exit 1; }
-unzip -l "$apk" | grep -q "libtugboat_engine.so" || {
+# (no `grep -q`: it exits early and pipefail turns unzip's SIGPIPE into a failure)
+unzip -l "$apk" | grep "libtugboat_engine.so" >/dev/null || {
   echo "::error::The APK has no libtugboat_engine.so: the Tugboat Android SDK was not packaged."
   exit 1
 }

@@ -80,6 +80,23 @@ echo "::endgroup::"
 echo "::group::expo prebuild --platform ios --clean"
 npx expo prebuild --platform ios --clean --no-install
 cd ios
+# SDK 54 pods such as SDWebImage still declare iOS 9.0, which Xcode 27 rejects (supported
+# range 15.0 and up). A stock app needs this in its Podfile post_install; later SDKs do not.
+if [[ "$sdk" == 54 ]]; then
+  node -e '
+const fs = require("fs");
+const src = fs.readFileSync("Podfile", "utf8");
+const call = /react_native_post_install\([\s\S]*?\n\s*\)/;
+if (!call.test(src)) { console.error("::error::The Podfile has no react_native_post_install call."); process.exit(1); }
+const fix = (m) => m + `
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |c|
+        c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.1" if c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"].to_f < 15.0
+      end
+    end`;
+fs.writeFileSync("Podfile", src.replace(call, fix));
+'
+fi
 pod install
 echo "::endgroup::"
 

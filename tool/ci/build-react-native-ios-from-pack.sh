@@ -49,17 +49,18 @@ fi
 # Stock React Native 0.81 builds `fmt` from source; Xcode 27's clang rejects it in C++20
 # (consteval in format-inl.h). A stock app needs this line in its Podfile post_install.
 if [[ "$rn_version" == 0.81.* ]]; then
+  # Appended after react_native_post_install, which sets C++20 on every pod.
   node -e '
 const fs = require("fs");
 const src = fs.readFileSync("ios/Podfile", "utf8");
-const hook = "post_install do |installer|";
-if (!src.includes(hook)) { console.error("::error::The 0.81 Podfile has no post_install hook."); process.exit(1); }
-const fix = hook + `
+const call = /react_native_post_install\([\s\S]*?\n\s*\)/;
+if (!call.test(src)) { console.error("::error::The 0.81 Podfile has no react_native_post_install call."); process.exit(1); }
+const fix = (m) => m + `
     installer.pods_project.targets.each do |target|
       next unless target.name == "fmt"
       target.build_configurations.each { |c| c.build_settings["CLANG_CXX_LANGUAGE_STANDARD"] = "c++17" }
     end`;
-fs.writeFileSync("ios/Podfile", src.replace(hook, fix));
+fs.writeFileSync("ios/Podfile", src.replace(call, fix));
 '
 fi
 
