@@ -34,6 +34,7 @@ class ReactNativeMasksTest {
     private class Plain(context: Context) : FrameLayout(context)
     private class Svg(context: Context) : FrameLayout(context)
     private class Camera(context: Context) : View(context)
+    private class DevOverlay(context: Context) : View(context)
 
     private var managed = true
 
@@ -43,6 +44,7 @@ class ReactNativeMasksTest {
         override fun isMedia(view: View) = view is Image
         override fun isPlain(view: View) = view is Plain
         override fun isManaged(view: View) = managed
+        override fun isDevOverlay(view: View) = view is DevOverlay
     }
 
     private fun classify(view: View) = ReactNativeMasks.classify(view, types)
@@ -81,6 +83,13 @@ class ReactNativeMasksTest {
         assertEquals(HostMask.Media, classify(Camera(context)))
         managed = false
         assertNull("not a React Native view", classify(Camera(context)))
+    }
+
+    @Test
+    fun theDevelopmentOverlayIsNotBoxedAsAnUnknownLeaf() {
+        // BLE-774: React Native's full-screen DebuggingOverlay (dev builds) was masked as an image: every frame dark.
+        assertNull(classify(DevOverlay(context)))
+        assertEquals("an unknown leaf next to it still is", HostMask.Media, classify(Camera(context)))
     }
 
     @Test
