@@ -2,7 +2,6 @@
 
 ## 0.0.14
 
-<<<<<<< HEAD
 - The minimum is now React Native 0.81 and Expo SDK 54 (BLE-778), down from 0.88 and SDK 58: the peer
   dependency is `react-native >=0.81.0` (`expo` stays optional). The New Architecture must be on (0.81 still
   allows turning it off). The package builds and runs on 0.81 on Android and iOS, and the Expo config plugin
@@ -10,13 +9,11 @@
   this package): bare 0.81 needs `CLANG_CXX_LANGUAGE_STANDARD = c++17` for the `fmt` pod, and any app must
   adopt the UIScene lifecycle or iOS 27 traps at launch (Expo 54 uses precompiled React Native and needs
   no `fmt` change). `react-native-screens` 4.30.x fails codegen on 0.81; 4.16.x works.
-
 - Legacy architecture (BLE-775, Android and iOS): the package supports the New Architecture only. An app that runs the
   legacy architecture (no Fabric, not bridgeless) now gets one `console.error` from `Tugboat.start` and capture does
   not start; every other call is a no-op. `<Tugboat.Sensitive>`, `<Tugboat.ListItem>` and
   `Tugboat.CellRenderer` render a plain `View` with their props (`style`, `testID`, `onLayout`), so the app's UI is not broken (before, the native view failed
   silently with `Could not find generated setter` and the screen rendered wrongly). No legacy support is added.
-=======
 - Android: React Native's development overlay is no longer masked (BLE-774). A development build (JavaScript
   from Metro) renders a full-screen `DebuggingOverlay` that the "unknown React Native view" rule masked as an
   image, so every captured frame was a uniform dark fill (`mode: "precise"`, no reasons). It affected 0.81 and
@@ -25,7 +22,9 @@
 - Android: React Native 0.81 joins the verified minors (`ReactNativeMasks.kt`, `src/maskVersion.ts`): the mask
   lab passes 11 of 11 steps on a Nokia 5.4 (`internal/docs/lab/rn-masks/android-nokia-5-4-rn-0-81/`). iOS
   stays on 0.88 until its lab runs on 0.81, and `peerDependencies` still says `>=0.88.0`.
->>>>>>> origin/chinmay/ble-774-rn-081-android-frames-are-dark-with-precise
+- iOS: React Native 0.81 is on the verified list for masks (BLE-777). On a simulator the mask lab, the text input
+  lab, text and image masks and taps pass on 0.81.6, so `<Tugboat.Sensitive>` is masked precisely and the app view is
+  no longer masked whole there. The package still requires `react-native >=0.88.0`, and Android is unchanged.
 - The fingerprint schema is now `8` (BLE-757). The React Native path grammar ships under schema 8, and the
   data-derived `testID` filter floor is frozen for schema 8. Fingerprint aliases and findings from builds
   with an earlier React Native package (schema 7 paths such as `ViewGroup` tokens) do not carry over; corpora

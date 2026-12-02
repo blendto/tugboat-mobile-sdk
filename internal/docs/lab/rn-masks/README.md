@@ -112,3 +112,9 @@ Measured on the Nokia, Metro build, a tap after the first render, share of the f
 (0.81.6 with the fix: frames of 207k px and 132k px, 17845 and 12187 px of mask fill.) The first frames of a
 Metro build (before JavaScript has rendered) are the blank window, a uniform `#303030`: real pixels, not a
 mask, and the same with and without the fix. They are the surface of an app that has drawn nothing yet.
+
+## iOS on React Native 0.81 (BLE-777, 2026-12-02)
+
+The same iOS lab ran on React Native 0.81.6 with `81` in the Swift `verifiedMinors`: Mask lab 15 of 15, text input lab
+5 of 5, text and image masked, taps recorded. See `ios-simulator-rn081/`. A static screen posting no frames after its
+launch frames is by design. Simulator only; a device run is still owed.
