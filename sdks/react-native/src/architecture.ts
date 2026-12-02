@@ -13,5 +13,17 @@ export function isNewArchitecture(globals: object | null | undefined): boolean {
 
 export const LEGACY_ARCHITECTURE_ERROR =
   '[Tugboat] This app runs the React Native legacy architecture, which @tugboat-ai/react-native does not support: ' +
-  'capture is not started (nothing is recorded) and <Tugboat.Sensitive> renders its children as a plain fragment. ' +
+  'capture is not started (nothing is recorded) and <Tugboat.Sensitive> and <Tugboat.ListItem> render a plain View with their props. ' +
   'Enable the New Architecture (`newArchEnabled=true` in android/gradle.properties; `RCT_NEW_ARCH_ENABLED=1 pod install` on iOS).';
+
+/**
+ * What `Tugboat.Sensitive` and `Tugboat.ListItem` render: `native` (the native view), `view` (a plain
+ * `View` that keeps the props, on the legacy architecture) or `fragment` (children only, on a platform
+ * that is neither Android nor iOS).
+ */
+export type ViewMode = 'native' | 'view' | 'fragment';
+
+export function viewMode(platformSupported: boolean, legacyArchitecture: boolean): ViewMode {
+  if (!platformSupported) return 'fragment';
+  return legacyArchitecture ? 'view' : 'native';
+}

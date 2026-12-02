@@ -12,7 +12,7 @@ npm install @tugboat-ai/react-native
 ```
 
 React Native 0.88 or later, New Architecture only. On the legacy architecture `Tugboat.start` logs one
-error and nothing is captured; `Tugboat.Sensitive` and `Tugboat.ListItem` render as plain views so the app still works. The native Android SDKs
+error and nothing is captured; `Tugboat.Sensitive` and `Tugboat.ListItem` render as plain `View`s with their props so the app still works. The native Android SDKs
 (`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central) come in
 as dependencies of the package. On iOS the package carries its own native code (the
 Swift host, the session engine and the capture runtime) and compiles it with your app,

@@ -4,8 +4,8 @@
 
 - Legacy architecture (BLE-775, Android and iOS): the package supports the New Architecture only. An app that runs the
   legacy architecture (no Fabric, not bridgeless) now gets one `console.error` from `Tugboat.start` and capture does
-  not start; every other call is a no-op. `<Tugboat.Sensitive>` renders its children and `<Tugboat.ListItem>` /
-  `Tugboat.CellRenderer` render a plain `View`, so the app's UI is not broken (before, the native view failed
+  not start; every other call is a no-op. `<Tugboat.Sensitive>`, `<Tugboat.ListItem>` and
+  `Tugboat.CellRenderer` render a plain `View` with their props (`style`, `testID`, `onLayout`), so the app's UI is not broken (before, the native view failed
   silently with `Could not find generated setter` and the screen rendered wrongly). No legacy support is added.
 - The fingerprint schema is now `8` (BLE-757). The React Native path grammar ships under schema 8, and the
   data-derived `testID` filter floor is frozen for schema 8. Fingerprint aliases and findings from builds
