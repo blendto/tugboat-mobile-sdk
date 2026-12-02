@@ -120,3 +120,9 @@ The same iOS lab ran on React Native 0.81.6 with `81` in the Swift `verifiedMino
 launch frames is by design. Simulator only; a device run is still owed.
 
 Why the Metro dev overlay is not boxed on iOS 0.81 (by reading the code, not a separate run): `RCTDebuggingOverlayComponentView` sets `self.contentView = _overlay`, a `RCTDebuggingOverlay`, and `RCTViewComponentView` adds that as a subview, so the view is not childless and `isUnknownLeaf` in `ios/ReactNativeMasks.swift` (which needs `subviews.isEmpty`) never matches it; the inner `RCTDebuggingOverlay` is a plain `UIView`, not an `RCTViewComponentView`, so no rule applies to it either. Re-check this case if the unknown-leaf rule changes.
+
+## Mask levels on Android (BLE-780, 2026-12-03)
+
+`allText` and `sensitiveInputsOnly` on React Native 0.88 and 0.81, Nokia 5.4: every level passes
+(0.88: 14 of 14 at each level, 0.81: 3 of 3). See `android-nokia-5-4-levels/README.md`; frames and
+`results.json` are in `android-nokia-5-4-levels-rn-0-88/` and `android-nokia-5-4-levels-rn-0-81/`.

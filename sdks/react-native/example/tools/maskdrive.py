@@ -206,11 +206,13 @@ def open_lab(run, name):
     run.step(name, tap("Mask lab"), {"cyan": "present", "magenta": "absent"})
 
 
-def level_lab_steps(run, level):
+def level_lab_steps(run, level, check_current=False):
     expect = level_expect(level)
     # Fail closed at every level: a mark expected and never created masks the React root view whole.
     closed = {c: "absent" for c in LEVEL_COLOURS}
-    run.step(f"level lab at {level}", lambda: None, expect, level_lab=True)
+    if check_current:
+        # The first frame after a launch can come before the image has decoded: look at the next one.
+        run.step(f"level lab at {level}", tap("Release missing mark"), expect, level_lab=True)
     run.step(f"level lab at {level}: fail closed, a mark expected and no native view", tap("Expect missing mark"), closed,
              level_lab=True)
     run.step(f"level lab at {level}: mark released", tap("Release missing mark"), expect, level_lab=True)
@@ -235,7 +237,7 @@ def main():
 
     if a.single_screen:
         launch()
-        level_lab_steps(run, a.level)
+        level_lab_steps(run, a.level, check_current=True)
         finish(a, run)
         return
 
