@@ -265,7 +265,7 @@ Network:
 ## React Native 0.81 and Xcode 27
 
 React Native 0.81 (Expo SDK 54) is the lowest supported version; 0.81 and 0.88 are the
-ones tested. Three notes for apps on it. The first two are not caused by this package:
+ones tested. Notes for apps on it. The iOS ones are not caused by this package:
 a stock app without it fails the same way on Xcode 27 and iOS 27.
 
 - **Xcode 27, bare React Native 0.81:** the `fmt` pod fails to build with `call to consteval
@@ -284,8 +284,49 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   end
   ```
 
-  Expo SDK 54 builds React Native from precompiled binaries on iOS, so it needs no change
-  (unless `ios.buildReactNativeFromSource` is `true`, which takes the bare path).
+  Expo SDK 54 builds React Native from precompiled binaries on iOS, so it does not need the
+  `fmt` change (unless `ios.buildReactNativeFromSource` is `true`, which takes the bare path).
+- **Xcode 27, Expo SDK 54 (and bare 0.81):** pods such as `SDWebImage` still declare iOS 9.0 as
+  their deployment target, which Xcode 27 rejects (it supports 15.0 and up). Raise it in the
+  `post_install` of the `Podfile`, after the `react_native_post_install(...)` call:
+
+  ```ruby
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |c|
+      c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+    end
+  end
+  ```
+
+  In Expo the `Podfile` is generated, so a hand edit is lost on `npx expo prebuild --clean`.
+  `expo-build-properties` does not help: its `ios.deploymentTarget` only sets the `platform :ios`
+  line, not each pod. To keep the fix, add a small local config plugin (`plugins/pods-ios-target.js`,
+  listed in `app.json` `plugins` after `@tugboat-ai/react-native`) that patches the `Podfile`
+  at prebuild:
+
+  ```js
+  const { withDangerousMod } = require('@expo/config-plugins');
+  const fs = require('fs');
+  const path = require('path');
+
+  const FIX = `
+      installer.pods_project.targets.each do |target|
+        target.build_configurations.each do |c|
+          c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        end
+      end`;
+
+  module.exports = (config) =>
+    withDangerousMod(config, ['ios', (cfg) => {
+      const file = path.join(cfg.modRequest.platformProjectRoot, 'Podfile');
+      const src = fs.readFileSync(file, 'utf8');
+      if (src.includes('IPHONEOS_DEPLOYMENT_TARGET')) return cfg; // already patched
+      const call = /react_native_post_install\([\s\S]*?\n\s*\)/;
+      if (!call.test(src)) throw new Error('Podfile has no react_native_post_install call');
+      fs.writeFileSync(file, src.replace(call, (m) => m + FIX));
+      return cfg;
+    }]);
+  ```
 - **iOS 27, any app from a React Native 0.81 or Expo 54 template:** the app crashes at
   launch (`EXC_BREAKPOINT` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`)
   until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
