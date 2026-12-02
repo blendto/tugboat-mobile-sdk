@@ -125,10 +125,10 @@ object Tugboat {
         SinkLedger.process.resetForTests()
     }
 
-    /** JVM tests only: replaces [JniEngineTransport.open] for [start]. */
     /** The level the next session starts with (tests only). */
     internal val maskLevelForTesting: MaskLevel? get() = config?.maskLevel
 
+    /** JVM tests only: replaces [JniEngineTransport.open] for [start]. */
     internal var openTransportForTesting: (() -> EngineTransport?)? = null
 
     /** The running session's evidence path; written under [lock] (or on the main thread by tests), read from any. */
