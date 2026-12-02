@@ -13,6 +13,10 @@
   `animating`). A host classifier's `Text` and `Media` answers follow the level like a `TextView` and an
   `ImageView`. Compose regions (`tugboat-compose`) are not affected by the level in this release: they
   mask as at `AllTextAndMedia`. The level is read from `TugboatConfig.maskLevel` at `start`.
+- `TugboatAdapters.restartWithMaskLevel(level)` (`@JvmStatic`, for the React Native adapter): `restart()` that
+  also sets the level the new session masks at. A second `start` is ignored, so a React Native reload that
+  asked for another level kept the first one; the adapter now applies the newest. No change for apps that do
+  not call it.
 
 ## 0.1.5
 

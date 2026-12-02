@@ -511,11 +511,11 @@ segment (whatever `testID` you give it) and never changes a target's fingerprint
 
 ## Mask level
 
-`Tugboat.start({ maskLevel })` (Android; iOS follows): `'allTextAndMedia'` (default), `'allText'` (all text and
+`Tugboat.start({ maskLevel })` (Android and iOS): `'allTextAndMedia'` (default), `'allText'` (all text and
 inputs; images visible) or `'sensitiveInputsOnly'` (secure inputs only: `secureTextEntry`, email and phone
 keyboards, visible password). Web views, surfaces (video, camera, maps drawn into a `SurfaceView` or
 `TextureView`), `<Tugboat.Sensitive>` marks and the fail-closed rules are masked at every level. An unknown value
-is `'allTextAndMedia'`, with one warning. The levels are defined in
+is `'allTextAndMedia'`, with one warning. After a reload the level of the newest `start` applies. The levels are defined in
 `docs/architecture/native-capture-contracts.md` ("Levels"). The mask lab runs at all three
 (`internal/docs/lab/rn-masks/`).
 

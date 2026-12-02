@@ -11,10 +11,11 @@ pixels of three saturated colours:
 Needs: the collector running (`python3 tool/dev/capture-collector/capture_collector.py --port P --out OUT serve`),
 `adb reverse tcp:3000 tcp:P`, and macOS `sips` (JPEG to BMP; no image library needed).
 
-  maskdrive.py --out OUT --evidence DIR [--serial S] [--pkg P] [--level LEVEL] [--single-screen]
+  maskdrive.py --out OUT --evidence DIR [--serial S] [--pkg P] [--level LEVEL] [--port PORT] [--single-screen]
 
 `--level` (allTextAndMedia, allText or sensitiveInputsOnly) launches the app with
-`tugboat-lab://start?maskLevel=LEVEL` (`src/tugboat.ts` reads it) and, after the navigation lab, runs the mask
+`tugboat-lab://start?maskLevel=LEVEL&collectorPort=PORT` (`src/tugboat.ts` reads it; `--port` is the
+collector's port when 3000 is taken) and, after the navigation lab, runs the mask
 level lab (`src/screens/MaskLevelLabScreen.tsx`): text, image, plain/secure/email/phone inputs and a mark,
 each its own colour, checked against what the level must hide. `--single-screen` is for an app whose only
 screen is that lab (a bare React Native 0.81 app): the navigation lab is skipped. Without `--level` the
@@ -181,6 +182,7 @@ def key_back():
 
 
 LEVEL = None
+PORT = None
 
 
 def launch_component():
@@ -196,7 +198,7 @@ def launch():
     else:
         # An explicit component with a VIEW intent: the app reads the level from the launch URL (src/tugboat.ts).
         adbdrive.adb("shell", "am", "start", "-n", launch_component(), "-a", "android.intent.action.VIEW",
-                     "-d", f"'tugboat-lab://start?maskLevel={LEVEL}'")
+                     "-d", f"'tugboat-lab://start?maskLevel={LEVEL}" + (f"&collectorPort={PORT}" if PORT else "") + "'")
     time.sleep(8)
 
 
@@ -215,16 +217,17 @@ def level_lab_steps(run, level):
 
 
 def main():
-    global LEVEL
+    global LEVEL, PORT
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--evidence", required=True)
     ap.add_argument("--serial", default=adbdrive.SERIAL)
     ap.add_argument("--pkg", default=adbdrive.PKG)
     ap.add_argument("--level", choices=LEVELS)
+    ap.add_argument("--port", help="collector port to configure the app with (default: the app's 3000)")
     ap.add_argument("--single-screen", action="store_true")
     a = ap.parse_args()
-    adbdrive.SERIAL, adbdrive.PKG, LEVEL = a.serial, a.pkg, a.level
+    adbdrive.SERIAL, adbdrive.PKG, LEVEL, PORT = a.serial, a.pkg, a.level, a.port
     if a.single_screen and a.level is None:
         ap.error("--single-screen needs --level")
     os.makedirs(a.evidence, exist_ok=True)

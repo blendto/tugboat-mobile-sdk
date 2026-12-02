@@ -187,13 +187,14 @@ Two terms, defined for every toolkit:
   a URI, a file path, memory or the network is not a bundled asset. An image
   whose source cannot be told is not a bundled asset.
 
-Outside Flutter, three levels are implemented, on Android only: `allTextAndMedia`
-(the default), `allText` and `sensitiveInputsOnly`. The Kotlin `MaskLevel`
-enum and React Native's `maskLevel` have those three; the Swift enum has
-`allTextAndMedia` only until its sibling change lands. A new level reaches a
-native SDK only through a contract change that names it here first.
+Outside Flutter, three levels are implemented, on Android and iOS:
+`allTextAndMedia` (the default), `allText` and `sensitiveInputsOnly`. The Kotlin
+`MaskLevel` enum, the Swift `TugboatConfig.MaskLevel` enum and React Native's
+`maskLevel` have those three. A new level reaches a native SDK only through a
+contract change that names it here first.
 
-What a narrower level leaves visible, on Android:
+What a narrower level leaves visible (Android and iOS alike; each toolkit reads
+the secure-input rule from its own input traits):
 
 - `allText` masks the `text` dimension: every rendered text and every
   editable field. Images, and a childless view the adapter does not know,
@@ -212,11 +213,18 @@ Flutter `explicitOnly` level is the one place a surface is not classified at
 all (Difference 2), because Flutter cannot see into one either.
 
 A React Native config parses its level from a string. The parse point is
-`parseMaskLevel` in `sdks/react-native/src/maskLevel.ts`, and the native
+`parseMaskLevel` in `sdks/react-native/src/maskLevel.ts`, and each native
 host repeats it: a value that is not one of the three names, exactly (a
 different case, a Flutter-only level, a wrong type), becomes
-`allTextAndMedia`, never a narrower level. Tests check this in JavaScript
-and in the Android host.
+`allTextAndMedia`, never a narrower level. Tests check this in JavaScript,
+in the Android host and in the iOS host.
+
+**A reload applies the newest level.** A React Native reload recreates the
+JavaScript context and runs `Tugboat.start` again. The native SDK keeps its
+first config (a second `start` is ignored), but the level in the newest start
+config applies from the session the reload begins, and to every later one,
+whether it is narrower or wider than the first. Nothing else of the config
+changes on a reload.
 
 A level's classification gaps are violations, not permitted residuals:
 content a level says it masks, but the adapter does not classify (see
@@ -376,7 +384,7 @@ nothing the model lacks:
 
 | Model | Flutter | Views | Compose | SwiftUI | React Native |
 | --- | --- | --- | --- | --- | --- |
-| `MaskLevel` | `TugboatReplayConfig.screenshotMaskLevel`, all six levels | `TugboatConfig.maskLevel`: `AllTextAndMedia` (default), `AllText`, `SensitiveInputsOnly` | same config as Views (Compose hosts are fail-closed at every level) | `TugboatConfig.maskLevel`, `.allTextAndMedia` only | `Tugboat.start({ maskLevel })`: `'allTextAndMedia'` (default), `'allText'`, `'sensitiveInputsOnly'` on Android; iOS reads `allTextAndMedia` only; read by the native hosts |
+| `MaskLevel` | `TugboatReplayConfig.screenshotMaskLevel`, all six levels | `TugboatConfig.maskLevel`: `AllTextAndMedia` (default), `AllText`, `SensitiveInputsOnly` | same config as Views (Compose hosts are fail-closed at every level) | `TugboatConfig.maskLevel`: `.allTextAndMedia` (default), `.allText`, `.sensitiveInputsOnly` | `Tugboat.start({ maskLevel })`: `'allTextAndMedia'` (default), `'allText'`, `'sensitiveInputsOnly'`; read by the native hosts on Android and iOS |
 | `text`, `media` at `allTextAndMedia` | `RenderParagraph`, `EditableText`, `RenderImage` | every text view, `ImageView`, `VideoView` | `WholeHost`: whole host. `SemanticsBestEffort`: text, editable text, `Role.Image`, content descriptions | text layers, UIKit text, images; allowlisted layers | React Native's text, input and image views by type (Android: `ReactCompoundView`, `ReactEditText`, `ReactImageView`, and the platform's `TextView` and `ImageView`; iOS: `RCTParagraphComponentView`, `RCTImageComponentView`, UIKit text) |
 | surfaces the SDK cannot see into | not classified (Difference 2) | `WebView`, `SurfaceView`, `TextureView` boxed, at every level | `AndroidView` interop bounds | web views, representables, renderers boxed | a childless view it does not know (`react-native-svg`, a map) boxed as media (not at `allText` or `sensitiveInputsOnly`); the platform's web views and surfaces boxed, at every level |
 | `sensitive` override | `TugboatSensitive`, `.tugboatSensitive()` | `View.tugboatSensitive()` | `Modifier.tugboatSensitive()` | `.tugboatSensitive()` | `<Tugboat.Sensitive>` |

@@ -103,8 +103,7 @@ innermost. See the README, "Expo".
 Screenshots are masked **before** they leave native code. React Native text,
 text inputs (a `secureTextEntry` field included) and images are masked by
 default (`allTextAndMedia`), with nothing to set *(0.0.14 classifies them by view
-type on Android)*. To see more of the screen in replays, set `maskLevel` *(0.0.15, Android;
-iOS follows)*:
+type on Android)*. To see more of the screen in replays, set `maskLevel` *(0.0.15, Android and iOS)*:
 
 ```ts
 Tugboat.start({ /* ... */ maskLevel: 'allText' });
