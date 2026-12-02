@@ -2,6 +2,9 @@
 
 ## 0.0.14
 
+- iOS: React Native 0.81 is on the verified list for masks (BLE-777). On a simulator the mask lab, the text input
+  lab, text and image masks and taps pass on 0.81.6, so `<Tugboat.Sensitive>` is masked precisely and the app view is
+  no longer masked whole there. The package still requires `react-native >=0.88.0`, and Android is unchanged.
 - The fingerprint schema is now `8` (BLE-757). The React Native path grammar ships under schema 8, and the
   data-derived `testID` filter floor is frozen for schema 8. Fingerprint aliases and findings from builds
   with an earlier React Native package (schema 7 paths such as `ViewGroup` tokens) do not carry over; corpora
