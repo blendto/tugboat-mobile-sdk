@@ -239,6 +239,7 @@ internal class TugboatRuntime private constructor(
                 sink = FactSink { batch -> engineHost.withHost { it.postBatch(batch) } },
                 gesture = gesture,
                 postNavigationFacts = true,
+                maskLevel = config.maskLevel,
                 emitSceneInventory = config.emitSceneInventory,
             )
             val surfaces = SurfaceReporter { input ->

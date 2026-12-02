@@ -3,6 +3,7 @@ package com.tugboat.android.views.mask
 import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
+import com.tugboat.android.MaskLevel
 import com.tugboat.android.adapter.HostMask
 import com.tugboat.android.adapter.TugboatAdapterApi
 import com.tugboat.android.adapter.TugboatAdapters
@@ -21,7 +22,7 @@ import com.tugboat.android.views.region.Regions
  * mask source applies. Rectangles are normalized to the decor view. The same
  * walk hashes the visible structure ([StructureHasher]).
  */
-internal class MaskWalk(private val decor: View) {
+internal class MaskWalk(private val decor: View, private val level: MaskLevel = MaskLevel.AllTextAndMedia) {
     val rects = ArrayList<MaskRect>()
     private val reasons = HashSet<MaskCoverageReason>()
     private val structure = StructureHasher(decor.width, decor.height)
@@ -52,7 +53,7 @@ internal class MaskWalk(private val decor: View) {
         val regionMasks = region?.let { RegionHost(view, it) }?.let(::regionMasks)
         val host = if (region == null) hostMask(view) else null
         if (host == HostMask.WholeFrame) return failFrame()
-        val source = if (region == null) WindowMasks.sourceOf(view) ?: hostSource(host) else null
+        val source = if (region == null) WindowMasks.sourceOf(view, level) ?: hostSource(host, view) else null
         val isSource = source != null || regionMasks is RegionMasks.WholeHost
         val bounds = if (isSource || marked) ViewGeometry.boundsIn(decor, view) else null
         val step = SensitiveRects.step(marked, isSource, bounds, cover)
@@ -104,10 +105,15 @@ internal class MaskWalk(private val decor: View) {
         }
     }
 
-    private fun hostSource(host: HostMask?): MaskSource? =
+    /**
+     * The mask source for a host answer at [level]. `Text` and `Media` follow the level, as a `TextView`
+     * and an `ImageView` do; `WholeView` (the root view, an unverified version or a missing mark) never does.
+     */
+    private fun hostSource(host: HostMask?, view: View): MaskSource? =
         when (host) {
-            HostMask.Text -> MaskSource.Text
-            HostMask.Media, HostMask.WholeView -> MaskSource.Media
+            HostMask.Text -> if (WindowMasks.masksText(view, level)) MaskSource.Text else null
+            HostMask.Media -> if (level == MaskLevel.AllTextAndMedia) MaskSource.Media else null
+            HostMask.WholeView -> MaskSource.Media
             else -> null
         }
 

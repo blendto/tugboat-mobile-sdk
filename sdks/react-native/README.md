@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.14 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.15 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -332,7 +332,7 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
   and a `SceneDelegate` that creates the window. Expo 54 needs this too.
 - **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
-- **Android:** needs `tugboat-android` 0.1.5 and `tugboat-okhttp` 0.1.2 from Maven Central,
+- **Android:** needs `tugboat-android` 0.1.6 and `tugboat-okhttp` 0.1.2 from Maven Central,
   which this version pins (see "Android"). At the time of writing neither is published there yet: both must be
   on Maven Central before this version is released to npm, or an Android build cannot resolve them.
 
@@ -393,7 +393,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.14 (Android unless noted):
+Known gaps in 0.0.15 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -452,7 +452,7 @@ Known gaps in 0.0.14 (Android unless noted):
   this package is not tested on (anything but 0.81 and 0.88), so an untested version records
   blank frames until a release adds it. `Tugboat.start` and the native module log one
   warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
-  the app view is masked whole"). Needs `tugboat-android` 0.1.5.
+  the app view is masked whole"). Needs `tugboat-android` 0.1.6.
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
 

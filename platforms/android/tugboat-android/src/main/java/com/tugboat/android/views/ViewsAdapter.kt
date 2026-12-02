@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.view.Window
 import androidx.annotation.VisibleForTesting
+import com.tugboat.android.MaskLevel
 import com.tugboat.android.host.HostClock
 import com.tugboat.android.host.SceneWatchSink
 import com.tugboat.android.host.SystemHostClock
@@ -66,6 +67,8 @@ internal class ViewsAdapter(
      * TODO(ADR 0009 phase 3d): default to true once the engine accepts `navigation`.
      */
     private val postNavigationFacts: Boolean = false,
+    /** `TugboatConfig.maskLevel`: what [masks] covers. */
+    private val maskLevel: MaskLevel = MaskLevel.AllTextAndMedia,
     /** `TugboatConfig.emitSceneInventory`: [onCapturedFrame] emits `scene.inventory` ([SceneInventoryEmitter]). */
     private val emitSceneInventory: Boolean = false,
     /** Told at the start of each scene inventory walk; a seam for tests. */
@@ -181,9 +184,9 @@ internal class ViewsAdapter(
         windowCallbacksRegistered = false
     }
 
-    /** Mask rectangles for [window] under `allTextAndMedia`; called on the main thread per `capture.request`. */
+    /** Mask rectangles for [window] at [maskLevel]; called on the main thread per `capture.request`. */
     fun masks(window: Window): WindowMaskResult {
-        val masks = WindowMasks.compute(window)
+        val masks = WindowMasks.compute(window, maskLevel)
         val activity = window.context as? Activity ?: return masks
         val session = sessions[activity] ?: return masks
         return if (session.overlayAtCapture(window)) masks.withOverlayWindow() else masks

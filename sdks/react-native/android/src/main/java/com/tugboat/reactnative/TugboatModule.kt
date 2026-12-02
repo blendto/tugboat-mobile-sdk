@@ -58,7 +58,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
                 ),
                 app = appInfo,
                 enabled = config.bool("enabled", false),
-                // maskLevel is not read: only allTextAndMedia exists, and it is the default.
+                // An unknown or missing level is allTextAndMedia (`MaskLevels`); JavaScript sends a checked name.
+                maskLevel = MaskLevels.parse(config.string("maskLevel")),
                 captureFocusChanges = config.bool("captureFocusChanges", false),
                 captureSystemInput = config.bool("captureSystemInput", false),
                 captureDiagnostics = config.bool("captureDiagnostics", false),
