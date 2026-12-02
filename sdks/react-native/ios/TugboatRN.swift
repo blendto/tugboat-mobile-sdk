@@ -94,6 +94,7 @@ public final class TugboatRN: NSObject {
         collector: .init(baseURL: baseUrl, apiKey: apiKey),
         app: appInfo,
         enabled: (config["enabled"] as? Bool) ?? false,
+        maskLevel: maskLevel(config["maskLevel"]),
         captureFocusChanges: (config["captureFocusChanges"] as? Bool) ?? false,
         captureDiagnostics: (config["captureDiagnostics"] as? Bool) ?? false,
         // JavaScript names every screen with setScreen; no view controller is a route.
@@ -226,6 +227,17 @@ public final class TugboatRN: NSObject {
     if !hosts.isEmpty, !hosts.contains((url.host ?? "").lowercased()) { return nil }
     let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
     return patterns.route(path.isEmpty ? "/" : path)
+  }
+
+  /// `maskLevel` from `start`'s config. Any value but the two narrower level names (absent, another
+  /// type, a misspelling, a level this platform does not implement) is `allTextAndMedia`: an unknown
+  /// value never selects a narrower level.
+  static func maskLevel(_ value: Any?) -> TugboatConfig.MaskLevel {
+    switch value as? String {
+    case "allText": return .allText
+    case "sensitiveInputsOnly": return .sensitiveInputsOnly
+    default: return .allTextAndMedia
+    }
   }
 
   // MARK: React Native views

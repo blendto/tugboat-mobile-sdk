@@ -188,5 +188,17 @@ public struct TugboatConfig {
     /// representables, renderers); the whole frame when the screen cannot
     /// be enumerated with confidence.
     case allTextAndMedia
+    /// Text only: every text view and every editable field. Images and views
+    /// the SDK does not classify are not masked. Content the SDK cannot see
+    /// into (web views, representables, renderers) and `.tugboatSensitive`
+    /// marks stay masked, as does the whole frame when the screen cannot be
+    /// enumerated with confidence.
+    case allText
+    /// Secure inputs only: a text field or text view with `isSecureTextEntry`,
+    /// an email or phone `keyboardType`, or an email, phone or password
+    /// `textContentType`. Other text and images are not masked. The same
+    /// content as `allText` stays masked: what the SDK cannot see into,
+    /// sensitive marks and the whole-frame fallbacks.
+    case sensitiveInputsOnly
   }
 }

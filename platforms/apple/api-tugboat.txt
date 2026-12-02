@@ -125,6 +125,8 @@ public struct TugboatConfig
     public init(name: String, version: String, buildNumber: String, appId: String, installationId: String = "")
   public enum MaskLevel
     case allTextAndMedia
+    case allText
+    case sensitiveInputsOnly
 
 ## Public/TugboatLifecycleState.swift
 public enum TugboatLifecycleState: String, Sendable
