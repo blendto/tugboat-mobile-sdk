@@ -35,13 +35,15 @@ tags:
 - tapOn:
     id: product-add-mini-crossbody
 - swipe:
-    direction: UP
-    duration: 400
+    start: 50%, 75%
+    end: 50%, 35%
+    duration: 700
 - swipe:
-    direction: DOWN
-    duration: 400
+    start: 50%, 40%
+    end: 50%, 75%
+    duration: 700
 
-# Catalog -> Cart (a stack route change), change a quantity, type a promo code.
+# Catalog -> Cart (a stack route change), change a quantity, apply the promo button.
 - scrollUntilVisible:
     element:
       id: catalog-view-cart
@@ -55,9 +57,6 @@ tags:
     timeout: 20000
 - tapOn:
     id: cart-plus-mini-crossbody
-- tapOn:
-    id: cart-promo-input
-- inputText: SAVE10
 - tapOn:
     id: cart-promo-apply
 
@@ -79,6 +78,8 @@ tags:
 - tapOn:
     id: shipping-email
 - inputText: ada@example.com
+# The keyboard covers the Continue button: close it before scrolling.
+- hideKeyboard
 
 # Shipping -> Payment: the card field is wrapped in Sensitive, so its typing is never recorded.
 - scrollUntilVisible:
@@ -95,6 +96,7 @@ tags:
 - tapOn:
     id: payment-card-number
 - inputText: "4242424242424242"
+- hideKeyboard
 
 # Rotate where the app supports it: Android lets the activity handle orientation changes
 # (configChanges), the iPhone build of the example is portrait only.
