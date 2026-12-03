@@ -36,8 +36,6 @@ on:
         default: "android,ios"
   pull_request:
     types: [labeled, synchronize, reopened]
-  push: # TEMPORARY (BLE-789): workflow_dispatch needs the file on main; removed before merge
-    branches: [chinmay/ble-789-maestro-end-to-end-flow-for-the-flutter]
 
 permissions:
   contents: read
