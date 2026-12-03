@@ -260,6 +260,8 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Maestro flow and collector check
         env:
+          # The first start of Maestro's XCTest driver on a fresh runner took over 2.5 minutes.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "900000"
           SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
         run: bash tool/ci/run-rn-e2e.sh ios --app "$RUNNER_TEMP/app/RnExample.app" --device "$SIMULATOR_UDID" --out "$RUNNER_TEMP/rn-e2e-ios"
       - name: Upload the collector output, Maestro report and screenshots

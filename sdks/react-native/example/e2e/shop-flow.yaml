@@ -33,7 +33,7 @@ tags:
 - tapOn:
     id: catalog-toggle-view
 - tapOn:
-    id: product-add-canvas-weekender
+    id: product-add-mini-crossbody
 - swipe:
     direction: UP
     duration: 400
@@ -51,10 +51,10 @@ tags:
     id: catalog-view-cart
 - extendedWaitUntil:
     visible:
-      id: cart-plus-canvas-weekender
+      id: cart-plus-mini-crossbody
     timeout: 20000
 - tapOn:
-    id: cart-plus-canvas-weekender
+    id: cart-plus-mini-crossbody
 - tapOn:
     id: cart-promo-input
 - inputText: SAVE10
