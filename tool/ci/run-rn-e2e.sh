@@ -101,6 +101,8 @@ mkdir -p "$out/maestro"
   --test-output-dir "$out/maestro" --debug-output "$out/maestro/debug" 2>&1 | tee "$out/maestro.log"
 flow_rc=${PIPESTATUS[0]}
 
+if [ "$platform" = android ]; then adb -s "$device" logcat -d -t 3000 > "$out/logcat.txt" 2>&1; fi
+
 # Let the last batch arrive, then stop the app so nothing is still in flight.
 sleep 3
 if [ "$platform" = android ]; then adb -s "$device" shell am force-stop "$pkg" >/dev/null 2>&1

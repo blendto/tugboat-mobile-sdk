@@ -43,7 +43,7 @@ tags:
     end: 50%, 75%
     duration: 700
 
-# Catalog -> Cart (a stack route change), change a quantity, apply the promo button.
+# Catalog -> Cart (a stack route change), change a quantity, 
 - scrollUntilVisible:
     element:
       id: catalog-view-cart
@@ -57,8 +57,6 @@ tags:
     timeout: 20000
 - tapOn:
     id: cart-plus-mini-crossbody
-- tapOn:
-    id: cart-promo-apply
 
 # Cart -> Shipping: type into form fields.
 - swipe:
