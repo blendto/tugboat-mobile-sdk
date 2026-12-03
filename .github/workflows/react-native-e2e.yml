@@ -35,6 +35,8 @@ on:
         default: "android,ios"
   pull_request:
     types: [labeled, synchronize, reopened]
+  push: # TEMPORARY (BLE-697): workflow_dispatch needs the file on main; removed before merge
+    branches: [chinmay/ble-697-scripted-end-to-end-device-flows-maestro-for]
 
 permissions:
   contents: read
