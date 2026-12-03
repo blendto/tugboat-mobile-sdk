@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext only to localhost, for the capture collector of the scripted end-to-end run
+     (adb reverse tcp:3000; see ../../e2e/README.md). Everything else must be HTTPS. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../e2e.dart';
+
 class BrowseScreen extends StatefulWidget {
   const BrowseScreen({super.key});
 
@@ -47,14 +49,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
             onPressed: () => setState(_expanded.clear),
             icon: const Icon(Icons.unfold_less),
             tooltip: 'Collapse all',
-          ),
+          ).e2eId('browse-collapse-all'),
           IconButton(
             onPressed: () => setState(
               () => _expanded.addAll(List.generate(_items.length, (i) => i)),
             ),
             icon: const Icon(Icons.unfold_more),
             tooltip: 'Expand all',
-          ),
+          ).e2eId('browse-expand-all'),
         ],
       ),
       body: ListView.builder(
@@ -82,7 +84,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                       _expanded.add(index);
                     }
                   }),
-                ),
+                ).e2eId('browse-item-$index'),
                 if (expanded)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
