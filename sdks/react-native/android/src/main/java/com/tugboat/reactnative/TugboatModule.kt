@@ -172,9 +172,19 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     private fun ReadableMap.string(key: String): String? =
         if (hasKey(key) && !isNull(key)) getString(key)?.takeIf { it.isNotBlank() } else null
 
-    /** The launch activity's extras, raw. No activity or no extras is "off"; never throws. */
+    /**
+     * The launch activity's extras, raw. No extras is "off". No activity or intent yet (`start` ran before the host
+     * activity attached) is also "off", with one warning so an automation run can see why. Never throws.
+     */
     private fun launchExtras(): DeviceFarmLaunch = try {
-        val extras = reactApplicationContext.currentActivity?.intent?.extras
+        val intent = reactApplicationContext.currentActivity?.intent
+        if (intent == null && warnedNoLaunchIntent.compareAndSet(false, true)) {
+            Log.w(
+                LOG_TAG,
+                "deviceFarmOverrides is on but there is no launch activity or intent at start; the launch extras are not applied",
+            )
+        }
+        val extras = intent?.extras
         DeviceFarmLaunch.parse { name -> extras?.get(name) }
     } catch (t: Throwable) {
         Log.w(TAG, "launch extras unreadable", t)
@@ -191,6 +201,10 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     companion object {
         const val NAME = "Tugboat"
         private const val TAG = "TugboatRN"
+
+        /** The host's log tag (`TUGBOAT_LAUNCH`), so Device Farm log filters on `Tugboat` see the warning. */
+        private const val LOG_TAG = "Tugboat"
+        private val warnedNoLaunchIntent = AtomicBoolean(false)
 
         /** The module instance (JavaScript context) that last called `start`. Brownfield is out of scope. */
         private val contexts = JsContextTracker()

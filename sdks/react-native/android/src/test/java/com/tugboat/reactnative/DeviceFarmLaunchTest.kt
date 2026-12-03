@@ -43,12 +43,17 @@ class DeviceFarmLaunchTest {
         for (ok in listOf(
             "http://127.0.0.1:8080", "http://localhost:3000/", "http://10.0.2.2:9000", "http://LOCALHOST:1",
             " http://localhost ",
+            // Checked against Dart's `Uri.tryParse` + `parseLocalCollectorUrl` (Dart 3.13): all accepted.
+            "HTTP://localhost", "Http://LocalHost:8080", "http://localhost:", "http://localhost:99999",
+            "http://localhost:65536", "http://localhost:0", "http://localhost:08080", "http://@localhost",
         )) assertEquals(ok, ok.trim(), DeviceFarmLaunch.parseLocalCollectorUrl(ok))
         for (bad in listOf(
             null, "", "  ", "https://localhost:8080", "http://example.com", "http://192.168.1.5:8080",
             "http://user:pw@localhost", "http://localhost/api", "http://localhost?x=1", "http://localhost?",
             "http://localhost#f", "http://localhost:8080/v1/", "ftp://localhost", "localhost:8080", "not a url",
             "http://localhost.evil.com", "http://[::1]:8080",
+            // Dart rejects these too (null, or a host that is not local).
+            "http://localhost:80a", "http://:@localhost", "http://localhost.", "http://local host",
         )) assertNull("$bad", DeviceFarmLaunch.parseLocalCollectorUrl(bad))
     }
 
