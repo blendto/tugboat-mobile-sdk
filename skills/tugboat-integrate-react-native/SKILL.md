@@ -1,6 +1,6 @@
 ---
 name: tugboat-integrate-react-native
-description: Integrate the Tugboat capture SDK (@tugboat-ai/react-native) into a bare React Native or Expo app. Covers installing it, the Expo config plugin, the new-architecture and version requirements, the Xcode 27 build notes, starting it behind environment variables, tracking navigation (React Navigation and expo-router), screenLayout, testIDs for taps, and marking sensitive regions. Use when adding Tugboat to a React Native or Expo app.
+description: Integrate the Tugboat capture SDK (@tugboat-ai/react-native) into a bare React Native or Expo app. Covers installing it, the Expo config plugin, the new-architecture and version requirements, the Xcode 27 build notes, starting it behind environment variables, tracking navigation (React Navigation and expo-router), screenLayout, testIDs for taps, and marking sensitive regions. Also covers exploration builds for Context Graph on Android (scene inventory, Device Farm launch extras; see exploration.md), only when asked. Use when adding Tugboat to a React Native or Expo app.
 ---
 
 # Integrate Tugboat into a React Native app
@@ -244,9 +244,9 @@ if (tugboatRecording) {
   your own: it records more of what the user's customers see.
 - Exploration options (0.0.16 or later, Android only; iOS ignores them): `emitSceneInventory`,
   `explorationRunId` and `deviceFarmOverrides`. Do not set them unless the user asks for
-  Context Graph exploration runs. If they do, use `deviceFarmOverrides: __DEV__` (or a build
-  flag), never a constant `true` in a release build: with it on, another app or `adb` can
-  force capture on through launch extras.
+  Context Graph exploration runs. If they do, follow section 10 and `exploration.md`:
+  `deviceFarmOverrides: __DEV__` (or a build flag), never a constant `true` in a release
+  build: with it on, another app or `adb` can force capture on through launch extras.
 
 Done when the app builds and runs with the variables unset (no capture, no
 Tugboat warnings) and with them set.
@@ -418,7 +418,23 @@ body (except a bounded error body). Add no interceptor and no request header.
 Done when route patterns cover the app's API paths, or the report says why
 the default is acceptable.
 
-## 10. Verify
+## 10. Exploration builds (Context Graph, Android)
+
+Skip this section unless the user asks for Context Graph exploration or Device
+Farm runs. Nothing in a normal integration sets these options.
+
+- Needs package 0.0.16 or later. Android only: iOS ignores the options.
+- Add `deviceFarmOverrides: __DEV__` (or a build-time flag that is off in the
+  store build) to the `Tugboat.start` call. Never a constant `true` in release
+  code. `emitSceneInventory` and `explorationRunId` are the other two options.
+- The launch extras, the `adb` commands, the debug cleartext setting for a local
+  collector, how to verify and the known gaps are in
+  [exploration.md](exploration.md). Read it in full before editing.
+
+Done when the checklist at the end of `exploration.md` is met, or the report
+says why it was not (no device, Expo dev client unverified).
+
+## 11. Verify
 
 1. Run the app's type check, lint and tests. They must pass with the variables
    unset (capture off).
@@ -441,7 +457,7 @@ the default is acceptable.
    code.
 6. Remove temporary logs.
 
-## 11. Report
+## 12. Report
 
 Reply with:
 
@@ -456,6 +472,9 @@ Reply with:
   without a `testID`, free-text screens left unmasked, `expo/fetch` on iOS and
   custom OkHttp factories, any incumbent recorder left in place, and any
   refactor proposed but not made.
+- **Exploration** (only if asked): how `deviceFarmOverrides` is gated, the
+  commands used, what the collector received, and the known gaps and
+  unverified items from `exploration.md`.
 - **Verification**: what ran and what it showed.
 
 ## Reference
