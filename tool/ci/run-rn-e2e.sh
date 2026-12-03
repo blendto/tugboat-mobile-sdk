@@ -13,11 +13,14 @@
 # the Mac's network (http://127.0.0.1:3000), so the port must be 3000 there.
 # Writes to --out (default ./rn-e2e-out): collector/ (requests.jsonl, frames/), collector.log,
 # maestro-report.xml, maestro/ (Maestro's own output and screenshots), verify.txt.
+# Another app can reuse this script (tool/ci/run-flutter-e2e.sh does): E2E_PACKAGE is its application id and
+# E2E_VERIFY_ARGS replaces the verify-collector-run.py options below; --flow picks its flow.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-pkg=com.tugboat.rnexample
+pkg="${E2E_PACKAGE:-com.tugboat.rnexample}"
+verify_args="${E2E_VERIFY_ARGS:---min-taps 8 --min-scrolls 1 --min-routes 4 --expect-route Catalog --expect-route Cart --expect-route Shipping --expect-route Payment --min-frames 5}"
 
 usage() { sed -n '2,/^set -/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
@@ -110,10 +113,8 @@ else xcrun simctl terminate "$device" "$pkg" >/dev/null 2>&1; fi
 sleep 1
 
 log "verifying what the collector received"
-python3 -I "$here/verify-collector-run.py" "$out/collector" --platform "$platform" \
-  --min-taps 8 --min-scrolls 1 --min-routes 4 \
-  --expect-route Catalog --expect-route Cart --expect-route Shipping --expect-route Payment \
-  --min-frames 5 2>&1 | tee "$out/verify.txt"
+# shellcheck disable=SC2086 # the options are a word list on purpose
+python3 -I "$here/verify-collector-run.py" "$out/collector" --platform "$platform" $verify_args 2>&1 | tee "$out/verify.txt"
 verify_rc=${PIPESTATUS[0]}
 
 if [ "$flow_rc" -ne 0 ]; then log "FAILED: the Maestro flow exited $flow_rc"; fi
