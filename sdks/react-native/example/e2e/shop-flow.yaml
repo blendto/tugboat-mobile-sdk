@@ -61,11 +61,14 @@ tags:
     id: cart-promo-apply
 
 # Cart -> Shipping: type into form fields.
-- scrollUntilVisible:
-    element:
-      id: cart-continue-shipping
-    direction: DOWN
-    timeout: 20000
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
 - tapOn:
     id: cart-continue-shipping
 - extendedWaitUntil:
@@ -82,11 +85,18 @@ tags:
 - hideKeyboard
 
 # Shipping -> Payment: the card field is wrapped in Sensitive, so its typing is never recorded.
-- scrollUntilVisible:
-    element:
-      id: shipping-continue
-    direction: DOWN
-    timeout: 30000
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
 - tapOn:
     id: shipping-continue
 - extendedWaitUntil:
@@ -96,7 +106,6 @@ tags:
 - tapOn:
     id: payment-card-number
 - inputText: "4242424242424242"
-- hideKeyboard
 
 # Rotate where the app supports it: Android lets the activity handle orientation changes
 # (configChanges), the iPhone build of the example is portrait only.
