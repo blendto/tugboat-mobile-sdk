@@ -404,7 +404,13 @@
                 "data": {
                   "interactionSchema": 2,
                   "gesture": "tap",
-                  "route": "/b"
+                  "route": "/b",
+                  "payload": {
+                    "position": {
+                      "xNorm": 0.14563106796116504,
+                      "yNorm": 0.06557377049180328
+                    }
+                  }
                 }
               },
               "userId": null
@@ -717,7 +723,13 @@
           "data": {
             "interactionSchema": 2,
             "gesture": "tap",
-            "route": "/b"
+            "route": "/b",
+            "payload": {
+              "position": {
+                "xNorm": 0.14563106796116504,
+                "yNorm": 0.06557377049180328
+              }
+            }
           }
         },
         {

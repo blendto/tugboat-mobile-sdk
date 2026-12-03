@@ -71,6 +71,11 @@
   every tab. The marker is only read: no path segment, no kept view. React Native sends it as
   `nativeID` `tugboat-route:<route key>` (`Tugboat.screenLayout`). BLE-738.
 
+- Interactions right after a navigation keep their position (BLE-743). A tap, swipe or scroll inside the
+  route-settle window (before the new screen's `route_change` capture lands) now has `payload.position`
+  (and `endPosition`, `delta`) from the capture boundary, with no `beforeFrame`. Comes from the engine
+  (engine 0.1.2, compiled from this repository); no Kotlin API or ABI change.
+
 ## 0.1.4
 
 - `TugboatAdapters.reportNavigation(factsJson, seedsJson, focusedRoute)` and

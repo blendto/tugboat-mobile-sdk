@@ -1,3 +1,18 @@
+## 0.12.19
+
+### Changed
+
+- A tap, swipe, pan, zoom or scroll right after a navigation, before the new
+  route's capture lands (`route_change` arrives `transitionMs` plus the settle
+  delay later), had no `payload.position` (and no `endPosition` or `delta`),
+  because the position needed a frame of the new route. It is the pointer point
+  over the capture boundary, so it is now kept. `beforeFrame` stays absent
+  there; a viewer draws the position on the `afterFrame` or the route's
+  `route_change` frame. A gesture outside the boundary, or with no boundary
+  known, still has no position. Before any capture has landed there is no
+  position either, as in the engine. A contract change in captured evidence
+  (BLE-743, shared with the native engine). No fingerprint or route key change.
+
 ## 0.12.18
 
 ### Added

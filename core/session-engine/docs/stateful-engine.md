@@ -968,7 +968,10 @@ position builds on) and `maxScrollExtent` to `scroll` (sample
 reads. The [README](../README.md) is the field-level reference.
 
 Coordinates are logical pixels in the adapter's surface space. The engine
-normalises them against the provenance of the before-frame (section 8.2).
+normalises them against the provenance of the before-frame (section 8.2),
+or, when the latest frame does not belong to the pointer-down's surface (the
+route-settle window after a navigation, before the route's capture lands),
+against the capture boundary rect the engine already holds (BLE-743).
 
 **Tap evidence travels with the fact** (principle 2).
 
@@ -1011,8 +1014,12 @@ Flutter anchors carry none, so Flutter output is unchanged.
 - **Focus and system input deferral.** Publish once, after a frame with
   `completedAtMs >= atMs`, or without a frame on end, replacement, or
   background.
-- **The interaction envelope and payload rules.** No before-frame means no
-  positions, and `cancelled` has no payload.
+- **The interaction envelope and payload rules.** Positions come from a
+  frame of the pointer-down's surface, or from the capture boundary rect when
+  no such frame exists (BLE-743: a gesture inside the route-settle window keeps
+  `position`, and `endPosition` and `delta` for swipe, pan and zoom, but has no
+  `beforeFrame`). With no boundary rect, or a point outside it, there are no
+  positions. `cancelled` has no payload.
 
 ### 9.3 Subtleties the implementation must keep
 

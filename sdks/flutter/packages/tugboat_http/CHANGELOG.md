@@ -1,3 +1,10 @@
+## 0.12.19
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.19 (interactions right after a
+  navigation keep their position); its `tugboat` floor is now `^0.12.19`.
+
 ## 0.12.18
 
 ### Changed

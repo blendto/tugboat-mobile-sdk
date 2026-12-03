@@ -61,6 +61,10 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
   and no kept view, but it scopes the unnamed ordinals: what is inside a screen does not count toward the
   ordinals of views outside it. BLE-738.
 
+- Interactions right after a navigation keep their position (BLE-743): a tap, swipe or scroll inside the
+  route-settle window now has `payload.position` (and `endPosition`, `delta`) from the capture boundary, with
+  no `beforeFrame`. Comes from the engine (engine 0.1.2, compiled from this repository); no Swift API change.
+
 ## 0.1.3
 
 The final CocoaPods trunk release of `Tugboat` (it includes the 0.1.2 changes below; 0.1.2 was never
