@@ -1864,7 +1864,7 @@ PODS:
     - Yoga
   - SocketRocket (0.7.1):
     - ReactNativeDependencies
-  - TugboatReactNative (0.0.15):
+  - TugboatReactNative (0.0.16):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1886,10 +1886,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - TugboatReactNative/Engine (= 0.0.15)
-    - TugboatReactNative/ImageCore (= 0.0.15)
+    - TugboatReactNative/Engine (= 0.0.16)
+    - TugboatReactNative/ImageCore (= 0.0.16)
     - Yoga
-  - TugboatReactNative/Engine (0.0.15):
+  - TugboatReactNative/Engine (0.0.16):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1912,7 +1912,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - TugboatReactNative/ImageCore (0.0.15):
+  - TugboatReactNative/ImageCore (0.0.16):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety

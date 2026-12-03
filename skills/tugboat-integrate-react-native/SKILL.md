@@ -74,7 +74,7 @@ Done when every bullet has an answer.
   capture; importing the package does not throw there.
 - Expo needs a development build (`expo prebuild`, `expo run:android`,
   `expo run:ios` or EAS Build). **Expo Go cannot load the package.**
-- **Package version 0.0.14 or later** (0.0.15 for `maskLevel`). This skill describes 0.0.15. npm may
+- **Package version 0.0.14 or later** (0.0.15 for `maskLevel`). This skill describes 0.0.16. npm may
   still serve `0.0.11` (check `npm view @tugboat-ai/react-native version` and the
   [compatibility table](https://github.com/blendto/tugboat-flutter/blob/main/docs/releases/compatibility.md)):
   it needs React Native 0.88 / Expo SDK 58 and lacks `screenLayout`,

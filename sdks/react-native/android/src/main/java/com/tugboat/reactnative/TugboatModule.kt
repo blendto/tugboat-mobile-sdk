@@ -1,12 +1,14 @@
 package com.tugboat.reactnative
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.util.Log
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.bridge.ReadableType
 import com.facebook.react.module.annotations.ReactModule
 import com.tugboat.android.AppInfo
 import com.tugboat.android.CollectorConfig
@@ -50,15 +52,32 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         // Read at start; a later `start` in the same process changes it for paths built from then on.
         identity.testIdInPath = config.getMap("identity")?.bool("testIdInPath", true) ?: true
         ReactNativeMasks.warnIfUnverified()
+        // Opt-in (BLE-784): only `deviceFarmOverrides: true` reads the launch intent's extras, as Flutter's
+        // `withDeviceFarmOverrides()` does. Without it the extras are not looked at here.
+        val farm = if (config.strictBool("deviceFarmOverrides")) launchExtras() else DeviceFarmLaunch.OFF
+        val debuggable = application.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        val merged = farm.mergeInto(
+            enabled = config.bool("enabled", false),
+            emitSceneInventory = config.strictBool("emitSceneInventory"),
+            baseUrl = collector.string("baseUrl").orEmpty(),
+            debuggable = debuggable,
+        )
         Tugboat.start(
             application,
             TugboatConfig(
                 collector = CollectorConfig(
-                    baseUrl = collector.string("baseUrl").orEmpty(),
+                    baseUrl = merged.baseUrl,
                     apiKey = collector.string("apiKey").orEmpty(),
                 ),
                 app = appInfo,
-                enabled = config.bool("enabled", false),
+                enabled = merged.enabled,
+                emitSceneInventory = merged.emitSceneInventory,
+                // Blank is omitted by the host. A wrong type is ignored, never thrown.
+                explorationRunId = if (config.hasKey("explorationRunId") && config.getType("explorationRunId") == ReadableType.String) {
+                    config.getString("explorationRunId")?.trim()?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                },
                 // An unknown or missing level is allTextAndMedia (`MaskLevels`); JavaScript sends a checked name.
                 maskLevel = MaskLevels.parse(config.string("maskLevel")),
                 captureFocusChanges = config.bool("captureFocusChanges", false),
@@ -152,6 +171,19 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
 
     private fun ReadableMap.string(key: String): String? =
         if (hasKey(key) && !isNull(key)) getString(key)?.takeIf { it.isNotBlank() } else null
+
+    /** The launch activity's extras, raw. No activity or no extras is "off"; never throws. */
+    private fun launchExtras(): DeviceFarmLaunch = try {
+        val extras = reactApplicationContext.currentActivity?.intent?.extras
+        DeviceFarmLaunch.parse { name -> extras?.get(name) }
+    } catch (t: Throwable) {
+        Log.w(TAG, "launch extras unreadable", t)
+        DeviceFarmLaunch.OFF
+    }
+
+    /** True only for a boolean `true`: a wrong type (a string, a number) is false and never throws. */
+    private fun ReadableMap.strictBool(key: String): Boolean =
+        hasKey(key) && getType(key) == ReadableType.Boolean && getBoolean(key)
 
     private fun ReadableMap.bool(key: String, default: Boolean): Boolean =
         if (hasKey(key) && !isNull(key)) getBoolean(key) else default

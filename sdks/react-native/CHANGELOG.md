@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.16
+
+- Android exploration mode (BLE-784). `Tugboat.start` takes `emitSceneInventory` (send the scene inventory
+  and its settled re-sample) and `explorationRunId` (named on `session.start`), passed to `tugboat-android`.
+  iOS ignores both for now.
+- `deviceFarmOverrides` (default `false`) matches Flutter's `withDeviceFarmOverrides()`. When `true`, the Android
+  module reads the launch activity's extras: `tugboat_emit_scene_inventory` and `tugboat_accept_action_context`
+  (`1`, `true` or `yes`, any case) force `enabled` and are OR-ed into the config (the host has no
+  `acceptActionContext` option yet, so that one only forces `enabled`); `tugboat_automation_run_id` is only
+  logged; `tugboat_collector_base_url` applies only in a debuggable build and only for a local `http` host
+  (`127.0.0.1`, `localhost`, `10.0.2.2`; no path, query or credentials). Off by default: the extras are then not
+  read. iOS ignores it for now. A flag of the wrong type counts as off.
+
 ## 0.0.15
 
 - `Tugboat.start({ maskLevel })` takes `'allText'` and `'sensitiveInputsOnly'` besides the default

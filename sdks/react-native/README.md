@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.15 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.16 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -393,7 +393,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.15 (Android unless noted):
+Known gaps in 0.0.16 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -455,6 +455,27 @@ Known gaps in 0.0.15 (Android unless noted):
   the app view is masked whole"). Needs `tugboat-android` 0.1.6.
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
+
+## Exploration mode (Android)
+
+*(0.0.16, Android only: iOS ignores all three options for now.)* Context Graph's exploration walk needs a scene
+inventory: the controls on screen, with surface, viewport and scroll metadata, and a settled re-sample.
+
+- `emitSceneInventory: true` turns the inventory on. `explorationRunId` names the run on `session.start`.
+- `deviceFarmOverrides: true` (default `false`) lets an automation run switch this on from the launch intent, as
+  Flutter's `withDeviceFarmOverrides()` does. Leave it off in production. The extras are read from the launch
+  activity at `Tugboat.start`, with Flutter's names and parsing (`1`, `true` or `yes`, any case):
+  - `tugboat_emit_scene_inventory` and `tugboat_accept_action_context` force `enabled` and are OR-ed into the
+    config. The Android host has no `acceptActionContext` option yet, so the second one only forces `enabled`.
+  - `tugboat_automation_run_id` is only logged (`TUGBOAT_LAUNCH` on tag `Tugboat`). It is not `explorationRunId`.
+  - `tugboat_collector_base_url` replaces `collector.baseUrl` only in a debuggable build and only with a local
+    `http` host (`127.0.0.1`, `localhost` or `10.0.2.2`, no path, query or credentials).
+
+```sh
+adb reverse tcp:3000 tcp:3000
+adb shell am start -n com.tugboat.rnexample/.MainActivity --ez tugboat_emit_scene_inventory true \
+  --es tugboat_automation_run_id run-1 --es tugboat_collector_base_url http://127.0.0.1:3000
+```
 
 ## Text inputs
 
