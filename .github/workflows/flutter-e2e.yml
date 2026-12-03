@@ -179,8 +179,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           sudo udevadm settle
           test -w /dev/kvm
-      # The AVD and its snapshot are cached by API level and image: a cold run creates it (a few
-      # minutes), later runs boot from the snapshot.
+      # The AVD and its snapshot are cached by API level, image and device profile: a cold run creates it
+      # (a few minutes), later runs boot from the snapshot. A Pixel 6 profile, not the runner's default
+      # 320x640 mdpi screen: the example's home screen has its first tile under the navigation bar there.
       - name: Restore the AVD
         id: avd
         uses: actions/cache@v4
@@ -188,13 +189,14 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-api${{ env.ANDROID_API_LEVEL }}-x86_64-default
+          key: avd-api${{ env.ANDROID_API_LEVEL }}-x86_64-pixel_6
       - name: Create the AVD and its snapshot
         if: steps.avd.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ env.ANDROID_API_LEVEL }}
           arch: x86_64
+          profile: pixel_6
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
@@ -204,6 +206,7 @@ jobs:
         with:
           api-level: ${{ env.ANDROID_API_LEVEL }}
           arch: x86_64
+          profile: pixel_6
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true

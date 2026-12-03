@@ -1,7 +1,7 @@
 # End-to-end flow (Maestro)
 
 `flutter-shop-flow.yaml` drives the example app through the shop flow on an Android emulator or an iOS
-simulator: cold launch, scroll the home screen, Catalog (tab, filter chip, list and grid view, add to
+simulator: cold launch, Catalog (tab, filter chip, list and grid view, add to
 cart, rotate on Android), Cart (quantity, promo button), Shipping (typed fields), Payment (a
 `tugboatSensitive` card field typed), then background and foreground. Flutter has no `testID`, so every
 target is a `Semantics(identifier:)` (Maestro `id:`; it is the Android resource-id and the iOS

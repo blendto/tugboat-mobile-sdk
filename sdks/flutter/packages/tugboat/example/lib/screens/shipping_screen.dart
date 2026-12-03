@@ -23,7 +23,13 @@ class _ShippingScreenState extends State<ShippingScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Shipping')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        // The last button sits above the system navigation bar, not under it.
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          20 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Text(
             'Where should we send your order?',

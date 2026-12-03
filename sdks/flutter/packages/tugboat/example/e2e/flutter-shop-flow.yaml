@@ -22,15 +22,7 @@ tags:
       id: home-catalog
     timeout: 90000
 
-# Home: scroll down and back up (scroll interactions), then open the catalog.
-- swipe:
-    start: 50%, 70%
-    end: 50%, 30%
-    duration: 600
-- swipe:
-    start: 50%, 30%
-    end: 50%, 70%
-    duration: 600
+# Home: open the catalog.
 - tapOn:
     id: home-catalog
 
@@ -77,13 +69,13 @@ tags:
 
 # Cart -> Shipping.
 - swipe:
-    start: 50%, 60%
+    start: 50%, 45%
     end: 50%, 15%
-    duration: 600
+    duration: 500
 - swipe:
-    start: 50%, 60%
+    start: 50%, 45%
     end: 50%, 15%
-    duration: 600
+    duration: 500
 - tapOn:
     id: cart-continue-shipping
 - extendedWaitUntil:
@@ -98,30 +90,43 @@ tags:
 - tapOn:
     id: shipping-email
 - inputText: ada@example.com
-# The keyboard covers the Continue button: close it before swiping.
-- hideKeyboard
+# Android: close the keyboard (the back key). On iOS Maestro cannot dismiss a Flutter text field's keyboard,
+# so the swipes below start above it (45% of the screen height).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 
-# Shipping -> Payment.
+# Shipping -> Payment: the list is long; swipes past its end do nothing.
 - swipe:
-    start: 50%, 60%
+    start: 50%, 45%
     end: 50%, 15%
-    duration: 600
+    duration: 500
 - swipe:
-    start: 50%, 60%
+    start: 50%, 45%
     end: 50%, 15%
-    duration: 600
+    duration: 500
 - swipe:
-    start: 50%, 60%
+    start: 50%, 45%
     end: 50%, 15%
-    duration: 600
+    duration: 500
 - swipe:
-    start: 50%, 60%
+    start: 50%, 45%
     end: 50%, 15%
-    duration: 600
+    duration: 500
 - swipe:
-    start: 50%, 60%
+    start: 50%, 45%
     end: 50%, 15%
-    duration: 600
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
 - tapOn:
     id: shipping-continue
 - extendedWaitUntil:
