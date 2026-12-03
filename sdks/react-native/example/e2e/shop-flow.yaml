@@ -17,6 +17,32 @@ tags:
       id: home-catalog
     timeout: 90000
 
+# A long list that always scrolls: the Browse feed (on a tall Android screen the other pages fit and
+# do not scroll). iOS already records scrolls on the Cart and Shipping pages; its back swipe is skipped here.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: home-browse
+      - extendedWaitUntil:
+          visible:
+            id: browse-list
+          timeout: 20000
+      - swipe:
+          start: 50%, 75%
+          end: 50%, 25%
+          duration: 600
+      - swipe:
+          start: 50%, 75%
+          end: 50%, 25%
+          duration: 600
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: home-catalog
+          timeout: 20000
+
 # Home -> Catalog: tabs, chips, view toggle, add to cart, scroll the list.
 - tapOn:
     id: home-catalog
