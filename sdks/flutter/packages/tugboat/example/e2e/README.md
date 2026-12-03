@@ -41,7 +41,10 @@ changes, background and foreground, uploaded and masked frames), plus what the F
 sends: `stream`, `enrichmentCandidate`, `interactionSchema` and `routeChangeSchema`, Navigator route paths
 (`/catalog`, `/cart`, `/shipping`, `/payment`) with `fromRoute`, `appInfo.packageName`, and frame `trigger`
 and `resolvedBackend`. It also fails if the card number the flow typed (`4242424242424242`) is anywhere in what
-was sent. The profile has its own test and a fixture (`python3 tool/ci/test_verify_collector_run.py`).
+was sent. An event posted again unchanged is a retry, not a duplicate (the SDK keeps a batch it got no
+response for and sends it again, so delivery is at least once; on the iOS simulator the batch in flight when the
+app goes to the background was sent twice, 50 s apart); the same id with other content still fails. The
+profile has its own test and a fixture (`python3 tool/ci/test_verify_collector_run.py`).
 
 ## In CI
 

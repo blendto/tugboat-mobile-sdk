@@ -32,7 +32,10 @@ one SDK is known to send:
              have an integer `interactionSchema` and route_change events an integer `routeChangeSchema`;
              route names are Navigator paths (start with `/`); every route_change after the first has a
              `fromRoute`; session_start `appInfo` has `appId`, `packageName` equal to it and `installationId`;
-             every frame has a `trigger` and a `resolvedBackend`.
+             every frame has a `trigger` and a `resolvedBackend`. An event posted again unchanged (same id, same
+             content) is a retry, not a duplicate: the SDK keeps a batch it got no response for (a timeout, or the
+             network suspended while the app is in the background) and sends it again, so delivery is at least
+             once. It is counted once and reported as a fact; the same id with other content still fails.
 """
 import argparse
 import json
@@ -89,6 +92,10 @@ def verify(run, platform=None, min_taps=5, min_scrolls=1, min_routes=3, expect_r
         elif r.get("path") == "/v1/frames":
             uploads.append(body)
 
+    retried = 0
+    if profile == "flutter":
+        events, retried = drop_identical_retries(events)
+
     # sessions
     started = {s.get("sessionId") for s in starts if s.get("sessionId")}
     if not started:
@@ -139,6 +146,8 @@ def verify(run, platform=None, min_taps=5, min_scrolls=1, min_routes=3, expect_r
             last_at[sid] = max(at, last_at.get(sid, 0))
     kinds = Counter(e.get("eventType") for e in events)
     facts.append("events: " + ", ".join(f"{t} {n}" for t, n in sorted(kinds.items(), key=lambda kv: str(kv[0]))))
+    if retried:
+        facts.append(f"events posted again unchanged (retries): {retried}")
 
     # taps and scrolls
     inter = [e for e in events if e.get("eventType") == "interaction"]
@@ -225,6 +234,19 @@ def verify(run, platform=None, min_taps=5, min_scrolls=1, min_routes=3, expect_r
         check_flutter(starts, events, routes, uploads, fail)
         facts.append("profile: flutter")
     return fails, facts
+
+
+def drop_identical_retries(events):
+    """Returns (events without a repeat of an event already seen unchanged, number dropped)."""
+    first, kept, dropped = {}, [], 0
+    for e in events:
+        key = e.get("id")
+        if key and key in first and first[key] == e:
+            dropped += 1
+            continue
+        first.setdefault(key, e)
+        kept.append(e)
+    return kept, dropped
 
 
 def check_flutter(starts, events, routes, uploads, fail):

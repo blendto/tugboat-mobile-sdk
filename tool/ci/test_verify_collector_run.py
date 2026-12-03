@@ -242,6 +242,24 @@ class VerifyFlutter(unittest.TestCase):
         self.mutate(lambda r: next(self.events(r, "session_start"))["appInfo"].pop("installationId"))
         self.assertFails("installationId is missing")
 
+    def test_identical_retry_is_not_a_duplicate_but_changed_content_is(self):
+        def retry(recs):
+            batch = [r for r in recs if r["path"] == "/v1/events/batch"][-1]
+            recs.append(copy.deepcopy(batch))
+        self.mutate(retry)
+        fails, facts = vcr.verify(self.run_dir, **self.ARGS)
+        self.assertEqual(fails, [])
+        self.assertTrue(any(f.startswith("events posted again unchanged") for f in facts), facts)
+        # The React Native profile keeps treating a repeated id as a duplicate.
+        react_native = vcr.verify(self.run_dir, **dict(self.ARGS, profile="react-native"))[0]
+        self.assertTrue(any("duplicate id" in f for f in react_native), react_native)
+
+        def change(recs):
+            batch = [r for r in recs if r["path"] == "/v1/events/batch"][-1]
+            batch["body"]["events"][0]["atMs"] += 1
+        self.mutate(change)
+        self.assertFails("duplicate id")
+
     def test_frame_metadata(self):
         def strip(recs):
             for r in recs:
