@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tugboat/tugboat.dart';
 
+import '../e2e.dart';
 import '../navigation.dart';
 import '../widgets/demo_widgets.dart';
 import 'payment_screen.dart';
@@ -22,27 +23,35 @@ class _ShippingScreenState extends State<ShippingScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Shipping')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        // The last button sits above the system navigation bar, not under it.
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          20 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Text(
             'Where should we send your order?',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 20),
-          const DemoSection(
+          DemoSection(
             title: 'Contact',
             children: [
-              TextField(decoration: InputDecoration(labelText: 'Full name')),
-              SizedBox(height: 12),
-              TextField(
+              const TextField(
+                decoration: InputDecoration(labelText: 'Full name'),
+              ).e2eId('shipping-name'),
+              const SizedBox(height: 12),
+              const TextField(
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(labelText: 'Email'),
-              ),
-              SizedBox(height: 12),
-              TextField(
+              ).e2eId('shipping-email'),
+              const SizedBox(height: 12),
+              const TextField(
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(labelText: 'Phone'),
-              ),
+              ).e2eId('shipping-phone'),
             ],
           ),
           DemoSection(
@@ -50,20 +59,20 @@ class _ShippingScreenState extends State<ShippingScreen> {
             children: [
               const TextField(
                 decoration: InputDecoration(labelText: 'Street address'),
-              ).tugboatSensitive(),
+              ).tugboatSensitive().e2eId('shipping-street'),
               const SizedBox(height: 12),
-              const Row(
+              Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: const TextField(
                       decoration: InputDecoration(labelText: 'City'),
-                    ),
+                    ).e2eId('shipping-city'),
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: TextField(
+                    child: const TextField(
                       decoration: InputDecoration(labelText: 'Postcode'),
-                    ),
+                    ).e2eId('shipping-postcode'),
                   ),
                 ],
               ),
@@ -77,13 +86,13 @@ class _ShippingScreenState extends State<ShippingScreen> {
                 onChanged: (value) => setState(() => _express = value),
                 title: const Text('Express delivery'),
                 subtitle: const Text('Arrives in 1–2 business days (+ \$15)'),
-              ),
+              ).e2eId('shipping-express'),
               SwitchListTile(
                 value: _giftWrap,
                 onChanged: (value) => setState(() => _giftWrap = value),
                 title: const Text('Gift wrap'),
                 subtitle: const Text('Include a handwritten note'),
-              ),
+              ).e2eId('shipping-gift-wrap'),
               const SizedBox(height: 8),
               for (final option in ['Standard', 'Weekend', 'Evening'])
                 RadioListTile<String>(
@@ -95,7 +104,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
                       setState(() => _deliveryWindow = value!),
                   title: Text('$option delivery'),
                   subtitle: Text(_deliverySubtitle(option)),
-                ),
+                ).e2eId('shipping-window-${option.toLowerCase()}'),
             ],
           ),
           DemoSection(
@@ -122,7 +131,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
               screen: const PaymentScreen(),
             ),
             child: const Text('Continue to payment'),
-          ),
+          ).e2eId('shipping-continue'),
         ],
       ),
     );

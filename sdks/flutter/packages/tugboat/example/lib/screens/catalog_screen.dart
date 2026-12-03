@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../e2e.dart';
 import '../navigation.dart';
 import 'cart_screen.dart';
 
@@ -62,10 +63,10 @@ class _CatalogScreenState extends State<CatalogScreen>
         title: const Text('Catalog'),
         bottom: TabBar(
           controller: _tabs,
-          tabs: const [
-            Tab(text: 'Featured'),
-            Tab(text: 'New'),
-            Tab(text: 'Popular'),
+          tabs: [
+            const Tab(text: 'Featured').e2eId('catalog-tab-featured'),
+            const Tab(text: 'New').e2eId('catalog-tab-new'),
+            const Tab(text: 'Popular').e2eId('catalog-tab-popular'),
           ],
         ),
       ),
@@ -87,10 +88,10 @@ class _CatalogScreenState extends State<CatalogScreen>
                           setState(() {});
                         },
                         icon: const Icon(Icons.clear),
-                      ),
+                      ).e2eId('catalog-search-clear'),
                 border: const OutlineInputBorder(),
               ),
-            ),
+            ).e2eId('catalog-search'),
           ),
           SizedBox(
             height: 44,
@@ -106,7 +107,7 @@ class _CatalogScreenState extends State<CatalogScreen>
                   selected: _selectedCategory == category,
                   onSelected: (_) =>
                       setState(() => _selectedCategory = category),
-                );
+                ).e2eId('catalog-chip-${_slug(category)}');
               },
             ),
           ),
@@ -125,7 +126,7 @@ class _CatalogScreenState extends State<CatalogScreen>
                         ? Theme.of(context).colorScheme.primary
                         : null,
                   ),
-                ),
+                ).e2eId('catalog-view-list'),
                 IconButton(
                   tooltip: 'Grid view',
                   onPressed: () => setState(() => _gridView = true),
@@ -135,7 +136,7 @@ class _CatalogScreenState extends State<CatalogScreen>
                         ? Theme.of(context).colorScheme.primary
                         : null,
                   ),
-                ),
+                ).e2eId('catalog-view-grid'),
               ],
             ),
           ),
@@ -158,7 +159,7 @@ class _CatalogScreenState extends State<CatalogScreen>
             ),
             icon: const Icon(Icons.shopping_cart_outlined),
             label: const Text('View cart (3 items)'),
-          ),
+          ).e2eId('catalog-view-cart'),
         ),
       ),
     );
@@ -195,6 +196,9 @@ class _CatalogScreenState extends State<CatalogScreen>
   }
 }
 
+/// `Canvas Weekender` -> `canvas-weekender`, for automation ids.
+String _slug(String name) => name.toLowerCase().replaceAll(' ', '-');
+
 class _ProductListTile extends StatelessWidget {
   const _ProductListTile({required this.product});
 
@@ -220,7 +224,7 @@ class _ProductListTile extends StatelessWidget {
                 SnackBar(content: Text('Added ${product.$1} to cart')),
               ),
               child: const Text('Add'),
-            ),
+            ).e2eId('catalog-add-${_slug(product.$1)}'),
           ],
         ),
         isThreeLine: true,
@@ -269,7 +273,7 @@ class _ProductGridCard extends StatelessWidget {
                 IconButton.filledTonal(
                   onPressed: () {},
                   icon: const Icon(Icons.add, size: 18),
-                ),
+                ).e2eId('catalog-add-${_slug(product.$1)}'),
               ],
             ),
           ],
