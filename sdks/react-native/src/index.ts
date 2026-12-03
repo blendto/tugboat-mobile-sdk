@@ -70,8 +70,9 @@ export interface TugboatConfig {
    * and `tugboat_accept_action_context` (`1`, `true` or `yes`) force `enabled` and are OR-ed into the config;
    * `tugboat_automation_run_id` is only logged (it is not `explorationRunId`); `tugboat_collector_base_url`
    * replaces `collector.baseUrl` only in a debuggable build and only with a local `http` host (`127.0.0.1`,
-   * `localhost` or `10.0.2.2`, no path, query or credentials). Leave it off in production. Android only: iOS
-   * ignores it for now.
+   * `localhost` or `10.0.2.2`, no path, query or credentials). Set it from the build, e.g. `__DEV__`, never a
+   * constant `true` in a release build: with it on, another app or `adb` can force capture on through the launch
+   * extras. Android only: iOS ignores it for now.
    */
   deviceFarmOverrides?: boolean;
   identity?: {

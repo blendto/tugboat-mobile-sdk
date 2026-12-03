@@ -74,7 +74,7 @@ Done when every bullet has an answer.
   capture; importing the package does not throw there.
 - Expo needs a development build (`expo prebuild`, `expo run:android`,
   `expo run:ios` or EAS Build). **Expo Go cannot load the package.**
-- **Package version 0.0.14 or later** (0.0.15 for `maskLevel`). This skill describes 0.0.16. npm may
+- **Package version 0.0.14 or later** (0.0.15 for `maskLevel`, 0.0.16 for the exploration options). This skill describes 0.0.16. npm may
   still serve `0.0.11` (check `npm view @tugboat-ai/react-native version` and the
   [compatibility table](https://github.com/blendto/tugboat-flutter/blob/main/docs/releases/compatibility.md)):
   it needs React Native 0.88 / Expo SDK 58 and lacks `screenLayout`,
@@ -242,6 +242,11 @@ if (tugboatRecording) {
   the SDK cannot see into, and `<Tugboat.Sensitive>`, stay masked at every
   level, and an unknown value is the default. Never choose a narrower level on
   your own: it records more of what the user's customers see.
+- Exploration options (0.0.16 or later, Android only; iOS ignores them): `emitSceneInventory`,
+  `explorationRunId` and `deviceFarmOverrides`. Do not set them unless the user asks for
+  Context Graph exploration runs. If they do, use `deviceFarmOverrides: __DEV__` (or a build
+  flag), never a constant `true` in a release build: with it on, another app or `adb` can
+  force capture on through launch extras.
 
 Done when the app builds and runs with the variables unset (no capture, no
 Tugboat warnings) and with them set.

@@ -51,6 +51,8 @@ function start({ maskLevel, collectorPort }: LaunchParams): void {
     collector: { baseUrl: collectorPort ? COLLECTOR_URL.replace(/:3000$/, `:${collectorPort}`) : COLLECTOR_URL, apiKey: 'rn-example' },
     app: { name: 'Tugboat RN Example' },
     enabled: true,
+    // `true` is for this example only. In an app use `__DEV__` or a build flag: with it on, another app or `adb`
+    // can force capture on through the launch extras.
     // Exploration runs (BLE-784): `adb shell am start ... --ez tugboat_emit_scene_inventory true` turns on the scene
     // inventory, and `--es tugboat_collector_base_url http://127.0.0.1:<port>` points a debug build at a local collector.
     deviceFarmOverrides: true,

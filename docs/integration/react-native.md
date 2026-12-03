@@ -207,6 +207,27 @@ data.
 `await Tugboat.health()` *(0.0.14)* returns `{ pending, accepted, dropped }`,
 the collector sink's counters for the whole process. It sends nothing.
 
+### Exploration runs *(0.0.16 or later, Android only)*
+
+Context Graph's exploration walk needs a scene inventory (the controls on screen, with
+surface, viewport and scroll metadata). `emitSceneInventory: true` turns it on and
+`explorationRunId` names the run. iOS ignores both for now.
+
+An automation run can also switch this on from the launch intent, with
+`deviceFarmOverrides` (default `false`). Set it from the build, never `true` in a
+release build:
+
+```ts
+Tugboat.start({ /* ... */ deviceFarmOverrides: __DEV__ });
+```
+
+Why: with the option on, any app or `adb` command that can start your launcher activity
+can pass `--ez tugboat_emit_scene_inventory true` and force capture on. The collector URL
+extra is already limited to debuggable builds and local `http` hosts; `enabled` is not.
+The extras are `tugboat_emit_scene_inventory`, `tugboat_accept_action_context` (`1`,
+`true` or `yes`), `tugboat_automation_run_id` (logged only) and `tugboat_collector_base_url`.
+See the package README, "Exploration mode (Android)".
+
 ## 8. Verify
 
 1. Build and run a development or release build (a release build needs an

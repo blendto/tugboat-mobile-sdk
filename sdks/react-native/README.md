@@ -463,7 +463,9 @@ inventory: the controls on screen, with surface, viewport and scroll metadata, a
 
 - `emitSceneInventory: true` turns the inventory on. `explorationRunId` names the run on `session.start`.
 - `deviceFarmOverrides: true` (default `false`) lets an automation run switch this on from the launch intent, as
-  Flutter's `withDeviceFarmOverrides()` does. Leave it off in production. The extras are read from the launch
+  Flutter's `withDeviceFarmOverrides()` does. Set it from the build (`deviceFarmOverrides: __DEV__`, or a build
+  flag), never a constant `true` in a release build: with it on, another app or `adb` that can start your
+  launcher activity can force capture on (`enabled` is not limited to debuggable builds; the collector URL is). The extras are read from the launch
   activity at `Tugboat.start`, with Flutter's names and parsing (`1`, `true` or `yes`, any case):
   - `tugboat_emit_scene_inventory` and `tugboat_accept_action_context` force `enabled` and are OR-ed into the
     config. The Android host has no `acceptActionContext` option yet, so the second one only forces `enabled`.
