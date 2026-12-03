@@ -24,6 +24,7 @@ import type { MaskLevel } from './maskLevel';
 
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
+import { explorationOptions } from './explorationOptions';
 import { readSinkHealth } from './health';
 import type { TugboatSinkHealth } from './health';
 
@@ -55,6 +56,25 @@ export interface TugboatConfig {
   captureSystemInput?: boolean;
   captureDiagnostics?: boolean;
   durableOutbox?: boolean;
+  /**
+   * Exploration mode (context-graph's walk): also send a scene inventory (the controls on screen, with
+   * surface, viewport and scroll metadata, and a settled re-sample) after captured frames. Default false.
+   * Android only: iOS ignores it for now.
+   */
+  emitSceneInventory?: boolean;
+  /** Names one exploration run on `session.start`. Blank is omitted. Android only: iOS ignores it for now. */
+  explorationRunId?: string;
+  /**
+   * Default false. When true, the Android launch intent's extras (`adb shell am start --ez ...`) can switch
+   * capture on for one automation run, as Flutter's `withDeviceFarmOverrides()` does: `tugboat_emit_scene_inventory`
+   * and `tugboat_accept_action_context` (`1`, `true` or `yes`) force `enabled` and are OR-ed into the config;
+   * `tugboat_automation_run_id` is only logged (it is not `explorationRunId`); `tugboat_collector_base_url`
+   * replaces `collector.baseUrl` only in a debuggable build and only with a local `http` host (`127.0.0.1`,
+   * `localhost` or `10.0.2.2`, no path, query or credentials). Set it from the build, e.g. `__DEV__`, never a
+   * constant `true` in a release build: with it on, another app or `adb` can force capture on through the launch
+   * extras. Android only: iOS ignores it for now.
+   */
+  deviceFarmOverrides?: boolean;
   identity?: {
     /**
      * Default true: a usable `testID` names its view in the tap path and gives
@@ -313,7 +333,11 @@ export const Tugboat = {
     } catch {
       // never throws into the app
     }
-    call('start', () => NativeTugboat!.start({ ...safe, maskLevel, sdkVersion: SDK_VERSION }));
+    // Exactly typed (BLE-784); Android reads them, iOS ignores them.
+    const exploration = explorationOptions(safe);
+    call('start', () =>
+      NativeTugboat!.start({ ...safe, maskLevel, ...exploration, sdkVersion: SDK_VERSION }),
+    );
     // After the native call: a reload's new context clears its navigation inside `start`.
     try {
       navigation.afterStart();
