@@ -258,10 +258,13 @@ Enable capabilities individually in `TugboatReplayConfig`.
 
 ### Device Farm launch options
 
-After initializing Flutter bindings, call
-`await baseConfig.withDeviceFarmOverrides()` before wrapping your app. The
-helper reads the following launch inputs via `TugboatLaunchOptions.fromPlatform()`.
-Either evidence flag starts capture for the launch.
+In a debug or profile build, `TugboatReplay.wrapApp` reads the following
+launch inputs (`TugboatLaunchOptions.fromPlatform()`) before capture starts and
+merges them into your config, so a Tugboat walk of your own build reports to
+its local collector with no code of yours. A release build never reads them.
+Either evidence flag starts capture for the launch. To merge them yourself,
+for example before deciding whether to wrap at all, call
+`await baseConfig.withDeviceFarmOverrides()`; merging twice is harmless.
 
 | Android Intent extra | iOS environment | iOS launch argument |
 | --- | --- | --- |
