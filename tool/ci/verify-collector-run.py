@@ -3,7 +3,7 @@
 
 usage: verify-collector-run.py <run-dir> [--platform android|ios] [--min-taps N] [--min-scrolls N]
            [--min-routes N] [--expect-route SUBSTRING]... [--min-frames N] [--min-resolved-share F]
-           [--no-lifecycle]
+           [--no-lifecycle] [--profile react-native|flutter] [--forbid-text TEXT]...
 
 <run-dir> is the --out folder of tool/dev/capture-collector/capture_collector.py: requests.jsonl and
 frames/<sessionId>/<n>.jpg. Standard library only. Exit 0 when every check passes, 1 when one fails
@@ -23,6 +23,16 @@ Checks:
   lifecycle  `app_backgrounded` and `app_foregrounded` events (skipped by --no-lifecycle).
   frames     at least --min-frames frames uploaded; each has a positive width and height and `masked: true`;
              every uploaded file exists in the run folder and starts with the JPEG marker.
+  forbidden  no request contains any --forbid-text value (for example a typed card number: a masked or
+             sensitive field must never leave the device).
+
+--profile (default react-native, which adds nothing to the checks above) selects extra checks for what
+one SDK is known to send:
+  flutter    (BLE-789) every event has `stream` (a string) and a boolean `enrichmentCandidate`; interactions
+             have an integer `interactionSchema` and route_change events an integer `routeChangeSchema`;
+             route names are Navigator paths (start with `/`); every route_change after the first has a
+             `fromRoute`; session_start `appInfo` has `appId`, `packageName` equal to it and `installationId`;
+             every frame has a `trigger` and a `resolvedBackend`.
 """
 import argparse
 import json
@@ -32,6 +42,7 @@ import sys
 from collections import Counter
 
 FINGERPRINT = re.compile(r"^[0-9a-f]{16}$")
+PROFILES = ("react-native", "flutter")
 
 
 def load(run):
@@ -50,7 +61,7 @@ def load(run):
 
 
 def verify(run, platform=None, min_taps=5, min_scrolls=1, min_routes=3, expect_routes=(),
-           min_frames=3, min_resolved_share=0.8, lifecycle=True):
+           min_frames=3, min_resolved_share=0.8, lifecycle=True, profile="react-native", forbid_text=()):
     """Returns (failures, facts): lists of strings."""
     requests = load(run)
     fails, facts = [], []
@@ -201,7 +212,55 @@ def verify(run, platform=None, min_taps=5, min_scrolls=1, min_routes=3, expect_r
     facts.append(f"frames: {frame_total}")
     if frame_total < min_frames:
         fail(f"{frame_total} frames uploaded, expected at least {min_frames}")
+
+    # forbidden text
+    for text in forbid_text:
+        hits = sum(1 for r in requests if text in json.dumps(r.get("body"), ensure_ascii=False))
+        if hits:
+            fail(f"{hits} request(s) contain the forbidden text {text!r}")
+    if forbid_text:
+        facts.append(f"forbidden text checked: {len(forbid_text)} value(s)")
+
+    if profile == "flutter":
+        check_flutter(starts, events, routes, uploads, fail)
+        facts.append("profile: flutter")
     return fails, facts
+
+
+def check_flutter(starts, events, routes, uploads, fail):
+    """Checks for what the Flutter SDK's collector mapper (collector_mapper.dart) sends."""
+    for s in starts:
+        info = s.get("appInfo") or {}
+        sid = s.get("sessionId")
+        if not info.get("appId"):
+            fail(f"session_start {sid}: appInfo.appId is missing")
+        elif info.get("packageName") != info["appId"]:
+            fail(f"session_start {sid}: appInfo.packageName {info.get('packageName')!r} is not appInfo.appId {info['appId']!r}")
+        if not info.get("installationId"):
+            fail(f"session_start {sid}: appInfo.installationId is missing")
+    for e in events:
+        if e.get("eventType") == "session_start":
+            continue
+        who = f"{e.get('eventType')} {e.get('id')}"
+        if not isinstance(e.get("stream"), str) or not e["stream"]:
+            fail(f"{who}: stream {e.get('stream')!r} is not a non-empty string")
+        if not isinstance(e.get("enrichmentCandidate"), bool):
+            fail(f"{who}: enrichmentCandidate {e.get('enrichmentCandidate')!r} is not a boolean")
+        if e.get("eventType") == "interaction" and not isinstance(e.get("interactionSchema"), int):
+            fail(f"{who}: interactionSchema {e.get('interactionSchema')!r} is not an integer")
+        if e.get("eventType") == "route_change" and not isinstance(e.get("routeChangeSchema"), int):
+            fail(f"{who}: routeChangeSchema {e.get('routeChangeSchema')!r} is not an integer")
+    for n, e in enumerate(routes):
+        route = str(e.get("route"))
+        if not route.startswith("/"):
+            fail(f"route_change {e.get('id')}: route {route!r} is not a Navigator path (starting with /)")
+        if n and not e.get("fromRoute"):
+            fail(f"route_change {e.get('id')}: no fromRoute")
+    for u in uploads:
+        for m in u.get("frameMetadata") or []:
+            for key in ("trigger", "resolvedBackend"):
+                if not isinstance(m.get(key), str) or not m[key]:
+                    fail(f"frame {m.get('id')}: {key} {m.get(key)!r} is not a non-empty string")
 
 
 def main(argv=None):
@@ -215,9 +274,11 @@ def main(argv=None):
     p.add_argument("--min-frames", type=int, default=3)
     p.add_argument("--min-resolved-share", type=float, default=0.8)
     p.add_argument("--no-lifecycle", action="store_true")
+    p.add_argument("--profile", choices=PROFILES, default="react-native")
+    p.add_argument("--forbid-text", action="append", default=[], metavar="TEXT")
     a = p.parse_args(argv)
     fails, facts = verify(a.run, a.platform, a.min_taps, a.min_scrolls, a.min_routes, a.expect_route,
-                          a.min_frames, a.min_resolved_share, not a.no_lifecycle)
+                          a.min_frames, a.min_resolved_share, not a.no_lifecycle, a.profile, a.forbid_text)
     for f in facts:
         print(f)
     for f in fails:

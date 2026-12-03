@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for verify-collector-run.py against tool/ci/fixtures/collector-run (a trimmed real
 React Native run: one session, 8 taps, a scroll, 5 route changes, lifecycle events, 5 frames).
+tool/ci/fixtures/collector-run-flutter is a trimmed run of the Flutter example app (BLE-789): what the Flutter SDK
+sent to the local collector while a test drove the example through the shop flow (device metadata is made up).
 Run: python3 tool/ci/test_verify_collector_run.py"""
 import copy
 import importlib.util
@@ -14,6 +16,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "fixtures", "collector-run")
+FLUTTER_FIXTURE = os.path.join(HERE, "fixtures", "collector-run-flutter")
 SCRIPT = os.path.join(HERE, "verify-collector-run.py")
 spec = importlib.util.spec_from_file_location("verify_collector_run", SCRIPT)
 vcr = importlib.util.module_from_spec(spec)
@@ -145,6 +148,108 @@ class Verify(unittest.TestCase):
             next(self.events(recs, "route_change"))["sessionId"] = "session-other"
         self.mutate(stray)
         self.assertFails("never started")
+
+
+class VerifyFlutter(unittest.TestCase):
+    """--profile flutter, on the Flutter fixture. The react-native profile (the default) is unchanged."""
+
+    ARGS = dict(platform="android", min_taps=8, min_routes=4, min_frames=5,
+                expect_routes=["/catalog", "/cart", "/shipping", "/payment"], profile="flutter",
+                forbid_text=["4242424242424242"])
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.run_dir = os.path.join(self.tmp, "run")
+        shutil.copytree(FLUTTER_FIXTURE, self.run_dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def mutate(self, fn):
+        recs = records(self.run_dir)
+        fn(recs)
+        with open(os.path.join(self.run_dir, "requests.jsonl"), "w") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in recs))
+
+    def events(self, recs, kind):
+        for r in recs:
+            bodies = r["body"]["events"] if r["path"] == "/v1/events/batch" else [r["body"]]
+            for e in bodies if r["path"] != "/v1/frames" else []:
+                if e["eventType"] == kind:
+                    yield e
+
+    def fails(self, **kw):
+        return vcr.verify(self.run_dir, **dict(self.ARGS, **kw))[0]
+
+    def assertFails(self, needle, **kw):
+        fails = self.fails(**kw)
+        self.assertTrue(any(needle in f for f in fails), f"{needle!r} not in {fails}")
+
+    def test_fixture_passes(self):
+        fails, facts = vcr.verify(self.run_dir, **self.ARGS)
+        self.assertEqual(fails, [])
+        self.assertIn("profile: flutter", facts)
+
+    def test_cli_profile_and_forbid_text(self):
+        cmd = [sys.executable, SCRIPT, self.run_dir, "--platform", "android", "--min-taps", "8", "--min-routes", "4",
+               "--min-frames", "5", "--expect-route", "/payment", "--profile", "flutter", "--forbid-text", "4242424242424242"]
+        ok = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(ok.returncode, 0, ok.stdout)
+        bad = subprocess.run(cmd + ["--forbid-text", "com.example.example"], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("forbidden text 'com.example.example'", bad.stdout)
+
+    def test_default_profile_is_react_native_and_expects_its_route_names(self):
+        args = dict(self.ARGS, profile="react-native", expect_routes=["Catalog"])
+        fails = vcr.verify(self.run_dir, **args)[0]
+        self.assertEqual(len(fails), 1, fails)
+        self.assertIn("route containing 'Catalog'", fails[0])
+
+    def test_react_native_fixture_is_not_a_flutter_run(self):
+        fails = vcr.verify(FIXTURE, profile="flutter")[0]
+        self.assertTrue(any("is not a Navigator path" in f for f in fails), fails)
+        self.assertEqual(vcr.verify(FIXTURE)[0], [])
+
+    def test_forbidden_text_found_in_a_request(self):
+        self.mutate(lambda r: next(self.events(r, "interaction")).__setitem__("payload", {"text": "4242424242424242"}))
+        self.assertFails("forbidden text '4242424242424242'")
+
+    def test_event_fields(self):
+        self.mutate(lambda r: next(self.events(r, "interaction")).pop("stream"))
+        self.assertFails("stream None")
+        self.mutate(lambda r: next(self.events(r, "app_backgrounded")).__setitem__("enrichmentCandidate", "no"))
+        self.assertFails("enrichmentCandidate 'no'")
+        self.mutate(lambda r: next(self.events(r, "interaction")).pop("interactionSchema"))
+        self.assertFails("interactionSchema None")
+
+    def test_route_fields(self):
+        self.mutate(lambda r: [e.pop("routeChangeSchema") for e in self.events(r, "route_change")])
+        self.assertFails("routeChangeSchema None")
+        def rename(recs):
+            list(self.events(recs, "route_change"))[1]["route"] = "Catalog"
+        self.mutate(rename)
+        self.assertFails("is not a Navigator path")
+        def drop_from(recs):
+            list(self.events(recs, "route_change"))[2].pop("fromRoute")
+        self.mutate(drop_from)
+        self.assertFails("no fromRoute")
+
+    def test_session_start_app_info(self):
+        def mismatch(recs):
+            next(self.events(recs, "session_start"))["appInfo"]["packageName"] = "com.other"
+        self.mutate(mismatch)
+        self.assertFails("packageName 'com.other'")
+        self.mutate(lambda r: next(self.events(r, "session_start"))["appInfo"].pop("installationId"))
+        self.assertFails("installationId is missing")
+
+    def test_frame_metadata(self):
+        def strip(recs):
+            for r in recs:
+                if r["path"] == "/v1/frames":
+                    r["body"]["frameMetadata"][0].pop("resolvedBackend")
+                    return
+        self.mutate(strip)
+        self.assertFails("resolvedBackend None")
 
 
 if __name__ == "__main__":
