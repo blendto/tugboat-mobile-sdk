@@ -1,3 +1,10 @@
+## 0.12.18
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.18 (`Retry-After` on the collector
+  sink). Its `tugboat` floor is now `^0.12.18`.
+
 ## 0.12.17
 
 ### Changed
