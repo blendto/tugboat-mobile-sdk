@@ -10,8 +10,8 @@ import org.junit.Test
 class DeviceFarmLaunchTest {
     @Test
     fun boolParsingIsOneTrueYesAnyCase() {
-        for (on in listOf("1", "true", "TRUE", "Yes", " yes ", true)) assertTrue("$on", DeviceFarmLaunch.parseBool(on))
-        for (off in listOf(null, "", "0", "false", "no", "2", "on", "y", false, 1, listOf("1"))) {
+        for (on in listOf("1", "true", "TRUE", "Yes", " yes ", true, 1)) assertTrue("$on", DeviceFarmLaunch.parseBool(on))
+        for (off in listOf(null, "", "0", "false", "no", "2", "on", "y", false, 2, listOf("1"))) {
             assertFalse("$off", DeviceFarmLaunch.parseBool(off))
         }
     }
