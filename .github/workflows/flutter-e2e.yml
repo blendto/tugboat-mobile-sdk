@@ -1,0 +1,288 @@
+name: Flutter end-to-end
+
+# The Flutter example app (sdks/flutter/packages/tugboat/example) driven by a Maestro flow on an Android
+# emulator and an iOS simulator, then the local capture collector's output is checked
+# (tool/ci/verify-collector-run.py --profile flutter): sessions, taps, scrolls, route changes, lifecycle
+# events, frames and fingerprints. Built from the SDK and native runtimes in this repo, like device-suite.yml.
+# Build once, test many: a build job per OS produces the APK or .app as an artifact, the test job downloads
+# it. Not a merge gate: it runs only when asked for.
+#   - Actions tab: "Run workflow" (once this file is on the default branch).
+#   - A pull request labelled `device-report`: every push while the label is on.
+#   - Another workflow: `uses: ./.github/workflows/flutter-e2e.yml` (nightly.yml does, Android only).
+#     The calling job needs `contents: read`.
+# All logic is in tool/ci (build-flutter-e2e-app.sh, install-maestro.sh, run-flutter-e2e.sh); see
+# sdks/flutter/packages/tugboat/example/e2e/README.md.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to test (default the caller's commit).
+        type: string
+        default: ""
+      platforms:
+        description: "android, ios, or android,ios"
+        type: string
+        default: "android,ios"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, branch or tag to test (default the selected branch).
+        type: string
+        default: ""
+      platforms:
+        description: "android, ios, or android,ios"
+        type: string
+        default: "android,ios"
+  pull_request:
+    types: [labeled, synchronize, reopened]
+  push: # TEMPORARY (BLE-789): workflow_dispatch needs the file on main; removed before merge
+    branches: [chinmay/ble-789-maestro-end-to-end-flow-for-the-flutter]
+
+permissions:
+  contents: read
+
+# A new push to a labelled PR cancels its running e2e. Manual and called runs (they always have
+# inputs.platforms) and runs for some other label each get a group of their own.
+concurrency:
+  group: >-
+    flutter-e2e-${{
+      (inputs.platforms != '' || (github.event.action == 'labeled' && github.event.label.name != 'device-report'))
+      && github.run_id
+      || github.event.pull_request.number
+    }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_API_LEVEL: "35"
+  FLUTTER_VERSION: "3.47.5"
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.plan.outputs.android }}
+      ios: ${{ steps.plan.outputs.ios }}
+      ref: ${{ steps.plan.outputs.ref }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'device-report') }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          IN_REF: ${{ inputs.ref }}
+          IN_PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          run=true
+          # A called workflow sees its caller's event, so a run with inputs (manual or called;
+          # platforms always has a value then) follows its inputs whatever the event is.
+          if [[ -z "$IN_PLATFORMS" && "$EVENT" == pull_request ]]; then
+            if [[ "$HAS_LABEL" != true ]] || { [[ "$ACTION" == labeled ]] && [[ "$LABEL" != device-report ]]; }; then
+              run=false
+            fi
+            ref="$PR_SHA"; platforms="android,ios"
+          else
+            ref="${IN_REF:-$GITHUB_SHA}"; platforms="${IN_PLATFORMS:-android,ios}"
+          fi
+          platforms="$(tr -d ' ' <<< "${platforms,,}")"
+          IFS=, read -ra wanted <<< "$platforms"
+          for p in "${wanted[@]}"; do
+            if [[ "$p" != android && "$p" != ios ]]; then
+              echo "::error::Unknown platform '$p' in '$platforms'; use android, ios or android,ios."
+              exit 1
+            fi
+          done
+          for p in android ios; do
+            on=false
+            [[ "$run" == true && ",$platforms," == *",$p,"* ]] && on=true
+            echo "$p=$on" >> "$GITHUB_OUTPUT"
+          done
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "run=$run platforms=$platforms ref=$ref"
+
+  build-android:
+    name: Build Android app
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      # The example resolves capture-runtime from .local-maven, never from Maven Central. The built AAR is
+      # cached by a hash of everything it is built from, with the same key as device-suite.yml (so the two
+      # share it); saved right after the build, so a failing step later does not throw it away.
+      - name: Restore the in-repo capture-runtime
+        id: runtime
+        uses: actions/cache/restore@v4
+        with:
+          path: .local-maven/com/gettugboat/sdk/capture-runtime
+          key: capture-runtime-${{ hashFiles('platforms/android/capture-runtime/**', 'core/image-processing/**', 'platforms/android/*.kts', 'platforms/android/gradle.properties', 'platforms/android/gradle/**', 'tool/ci/publish-android-runtime-local.sh') }}
+      - name: Install NDK, CMake and platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0" > /dev/null
+      - name: Build the in-repo capture-runtime
+        if: steps.runtime.outputs.cache-hit != 'true'
+        run: bash tool/ci/publish-android-runtime-local.sh
+      - name: Save the in-repo capture-runtime
+        if: steps.runtime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .local-maven/com/gettugboat/sdk/capture-runtime
+          key: ${{ steps.runtime.outputs.cache-primary-key }}
+      - name: Build the release APK (x86_64, collector URL compiled in)
+        run: bash tool/ci/build-flutter-e2e-app.sh android "$RUNNER_TEMP/app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-e2e-app-android
+          path: ${{ runner.temp }}/app/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  test-android:
+    name: Maestro on Android emulator
+    needs: [plan, build-android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: flutter-e2e-app-android
+          path: ${{ runner.temp }}/app
+      - name: Install Maestro (pinned)
+        run: bash tool/ci/install-maestro.sh
+      - name: Enable emulator hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          test -w /dev/kvm
+      # The AVD and its snapshot are cached by API level and image: a cold run creates it (a few
+      # minutes), later runs boot from the snapshot.
+      - name: Restore the AVD
+        id: avd
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api${{ env.ANDROID_API_LEVEL }}-x86_64-default
+      - name: Create the AVD and its snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "AVD snapshot generated"
+      - name: Maestro flow and collector check
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          # One line: the runner starts a new shell for each script line.
+          script: bash "$GITHUB_WORKSPACE/tool/ci/run-flutter-e2e.sh" android --app "$RUNNER_TEMP/app/app-release.apk" --out "$RUNNER_TEMP/flutter-e2e-android"
+      - name: Upload the collector output, Maestro report and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-e2e-android
+          path: ${{ runner.temp }}/flutter-e2e-android
+          if-no-files-found: warn
+
+  build-ios:
+    name: Build iOS app
+    needs: plan
+    if: needs.plan.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Build the debug simulator app (collector URL compiled in)
+        run: bash tool/ci/build-flutter-e2e-app.sh ios "$RUNNER_TEMP/app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-e2e-app-ios
+          path: ${{ runner.temp }}/app/Runner.app.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  test-ios:
+    name: Maestro on iOS simulator
+    needs: [plan, build-ios]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: flutter-e2e-app-ios
+          path: ${{ runner.temp }}/app
+      - name: Unpack the app
+        run: ditto -x -k "$RUNNER_TEMP/app/Runner.app.zip" "$RUNNER_TEMP/app"
+      - name: Install Maestro (pinned)
+        run: bash tool/ci/install-maestro.sh
+      - name: Boot an iPhone simulator
+        id: simulator
+        run: |
+          xcodebuild -version
+          udid=$(xcrun simctl list devices available --json | jq -er '
+            [.devices | to_entries | map(select(.key | startswith("com.apple.CoreSimulator.SimRuntime.iOS-")))
+             | sort_by(.key | split("-")[1:] | map(tonumber)) | reverse
+             | .[] | .value[] | select(.name | startswith("iPhone"))][0].udid
+          ')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Maestro flow and collector check
+        env:
+          # The first start of Maestro's XCTest driver on a fresh runner took over 2.5 minutes.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "900000"
+          SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: bash tool/ci/run-flutter-e2e.sh ios --app "$RUNNER_TEMP/app/Runner.app" --device "$SIMULATOR_UDID" --out "$RUNNER_TEMP/flutter-e2e-ios"
+      - name: Upload the collector output, Maestro report and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-e2e-ios
+          path: ${{ runner.temp }}/flutter-e2e-ios
+          if-no-files-found: warn
