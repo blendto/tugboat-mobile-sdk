@@ -22,7 +22,11 @@ void ignoreOverflow() {
 }
 
 void main() {
-  final flow = File('e2e/flutter-shop-flow.yaml').readAsStringSync();
+  // `flutter test` runs from the example (here) or from the package that holds it (CI).
+  final flow = [
+    File('e2e/flutter-shop-flow.yaml'),
+    File('example/e2e/flutter-shop-flow.yaml'),
+  ].firstWhere((file) => file.existsSync()).readAsStringSync();
   final flowIds = {
     for (final m in RegExp(
       r'^\s+id:\s*(\S+)\s*$',
