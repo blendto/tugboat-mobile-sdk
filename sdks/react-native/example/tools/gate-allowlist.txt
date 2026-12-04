@@ -10,8 +10,3 @@ unresolved * * tap Dismiss
 # Declared repeats: steps written several times that tap one and the same control.
 # tap New: the same "New" chip, three times (it moves from y=0.21 to 0.28 when the banner shows).
 same-control * * tap New
-# iOS tap Like: one control by accident of the driver, not by design. XCUITest's first match for the
-# label "Like" is the whole list row (its accessibility label ends with ", Like"), so both steps tap the centre
-# of row 0 at (0.5, 0.3), after the swipe too (XCUITest scrolls row 0 back into view). Android taps the Like
-# text at x=0.94. Fix the driver (tap the Like child, or a row-specific label) and drop this entry.
-same-control ios * tap Like
