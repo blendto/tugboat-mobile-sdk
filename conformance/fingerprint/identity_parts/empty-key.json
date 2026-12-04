@@ -5,7 +5,7 @@
   "description": "An empty key is accepted and sorts first, contributing '=value'.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "parts": [

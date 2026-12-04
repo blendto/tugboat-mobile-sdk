@@ -5,7 +5,7 @@
   "description": "For [A,B,C], remove B naming A, then report the same removal of B again. The second removal is invisible too and changes nothing: B is already gone and the visible route C stays. D's route_change carries routeStack [A,C,D] and stackRevision 3.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

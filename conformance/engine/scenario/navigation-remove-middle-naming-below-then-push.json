@@ -5,7 +5,7 @@
   "description": "Android's and Flutter's didRemove shape for [A,B,C] to [A,C,D]: remove B (the visible route is C) naming the route below it, A. A route that is not the visible instance cannot reveal anything by leaving, so the removal is invisible whatever route it names: no route_change, no route epoch. B still leaves the stack, so D's route_change carries routeStack [A,C,D] and stackRevision 3.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

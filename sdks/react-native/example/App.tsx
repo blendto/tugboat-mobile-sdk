@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Settings, Text, View } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { Tugboat } from '@tugboat-ai/react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -18,6 +18,7 @@ import ScrollPlaygroundScreen from './src/screens/ScrollPlaygroundScreen';
 import NetworkScreen from './src/screens/NetworkScreen';
 import RealisticScreen from './src/screens/RealisticScreen';
 import TextInputLabScreen from './src/screens/TextInputLabScreen';
+import MaskLevelLabScreen from './src/screens/MaskLevelLabScreen';
 import MaskLabScreen, { MaskLabCoverScreen, MaskLabPushScreen, MaskLabTabsScreen } from './src/screens/MaskLabScreen';
 
 export type RootStackParams = {
@@ -30,6 +31,7 @@ export type RootStackParams = {
   Network: undefined;
   Realistic: undefined;
   MaskLab: undefined;
+  MaskLevelLab: undefined;
   TextInputLab: undefined;
   MaskLabPush: undefined;
   MaskLabCover: undefined;
@@ -70,6 +72,14 @@ export default function App() {
   useEffect(() => {
     init();
   }, []);
+  // The mask level lab (BLE-781): `-tugboatLevelLab 1` on the launch command line shows its one screen.
+  if (Settings.get('tugboatLevelLab')) {
+    return (
+      <View style={{ flex: 1, paddingTop: 50 }}>
+        <MaskLevelLabScreen />
+      </View>
+    );
+  }
   return (
     <SafeAreaProvider>
       <CartProvider>
@@ -98,6 +108,7 @@ export default function App() {
             <Stack.Screen name="Network" component={NetworkScreen} />
             <Stack.Screen name="Realistic" component={RealisticScreen} />
             <Stack.Screen name="MaskLab" component={MaskLabScreen} options={{ title: 'Mask lab' }} />
+            <Stack.Screen name="MaskLevelLab" component={MaskLevelLabScreen} options={{ title: 'Mask level lab' }} />
             <Stack.Screen name="TextInputLab" component={TextInputLabScreen} options={{ title: 'Text input lab' }} />
             <Stack.Screen name="MaskLabPush" component={MaskLabPushScreen} options={{ title: 'Mask lab push' }} />
             <Stack.Screen name="MaskLabCover" component={MaskLabCoverScreen} options={{ presentation: 'transparentModal', headerShown: false, animation: 'none' }} />

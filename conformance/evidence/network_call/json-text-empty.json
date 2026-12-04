@@ -5,7 +5,7 @@
   "description": "Empty jsonText means no body (Dio returns null for an empty JSON response).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

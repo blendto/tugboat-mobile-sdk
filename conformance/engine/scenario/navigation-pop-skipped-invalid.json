@@ -5,7 +5,7 @@
   "description": "Invalid skippedInstanceIds on a pop are invalid_message: not an array, an empty or non-string id, a repeated id, the departing route or the destination route named as skipped, skipped without departing, and the key on a non-pop fact (even empty).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

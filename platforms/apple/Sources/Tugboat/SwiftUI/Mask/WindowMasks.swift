@@ -38,17 +38,18 @@ enum WindowMasks {
   static func compute(
     _ window: UIWindow,
     allowlist: LayerAllowlist? = LayerAllowlist.forMajor(LayerAllowlist.runningMajor),
-    iOSMajor: Int = LayerAllowlist.runningMajor
+    iOSMajor: Int = LayerAllowlist.runningMajor,
+    level: TugboatConfig.MaskLevel = .allTextAndMedia
   ) -> MaskResult {
     guard window.bounds.width > 0, window.bounds.height > 0 else {
       return .wholeFrame(.noWindow)
     }
     var acc = MaskAccumulator(window: window)
-    visit(ViewTree.node(window), allowlist: allowlist, iOSMajor: iOSMajor, into: &acc)
+    visit(ViewTree.node(window), allowlist: allowlist, iOSMajor: iOSMajor, level: level, into: &acc)
     return acc.result()
   }
 
-  private static func visit(_ node: ViewNode, allowlist: LayerAllowlist?, iOSMajor: Int, into acc: inout MaskAccumulator) {
+  private static func visit(_ node: ViewNode, allowlist: LayerAllowlist?, iOSMajor: Int, level: TugboatConfig.MaskLevel, into acc: inout MaskAccumulator) {
     guard acc.spend() else { return }
     let view = node.view
     if node.kind == .sdkOwned || (view !== acc.window && ViewTree.isInvisibleForMasks(view)) {
@@ -58,15 +59,15 @@ enum WindowMasks {
       acc.fail(.animating)
       return
     }
-    guard maskOrWalk(node, allowlist: allowlist, iOSMajor: iOSMajor, into: &acc) else { return }
+    guard maskOrWalk(node, allowlist: allowlist, iOSMajor: iOSMajor, level: level, into: &acc) else { return }
     for child in ViewTree.children(of: node) {
-      visit(child, allowlist: allowlist, iOSMajor: iOSMajor, into: &acc)
+      visit(child, allowlist: allowlist, iOSMajor: iOSMajor, level: level, into: &acc)
     }
   }
 
   /// Masks `node` as a box, or walks its own layers; true when its subviews
   /// still need visiting.
-  private static func maskOrWalk(_ node: ViewNode, allowlist: LayerAllowlist?, iOSMajor: Int, into acc: inout MaskAccumulator) -> Bool {
+  private static func maskOrWalk(_ node: ViewNode, allowlist: LayerAllowlist?, iOSMajor: Int, level: TugboatConfig.MaskLevel, into acc: inout MaskAccumulator) -> Bool {
     let view = node.view
     // A view the host framework marked: masked at its frame and at the frame of
     // every visible view below it (a React Native view does not clip, so a
@@ -92,9 +93,13 @@ enum WindowMasks {
         // bounds (a zero-height anchor), so box every visible view below as well.
         addSubtreeFrames(of: view, into: &acc)
       case .text:
+        // Below `allTextAndMedia`'s text rule only a secure input is masked: other text is left
+        // visible and the walk goes on below, where the editable field a text input wraps is met.
+        guard masksText(level) else { return true }
         acc.stats.uiKitText += 1
         acc.add(view: view)
       case .media:
+        guard masksMedia(level) else { return true }
         acc.stats.uiKitImages += 1
         acc.add(view: view)
       }
@@ -107,11 +112,18 @@ enum WindowMasks {
       return false
     case .webView, .representable, .renderer:
       return box(view, node.kind, into: &acc)
-    case .textInput, .label:
+    case .textInput:
+      guard masksText(level) || isSecureInput(view) else { return false }
+      acc.stats.uiKitText += 1
+      acc.add(view: view)
+      return false
+    case .label:
+      guard masksText(level) else { return true }
       acc.stats.uiKitText += 1
       acc.add(view: view)
       return false
     case .image:
+      guard masksMedia(level) else { return true }
       acc.stats.uiKitImages += 1
       acc.add(view: view)
       return false
@@ -121,17 +133,56 @@ enum WindowMasks {
         return false
       }
       acc.stats.hostingViews += 1
-      LayerWalk(classify: allowlist).walk(view, into: &acc)
+      LayerWalk(classify: allowlist, level: level).walk(view, into: &acc)
       return true
     case .internalPlatformView:
       guard let allowlist = allowlist, allowlist.walksPlatformView(String(reflecting: type(of: view))) else {
         return box(view, .representable, into: &acc)
       }
-      LayerWalk(classify: allowlist).walk(view, into: &acc)
+      LayerWalk(classify: allowlist, level: level).walk(view, into: &acc)
       return true
     case .cell, .scrollView, .control, .named, .other, .sdkOwned:
-      LayerWalk(classify: node.insideHosting ? allowlist : nil).walk(view, into: &acc)
+      LayerWalk(classify: node.insideHosting ? allowlist : nil, level: level).walk(view, into: &acc)
       return true
+    }
+  }
+
+  /// The `text` dimension: every text view and editable field (`allTextAndMedia`, `allText`).
+  static func masksText(_ level: TugboatConfig.MaskLevel) -> Bool {
+    switch level {
+    case .allTextAndMedia, .allText: return true
+    case .sensitiveInputsOnly: return false
+    }
+  }
+
+  /// The `media` dimension: images (`allTextAndMedia` only).
+  static func masksMedia(_ level: TugboatConfig.MaskLevel) -> Bool {
+    switch level {
+    case .allTextAndMedia: return true
+    case .allText, .sensitiveInputsOnly: return false
+    }
+  }
+
+  /// A secure input (native SDK contract note, Levels): an editable field that obscures its value,
+  /// or whose keyboard or content type is an email address or a phone number (a password content
+  /// type counts too). A view that is not an editable field is not one.
+  static func isSecureInput(_ view: UIView) -> Bool {
+    let traits: UITextInputTraits
+    if let field = view as? UITextField {
+      traits = field
+    } else if let text = view as? UITextView {
+      traits = text
+    } else {
+      return false
+    }
+    if traits.isSecureTextEntry == true { return true }
+    switch traits.keyboardType ?? .default {
+    case .emailAddress, .phonePad, .namePhonePad: return true
+    default: break
+    }
+    switch traits.textContentType {
+    case .some(.emailAddress), .some(.telephoneNumber), .some(.password), .some(.newPassword): return true
+    default: return false
     }
   }
 

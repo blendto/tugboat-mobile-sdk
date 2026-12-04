@@ -5,7 +5,7 @@
   "description": "A native adapter's anchor toolkit (here `view`) passes through, last, into the flat interaction record's reduced targetAnchor. It is evidence, not a fingerprint input. C++ only: Flutter anchors have no toolkit.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"
@@ -163,7 +163,7 @@
         "platform": "android",
         "versionName": "2.4.0",
         "buildNumber": "240",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       }
     }
   }

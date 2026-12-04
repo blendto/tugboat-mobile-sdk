@@ -44,7 +44,7 @@ extension TugboatRuntime {
       }
       let captures = CaptureCoordinator(
         window: { KeyWindow.current() },
-        masks: { Parts.frameMasks(reporter) },
+        masks: { Parts.frameMasks(reporter, level: config.maskLevel) },
         capturer: RuntimeWindowCapturer(),
         frames: frames,
         answer: { answer in
@@ -101,9 +101,9 @@ extension TugboatRuntime {
 
     /// One capture's mask supplier: the adapter's mask walk, the current
     /// `.tugboatScreen` for the structure, and the drawn size as `surface`.
-    private static func frameMasks(_ reporter: SurfaceReporter) -> FrameMasks {
+    private static func frameMasks(_ reporter: SurfaceReporter, level: TugboatConfig.MaskLevel) -> FrameMasks {
       FrameMasks(
-        compute: { WindowMasks.compute($0) },
+        compute: { WindowMasks.compute($0, level: level) },
         screen: {
           ScreenTracker.shared.settle()
           return ScreenTracker.shared.visibleTop?.name

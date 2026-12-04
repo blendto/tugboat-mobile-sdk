@@ -256,6 +256,7 @@ TugboatCaptureCoordinate _buildCoordinateForUsableBoundary({
       boundaryWidth,
       boundaryHeight,
       boundaryTransformGeneration,
+      frameId,
     );
   }
   return _availableFrameCoordinate(
@@ -337,6 +338,7 @@ TugboatCaptureCoordinate _missingFrameCoordinate(
   double boundaryWidth,
   double boundaryHeight,
   int boundaryTransformGeneration,
+  String? frameId,
 ) {
   final localX = globalX - boundaryOriginX;
   final localY = globalY - boundaryOriginY;
@@ -364,6 +366,7 @@ TugboatCaptureCoordinate _missingFrameCoordinate(
     localY: localY,
     normalizedX: (localX / boundaryWidth).clamp(0.0, 1.0),
     normalizedY: (localY / boundaryHeight).clamp(0.0, 1.0),
+    frameId: frameId,
     boundaryTransformGeneration: boundaryTransformGeneration,
   );
 }

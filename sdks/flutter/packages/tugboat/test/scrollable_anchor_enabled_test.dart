@@ -35,8 +35,6 @@ Future<Map<String, Object?>> _scrollAnchor(
     ),
   );
   final controller = TugboatReplay.controller!;
-  controller.debugExecuteCapture = ({required trigger, required force}) async =>
-      controller.debugSeedFrame(trigger: trigger);
   await settleTugboatCaptureWork(tester);
 
   final gesture = await tester.startGesture(const Offset(200, 300));
@@ -53,6 +51,15 @@ Future<Map<String, Object?>> _scrollAnchor(
 }
 
 void main() {
+  setUp(() {
+    // BLE-753: install the seeded capture before the session starts, so the
+    // initial capture is a seeded frame too and nothing waits on a real readback.
+    TugboatReplay.debugConfigureControllerForTest = (controller) {
+      controller.debugExecuteCapture =
+          ({required trigger, required force}) async =>
+              controller.debugSeedFrame(trigger: trigger);
+    };
+  });
   tearDown(TugboatReplay.resetForTest);
 
   testWidgets('a scroll target is enabled; confidence is unchanged', (

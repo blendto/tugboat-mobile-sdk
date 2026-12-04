@@ -10,6 +10,7 @@ import 'capture_sink.dart';
 import 'collector_config.dart';
 import 'collector_mapper.dart';
 import 'models.dart';
+import 'retry_after.dart';
 import 'uuid.dart';
 import 'sdk_version.dart';
 
@@ -68,6 +69,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
   }) : _config = config,
        _wallClock = wallClock ?? DateTime.now,
        _stopwatchFactory = stopwatchFactory ?? Stopwatch.new,
+       _laneClock = (stopwatchFactory ?? Stopwatch.new)()..start(),
        _requestTimeout = requestTimeout ?? _defaultRequestTimeout,
        _slowFlushThreshold = slowFlushThreshold ?? _defaultSlowFlushThreshold,
        _userId = initialUserId ?? config.userId,
@@ -102,6 +104,18 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
   /// Wall clock, for absolute timestamps only (`triggeredAt`).
   final DateTime Function() _wallClock;
   final Stopwatch Function() _stopwatchFactory;
+
+  /// Monotonic clock of the `Retry-After` waits, started with the sink: a
+  /// wall-clock change cannot shorten or stretch a wait.
+  final Stopwatch _laneClock;
+
+  /// Per delivery lane, when it may send again ([_laneClock] time).
+  final Map<_Lane, Duration> _laneNotBefore = {};
+  final Map<_Lane, Timer> _laneTimers = {};
+
+  /// From [endSession] until the next [startSession]: lifecycle waits take
+  /// the shorter ending cap, so `session_end` can still go out.
+  bool _ending = false;
 
   /// Started with the session. Every duration since the session start
   /// (`atMs`) is read from it, so a wall-clock change (NTP, the user setting
@@ -235,6 +249,8 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     if (_disposed) return;
     _sessionEpoch += 1;
     _session = session;
+    _ending = false;
+    _clearLaneWaits();
     // Clear any prior collector-issued id so a new session cannot route to the old one.
     // Traits / traitsId persist across sessions for the process lifetime.
     _collectorSessionId = null;
@@ -514,6 +530,8 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     // A new session can start while this one drains. From then on the queues
     // and the flush timer are the new session's, so stop touching them.
     final epoch = _sessionEpoch;
+    _ending = true;
+    _shortenLifecycleWait();
     await _flushIdentityDebounce();
     await flush();
     await _flushFinalDropCount(epoch);
@@ -537,14 +555,25 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
 
   @override
   void dispose() {
+    final finalEnd = _finalSessionEndRequest();
     _disposed = true;
+    _clearLaneWaits();
     _cancelFlushTimer();
     _cancelIdentityDebounce();
     _userDirty = false;
     _traitsDirty = false;
     _userTrigger = null;
     _traitsTrigger = null;
-    _client.close();
+    if (finalEnd == null) {
+      _client.close();
+    } else {
+      // Closing the client now would cancel the attempt.
+      unawaited(
+        finalEnd()
+            .then<void>((_) {}, onError: (Object _) {})
+            .whenComplete(_client.close),
+      );
+    }
     _discardBacklog();
     _pendingLifecycle.clear();
     _sessionStopwatch = null;
@@ -555,6 +584,35 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     _session = null;
     _collectorSessionId = null;
     _sessionEpoch += 1;
+  }
+
+  /// At [dispose], a `session_end` still queued behind a lifecycle
+  /// `Retry-After` wait gets one immediate best-effort attempt that ignores
+  /// the wait (as 0.12.15 tried it once). Returns the send, built from the
+  /// state before dispose clears it, or null when there is nothing to send.
+  /// Its answer is not applied and it is not retried; other queued events
+  /// and frames are dropped.
+  Future<http.Response> Function()? _finalSessionEndRequest() {
+    final session = _session;
+    if (_disposed || session == null || !_laneBlocked(_Lane.lifecycle)) {
+      return null;
+    }
+    final pending = _pendingLifecycle
+        .where(
+          (p) =>
+              p.eventType ==
+              TugboatCollectorSessionEventType.sessionEnd.wireValue,
+        )
+        .firstOrNull;
+    if (pending == null) return null;
+    final body = _lifecycleBody(
+      session,
+      pending.eventType,
+      pending.triggeredAt,
+      pending.atMs,
+      null,
+    );
+    return () => _postJson('/v1/sessions', body);
   }
 
   bool _isCurrentEpoch(int epoch) => !_disposed && epoch == _sessionEpoch;
@@ -601,6 +659,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
 
   Future<void> _flushLifecyclePosts() async {
     if (_pendingLifecycle.isEmpty || _disposed) return;
+    if (_laneBlocked(_Lane.lifecycle)) return;
     final pending = _pendingLifecycle.first;
     final epoch = _sessionEpoch;
 
@@ -638,20 +697,12 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     final session = _session;
     if (session == null) return _SendResult.accepted;
 
-    final sessionId = _sessionIdForLifecycle(eventType, session.id);
-    final traits = _traits;
-
-    final body = mapTugboatSessionLifecycleToCollectorSession(
-      eventType: eventType,
-      sessionId: sessionId,
-      sessionStartedAt: session.startedAt,
-      triggeredAt: triggeredAt,
-      atMs: atMs,
-      config: _config,
-      userId: _userId,
-      traits: traits,
-      traitsId: traits == null ? _traitsId : null,
-      activeLocale: activeLocale,
+    final body = _lifecycleBody(
+      session,
+      eventType,
+      triggeredAt,
+      atMs,
+      activeLocale,
     );
 
     try {
@@ -659,6 +710,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
 
       final result = _classifyResponse(response.statusCode);
       if (!_isCurrentEpoch(epoch)) return result;
+      _noteRetryAfter(_Lane.lifecycle, response);
       if (result == _SendResult.accepted) {
         _applyLifecycleResponse(eventType, response.body, session.id);
       }
@@ -668,6 +720,28 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
       if (_isCurrentEpoch(epoch)) _noteRequestError('/v1/sessions', error);
       return _SendResult.retry;
     }
+  }
+
+  Map<String, Object?> _lifecycleBody(
+    TugboatSession session,
+    String eventType,
+    DateTime triggeredAt,
+    int atMs,
+    TugboatLocaleInfo? activeLocale,
+  ) {
+    final traits = _traits;
+    return mapTugboatSessionLifecycleToCollectorSession(
+      eventType: eventType,
+      sessionId: _sessionIdForLifecycle(eventType, session.id),
+      sessionStartedAt: session.startedAt,
+      triggeredAt: triggeredAt,
+      atMs: atMs,
+      config: _config,
+      userId: _userId,
+      traits: traits,
+      traitsId: traits == null ? _traitsId : null,
+      activeLocale: activeLocale,
+    );
   }
 
   String _sessionIdForLifecycle(String eventType, String localSessionId) =>
@@ -782,7 +856,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
   /// dropped while that request may still deliver it.
   Future<void> _flushRetryBatches() async {
     final epoch = _sessionEpoch;
-    while (_retryBatches.isNotEmpty) {
+    while (_retryBatches.isNotEmpty && !_laneBlocked(_Lane.events)) {
       final head = _retryBatches.removeAt(0);
       _inFlightEvents += head.length;
       final result = await _sendEventBatch(head, epoch: epoch);
@@ -832,6 +906,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
       final result = _classifyResponse(response.statusCode);
       if (_isCurrentEpoch(epoch)) {
         _lastEventPostUnanswered = false;
+        _noteRetryAfter(_Lane.events, response);
         _noteRequestOutcome('/v1/events/batch', result, response.statusCode);
       }
       return result;
@@ -929,10 +1004,14 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     var remaining = _pendingEvents.length;
     while (remaining > 0 &&
         _pendingEvents.isNotEmpty &&
-        _isCurrentEpoch(epoch)) {
+        _isCurrentEpoch(epoch) &&
+        !_laneBlocked(_Lane.events)) {
       final sent = await timing.step('events', _flushEventBatch);
       remaining -= sent.count;
       if (sent.retry) {
+        // A `Retry-After` wait holds the lane: the rest stay pending, not
+        // parked, until the wait ends.
+        if (_laneBlocked(_Lane.events)) return;
         // The endpoint is failing or hung, so every further batch would wait
         // out its own timeout. Park this pass's other events instead.
         _parkPendingEvents(remaining);
@@ -941,7 +1020,9 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
       // Frames captured while that batch was in flight go before the next
       // batch, which may reference them. A failing frame lane waits for the
       // next pass instead of stalling every batch behind its timeout.
-      if (!_framesNeedRetry) await timing.step('frames', _flushFrames);
+      if (!_framesNeedRetry && !_laneBlocked(_Lane.frames)) {
+        await timing.step('frames', _flushFrames);
+      }
     }
   }
 
@@ -988,7 +1069,9 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     // the drain wait for the next pass instead of extending this one.
     var remaining = _pendingFrames.length;
     var droppedBatch = false;
-    while (remaining > 0 && _pendingFrames.isNotEmpty) {
+    while (remaining > 0 &&
+        _pendingFrames.isNotEmpty &&
+        !_laneBlocked(_Lane.frames)) {
       final batch = _takeFrameBatch();
       remaining -= batch.length;
       final result = await _processFrameBatch(sessionId, batch, epoch);
@@ -1100,11 +1183,13 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     String sessionId,
     List<_PendingFrameUpload> uploads,
   ) async {
+    final epoch = _sessionEpoch;
     try {
       final response = await _sendTimed(
         '/v1/frames',
         (abortTrigger) => _frameUploadRequest(sessionId, uploads, abortTrigger),
       );
+      if (_isCurrentEpoch(epoch)) _noteRetryAfter(_Lane.frames, response);
       return (
         result: _classifyResponse(response.statusCode),
         statusCode: response.statusCode,
@@ -1299,6 +1384,73 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     _recordUploadDiagnostic('dropped', null, _droppedFrameCount);
   }
 
+  // ---- `Retry-After` (429 and 503), per delivery lane ----
+
+  bool _laneBlocked(_Lane lane) {
+    final notBefore = _laneNotBefore[lane];
+    if (notBefore == null) return false;
+    if (notBefore > _laneClock.elapsed) return true;
+    _laneNotBefore.remove(lane);
+    return false;
+  }
+
+  Duration _retryAfterCap(_Lane lane) =>
+      lane == _Lane.lifecycle && _ending ? _endingCap : _config.maxRetryAfter;
+
+  Duration get _endingCap => _config.maxEndingRetryAfter < _config.maxRetryAfter
+      ? _config.maxEndingRetryAfter
+      : _config.maxRetryAfter;
+
+  /// Holds [lane] when [response] is a 429 or 503 with a parseable
+  /// `Retry-After`; a newer one replaces the older wait. Other statuses and
+  /// unparseable values keep the flush-trigger pacing.
+  void _noteRetryAfter(_Lane lane, http.Response response) {
+    final status = response.statusCode;
+    if (status != 429 && status != 503) return;
+    final raw = response.headers['retry-after'];
+    if (raw == null) return;
+    final delay = parseRetryAfter(
+      raw,
+      nowWall: _wallClock(),
+      cap: _retryAfterCap(lane),
+    );
+    if (delay == null || delay <= Duration.zero) return;
+    _armLaneWait(lane, delay);
+  }
+
+  void _armLaneWait(_Lane lane, Duration delay) {
+    _laneNotBefore[lane] = _laneClock.elapsed + delay;
+    _laneTimers[lane]?.cancel();
+    _laneTimers[lane] = Timer(delay, () => _laneWaitEnded(lane));
+  }
+
+  void _laneWaitEnded(_Lane lane) {
+    _laneTimers.remove(lane);
+    if (_disposed) return;
+    _laneNotBefore.remove(lane);
+    // Like the engine: the lifecycle timer drains every queued lifecycle
+    // post, so a `session_end` behind the waiting head goes out too.
+    unawaited(lane == _Lane.lifecycle ? _drainLifecyclePosts() : flush());
+  }
+
+  /// `endSession` caps a lifecycle wait already running at the ending cap.
+  void _shortenLifecycleWait() {
+    final notBefore = _laneNotBefore[_Lane.lifecycle];
+    if (notBefore == null) return;
+    final now = _laneClock.elapsed;
+    final cap = _endingCap;
+    if (notBefore - now <= cap) return;
+    _armLaneWait(_Lane.lifecycle, cap);
+  }
+
+  void _clearLaneWaits() {
+    for (final timer in _laneTimers.values) {
+      timer.cancel();
+    }
+    _laneTimers.clear();
+    _laneNotBefore.clear();
+  }
+
   _SendResult _classifyResponse(int statusCode) {
     if (statusCode == 202) return _SendResult.accepted;
     if (_shouldRetry(statusCode)) return _SendResult.retry;
@@ -1352,6 +1504,8 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
 }
 
 enum _SendResult { accepted, retry, drop }
+
+enum _Lane { lifecycle, events, frames }
 
 /// Wall-clock time spent per step of one flush pass.
 class _FlushTiming {

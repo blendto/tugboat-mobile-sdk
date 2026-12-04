@@ -60,7 +60,7 @@ final class ReactNativeMasks {
   static let shared = ReactNativeMasks()
 
   /// The React Native minors this SDK is tested on. Any other version masks the React root view whole.
-  static let verifiedMinors: Set<Int> = [88]
+  static let verifiedMinors: Set<Int> = [81, 88]
 
   private struct Weak { weak var view: UIView? }
 

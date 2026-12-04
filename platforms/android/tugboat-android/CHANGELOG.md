@@ -1,7 +1,40 @@
 # tugboat-android
 
+## 0.1.6
+
+- `MaskLevel.AllText` and `MaskLevel.SensitiveInputsOnly` (BLE-780), for Views and React Native; the default
+  stays `AllTextAndMedia` and its masks are unchanged. `AllText` masks every `TextView` and editable field
+  and no image. `SensitiveInputsOnly` masks secure inputs only: a field that obscures its value (a password
+  transformation or input type), or whose input type is email address, phone number or visible password.
+  At every level the content the SDK cannot see into (`WebView`, `SurfaceView` including `VideoView`,
+  `TextureView`, a Compose host no region reads), `tugboatSensitive` marks, and a host classifier's
+  `WholeView` and `WholeFrame` answers (React Native's root view, an unverified version, a missing mark)
+  stay masked, as do the whole-frame fail-closed rules (`noDecor`, `noWindowSize`, `walkExhausted`,
+  `animating`). A host classifier's `Text` and `Media` answers follow the level like a `TextView` and an
+  `ImageView`. Compose regions (`tugboat-compose`) are not affected by the level in this release: they
+  mask as at `AllTextAndMedia`. The level is read from `TugboatConfig.maskLevel` at `start`.
+- `TugboatAdapters.restartWithMaskLevel(level)` (`@JvmStatic`, for the React Native adapter): `restart()` that
+  also sets the level the new session masks at. A second `start` is ignored, so a React Native reload that
+  asked for another level kept the first one; the adapter now applies the newest. No change for apps that do
+  not call it.
+
 ## 0.1.5
 
+- The fingerprint schema is now `8` (BLE-757), read from the engine as before
+  (`tb_session_engine_fingerprint_schema_version()`). The React Native path grammar ships under schema 8;
+  Android Views and Compose paths and hashes are unchanged, but anchors and the collector record carry
+  `fingerprintSchemaVersion` 8, so Atlas corpora from this release are keyed under 8.
+- Fix: a frame stored while the host was closing could stay in the host's frame table for good (BLE-755).
+  `ConcurrentHashMap.clear()` does not remove an entry a concurrent put is still inserting, so the
+  store-then-check-`closed` guard in `FrameHandleTable.put` could miss it (about 1 in 400 close races in a
+  stress run). `put` and `close` now exclude each other. Internal; no API change.
+- `Tugboat.stop()` and a closing host make one last, immediate attempt at a `session_end` that only a
+  lifecycle `Retry-After` wait was holding back (BLE-754), as Flutter 0.12.16 does. Before, a `session_end`
+  still waiting out the `Retry-After` (at most 10 seconds) when the host closed was never sent. The attempt
+  ignores the wait, is not retried, does not block `stop()`, and its answer is not used; it runs on its own
+  daemon thread, bounded by the request deadline, so closing the host's I/O executor does not interrupt it.
+  The durable outbox records it like any other post. Other queued events and frames are still dropped. Needs
+  the engine's `engine.dispose` rule (engine 0.1.2, compiled from this repository). No API change.
 - `NetworkCall.complete` and `fail` have new overloads that also take `errorBodyUrlRules: ErrorBodyUrlRules?`
   and `requestUrls: List<RequestUrl>?` (BLE-623): the engine keeps the error body only for URLs the rules
   allow, with `tugboat_dio`'s `errorBodyDenyUrls` / `errorBodyUrls` semantics. For HTTP-client adapters
@@ -37,6 +70,11 @@
   the focused leaf screen, keeps the route that encloses it, so one control has one fingerprint on
   every tab. The marker is only read: no path segment, no kept view. React Native sends it as
   `nativeID` `tugboat-route:<route key>` (`Tugboat.screenLayout`). BLE-738.
+
+- Interactions right after a navigation keep their position (BLE-743). A tap, swipe or scroll inside the
+  route-settle window (before the new screen's `route_change` capture lands) now has `payload.position`
+  (and `endPosition`, `delta`) from the capture boundary, with no `beforeFrame`. Comes from the engine
+  (engine 0.1.2, compiled from this repository); no Kotlin API or ABI change.
 
 ## 0.1.4
 

@@ -5,7 +5,7 @@
   "description": "A tap whose up evidence carries an anchor with the route key its fingerprint was hashed under (fingerprintParts.routeKey, as a native adapter sends it) publishes routeKey on the interaction data (Dart _writeRouteKey). A tap without evidence has no fingerprint and so no routeKey.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

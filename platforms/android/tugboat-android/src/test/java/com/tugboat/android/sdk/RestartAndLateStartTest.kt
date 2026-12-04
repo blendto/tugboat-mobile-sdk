@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Looper
 import com.tugboat.android.AppInfo
 import com.tugboat.android.CollectorConfig
+import com.tugboat.android.MaskLevel
 import com.tugboat.android.Tugboat
 import com.tugboat.android.TugboatConfig
 import com.tugboat.android.TugboatLifecycleState
@@ -70,6 +71,34 @@ class RestartAndLateStartTest {
         // The user id carries over to the new engine.
         awaitUntil { "identity.set" in types(transports[1]) }
         assertEquals(TugboatLifecycleState.ACTIVE, Tugboat.lifecycleState)
+    }
+
+    @Test
+    fun aRestartFromANewJavaScriptContextAppliesTheNewestMaskLevel() {
+        Tugboat.start(application, config.copy(maskLevel = MaskLevel.AllText))
+        idle()
+        awaitSessionStart(0)
+        assertEquals(MaskLevel.AllText, Tugboat.maskLevelForTesting)
+
+        // A reload runs `start` again with another level: the second `start` is ignored, the restart applies it.
+        Tugboat.start(application, config.copy(maskLevel = MaskLevel.AllTextAndMedia))
+        TugboatAdapters.restartWithMaskLevel(MaskLevel.AllTextAndMedia)
+        idle()
+        awaitSessionStart(1)
+        assertEquals(MaskLevel.AllTextAndMedia, Tugboat.maskLevelForTesting)
+
+        TugboatAdapters.restartWithMaskLevel(MaskLevel.SensitiveInputsOnly)
+        idle()
+        awaitSessionStart(2)
+        assertEquals(MaskLevel.SensitiveInputsOnly, Tugboat.maskLevelForTesting)
+    }
+
+    @Test
+    fun aMaskLevelSetBeforeStartOrWhileDormantChangesNothingUntilTheNextSession() {
+        TugboatAdapters.restartWithMaskLevel(MaskLevel.AllText)
+        idle()
+        assertEquals(null, Tugboat.maskLevelForTesting)
+        assertEquals(0, transports.size)
     }
 
     @Test

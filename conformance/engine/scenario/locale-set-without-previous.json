@@ -5,7 +5,7 @@
   "description": "The first locale.set in a session started without any locale emits locale_changed without previousLocale; empty country and script are dropped from locale JSON.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "configure": {

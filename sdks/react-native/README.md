@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.13 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.17 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -11,7 +11,8 @@ JavaScript.
 npm install @tugboat-ai/react-native
 ```
 
-React Native 0.88 or later, New Architecture. The native Android SDKs
+React Native 0.81 or later, New Architecture only. On the legacy architecture `Tugboat.start` logs one
+error and nothing is captured; `Tugboat.Sensitive` and `Tugboat.ListItem` render as plain `View`s with their props so the app still works. The native Android SDKs
 (`com.gettugboat.sdk:tugboat-android` and `tugboat-okhttp` on Maven Central) come in
 as dependencies of the package. On iOS the package carries its own native code (the
 Swift host, the session engine and the capture runtime) and compiles it with your app,
@@ -111,9 +112,10 @@ and paths are the same on both OSes. Run it from `sdks/react-native/example`:
 
 Needs a development build (`expo prebuild`, `expo run:android`, or EAS Build).
 **Expo Go cannot load the package**: it has native code that Expo Go does not
-contain. Expo SDK 58 (React Native 0.88) or later; the New Architecture is always on
-there. Checked on Android with Expo SDK 58, Expo Router and `expo-dev-client`;
-iOS needs no separate native install (see "iOS"); it is not yet checked with Expo.
+contain. Expo SDK 54 (React Native 0.81) or later; the New Architecture must be on (it is
+the default, and always on from SDK 55). Checked on Android with Expo SDK 54 and 58,
+Expo Router and `expo-dev-client`; iOS needs no separate native install (see "iOS"),
+and builds with Expo SDK 54 (see "React Native 0.81 and Xcode 27" below).
 
 ```sh
 npx expo install @tugboat-ai/react-native
@@ -280,6 +282,80 @@ Network:
 - A development build allows cleartext HTTP, so a local collector at
   `http://localhost:<port>` works (`adb reverse`). A release build needs HTTPS.
 
+## React Native 0.81 and Xcode 27
+
+React Native 0.81 (Expo SDK 54) is the lowest supported version; 0.81 and 0.88 are the
+ones tested. Notes for apps on it. The iOS ones are not caused by this package:
+a stock app without it fails the same way on Xcode 27 and iOS 27.
+
+- **Xcode 27, bare React Native 0.81:** the `fmt` pod fails to build with `call to consteval
+  function ... is not a constant expression`. Build it as C++17: add the `each` block below to the
+  `post_install` your `Podfile` already has (keep its existing `react_native_post_install(...)` call as it is):
+
+  ```ruby
+  post_install do |installer|
+    react_native_post_install(installer) # your existing call, with its existing arguments
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'fmt'
+      target.build_configurations.each do |c|
+        c.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+      end
+    end
+  end
+  ```
+
+  Expo SDK 54 builds React Native from precompiled binaries on iOS, so it does not need the
+  `fmt` change (unless `ios.buildReactNativeFromSource` is `true`, which takes the bare path).
+- **Xcode 27, Expo SDK 54 (and bare 0.81):** pods such as `SDWebImage` still declare iOS 9.0 as
+  their deployment target, which Xcode 27 rejects (it supports 15.0 and up). Raise it in the
+  `post_install` of the `Podfile`, after the `react_native_post_install(...)` call:
+
+  ```ruby
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |c|
+      c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+    end
+  end
+  ```
+
+  In Expo the `Podfile` is generated, so a hand edit is lost on `npx expo prebuild --clean`.
+  `expo-build-properties` does not help: its `ios.deploymentTarget` only sets the `platform :ios`
+  line, not each pod. To keep the fix, add a small local config plugin (`plugins/pods-ios-target.js`,
+  listed in `app.json` `plugins` after `@tugboat-ai/react-native`) that patches the `Podfile`
+  at prebuild:
+
+  ```js
+  const { withDangerousMod } = require('@expo/config-plugins');
+  const fs = require('fs');
+  const path = require('path');
+
+  const FIX = `
+      installer.pods_project.targets.each do |target|
+        target.build_configurations.each do |c|
+          c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        end
+      end`;
+
+  module.exports = (config) =>
+    withDangerousMod(config, ['ios', (cfg) => {
+      const file = path.join(cfg.modRequest.platformProjectRoot, 'Podfile');
+      const src = fs.readFileSync(file, 'utf8');
+      if (src.includes('IPHONEOS_DEPLOYMENT_TARGET')) return cfg; // already patched
+      const call = /react_native_post_install\([\s\S]*?\n\s*\)/;
+      if (!call.test(src)) throw new Error('Podfile has no react_native_post_install call');
+      fs.writeFileSync(file, src.replace(call, (m) => m + FIX));
+      return cfg;
+    }]);
+  ```
+- **iOS 27, any app from a React Native 0.81 or Expo 54 template:** the app crashes at
+  launch (`EXC_BREAKPOINT` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`)
+  until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
+  and a `SceneDelegate` that creates the window. Expo 54 needs this too.
+- **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
+- **Android:** needs `tugboat-android` 0.1.6 and `tugboat-okhttp` 0.1.2 from Maven Central,
+  which this version pins (see "Android"). At the time of writing neither is published there yet: both must be
+  on Maven Central before this version is released to npm, or an Android build cannot resolve them.
+
 ## iOS
 
 The module (`ios/`) calls the Swift host through `TugboatRN.swift`. The npm package
@@ -320,8 +396,9 @@ How iOS differs from Android:
   view takes touches and is not marked not-enabled); iOS cannot tell a `Pressable` from a plain view, so every named view
   reports `tap`. `<Text
   testID>` and a `testID` on a `TextInput` or scroll view are not used as the tag.
-  `captureSystemInput` is ignored on iOS. `accessibilityIdentifier` values are sent
-  as the tag (as Android sends `testID`): data-derived ids are sent too.
+  `captureSystemInput` is ignored on iOS. On iOS a `testID` is read as the view's
+  `accessibilityIdentifier`, under the same rule as Android: a value that looks built
+  from data is dropped, and the view is named by its ordinal.
 - Network: remote `<Image>` downloads also go through React Native's networking
   but are not recorded (as on Android and in Flutter): the handler skips requests
   React Native's image loader tags (`trackingName` `RCTImageLoader`). A `fetch` or
@@ -336,7 +413,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.14 (Android unless noted):
+Known gaps in 0.0.17 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -358,9 +435,6 @@ Known gaps in 0.0.14 (Android unless noted):
   routes. Because JavaScript owns the model, a recreated activity, a paused
   activity and a reused instance id (a rename is a `replace`) no longer lose or
   mis-name a screen.
-- Not yet: a tab bar or a JavaScript header is rooted at the focused leaf, not at
-  its enclosing route, so its fingerprint differs per tab (it needs a view-to-route
-  mapping that native hit-testing does not have; tracked in BLE-687).
 - A `pop` or `replace` that follows a tap is attributed to it as `delayed_likely`:
   the navigation fact arrives after the native pointer-up (stateful-engine.md
   9.3 item 6).
@@ -398,12 +472,35 @@ Known gaps in 0.0.14 (Android unless noted):
 - Masks (BLE-644): React Native's own text, input and image views are masked by type; a
   React Native view with no children the SDK does not know (an SVG, a map) is masked at
   its bounds as an image; the React root view is masked whole on a React Native version
-  this package is not tested on (0.88 only for now), so an untested version records
+  this package is not tested on (anything but 0.81 and 0.88), so an untested version records
   blank frames until a release adds it. `Tugboat.start` and the native module log one
   warning per process in that case ("React Native X.Y is not verified for Tugboat masks;
-  the app view is masked whole"). Needs `tugboat-android` 0.1.5.
+  the app view is masked whole"). Needs `tugboat-android` 0.1.6.
 - If the native module is not linked, calls warn once ("the native module is not
   linked") and `<Tugboat.Sensitive>` fails to render.
+
+## Exploration mode (Android)
+
+*(0.0.16, Android only: iOS ignores all three options for now.)* Context Graph's exploration walk needs a scene
+inventory: the controls on screen, with surface, viewport and scroll metadata, and a settled re-sample.
+
+- `emitSceneInventory: true` turns the inventory on. `explorationRunId` names the run on `session.start`.
+- `deviceFarmOverrides: true` (default `false`) lets an automation run switch this on from the launch intent, as
+  Flutter's `withDeviceFarmOverrides()` does. Set it from the build (`deviceFarmOverrides: __DEV__`, or a build
+  flag), never a constant `true` in a release build: with it on, another app or `adb` that can start your
+  launcher activity can force capture on (`enabled` is not limited to debuggable builds; the collector URL is). The extras are read from the launch
+  activity at `Tugboat.start`, with Flutter's names and parsing (`1`, `true` or `yes`, any case):
+  - `tugboat_emit_scene_inventory` and `tugboat_accept_action_context` force `enabled` and are OR-ed into the
+    config. The Android host has no `acceptActionContext` option yet, so the second one only forces `enabled`.
+  - `tugboat_automation_run_id` is only logged (`TUGBOAT_LAUNCH` on tag `Tugboat`). It is not `explorationRunId`.
+  - `tugboat_collector_base_url` replaces `collector.baseUrl` only in a debuggable build and only with a local
+    `http` host (`127.0.0.1`, `localhost` or `10.0.2.2`, no path, query or credentials).
+
+```sh
+adb reverse tcp:3000 tcp:3000
+adb shell am start -n com.tugboat.rnexample/.MainActivity --ez tugboat_emit_scene_inventory true \
+  --es tugboat_automation_run_id run-1 --es tugboat_collector_base_url http://127.0.0.1:3000
+```
 
 ## Text inputs
 
@@ -447,14 +544,26 @@ segment (whatever `testID` you give it) and never changes a target's fingerprint
   Wrap the modal's content in its own `<Tugboat.Sensitive>`
   (`<Modal><Tugboat.Sensitive>…</Tugboat.Sensitive></Modal>`). A mark that never got a
   native view still fails closed, as above.
-- **Verified versions.** The masks are verified on React Native 0.88 only; any other
-  version masks the app view whole (and warns once). A minor becomes verified when the
-  mask lab (`example/`, `internal/docs/lab/rn-masks/`) passes on it on Android and iOS;
-  then it is added to the verified lists in `src/maskVersion.ts`, `ReactNativeMasks.kt`
-  and `ReactNativeMasks.swift`, and to the docs and the changelog.
+- **Verified versions.** The masks are verified on React Native 0.81 and 0.88 (Android and
+  iOS, both); any other version masks the app view
+  whole (and warns once). A minor becomes verified when the mask lab (`example/`,
+  `internal/docs/lab/rn-masks/`) passes on it; then it is added to the verified lists in
+  `src/maskVersion.ts`, `ReactNativeMasks.kt` and `ReactNativeMasks.swift`, and to the docs and
+  the changelog. The package requires React Native 0.81 or later (`peerDependencies`); the lab
+  results for 0.81 and 0.88 are in `internal/docs/lab/rn-masks/`.
 - Device checks of the captured frame, Android (Nokia 5.4) and iOS (Simulator, not a
   device), are in `internal/docs/lab/rn-masks/`; `example/` has the "Mask lab" screens
   they drive (`example/tools/maskdrive.py`).
+
+## Mask level
+
+`Tugboat.start({ maskLevel })` (Android and iOS): `'allTextAndMedia'` (default), `'allText'` (all text and
+inputs; images visible) or `'sensitiveInputsOnly'` (secure inputs only: `secureTextEntry`, email and phone
+keyboards, visible password). Web views, surfaces (video, camera, maps drawn into a `SurfaceView` or
+`TextureView`), `<Tugboat.Sensitive>` marks and the fail-closed rules are masked at every level. An unknown value
+is `'allTextAndMedia'`, with one warning. After a reload the level of the newest `start` applies. The levels are defined in
+`docs/architecture/native-capture-contracts.md` ("Levels"). The mask lab runs at all three
+(`internal/docs/lab/rn-masks/`).
 
 ## Building against the in-repo SDKs
 

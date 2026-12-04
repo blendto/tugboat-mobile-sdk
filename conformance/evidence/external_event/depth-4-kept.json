@@ -5,7 +5,7 @@
   "description": "Top-level values are depth 1. A value at depth 4 is kept.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "name": "deep",

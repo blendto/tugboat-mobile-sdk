@@ -14,7 +14,11 @@ internal class FrameHandleTable {
     private val frames = ConcurrentHashMap<String, ByteArray>()
     private val nextId = AtomicLong()
 
-    @Volatile
+    // Guards `closed` and makes put/close mutually exclusive. ConcurrentHashMap.clear()
+    // is not atomic against a concurrent put (a put racing a resize can survive it), so
+    // the closed check and the store must not interleave with close(). Reads and
+    // releases stay lock-free.
+    private val lock = Any()
     private var closed = false
 
     val size: Int
@@ -26,10 +30,9 @@ internal class FrameHandleTable {
      */
     fun put(jpeg: ByteArray): String {
         val handle = "frame-${nextId.incrementAndGet()}"
-        frames[handle] = jpeg
-        // Checked after the store: a concurrent close() either sees the entry
-        // in its clear() or this check sees `closed`.
-        if (closed) frames.remove(handle)
+        synchronized(lock) {
+            if (!closed) frames[handle] = jpeg
+        }
         return handle
     }
 
@@ -41,7 +44,9 @@ internal class FrameHandleTable {
 
     /** Frees everything and stops keeping new frames. */
     fun close() {
-        closed = true
-        frames.clear()
+        synchronized(lock) {
+            closed = true
+            frames.clear()
+        }
     }
 }

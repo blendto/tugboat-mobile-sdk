@@ -4,7 +4,7 @@ import TugboatSessionEngine
 import UIKit
 import XCTest
 
-@testable import Tugboat
+@_spi(TugboatAdapters) @testable import Tugboat
 
 /// Every engine a session opens, with what the SDK submitted to it. Each
 /// session gets a real engine (`EngineBridge`), so `session.start` is really
@@ -231,6 +231,71 @@ final class TugboatActivationTests: XCTestCase {
     XCTAssertFalse(states.contains(.stopping))
     XCTAssertEqual(Tugboat.lifecycleState, .active)
     XCTAssertEqual(Tugboat.activationRequestId, "act-1")
+  }
+
+  /// BLE-781: a reload runs `start` again with another level: the second `start` is ignored, the restart applies it.
+  func testRestartWithMaskLevelAppliesTheNewestLevelNarrowerAndWider() {
+    var first = config()
+    first.maskLevel = .allText
+    Tugboat.start(first)
+    Tugboat.activate(activationRequestId: "act-1")
+    drainMain()
+    XCTAssertEqual(Tugboat.maskLevelForTesting, .allText)
+    XCTAssertTrue(eventually { self.recorder.opened == 1 })
+
+    var wider = config()
+    wider.maskLevel = .allTextAndMedia
+    Tugboat.start(wider)  // ignored: already started
+    TugboatAdapters.restartWithMaskLevel(.allTextAndMedia)
+    drainMain()
+    XCTAssertEqual(Tugboat.maskLevelForTesting, .allTextAndMedia)
+    XCTAssertTrue(eventually { self.recorder.inputs(SessionMessages.sessionStart, engine: 2).count == 1 })
+
+    TugboatAdapters.restartWithMaskLevel(.sensitiveInputsOnly)
+    drainMain()
+    XCTAssertEqual(Tugboat.maskLevelForTesting, .sensitiveInputsOnly)
+    XCTAssertTrue(eventually { self.recorder.inputs(SessionMessages.sessionStart, engine: 3).count == 1 })
+    XCTAssertEqual(Tugboat.lifecycleState, .active)
+    XCTAssertEqual(Tugboat.activationRequestId, "act-1")
+  }
+
+  /// Dormant: nothing restarts; the level applies to the next session. Before `start`: nothing at all.
+  func testRestartWithMaskLevelWhileDormantOrBeforeStartChangesNothingUntilTheNextSession() {
+    TugboatAdapters.restartWithMaskLevel(.allText)
+    drainMain()
+    XCTAssertNil(Tugboat.maskLevelForTesting)
+    XCTAssertEqual(recorder.opened, 0)
+
+    Tugboat.start(config())
+    drainMain()
+    TugboatAdapters.restartWithMaskLevel(.sensitiveInputsOnly)
+    drainMain()
+    XCTAssertEqual(recorder.opened, 0)
+    XCTAssertEqual(Tugboat.lifecycleState, .dormant)
+    XCTAssertEqual(Tugboat.maskLevelForTesting, .sensitiveInputsOnly)
+    Tugboat.activate(activationRequestId: "act-1")
+    drainMain()
+    XCTAssertTrue(eventually { self.recorder.opened == 1 })
+    XCTAssertEqual(Tugboat.maskLevelForTesting, .sensitiveInputsOnly)
+  }
+
+  /// From background threads the level change and the restart land in one main-thread turn each, in call
+  /// order, so the last call wins.
+  func testRestartWithMaskLevelFromBackgroundThreadsEndsAtTheLastLevel() {
+    Tugboat.start(config(enabled: true))
+    drainMain()
+    XCTAssertTrue(eventually { self.recorder.opened == 1 })
+    let done = expectation(description: "calls made")
+    DispatchQueue.global().async {
+      TugboatAdapters.restartWithMaskLevel(.allText)
+      TugboatAdapters.restartWithMaskLevel(.sensitiveInputsOnly)
+      done.fulfill()
+    }
+    wait(for: [done], timeout: 30)
+    drainMain()
+    XCTAssertEqual(Tugboat.maskLevelForTesting, .sensitiveInputsOnly)
+    XCTAssertTrue(eventually { self.recorder.opened >= 2 })
+    XCTAssertEqual(Tugboat.lifecycleState, .active)
   }
 
   func testRestartWhileDormantStartsNothing() {

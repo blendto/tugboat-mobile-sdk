@@ -5,7 +5,7 @@
   "description": "One session per app lifetime (BLE-571): time in the background never starts a new session. The app goes to the background (inactive, paused) and comes back eight hours later (inactive, resumed). Nothing ends or restarts the session: every event carries the same captureSessionId, no session_end or second session_start is recorded, and resume only requests the forced lifecycle capture and records app_foregrounded. app_backgrounded and app_foregrounded mark the boundaries, so consumers can discount the time between them. Only an explicit session.end ends it. Flutter matches (docs/design/capture-and-fingerprint.md).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

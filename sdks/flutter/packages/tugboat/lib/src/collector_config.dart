@@ -185,6 +185,8 @@ class TugboatCollectorConfig {
     this.maxPendingEvents = 60,
     this.maxPendingFrames = 400,
     this.maxPendingFrameBytes = 8 * 1024 * 1024,
+    this.maxRetryAfter = const Duration(seconds: 60),
+    this.maxEndingRetryAfter = const Duration(seconds: 10),
   });
 
   final String baseUrl;
@@ -211,6 +213,18 @@ class TugboatCollectorConfig {
   /// batch being uploaded (at most 20 frames) is held in addition.
   final int maxPendingFrameBytes;
 
+  /// Longest the sink waits on a `Retry-After` from a 429 or 503 before it
+  /// sends on that delivery lane (lifecycle, events, frames) again.
+  final Duration maxRetryAfter;
+
+  /// Shorter cap for the lifecycle lane once the session is ending (never
+  /// above [maxRetryAfter]), so a `session_end` held behind a wait is resent
+  /// after at most this long while the sink lives. `endSession` does not wait
+  /// for it. At dispose, a `session_end` still queued behind a lifecycle wait
+  /// gets one immediate attempt that ignores the wait; it is not retried, and
+  /// queued events and frames on a waiting lane are dropped.
+  final Duration maxEndingRetryAfter;
+
   TugboatCollectorConfig withUserId(String? userId) {
     return TugboatCollectorConfig(
       baseUrl: baseUrl,
@@ -226,6 +240,8 @@ class TugboatCollectorConfig {
       maxPendingEvents: maxPendingEvents,
       maxPendingFrames: maxPendingFrames,
       maxPendingFrameBytes: maxPendingFrameBytes,
+      maxRetryAfter: maxRetryAfter,
+      maxEndingRetryAfter: maxEndingRetryAfter,
     );
   }
 
@@ -245,6 +261,8 @@ class TugboatCollectorConfig {
       maxPendingEvents: maxPendingEvents,
       maxPendingFrames: maxPendingFrames,
       maxPendingFrameBytes: maxPendingFrameBytes,
+      maxRetryAfter: maxRetryAfter,
+      maxEndingRetryAfter: maxEndingRetryAfter,
     );
   }
 }

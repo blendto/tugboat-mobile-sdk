@@ -5,7 +5,7 @@
   "description": "A 404 with a decoded JSON body keeps it as json/native, in host order. attemptCount > 0 is recorded.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

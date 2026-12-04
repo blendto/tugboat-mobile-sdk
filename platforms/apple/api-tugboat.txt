@@ -22,6 +22,7 @@ extension TugboatAdapters
   public static func setScreen(name: String, instanceId: String)
   public static func reportNavigation(factsJSON: String, seedsJSON: String, focusedRoute: String?)
   public static func reportNavigation( factsJSON: String, seedsJSON: String, focusedRoute: String?, routePathsJSON: String? )
+  public static func restartWithMaskLevel(_ maskLevel: TugboatConfig.MaskLevel)
   public static func clearHostNavigation()
   public static func setSceneInventorySource(_ source: SceneInventorySource?)
   public static func sendSceneInventory(_ inputJSON: String, resample: Bool = false)
@@ -125,6 +126,8 @@ public struct TugboatConfig
     public init(name: String, version: String, buildNumber: String, appId: String, installationId: String = "")
   public enum MaskLevel
     case allTextAndMedia
+    case allText
+    case sensitiveInputsOnly
 
 ## Public/TugboatLifecycleState.swift
 public enum TugboatLifecycleState: String, Sendable

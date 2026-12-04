@@ -35,8 +35,6 @@ Future<Object?> _overscrollCountOfDrag(
     ),
   );
   final controller = TugboatReplay.controller!;
-  controller.debugExecuteCapture = ({required trigger, required force}) async =>
-      controller.debugSeedFrame(trigger: trigger);
   await settleTugboatCaptureWork(tester);
 
   final gesture = await tester.startGesture(const Offset(200, 200));
@@ -56,6 +54,15 @@ Future<Object?> _overscrollCountOfDrag(
 }
 
 void main() {
+  setUp(() {
+    // BLE-753: install the seeded capture before the session starts, so the
+    // initial capture is a seeded frame too and nothing waits on a real readback.
+    TugboatReplay.debugConfigureControllerForTest = (controller) {
+      controller.debugExecuteCapture =
+          ({required trigger, required force}) async =>
+              controller.debugSeedFrame(trigger: trigger);
+    };
+  });
   tearDown(TugboatReplay.resetForTest);
 
   // Pull down at the top (past the start edge) in several updates.

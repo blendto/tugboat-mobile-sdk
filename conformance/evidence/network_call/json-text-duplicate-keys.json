@@ -5,7 +5,7 @@
   "description": "jsonDecode keeps a repeated key at its first position with the last value.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

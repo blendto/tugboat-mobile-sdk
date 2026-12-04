@@ -4,8 +4,9 @@
 //
 // A minor becomes verified when the mask lab passes on it, on Android and on iOS. Then add it
 // here, in `ReactNativeMasks.kt` and in `ReactNativeMasks.swift` (`verifiedMinors`), the
-// docs, and the changelog. The three lists must match.
-export const VERIFIED_MINORS: readonly number[] = [88];
+// docs, and the changelog. The three lists should match: 0.81 and 0.88 are in all three (the lab passed on
+// 0.81 and 0.88 on Android and on iOS).
+export const VERIFIED_MINORS: readonly number[] = [81, 88];
 
 export interface ReactNativeVersion {
   major?: number;

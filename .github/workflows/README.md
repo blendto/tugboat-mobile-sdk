@@ -10,6 +10,7 @@ request cancels its previous runs; runs on `main` are never cancelled.
 | `flutter-adapter.yml` | `sdks/flutter/`, `conformance/`, root pubspec, its scripts | Format, analyze, Pigeon outputs, package tests (including the example's checklist and smoke test on the host renderer), pub publish dry-run |
 | `image-core.yml` | `core/`, `conformance/`, its scripts | C++ image core and session engine with ASan/UBSan, short fuzz runs |
 | `apple-runtime.yml` | `TugboatCaptureRuntime.podspec`, `Package.swift`, `platforms/apple/`, `core/image-processing/` | `pod lib lint` of TugboatCaptureRuntime |
+| `android-sdk-unit-tests.yml` | `platforms/android/`, `core/session-engine/`, `conformance/`, its workflow file | `:tugboat-android:testDebugUnitTest` (JVM unit tests, Robolectric; BLE-758) |
 | `version-bump-check.yml` | always (pull requests only) | Version policy, API surfaces, pins |
 
 When a workflow starts reading files outside its list, add them to its

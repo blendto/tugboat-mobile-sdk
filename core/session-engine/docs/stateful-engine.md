@@ -109,7 +109,9 @@ request as timed out and ignores a late answer (change C15).
 `engine.dispose {}` (`at` optional) is the host's last message before
 `tb_session_engine_destroy`, sent between sessions (a live session is ended
 first). The engine reports undelivered work (section 7.7), releases every
-frame it still references, and then admits no further command.
+frame it still references, and then admits no further command. A
+`session_end` held by a lifecycle `Retry-After` wait gets one last immediate
+`http.send` (section 7.4).
 
 A host executes effects in order. For `timer.schedule`, an existing timer
 with the same id is replaced.
@@ -317,7 +319,7 @@ Fixtures: `scene-inventory-exploration-metadata`,
 | `resampleSettledInventory` switch | `capabilities.resampleSettledInventory` (on by default, as in Flutter) | Android: sends it with `emitSceneInventory`; no public option yet. Swift: sends it, with `nativeSceneInventory`, when the host has an inventory source (none yet) | | The Dart config flag |
 | Exploration tap fields (`fingerprintSource`, `routeKey`, `surface` on taps), navigating-tap fix, tag lookup end | the collector record keeps the three tap keys when a host sends them (BLE-670; `interaction-tap-exploration-keys`) | none sends them yet | | Flutter-only: computing them (tap identity), the navigating-tap fix, the tag lookup end |
 | Loading detection removed (0.12.0) | nothing to remove | nothing to remove | nothing to remove | `loading`, `placeholder`, `TugboatLoading` never existed natively |
-| Fingerprint schema 7 (BLE-670) | reports `7` (`tb_session_engine_fingerprint_schema_version()`); the hash is unchanged | Kotlin and Swift read the version from the engine for anchors | Alias confidence: a tag or id never raises it; no target anchor is `high` | The canonical-tree rules of schema 7 (overlay ordinals, theme wrappers, roles, disabled controls) and the schema 6 `aliases`: native paths never had a schema 6 |
+| Fingerprint schema 7 (BLE-670) | reports `8` (`tb_session_engine_fingerprint_schema_version()`, BLE-757; the schema 7 hash is unchanged) | Kotlin and Swift read the version from the engine for anchors | Alias confidence: a tag or id never raises it; no target anchor is `high` | The canonical-tree rules of schema 7 (overlay ordinals, theme wrappers, roles, disabled controls) and the schema 6 `aliases`: native paths never had a schema 6 |
 | Exploration WebSocket removed | no transport (docs updated) | no transport | | The Dart sink, `explorationCollectorUrl` |
 
 #### 4.3.1 External events and network calls
@@ -559,6 +561,22 @@ normal `maxRetryAfterMs` cap. Host watchers that wait ≤ 25
 s for `session_end` to settle can still time out when a non-lifecycle lane waits
 longer; classify rules are unchanged so engine retry-classification tests still
 apply.
+
+At `engine.dispose`, a `session_end` that is queued but held only by a lifecycle
+`Retry-After` wait gets one immediate `http.send` (lane `lifecycle`,
+`isSessionEnd: true`) that ignores the wait (BLE-754; Flutter 0.12.16 does the
+same). It is built before dispose clears the lane, from the current identity,
+and the host sends it without waiting: dispose does not block on it. The engine
+tracks nothing for it (no answer timer, no retry); its answer reaches an inert
+engine and is ignored. Without a wait, or while `session_end` is still draining
+(not yet queued), dispose sends nothing. Everything else still queued, events
+and frames included, is reported and dropped as before. The send comes first in
+the response's effects, so a host that runs them in order starts it before the
+cancels. Hosts must let the request finish (or time out) before they tear the
+HTTP client down.
+`engine.dispose` without `at` runs at monotonic time 0, so every lifecycle wait
+ever set still counts as blocking and the attempt is made; hosts that care about
+that distinction send `at` (the Android and Swift hosts always do).
 
 ### 7.5 Queues and bounds
 
@@ -950,7 +968,10 @@ position builds on) and `maxScrollExtent` to `scroll` (sample
 reads. The [README](../README.md) is the field-level reference.
 
 Coordinates are logical pixels in the adapter's surface space. The engine
-normalises them against the provenance of the before-frame (section 8.2).
+normalises them against the provenance of the before-frame (section 8.2),
+or, when the latest frame does not belong to the pointer-down's surface (the
+route-settle window after a navigation, before the route's capture lands),
+against the capture boundary rect the engine already holds (BLE-743).
 
 **Tap evidence travels with the fact** (principle 2).
 
@@ -993,8 +1014,12 @@ Flutter anchors carry none, so Flutter output is unchanged.
 - **Focus and system input deferral.** Publish once, after a frame with
   `completedAtMs >= atMs`, or without a frame on end, replacement, or
   background.
-- **The interaction envelope and payload rules.** No before-frame means no
-  positions, and `cancelled` has no payload.
+- **The interaction envelope and payload rules.** Positions come from a
+  frame of the pointer-down's surface, or from the capture boundary rect when
+  no such frame exists (BLE-743: a gesture inside the route-settle window keeps
+  `position`, and `endPosition` and `delta` for swipe, pan and zoom, but has no
+  `beforeFrame`). With no boundary rect, or a point outside it, there are no
+  positions. `cancelled` has no payload.
 
 ### 9.3 Subtleties the implementation must keep
 
@@ -1048,7 +1073,7 @@ A new fixture kind, `engine.scenario`, under `conformance/engine/scenario/`:
 
 ```json
 {"fixtureFormat": 1, "kind": "engine.scenario", "name": "…", "description": "…",
- "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 7},
+ "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8},
  "input": {"configure": { }, "steps": [{"send": { }, "expect": {"records": [ ], "effects": [ ]}}]},
  "expected": {"finalSnapshot": { }}}
 ```
@@ -1113,7 +1138,7 @@ behaviour, and scenarios that encode a change are `engineOnly` (section 10).
 | C19 | Withdrawn 2026-11-29 (BLE-630, owner decision: native matches Flutter). A `network_call` from `evidence.networkCall` was stamped with the call's start (`startMonoUs`); it is now stamped with its finish (`endMonoUs`), as Dart does. The id stays in `change_ids.json`. | Dart stamps `atMs` when the call finishes | none | n/a |
 | C20 | `scene.inventory` facts are capped at `limits.maxSceneInventoryElements` (default 500) before `inventoryHash` and `scene_inventory` are recorded. Adapters stop collecting at the same limit and send what they found as `totalElements`; when the larger of `totalElements` and the elements sent exceeds the limit, a new (not deduped) inventory first records `capture_diagnostic` `{component: scene_inventory, truncatedFrom}` | Dart has no element cap | yes: native inventory size bound | Yes (engine-only; approved by orchestrator 2026-10-22, truncation owner 2026-10-23, PR #116) |
 | C21 | Exact-content reuse requires the retained frame's `maskCoverage` (mode and reason set) to equal the answer's; otherwise the answer is accepted as a new frame and records `capture_masking`. Amended 2026-10-23 (PR #119 review 2 m1, PR #123): the candidate is the newest retained frame with the same `contentHash` and the same coverage, not only the newest with that hash, so the frame from before an overlay is reused once the overlay is gone; the rule itself is unchanged | Dart has no `maskCoverage`: reuse matches `contentHash` only | yes: native hosts get a new frame (and `capture_masking`) when masking provenance changes over unchanged pixels to provenance that no retained frame has, e.g. `overlayWindow` | Yes (engine-only; decided by the ADR 0009 orchestrator for W6a, PR #119, 2026-10-23) |
-| C22 | Per-lane `Retry-After` waits on 429/503 (section 7.4): a lane that got a parseable `Retry-After` does not send again before `now + min(parsed, collector.maxRetryAfterMs)`; lifecycle waits shrink to `maxEndingRetryAfterMs` after `session.end` | Flutter's `CollectorHttpSink` (0.12.x) reads no `Retry-After`: a retry outcome is retried on the next flush trigger | timing only: fewer requests to a collector that is rate limiting | Pending approval (BLE-670 found Flutter has no `Retry-After`; engine-only until Dart ports it or the engine drops it). The eight `delivery-retry-after-*` fixtures that need a wait are `engineOnly`; the others still run on Dart |
+| C22 | Per-lane `Retry-After` waits on 429/503 (section 7.4): a lane that got a parseable `Retry-After` does not send again before `now + min(parsed, collector.maxRetryAfterMs)`; lifecycle waits shrink to `maxEndingRetryAfterMs` after `session.end` | Flutter's `CollectorHttpSink` (0.12.x) reads no `Retry-After`: a retry outcome is retried on the next flush trigger | timing only: fewer requests to a collector that is rate limiting | Pending approval (BLE-670 found Flutter has no `Retry-After`; engine-only until Dart ports it or the engine drops it). BLE-754 adds the dispose attempt at a held `session_end` (`delivery-dispose-held-session-end`, engine-only until the Dart scenario runner can dispose; Flutter 0.12.16, PR #262, behaves the same). The eight `delivery-retry-after-*` fixtures that need a wait are `engineOnly`; the others still run on Dart |
 
 ## 12. Open questions and decisions
 

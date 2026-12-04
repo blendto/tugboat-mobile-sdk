@@ -5,7 +5,7 @@
   "description": "An astral letter upper-cases to an astral letter (two UTF-16 units either way).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "\ud801\udc28x",

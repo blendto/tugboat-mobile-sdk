@@ -1,0 +1,313 @@
+{
+  "frames": [
+    {
+      "n": 1,
+      "step": "lab-screen",
+      "ok": true,
+      "counts": {
+        "total": 198112,
+        "magenta": 0,
+        "cyan": 0,
+        "yellow": 7339
+      },
+      "problems": []
+    },
+    {
+      "n": 2,
+      "step": "plain-focused-typed",
+      "ok": true,
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 0,
+        "yellow": 4968
+      },
+      "problems": []
+    },
+    {
+      "n": 3,
+      "step": "plain-left",
+      "ok": true,
+      "note": "no frame required"
+    },
+    {
+      "n": 4,
+      "step": "secure-focused-typed",
+      "ok": true,
+      "counts": {
+        "total": 127050,
+        "magenta": 0,
+        "cyan": 0,
+        "yellow": 4968
+      },
+      "problems": []
+    },
+    {
+      "n": 5,
+      "step": "secure-left",
+      "ok": true,
+      "note": "no frame required"
+    }
+  ],
+  "eventProblems": [],
+  "textInputEvents": [
+    {
+      "id": "event-18c536ec-4fce-4c00-acd1-4defd9040f45",
+      "atMs": 9258,
+      "triggeredAt": "2026-12-02T17:44:52.588040Z",
+      "userId": null,
+      "eventType": "route_change",
+      "stream": "evidence",
+      "enrichmentCandidate": false,
+      "routeChangeSchema": 2,
+      "fromRoute": "Tabs/Home",
+      "route": "TextInputLab",
+      "navigation": "route_push",
+      "routeName": "TextInputLab",
+      "routeType": "ReactNavigationRoute",
+      "routeNamed": true,
+      "fromRouteName": "Tabs/Home",
+      "fromRouteType": "ReactNavigationRoute",
+      "fromRouteNamed": true,
+      "overlayKind": "page",
+      "routeStack": [
+        {
+          "routeInstanceId": "route-0",
+          "route": "Tabs/Home",
+          "routeNamed": true,
+          "overlayKind": "page",
+          "navigatorId": "nav-0"
+        },
+        {
+          "routeInstanceId": "route-2",
+          "route": "TextInputLab",
+          "routeNamed": true,
+          "overlayKind": "page",
+          "navigatorId": "nav-0"
+        }
+      ],
+      "afterFrame": "frame-9",
+      "locale": {
+        "language": "en",
+        "country": "IN",
+        "tag": "en-IN"
+      },
+      "build": {
+        "appId": "com.tugboat.rnexample",
+        "platform": "ios",
+        "versionName": "1.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "sessionId": "session-e4fdf1bc-59e3-444c-a4c4-25d39d9d6c05"
+    },
+    {
+      "id": "event-0d963135-60ea-4874-a650-b209cad390af",
+      "atMs": 15354,
+      "triggeredAt": "2026-12-02T17:44:58.684040Z",
+      "userId": null,
+      "eventType": "interaction",
+      "stream": "semantic",
+      "enrichmentCandidate": true,
+      "interactionSchema": 2,
+      "route": "TextInputLab",
+      "targetFingerprint": "36e3fb62db17fd2e",
+      "routeKey": "TextInputLab",
+      "gesture": "tap",
+      "payload": {
+        "position": {
+          "xNorm": 0.5,
+          "yNorm": 0.2528604118993135
+        }
+      },
+      "targetAnchor": {
+        "fingerprint": "36e3fb62db17fd2e",
+        "canonicalPath": "TextInput#input-lab-plain",
+        "widgetType": "UIView",
+        "role": "textField",
+        "fingerprintConfidence": "medium",
+        "tagFingerprint": "f86fb09ec598538e",
+        "relativePosition": "top",
+        "enabled": true,
+        "actions": [
+          "input"
+        ],
+        "toolkit": "react-native"
+      },
+      "beforeFrame": "frame-12",
+      "afterFrame": "frame-17",
+      "locale": {
+        "language": "en",
+        "country": "IN",
+        "tag": "en-IN"
+      },
+      "build": {
+        "appId": "com.tugboat.rnexample",
+        "platform": "ios",
+        "versionName": "1.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "sessionId": "session-e4fdf1bc-59e3-444c-a4c4-25d39d9d6c05"
+    },
+    {
+      "id": "event-cffac335-0224-475d-845f-7b2dc50d3fdc",
+      "atMs": 28795,
+      "triggeredAt": "2026-12-02T17:45:12.125040Z",
+      "userId": null,
+      "eventType": "interaction",
+      "stream": "semantic",
+      "enrichmentCandidate": true,
+      "interactionSchema": 2,
+      "route": "TextInputLab",
+      "targetFingerprint": "a959401c0cc92853",
+      "routeKey": "TextInputLab",
+      "gesture": "tap",
+      "payload": {
+        "position": {
+          "xNorm": 0.5,
+          "yNorm": 0.32151029748283755
+        }
+      },
+      "targetAnchor": {
+        "fingerprint": "a959401c0cc92853",
+        "canonicalPath": "TextInput#input-lab-secure",
+        "widgetType": "UIView",
+        "role": "textField",
+        "fingerprintConfidence": "medium",
+        "tagFingerprint": "3dc40ba88d05032c",
+        "relativePosition": "top",
+        "enabled": true,
+        "actions": [
+          "input"
+        ],
+        "toolkit": "react-native"
+      },
+      "beforeFrame": "frame-17",
+      "afterFrame": "frame-24",
+      "locale": {
+        "language": "en",
+        "country": "IN",
+        "tag": "en-IN"
+      },
+      "build": {
+        "appId": "com.tugboat.rnexample",
+        "platform": "ios",
+        "versionName": "1.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "sessionId": "session-e4fdf1bc-59e3-444c-a4c4-25d39d9d6c05"
+    }
+  ],
+  "focusEvents": [
+    {
+      "id": "event-b1f9aa5b-1aa0-4095-8166-f0b5e0015971",
+      "atMs": 15505,
+      "triggeredAt": "2026-12-02T17:44:58.835040Z",
+      "userId": null,
+      "eventType": "focus_changed",
+      "stream": "evidence",
+      "enrichmentCandidate": false,
+      "locale": {
+        "language": "en",
+        "country": "IN",
+        "tag": "en-IN"
+      },
+      "afterFrame": "frame-12",
+      "payload": {
+        "focus": "text_input",
+        "previousFocus": "none"
+      },
+      "build": {
+        "appId": "com.tugboat.rnexample",
+        "platform": "ios",
+        "versionName": "1.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "sessionId": "session-e4fdf1bc-59e3-444c-a4c4-25d39d9d6c05"
+    },
+    {
+      "id": "event-0f03970c-386b-4485-bdc9-1e86332e95eb",
+      "atMs": 21875,
+      "triggeredAt": "2026-12-02T17:45:05.205040Z",
+      "userId": null,
+      "eventType": "focus_changed",
+      "stream": "evidence",
+      "enrichmentCandidate": false,
+      "locale": {
+        "language": "en",
+        "country": "IN",
+        "tag": "en-IN"
+      },
+      "afterFrame": "frame-17",
+      "payload": {
+        "focus": "none",
+        "previousFocus": "text_input"
+      },
+      "build": {
+        "appId": "com.tugboat.rnexample",
+        "platform": "ios",
+        "versionName": "1.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "sessionId": "session-e4fdf1bc-59e3-444c-a4c4-25d39d9d6c05"
+    },
+    {
+      "id": "event-0c11683f-e8ac-4537-9d13-4ddca426b460",
+      "atMs": 28871,
+      "triggeredAt": "2026-12-02T17:45:12.201040Z",
+      "userId": null,
+      "eventType": "focus_changed",
+      "stream": "evidence",
+      "enrichmentCandidate": false,
+      "locale": {
+        "language": "en",
+        "country": "IN",
+        "tag": "en-IN"
+      },
+      "afterFrame": "frame-17",
+      "payload": {
+        "focus": "text_input",
+        "previousFocus": "none"
+      },
+      "build": {
+        "appId": "com.tugboat.rnexample",
+        "platform": "ios",
+        "versionName": "1.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "sessionId": "session-e4fdf1bc-59e3-444c-a4c4-25d39d9d6c05"
+    },
+    {
+      "id": "event-70af9e4c-5239-4d18-9dd7-34e3ee84ce0d",
+      "atMs": 35379,
+      "triggeredAt": "2026-12-02T17:45:18.709040Z",
+      "userId": null,
+      "eventType": "focus_changed",
+      "stream": "evidence",
+      "enrichmentCandidate": false,
+      "locale": {
+        "language": "en",
+        "country": "IN",
+        "tag": "en-IN"
+      },
+      "afterFrame": "frame-24",
+      "payload": {
+        "focus": "none",
+        "previousFocus": "text_input"
+      },
+      "build": {
+        "appId": "com.tugboat.rnexample",
+        "platform": "ios",
+        "versionName": "1.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "sessionId": "session-e4fdf1bc-59e3-444c-a4c4-25d39d9d6c05"
+    }
+  ]
+}

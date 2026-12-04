@@ -55,6 +55,88 @@ class HttpExecutorTest {
     }
 
     @Test
+    fun aFinalAttemptStillGoesOutWhenTheExecutorIsClosedRightAfter() {
+        val answered = CountDownLatch(1)
+        val outcome = AtomicReference<TransportOutcome>()
+        val request = json("""{"eventType":"session_end"}""", path = "/v1/sessions").copy(finalAttempt = true)
+        executor.send(request) {
+            outcome.set(it)
+            answered.countDown()
+        }
+        executor.close()
+
+        assertTrue("answered", answered.await(5, TimeUnit.SECONDS))
+        assertEquals(TransportOutcome.Http(202, "{\"sessionId\":\"s-1\"}"), outcome.get())
+        assertEquals("/v1/sessions", received.single().path)
+    }
+
+    /**
+     * The JVM's `HttpURLConnection` ignores interrupts but Android's okio-backed one throws
+     * `InterruptedIOException`, so this pins the cause instead: closing the host interrupts the executor's
+     * threads (`shutdownNow`), and the final attempt must be on none of them.
+     */
+    @Test
+    fun aFinalAttemptRunsOffTheExecutorThreadThatCloseInterrupts() {
+        val executorThreads = CopyOnWriteArrayList<Thread>()
+        val own = HttpExecutor(
+            config("http://127.0.0.1:${server.port}/"),
+            frames::get,
+            java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+                Thread(task, "test-io").apply { isDaemon = true }.also(executorThreads::add)
+            },
+        )
+        // Start the executor's thread with an ordinary request.
+        val warm = CountDownLatch(1)
+        own.send(json("{}", path = "/v1/events/batch")) { warm.countDown() }
+        assertTrue("warm", warm.await(5, TimeUnit.SECONDS))
+
+        val inRequest = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        server.reply = {
+            if (it.path == "/v1/sessions") {
+                inRequest.countDown()
+                release.await(5, TimeUnit.SECONDS)
+            }
+            Response(202, "{\"sessionId\":\"s-1\"}")
+        }
+        val answered = CountDownLatch(1)
+        val outcome = AtomicReference<TransportOutcome>()
+        val answeredOn = AtomicReference<Thread>()
+        val interruptedAtAnswer = AtomicReference<Boolean>()
+        own.send(json("""{"eventType":"session_end"}""", path = "/v1/sessions").copy(finalAttempt = true)) {
+            answeredOn.set(Thread.currentThread())
+            interruptedAtAnswer.set(Thread.currentThread().isInterrupted)
+            outcome.set(it)
+            answered.countDown()
+        }
+        assertTrue("the final request reached the server", inRequest.await(5, TimeUnit.SECONDS))
+
+        own.close()
+        executorThreads.forEach(Thread::interrupt)
+        release.countDown()
+
+        assertTrue("answered", answered.await(5, TimeUnit.SECONDS))
+        assertEquals(TransportOutcome.Http(202, "{\"sessionId\":\"s-1\"}"), outcome.get())
+        assertEquals("tugboat-io-final", answeredOn.get().name)
+        assertTrue("not an executor thread", answeredOn.get() !in executorThreads)
+        assertEquals("never interrupted", false, interruptedAtAnswer.get())
+    }
+
+    @Test
+    fun aRequestThatIsNotFinalIsStillAbandonedOnClose() {
+        val answered = CountDownLatch(1)
+        val outcome = AtomicReference<TransportOutcome>()
+        executor.close()
+        executor.send(json("{}", path = "/v1/events/batch")) {
+            outcome.set(it)
+            answered.countDown()
+        }
+        assertTrue("answered", answered.await(5, TimeUnit.SECONDS))
+        assertEquals(TransportOutcome.Error, outcome.get())
+        assertTrue(received.isEmpty())
+    }
+
+    @Test
     fun collectorHeadersKeepTheFlutterNamesAndOrder() {
         assertEquals(
             listOf(

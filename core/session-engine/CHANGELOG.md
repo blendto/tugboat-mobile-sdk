@@ -12,6 +12,17 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- `TB_SESSION_ENGINE_FINGERPRINT_SCHEMA_VERSION` and `tb_session_engine_fingerprint_schema_version()`
+  report `8` (BLE-757); the engine's hash is unchanged. The React Native path grammar ships under
+  schema 8. A contract that pins `fingerprintSchemaVersion` 7 is now rejected with
+  `contract_mismatch`, and the collector record carries 8. Every conformance fixture that pinned 7
+  now pins 8 (the only change in them).
+- `engine.dispose` makes one immediate attempt at a `session_end` that only a lifecycle `Retry-After`
+  wait holds back (BLE-754), as Flutter 0.12.16 does. Before, the post queued behind the wait (at most
+  `maxEndingRetryAfterMs`) and was lost if the host stopped first. The attempt is the first effect of
+  the `engine.dispose` response, ignores the wait, has no answer deadline, is not retried and does
+  not block dispose. Other queued events and frames are still dropped. Pinned by
+  `delivery-dispose-held-session-end`.
 - `evidence.networkCall` accepts `errorBodyDenyUrls`, `errorBodyUrls`, and `requestUrls`
   (BLE-623): the per-URL error-body rules of `tugboat_dio` 0.11.3, applied once in the engine so
   OkHttp, URLSession, Alamofire, and React Native match Flutter exactly: `host[/path]` globs, deny
@@ -23,6 +34,18 @@ the repository, so they get this change.
   (unreserved escapes decoded, dot segments resolved before runs of `/` collapse, `[` `]`
   encoded), so every host agrees. `conformance/url_path_vectors.json` pins raw URL to host and
   path for the engine, Dart, OkHttp and Swift.
+
+- A gesture's `payload.position` no longer needs a frame (BLE-743). At pointer-down, when the latest
+  frame is not of the gesture's surface (the route-settle window after a navigation, where the new
+  route's capture lands `transitionMs` plus the settle delay later) or there is none, and the engine
+  knows the capture boundary rect, the position is the pointer point over that rect. Swipe, pan and
+  zoom get `endPosition` and `delta` too. `beforeFrame` stays absent, and `afterFrame`, route,
+  `targetFingerprint`, `routeKey` and publication order do not change. A point outside the rect, or a
+  gesture before the engine knows a rect (no capture yet), still has no position; a frame of another
+  boundary generation still reports none. Contract change: on every SDK a position may now appear
+  without `beforeFrame`. Pinned fixture `navigation-publication-order` gained the position keys it now
+  records; seven new `interaction-*` fixtures pin the window (tap, swipe, scroll, a 300 ms transition,
+  before any frame, a boundary known with no frame at all, outside the boundary). Flutter's `tugboat` makes the same change.
 
 ## 0.1.1
 

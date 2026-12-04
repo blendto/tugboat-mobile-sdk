@@ -548,7 +548,13 @@ class EngineHostTest {
 
         assertEquals(dispose, transport.submitted.last())
         assertEquals("no timer.fired after close", 2, transport.submitted.size)
-        assertTrue("no http.send after close", http.requests.isEmpty())
+        // The one http.send engine.dispose returns is the held session_end (BLE-754): sent once, marked final, and
+        // its answer is not posted back to the engine.
+        assertEquals("one final http.send", listOf(true), http.requests.map { it.finalAttempt })
+        assertEquals("http-1", http.requests.single().requestId)
+        http.complete(0, TransportOutcome.Http(202, "{}"))
+        looper.idle()
+        assertEquals("the answer never reaches the engine", 2, transport.submitted.size)
         assertEquals("frame.release is honoured", true to false, atHandleClose)
         assertEquals(0, frames.size)
     }

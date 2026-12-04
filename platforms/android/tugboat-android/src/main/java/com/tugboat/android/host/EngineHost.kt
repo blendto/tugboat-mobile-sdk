@@ -227,7 +227,9 @@ internal class EngineHost(
     /**
      * Lets the engine report undelivered work before its handle goes. Its
      * effects are dropped except `frame.release`, the one effect that only
-     * frees host memory: no new IO, timer, or capture starts. An engine
+     * frees host memory, and a final `http.send`: one `session_end` held behind a lifecycle `Retry-After` wait
+     * gets one immediate attempt, sent as [HttpRequest.finalAttempt] so closing the sender does not cancel it and
+     * its answer never reaches the engine (BLE-754). No other IO, timer, or capture starts. An engine
      * without `engine.dispose` (before phase 3b) answers `unsupported_message`,
      * which is logged and otherwise ignored.
      */
@@ -238,9 +240,15 @@ internal class EngineHost(
             Log.w(TAG, "engine.dispose not accepted (${response.status.wireName}); destroying the handle")
             return
         }
-        EffectParser.parse(response.text())
-            .filterIsInstance<Effect.FrameRelease>()
-            .forEach { effect -> guarded("effect ${effect.javaClass.simpleName}") { effects.dispatch(effect) } }
+        for (effect in EffectParser.parse(response.text())) {
+            guarded("effect ${effect.javaClass.simpleName}") {
+                when (effect) {
+                    is Effect.FrameRelease -> effects.dispatch(effect)
+                    is Effect.HttpSend -> http.send(effect.request.copy(finalAttempt = true)) {}
+                    else -> Unit
+                }
+            }
+        }
     }
 
     /** Runs [block]; anything it throws is logged, never rethrown. */

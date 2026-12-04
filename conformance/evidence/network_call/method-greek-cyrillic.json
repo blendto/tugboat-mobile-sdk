@@ -5,7 +5,7 @@
   "description": "Greek and Cyrillic letters are upper-cased.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "\u03b1\u03c2\u043f\u0440\u0438",

@@ -534,9 +534,17 @@ class _TokenMapVisitor {
 
 /// Builds target anchors from hit-test results.
 class AnchorResolver {
-  AnchorResolver({required this.rootKey, this.widgetNames = const {}});
+  AnchorResolver({
+    required this.rootKey,
+    this.widgetNames = const {},
+    this.recordCodeChain = false,
+  });
 
   final GlobalKey rootKey;
+
+  /// Exploration mode: stamp `codeChain` (where in the app's code a control
+  /// was created) on the targets and inventory entries this resolver builds.
+  final bool recordCodeChain;
   final Map<Type, String> widgetNames;
 
   _TokenMap? _cachedTokenMap;
@@ -1292,6 +1300,7 @@ class AnchorResolver {
       // disabled state here.
       enabled: described.role == _scrollableRole ? true : described.enabled,
       actions: described.actions,
+      codeChain: _tugboatCodeChain(fpElement, enabled: recordCodeChain),
     );
   }
 

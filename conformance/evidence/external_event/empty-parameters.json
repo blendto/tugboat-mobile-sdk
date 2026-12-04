@@ -5,7 +5,7 @@
   "description": "A map without entries is the same as no parameters.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "name": "app_open",

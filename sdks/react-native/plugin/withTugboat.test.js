@@ -22,3 +22,12 @@ test('gradle properties: only newArchEnabled=false fails', () => {
     /New Architecture/,
   );
 });
+
+test('accepts an Expo SDK 54 config (the lowest supported SDK)', () => {
+  assert.doesNotThrow(() =>
+    assertNewArchitecture({ sdkVersion: '54.0.0', newArchEnabled: true, android: {}, ios: {} }),
+  );
+  assert.doesNotThrow(() =>
+    assertGradlePropertiesNewArchitecture([{ type: 'property', key: 'newArchEnabled', value: 'true' }]),
+  );
+});

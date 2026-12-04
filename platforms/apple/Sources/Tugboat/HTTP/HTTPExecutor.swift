@@ -29,8 +29,12 @@ final class HTTPExecutor: HTTPSender {
   private var inFlight: [Int: InFlight] = [:]
   private var closed = false
 
-  /// One running request.
+  /// One running request. It holds its executor strongly, so the executor (and its session) outlives
+  /// whoever dropped it until the request is answered: a response, a failure, or the watchdog's deadline.
+  /// The cycle ends when `finish` removes the entry. Without this, releasing the host right after
+  /// `close()` deinitialised the executor, and `invalidateAndCancel()` cancelled the last `session_end` (BLE-754).
   private final class InFlight {
+    let owner: HTTPExecutor
     let task: URLSessionTask
     let watchdog: DispatchSourceTimer
     let onResult: (TransportOutcome) -> Void
@@ -38,7 +42,11 @@ final class HTTPExecutor: HTTPSender {
     var retryAfter: String?
     var body = Data()
 
-    init(task: URLSessionTask, watchdog: DispatchSourceTimer, onResult: @escaping (TransportOutcome) -> Void) {
+    init(
+      owner: HTTPExecutor, task: URLSessionTask, watchdog: DispatchSourceTimer,
+      onResult: @escaping (TransportOutcome) -> Void
+    ) {
+      self.owner = owner
       self.task = task
       self.watchdog = watchdog
       self.onResult = onResult
@@ -70,7 +78,8 @@ final class HTTPExecutor: HTTPSender {
   }
 
   deinit {
-    // Nothing else references this executor, so no IO-queue work can race.
+    // Only reached with no request in flight (each one holds its executor), so no IO-queue work can
+    // race; the loop stays as a guard.
     for entry in inFlight.values {
       entry.watchdog.cancel()
       entry.onResult(.error)
@@ -119,7 +128,7 @@ final class HTTPExecutor: HTTPSender {
     watchdog.setEventHandler { [weak self] in
       self?.expire(taskId: taskId)
     }
-    inFlight[taskId] = InFlight(task: task, watchdog: watchdog, onResult: onResult)
+    inFlight[taskId] = InFlight(owner: self, task: task, watchdog: watchdog, onResult: onResult)
     watchdog.schedule(deadline: .now() + .milliseconds(HTTPExecutor.timeoutMs(request)), repeating: .never)
     watchdog.resume()
     task.resume()

@@ -25,6 +25,10 @@ struct LayerWalk {
   /// The allowlist to classify layers with, or nil outside hosting views.
   let classify: LayerAllowlist?
 
+  /// The mask level: allowlisted text layers are masked at the text levels, image and shape layers
+  /// at `allTextAndMedia` only. A layer with content the allowlist does not know stays masked at every level.
+  var level: TugboatConfig.MaskLevel = .allTextAndMedia
+
   func walk(_ owner: UIView, into acc: inout MaskAccumulator) {
     walk(owner.layer, owner: owner, depth: 0, into: &acc)
   }
@@ -50,22 +54,27 @@ struct LayerWalk {
       return
     }
     if let allowlist = classify {
-      LayerWalk.classify(layer, allowlist, into: &acc)
+      LayerWalk.classify(layer, allowlist, level: level, into: &acc)
     }
     for sublayer in layer.sublayers ?? [] {
       walk(sublayer, owner: owner, depth: depth + 1, into: &acc)
     }
   }
 
-  private static func classify(_ layer: CALayer, _ allowlist: LayerAllowlist, into acc: inout MaskAccumulator) {
+  private static func classify(
+    _ layer: CALayer, _ allowlist: LayerAllowlist, level: TugboatConfig.MaskLevel, into acc: inout MaskAccumulator
+  ) {
     let name = NSStringFromClass(type(of: layer))
     if allowlist.textClasses.contains(name) {
+      guard WindowMasks.masksText(level) else { return }
       acc.stats.textLayers += 1
       acc.add(layer: layer)
     } else if allowlist.imageClasses.contains(name) {
+      guard WindowMasks.masksMedia(level) else { return }
       acc.stats.imageLayers += 1
       acc.add(layer: layer, padding: LayerAllowlist.imagePadding)
     } else if allowlist.shapeClasses.contains(name) {
+      guard WindowMasks.masksMedia(level) else { return }
       acc.stats.shapeLayers += 1
       acc.add(layer: layer)
     } else if layer.contents != nil || hasPath(layer) {

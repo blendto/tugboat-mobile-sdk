@@ -1,9 +1,9 @@
 import Foundation
 
-/// Which React Native `testID`s may name a path segment: the schema 7 floor of the design note
+/// Which React Native `testID`s may name a path segment: the schema 8 floor of the design note
 /// ("React Native canonicalization", rules a to g), tested on the raw value. Both hosts pass the same
 /// fixture file (`conformance/fingerprint/react_native_testid/usable.json`). The floor is frozen for
-/// schema 7; a new rule is a fingerprint schema bump.
+/// schema 8; a new rule is a fingerprint schema bump.
 enum ReactNativeTestID {
   private static let maxBytes = 64
   private static let digitRun = try! NSRegularExpression(pattern: "[0-9]{4,}")

@@ -1,0 +1,323 @@
+[
+  {
+    "n": 1,
+    "step": "lab screen: overflowing children and a clipped list row",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "magenta": "absent"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-13",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 2,
+    "step": "control: marks unwrapped, magenta must be visible",
+    "ok": true,
+    "expect": {
+      "magenta": "present",
+      "cyan": "present"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 21756,
+      "cyan": 4888,
+      "yellow": 0
+    },
+    "frame": "frame-16",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 3,
+    "step": "marks wrapped again (new native views)",
+    "ok": true,
+    "expect": {
+      "magenta": "absent",
+      "cyan": "present"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-19",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 4,
+    "step": "native-stack push",
+    "ok": true,
+    "expect": {
+      "magenta": "absent",
+      "cyan": "present"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-22",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 5,
+    "step": "covered stack screen: transparent modal over the lab",
+    "ok": true,
+    "expect": {
+      "magenta": "absent",
+      "cyan": "present"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-28",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 6,
+    "step": "cover closed",
+    "ok": true,
+    "expect": {
+      "magenta": "absent",
+      "cyan": "present"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-31",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 7,
+    "step": "tabs: tab A active",
+    "ok": true,
+    "expect": {
+      "magenta": "absent",
+      "cyan": "present"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-37",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 8,
+    "step": "tabs: tab A inactive, tab B active",
+    "ok": true,
+    "expect": {
+      "magenta": "absent",
+      "yellow": "present",
+      "cyan": "absent"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 0,
+      "yellow": 4883
+    },
+    "frame": "frame-43",
+    "session": "session-a25f959d-bb76-48d0-9778-24180f2cc30a",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 9,
+    "step": "relaunch: lab screen",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "magenta": "absent"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-13",
+    "session": "session-e432e802-dd08-410d-9a92-1083bc7c1393",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 10,
+    "step": "fail closed: a mark expected, no native view ever created",
+    "ok": true,
+    "expect": {
+      "cyan": "absent",
+      "magenta": "absent"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 0,
+      "yellow": 0
+    },
+    "frame": "frame-16",
+    "session": "session-e432e802-dd08-410d-9a92-1083bc7c1393",
+    "coverageMode": "wholeHost",
+    "coverageReasons": [
+      "walkExhausted"
+    ],
+    "problems": []
+  },
+  {
+    "n": 11,
+    "step": "mark released: the lab is unmasked again",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "magenta": "absent"
+    },
+    "counts": {
+      "total": 132145,
+      "magenta": 0,
+      "cyan": 4886,
+      "yellow": 0
+    },
+    "frame": "frame-19",
+    "session": "session-e432e802-dd08-410d-9a92-1083bc7c1393",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 12,
+    "step": "open the level lab",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "yellow": "present",
+      "text": "absent",
+      "image": "present",
+      "plain": "absent",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 5417,
+      "yellow": 5615,
+      "text": 0,
+      "image": 5665,
+      "plain": 0,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-22",
+    "session": "session-e432e802-dd08-410d-9a92-1083bc7c1393",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 13,
+    "step": "level lab at allText: fail closed, a mark expected and no native view",
+    "ok": true,
+    "expect": {
+      "cyan": "absent",
+      "yellow": "absent",
+      "text": "absent",
+      "image": "absent",
+      "plain": "absent",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 0,
+      "yellow": 0,
+      "text": 0,
+      "image": 0,
+      "plain": 0,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-25",
+    "session": "session-e432e802-dd08-410d-9a92-1083bc7c1393",
+    "coverageMode": "wholeHost",
+    "coverageReasons": [
+      "walkExhausted"
+    ],
+    "problems": []
+  },
+  {
+    "n": 14,
+    "step": "level lab at allText: mark released",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "yellow": "present",
+      "text": "absent",
+      "image": "present",
+      "plain": "absent",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 5417,
+      "yellow": 5615,
+      "text": 0,
+      "image": 5665,
+      "plain": 0,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-28",
+    "session": "session-e432e802-dd08-410d-9a92-1083bc7c1393",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  }
+]

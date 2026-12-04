@@ -24,7 +24,7 @@ Tugboat.start(application, TugboatConfig(
     collector = CollectorConfig(baseUrl, apiKey),
     app = AppInfo(name, version, buildNumber, appId), // installationId optional: the SDK mints and keeps its own
     enabled = false,                         // default: dormant until activate
-    maskLevel = MaskLevel.AllTextAndMedia,   // default, the only level
+    maskLevel = MaskLevel.AllTextAndMedia,   // default; AllText, SensitiveInputsOnly mask less (web views, surfaces, marks stay masked)
     captureFocusChanges = false,             // engine capability focusChanges
     captureSystemInput = false,              // engine capability systemInput
     captureDiagnostics = false,              // engine capability captureDiagnostics
@@ -476,8 +476,11 @@ explorationRunId?}`.
 - Three `internal_error`s in a row shut the host down.
 - Shutting down (`close`, or the `internal_error` limit) first submits
   `engine.dispose` so the engine can report undelivered work. From its
-  response only `frame.release` runs; no IO, timer, or capture starts. Then
-  the handle is destroyed.
+  response `frame.release` runs. If a `session_end` is held only by a
+  `Retry-After` wait, one `http.send` also runs: a single immediate final
+  attempt on its own daemon thread, bounded by the request deadline, that
+  dispose does not wait for. No other IO, timer, or capture starts. Then the
+  handle is destroyed.
 - Nothing thrown on the engine or IO thread escapes.
 
 ## Views adapter
