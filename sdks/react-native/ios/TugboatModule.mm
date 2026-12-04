@@ -59,6 +59,17 @@ RCT_EXPORT_MODULE(Tugboat)
   [TugboatRN releaseMask:id];
 }
 
+// Expo's `fetch` (a JavaScript wrapper): a call began, and how it ended. Any thread.
+- (void)beginFetchCall:(NSString *)id method:(NSString *)method url:(NSString *)url
+{
+  [TugboatRN beginFetchCall:id method:method url:url];
+}
+
+- (void)endFetchCall:(NSString *)id outcome:(NSString *)outcome statusCode:(double)statusCode
+{
+  [TugboatRN endFetchCall:id outcome:outcome statusCode:(NSInteger)statusCode];
+}
+
 // The process-wide sink counters; resolves once, never rejects.
 - (void)health:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
