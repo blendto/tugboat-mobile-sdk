@@ -188,6 +188,27 @@ extension TugboatDeviceFarmConfig on TugboatReplayConfig {
     bool logLaunch = true,
   }) async {
     final launch = launchOptions ?? await TugboatLaunchOptions.fromPlatform();
+    final config = withLaunchOptions(
+      launch,
+      isRelease: isRelease,
+      buildCollectorBaseUrl: buildCollectorBaseUrl,
+      defaultLocalBaseUrl: defaultLocalBaseUrl,
+    );
+    if (logLaunch && launch.captureRequested) {
+      // No launch token, API key, or URL is included here.
+      debugPrint('TUGBOAT_LAUNCH ${launch.toJson()}');
+    }
+    return config;
+  }
+
+  /// [withDeviceFarmOverrides] for launch options already read: the same
+  /// merge, synchronous and without the log line.
+  TugboatReplayConfig withLaunchOptions(
+    TugboatLaunchOptions launch, {
+    bool? isRelease,
+    String? buildCollectorBaseUrl,
+    String? defaultLocalBaseUrl,
+  }) {
     final release = isRelease ?? kReleaseMode;
     var config = this;
     if (launch.captureRequested) {
@@ -211,10 +232,6 @@ extension TugboatDeviceFarmConfig on TugboatReplayConfig {
           collector: currentCollector.withBaseUrl(baseUrl),
         );
       }
-    }
-    if (logLaunch && launch.captureRequested) {
-      // No launch token, API key, or URL is included here.
-      debugPrint('TUGBOAT_LAUNCH ${launch.toJson()}');
     }
     return config;
   }
