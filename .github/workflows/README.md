@@ -18,7 +18,7 @@ When a workflow starts reading files outside its list, add them to its
 
 **Device tier: pull requests labelled `device-report`.** Runs on every push
 while the label is on; remove the label to stop. It tests the Flutter SDK on
-Android and iOS plus only the native modules the Flutter SDK uses: the Android
+Android and iOS (and the React Native example end to end) plus only the native modules the Flutter SDK uses: the Android
 `capture-runtime` (with `capture-runtime-test` and `:sample`) and the iOS
 `TugboatCaptureRuntime` (`TugboatCaptureRuntimeTests`). The native SDK modules
 Flutter does not use run only on demand (Actions tab, `workflow_dispatch`) and
@@ -27,16 +27,17 @@ nightly.
 | Workflow | On the `device-report` label | On demand and nightly |
 |---|---|---|
 | `device-suite.yml` | The example on an Android emulator and an iOS simulator: feature checklist and capture benchmarks, built from the in-repo SDK and runtimes; the report is posted as a PR comment | Same (nightly: Android only) |
+| `react-native-e2e.yml` | The React Native example built once per OS (release APK, simulator `.app`), then a Maestro flow on an Android emulator and an iOS simulator; afterwards the local capture collector's output is checked (sessions, taps, scrolls, route changes, lifecycle, frames, fingerprints). The collector output, Maestro report and screenshots are uploaded as artifacts | Same (nightly: Android only) |
 | `android-runtime.yml` | `build-android-runtime.sh --runtime-only`: capture-runtime tests, capture-runtime-test unit tests and androidTest APK, release AAR, local Maven publish, `:sample:assembleDebug`; API dump; plugin compiled against the pinned and the in-repo runtime | Also `tugboat-android`, `tugboat-sample`, `tugboat-compose` and `tugboat-okhttp` (tests, release AARs, Compose and OkHttp version matrices) |
 | `android-runtime-device.yml` | `:capture-runtime-test` instrumented tests on API 26 and 34 emulators | Also `:tugboat-android` instrumented tests |
 | `apple-host.yml` | `test-apple-host.sh --runtime-only`: `TugboatCaptureRuntimeTests` on an iOS simulator | Also `swift build --target Tugboat`, every other test target (`TugboatTests`, `TugboatAccessibilityActivationTests`, `TugboatSessionEngineTests`), the SwiftUI sample build and its XCUITests, and TugboatAlamofire (on demand only; nightly is Android only) |
 
 **Full tier: daily.** `nightly.yml` runs at 02:00 UTC on `main`, Android only
 for now: `device-suite.yml` (Android), `android-runtime.yml` and
-`android-runtime-device.yml`, all in full.
+`react-native-e2e.yml` (Android) and `android-runtime-device.yml`, all in full.
 
-`device-suite.yml`, `android-runtime.yml` and `android-runtime-device.yml`
-can also be called from other workflows (see the comment at the top of
+`device-suite.yml`, `react-native-e2e.yml`, `android-runtime.yml` and
+`android-runtime-device.yml` can also be called from other workflows (see the comment at the top of
 `device-suite.yml` for the permissions a caller must grant).
 
 Nothing is a required check; release tags run their own publish workflows.

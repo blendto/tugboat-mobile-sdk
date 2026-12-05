@@ -1,0 +1,165 @@
+# BLE-697: one end-to-end flow for the React Native sample app, shared by Android and iOS.
+# Every target is a testID (Maestro `id:`), so the same file runs on both. The collector the app talks
+# to is checked afterwards by tool/ci/verify-collector-run.py (tool/ci/run-rn-e2e.sh runs both).
+# What the verifier expects from this flow: >= 8 taps, >= 1 scroll, route changes to Catalog, Cart,
+# Shipping and Payment, a background and a foreground, and uploaded frames.
+appId: com.tugboat.rnexample
+name: Shop flow
+tags:
+  - e2e
+---
+# Cold launch (a fresh session), wait for the JS bundle and the first screen.
+- launchApp:
+    clearState: true
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: home-catalog
+    timeout: 90000
+
+# A long list that always scrolls: the Browse feed (on a tall Android screen the other pages fit and
+# do not scroll). iOS already records scrolls on the Cart and Shipping pages; its back swipe is skipped here.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: home-browse
+      - extendedWaitUntil:
+          visible:
+            id: browse-list
+          timeout: 20000
+      - swipe:
+          start: 50%, 75%
+          end: 50%, 25%
+          duration: 600
+      - swipe:
+          start: 50%, 75%
+          end: 50%, 25%
+          duration: 600
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: home-catalog
+          timeout: 20000
+
+# Home -> Catalog: tabs, chips, view toggle, add to cart, scroll the list.
+- tapOn:
+    id: home-catalog
+- extendedWaitUntil:
+    visible:
+      id: catalog-chip-bags
+    timeout: 20000
+- tapOn:
+    id: catalog-tab-popular
+- tapOn:
+    id: catalog-chip-bags
+- tapOn:
+    id: catalog-toggle-view
+- tapOn:
+    id: catalog-toggle-view
+- tapOn:
+    id: product-add-mini-crossbody
+- swipe:
+    start: 50%, 75%
+    end: 50%, 35%
+    duration: 700
+- swipe:
+    start: 50%, 40%
+    end: 50%, 75%
+    duration: 700
+
+# Catalog -> Cart (a stack route change), change a quantity, 
+- scrollUntilVisible:
+    element:
+      id: catalog-view-cart
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: catalog-view-cart
+- extendedWaitUntil:
+    visible:
+      id: cart-plus-mini-crossbody
+    timeout: 20000
+- tapOn:
+    id: cart-plus-mini-crossbody
+
+# Cart -> Shipping: type into form fields.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- tapOn:
+    id: cart-continue-shipping
+- extendedWaitUntil:
+    visible:
+      id: shipping-name
+    timeout: 20000
+- tapOn:
+    id: shipping-name
+- inputText: Ada Lovelace
+- tapOn:
+    id: shipping-email
+- inputText: ada@example.com
+# The keyboard covers the Continue button: close it before scrolling.
+- hideKeyboard
+
+# Shipping -> Payment: the card field is wrapped in Sensitive, so its typing is never recorded.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- swipe:
+    start: 50%, 60%
+    end: 50%, 15%
+    duration: 600
+- tapOn:
+    id: shipping-continue
+- extendedWaitUntil:
+    visible:
+      id: payment-card-number
+    timeout: 20000
+- tapOn:
+    id: payment-card-number
+- inputText: "4242424242424242"
+
+# Rotate where the app supports it: Android lets the activity handle orientation changes
+# (configChanges), the iPhone build of the example is portrait only.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: payment-card-number
+
+- takeScreenshot: payment-screen
+
+# Background, then foreground the same app process: app_backgrounded and app_foregrounded events.
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 3000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: payment-card-number
+    timeout: 20000
+- tapOn:
+    id: payment-card-number
+
+# End backgrounded, so the SDK flushes its queue before the run is checked.
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 8000
