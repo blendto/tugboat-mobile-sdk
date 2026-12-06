@@ -10,7 +10,7 @@ history is the table below.
 
 | SDK | Published | On `main` | Session engine | Capture runtime | Minimum OS and toolchain |
 | --- | --- | --- | --- | --- | --- |
-| Flutter `tugboat` (pub.dev) | 0.12.15 | 0.12.20 | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` 0.1.1 | Android `minSdk` 21, iOS 15; Flutter 3.35.0, Dart 3.9.2 |
+| Flutter `tugboat` (pub.dev) | 0.12.15 | 0.12.21 | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` 0.1.1 | Android `minSdk` 21, iOS 15; Flutter 3.35.0, Dart 3.9.2 |
 | Android `tugboat-android` (Maven Central) | 0.1.2 | 0.1.6 (**unreleased**; 0.1.3 to 0.1.5 were never published) | Compiled in from `core/session-engine`: 0.1.2 on `main` (**unreleased**) | `capture-runtime` 0.3.1 | `minSdk` 24 |
 | Android `tugboat-okhttp` (Maven Central) | 0.1.1 | 0.1.2 (**unreleased**) | None | Needs `tugboat-android` | `minSdk` 24; OkHttp 3.14.9 or later |
 | Apple `Tugboat` (CocoaPods trunk) | 0.1.3 (the last trunk version) | 0.1.4 (**unreleased**) | 0.1.2 on `main` (**unreleased**); trunk `TugboatSessionEngine` 0.1.1 is the last | `TugboatCaptureRuntime` 0.2.0 | iOS 15 |
@@ -23,6 +23,7 @@ only as the rows below say, and a contract change is called out in the row.
 
 | Adapter | Adapter version | Native runtime |
 | --- | --- | --- |
+| Flutter `tugboat` | 0.12.21 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.21, and `tugboat_http` 0.12.21. `captureResultFrames` (off by default, BLE-782): a network call a tap caused waits for one frame with trigger `result`, and carries `relatedEventId` and `afterFrame`. Contract change only when turned on (a new frame trigger value, new `network_call` envelope fields); the collector must accept them first. No fingerprint or route key change. |
 | Flutter `tugboat` | 0.12.20 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.20, and `tugboat_http` 0.12.20. `wrapApp` applies a walk's launch inputs (scene inventory, action context, a local collector URL) itself in debug and profile builds; release builds never read them. No capture contract, fingerprint or route key change. |
 | Flutter `tugboat` | 0.12.19 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.19, and `tugboat_http` 0.12.19. A tap, swipe, pan, zoom or scroll inside the route-settle window (right after a navigation, before the new route's capture lands) keeps `payload.position` (and `endPosition`, `delta`), taken from the capture boundary; `beforeFrame` stays absent. A contract change in captured evidence. No fingerprint or route key change. |
 | Flutter `tugboat` | 0.12.18 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.18, and `tugboat_http` 0.12.18. The collector sink honours `Retry-After` on 429 and 503 per delivery lane. Contract change: sink behaviour. |

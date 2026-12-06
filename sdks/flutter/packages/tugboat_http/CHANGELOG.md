@@ -1,3 +1,11 @@
+## 0.12.21
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.21 (`captureResultFrames`: a frame
+  of what a tap's network calls rendered); its `tugboat` floor is now
+  `^0.12.21`.
+
 ## 0.12.20
 
 ### Changed

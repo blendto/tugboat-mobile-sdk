@@ -222,6 +222,7 @@ class ReplayCoherenceHarness {
     this.emitViewportSemanticMap = true,
     this.emitCaptureDiagnostics = true,
     this.capturePressDuration = false,
+    this.captureResultFrames = false,
     GlobalKey? boundaryKey,
   }) : boundaryKey = boundaryKey ?? GlobalKey();
 
@@ -233,6 +234,7 @@ class ReplayCoherenceHarness {
   final bool emitViewportSemanticMap;
   final bool emitCaptureDiagnostics;
   final bool capturePressDuration;
+  final bool captureResultFrames;
   final GlobalKey boundaryKey;
   final ControllableScheduler scheduler = ControllableScheduler();
   final Map<String, HarnessFrameProvenance> _frameProvenance =
@@ -282,6 +284,7 @@ class ReplayCoherenceHarness {
         emitCaptureDiagnostics: emitCaptureDiagnostics,
         acceptActionContext: true,
         capturePressDuration: capturePressDuration,
+        captureResultFrames: captureResultFrames,
         settleDelay: settleDelay,
         interactionClaimWindow: interactionClaimWindow,
         maxFrames: maxFrames,
