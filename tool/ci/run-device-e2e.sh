@@ -58,17 +58,18 @@ run_with_timeout() {
   (
     sleep "$limit"
     kill -0 "$pid" 2>/dev/null || exit 0
-    echo "[device-e2e] time limit of ${limit}s reached; stopping the suite" >&2
+    echo "[device-e2e] time limit of ${limit}s reached; stopping the suite" >&3
     : > "$out/.timed-out"
     kill -TERM "$pid" 2>/dev/null; sleep 15; kill -KILL "$pid" 2>/dev/null
     # Whatever the runner could not stop: Maestro (installed in ~/.maestro-cli) and the collector, which
     # would otherwise hold port 3000 for the next suite.
     pkill -f '\.maestro-cli/' 2>/dev/null
     pkill -f 'capture-collector/capture_collector\.py' 2>/dev/null
-  ) &
+  ) 3>&2 2>/dev/null &   # 2>/dev/null: no "Terminated" line when its sleep is stopped below
   local watchdog=$!
   wait "$pid"; local rc=$?
-  kill "$watchdog" 2>/dev/null; wait "$watchdog" 2>/dev/null
+  # Stop the watchdog and its `sleep`: an orphaned sleep keeps the step's output open until the limit.
+  pkill -P "$watchdog" 2>/dev/null; kill "$watchdog" 2>/dev/null; wait "$watchdog" 2>/dev/null
   return "$rc"
 }
 
