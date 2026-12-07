@@ -581,8 +581,15 @@ final class ReactNativeIdentityTests: XCTestCase {
     XCTAssertEqual(try anchorPath(hinted: true), "Scrollable#feed")
   }
 
+  /// iOS 27 builds the navigation bar's buttons in one SwiftUI hosting view; earlier versions use plain UIKit
+  /// bar button views, so the same controls have no `Host#` segment.
+  static var barIsOneHostingView: Bool {
+    ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
+  }
+
   /// A real `UINavigationController` (iOS 27: one hosting view for the whole bar) with a back button and two
-  /// right bar buttons: each button is its own target, the title is none.
+  /// right bar buttons: each button is its own target, the title is none. Before iOS 27 the bar has no hosting
+  /// view, so a button's path is `Control#<k>` without a `Host#` parent.
   func testRealNavigationBarButtonsAreDistinctControlTargets() throws {
     let first = UIViewController()
     first.title = "List"
@@ -610,7 +617,11 @@ final class ReactNativeIdentityTests: XCTestCase {
     XCTAssertEqual(Set(anchors.map { $0.fingerprint }).count, buttons.count, "\(anchors.map { $0.canonicalPath })")
     XCTAssertEqual(Set(anchors.map { $0.canonicalPath }).count, buttons.count)
     for anchor in anchors {
-      XCTAssertTrue(anchor.canonicalPath.contains("/Control#"), anchor.canonicalPath)
+      if Self.barIsOneHostingView {
+        XCTAssertTrue(anchor.canonicalPath.contains("/Control#"), anchor.canonicalPath)
+      } else {
+        XCTAssertTrue(anchor.canonicalPath.split(separator: "/").last?.hasPrefix("Control#") == true, anchor.canonicalPath)
+      }
       XCTAssertEqual(anchor.role, "button")
       XCTAssertEqual(anchor.actions, ["tap"])
       XCTAssertEqual(anchor.enabled, true)
@@ -665,7 +676,8 @@ final class ReactNativeIdentityTests: XCTestCase {
   }
 
   /// A React Native `Pressable` as a bar item's custom view (`headerRight` of `react-native-screens`) on a real
-  /// `UINavigationController`: it resolves by the React Native rules, not by the UIControl rule.
+  /// `UINavigationController`: it resolves by the React Native rules, not by the UIControl rule. Under the
+  /// iOS 27 bar's hosting view the path is `Host#<k>/.../Pressable#save`; before iOS 27 there is no host.
   func testAReactNativePressableInARealNavigationBarIsATarget() throws {
     let first = UIViewController()
     let second = UIViewController()
@@ -687,8 +699,12 @@ final class ReactNativeIdentityTests: XCTestCase {
     guard case let .anchor(result) = outcome else {
       return XCTFail("expected an anchor for \(outcome)")
     }
-    XCTAssertTrue(result.canonicalPath.hasPrefix("Host#"), result.canonicalPath)
-    XCTAssertTrue(result.canonicalPath.hasSuffix("/Pressable#save"), result.canonicalPath)
+    if Self.barIsOneHostingView {
+      XCTAssertTrue(result.canonicalPath.hasPrefix("Host#"), result.canonicalPath)
+      XCTAssertTrue(result.canonicalPath.hasSuffix("/Pressable#save"), result.canonicalPath)
+    } else {
+      XCTAssertTrue(result.canonicalPath.split(separator: "/").last == "Pressable#save", result.canonicalPath)
+    }
     XCTAssertEqual(result.tag, "save")
     XCTAssertEqual(result.role, "button")
     XCTAssertEqual(result.actions, ["tap"])
