@@ -10,7 +10,7 @@ plugins {
 // Versioned independently of capture-runtime (ADR 0008). Published to Maven
 // Central from tag `tugboat-android-v<version>` (publish-android-sdk.yml);
 // locally to the untracked `.local-maven`.
-val tugboatAndroidVersion = "0.1.6"
+val tugboatAndroidVersion = "0.1.7"
 
 // The fingerprint schema version in the engine's C header: the one source JVM tests (which cannot load
 // libtugboat_engine; EngineContract) and the device test (NativeEngineTest) compare the engine against.

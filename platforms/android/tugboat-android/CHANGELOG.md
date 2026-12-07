@@ -1,5 +1,13 @@
 # tugboat-android
 
+## 0.1.7
+
+- `TugboatConfig.captureResultFrames` (default `false`) sets the engine's `interaction.resultFrames`
+  (BLE-782; Flutter's `captureResultFrames`): a network call a tap caused waits for one frame with trigger
+  `result`, and carries `relatedEventId` and `afterFrame`. Contract change only when turned on (a new frame
+  trigger value, new `network_call` envelope fields); the collector must accept them first. With it off the
+  `engine.configure` input is unchanged. The new parameter is last, so positional Java callers keep working.
+
 ## 0.1.6
 
 - `MaskLevel.AllText` and `MaskLevel.SensitiveInputsOnly` (BLE-780), for Views and React Native; the default

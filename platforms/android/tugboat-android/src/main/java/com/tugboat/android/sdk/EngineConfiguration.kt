@@ -18,6 +18,8 @@ import org.json.JSONObject
  *   `http.send`.
  * - `capabilities`: focus, system input, and capture diagnostics from
  *   [TugboatConfig].
+ * - `interaction.resultFrames`: only when [TugboatConfig.captureResultFrames]
+ *   is on, so the configuration is unchanged while it is off.
  */
 internal object EngineConfiguration {
     const val MAX_EVENTS = 5000
@@ -25,8 +27,8 @@ internal object EngineConfiguration {
     const val MAX_SCROLL_SAMPLES = 200
     const val CAPTURE_ANSWER_TIMEOUT_MS = 5000
 
-    fun build(config: TugboatConfig, host: HostMetadata, gesture: GestureConfig): JSONObject =
-        JSONObject()
+    fun build(config: TugboatConfig, host: HostMetadata, gesture: GestureConfig): JSONObject {
+        val out = JSONObject()
             .put("host", host.hostJson())
             .put(
                 "limits",
@@ -48,4 +50,9 @@ internal object EngineConfiguration {
                     // Flutter's `resampleSettledInventory` default: on whenever the inventory is.
                     .put("resampleSettledInventory", config.emitSceneInventory),
             )
+        if (config.captureResultFrames) {
+            out.put("interaction", JSONObject().put("resultFrames", true))
+        }
+        return out
+    }
 }

@@ -70,6 +70,17 @@ final class SdkMessagesTests: XCTestCase {
       jsonObject(json)["capabilities"] as? NSDictionary, ["focusChanges": false, "captureDiagnostics": true])
   }
 
+  func testResultFramesSetTheInteractionGroupOnlyWhenOn() throws {
+    var config = TugboatConfig(
+      collector: .init(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:3000")), apiKey: "k"), app: app)
+    XCTAssertFalse(config.captureResultFrames)
+    let off = EngineConfiguration.build(config: config, host: HostMetadata(app: app, device: device), gesture: .uiKitDefault).json
+    XCTAssertNil(jsonObject(off)["interaction"])
+    config.captureResultFrames = true
+    let on = EngineConfiguration.build(config: config, host: HostMetadata(app: app, device: device), gesture: .uiKitDefault).json
+    XCTAssertEqual(jsonObject(on)["interaction"] as? NSDictionary, ["resultFrames": true])
+  }
+
   func testAnInventorySourceTurnsOnTheSettledResample() throws {
     let config = TugboatConfig(
       collector: .init(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:3000")), apiKey: "k"), app: app)

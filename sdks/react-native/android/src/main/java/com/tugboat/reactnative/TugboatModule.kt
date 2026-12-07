@@ -83,6 +83,7 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
                 captureFocusChanges = config.bool("captureFocusChanges", false),
                 captureSystemInput = config.bool("captureSystemInput", false),
                 captureDiagnostics = config.bool("captureDiagnostics", false),
+                captureResultFrames = config.bool("captureResultFrames", false),
                 durableOutbox = config.bool("durableOutbox", false),
                 sdkVersion = config.string("sdkVersion"),
             ),

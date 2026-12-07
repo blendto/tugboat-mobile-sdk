@@ -21,6 +21,16 @@ public struct TugboatConfig {
   /// Records bounded `capture_diagnostic` events (engine capability
   /// `captureDiagnostics`), as Flutter's `emitCaptureDiagnostics`.
   public var captureDiagnostics: Bool
+  /// Takes one more frame of what a tap's network calls rendered (engine
+  /// `interaction.resultFrames`, BLE-782), as Flutter's
+  /// `TugboatReplayConfig.captureResultFrames`. A call that starts within 1 s
+  /// after a pointer release, before the next pointer-down, is caused by that
+  /// interaction; once the caused calls have been quiet for 300 ms the engine
+  /// requests one frame with trigger `result`, and each caused `network_call`
+  /// carries `relatedEventId` and `afterFrame`. Off by default: a contract
+  /// change when on (a new frame trigger, new `network_call` envelope fields),
+  /// so turn it on only once the collector accepts them.
+  public var captureResultFrames: Bool
   /// Reports SwiftUI hosting controllers' appearance as routes until the
   /// first `.tugboatScreen` appears. Installs a one-time method exchange on
   /// `UIViewController` appearance when the first session starts (never
@@ -109,6 +119,7 @@ public struct TugboatConfig {
     maskLevel: MaskLevel = .allTextAndMedia,
     captureFocusChanges: Bool = false,
     captureDiagnostics: Bool = false,
+    captureResultFrames: Bool = false,
     trackHostingControllers: Bool = true,
     swiftUIAccessibilityIdentity: SwiftUIAccessibilityIdentity = .off,
     explorationRunId: String? = nil,
@@ -125,6 +136,7 @@ public struct TugboatConfig {
     self.maskLevel = maskLevel
     self.captureFocusChanges = captureFocusChanges
     self.captureDiagnostics = captureDiagnostics
+    self.captureResultFrames = captureResultFrames
     self.trackHostingControllers = trackHostingControllers
     self.swiftUIAccessibilityIdentity = swiftUIAccessibilityIdentity
     self.explorationRunId = explorationRunId
