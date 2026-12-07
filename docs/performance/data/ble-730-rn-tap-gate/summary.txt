@@ -11,23 +11,21 @@ ios      noid    96/99 = 97%  (3 unresolved taps are allowlisted)
 ios      withid  96/99 = 97%  (3 unresolved taps are allowlisted)
 
 -- report: same step on both OSes (launch 1, Android vs iOS)
-withid  36 steps: canonicalPath equal 29 (80%), fingerprint equal 29 (80%)
+withid  36 steps: canonicalPath equal 30 (83%), fingerprint equal 30 (83%)
           tap Add                    android Scrollable#catalog-list/Pressable#product-mini-crossbody/Pressable#product-add-mini-crossbody  |  ios Scrollable#catalog-list/Pressable#product-mini-crossbody
           tap Order summary          android Scrollable#cart-screen/Text#7  |  ios Scrollable#cart-screen/Text#6
-          tap Navigate up            android ImageButton#0  |  ios Host#0/Control#0
-          tap Like                   android Scrollable#0/[item:0]/Pressable#0/Pressable#0  |  ios Scrollable#0/[item:0]/Pressable#0
-          tap Like                   android Scrollable#0/[item:11]/Pressable#0/Pressable#0  |  ios Scrollable#0/[item:0]/Pressable#0
+          tap Navigate up            android ImageButton#0  |  ios Control#0
+          tap Like                   android Scrollable#0/[item:11]/Pressable#0/Pressable#0  |  ios Scrollable#0/[item:8]/Pressable#0/Pressable#0
           tapxy 160 232              android Text#0  |  ios None
-          tap Navigate up            android ImageButton#0  |  ios Host#0/Control#0
-noid    36 steps: canonicalPath equal 28 (77%), fingerprint equal 28 (77%)
+          tap Navigate up            android ImageButton#0  |  ios Control#0
+noid    36 steps: canonicalPath equal 29 (80%), fingerprint equal 29 (80%)
           tap Add                    android Scrollable#1/Pressable#0/Pressable#0  |  ios Scrollable#1/Pressable#0
           tap Apply                  android Scrollable#0/Pressable#9  |  ios Scrollable#0/Pressable#7
           tap Order summary          android Scrollable#0/Text#11  |  ios Scrollable#0/Text#9
-          tap Navigate up            android ImageButton#0  |  ios Host#0/Control#0
-          tap Like                   android Scrollable#0/[item:0]/Pressable#0/Pressable#0  |  ios Scrollable#0/[item:0]/Pressable#0
-          tap Like                   android Scrollable#0/[item:11]/Pressable#0/Pressable#0  |  ios Scrollable#0/[item:0]/Pressable#0
+          tap Navigate up            android ImageButton#0  |  ios Control#0
+          tap Like                   android Scrollable#0/[item:11]/Pressable#0/Pressable#0  |  ios Scrollable#0/[item:8]/Pressable#0/Pressable#0
           tapxy 160 232              android Text#0  |  ios None
-          tap Navigate up            android ImageButton#0  |  ios Host#0/Control#0
+          tap Navigate up            android ImageButton#0  |  ios Control#0
 
 -- allowlisted exceptions that applied
    allowed android/noid: 'tap Dismiss' resolved to no fingerprint or role in launch(es) 1,2,3
