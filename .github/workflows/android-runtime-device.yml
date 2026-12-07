@@ -3,7 +3,7 @@ name: Android runtime device tests
 # Runs :capture-runtime-test:connectedAndroidTest (lifecycle and window
 # capture) on emulators: API 26 is the window-capture floor and uses the
 # two-animation-frame wait; API 34 uses the frame-commit callback.
-# Nightly, on demand and on pushes to main it also runs
+# Nightly and on demand it also runs
 # :tugboat-android:connectedAndroidTest: the real session engine through JNI,
 # including the collector contract test (session_start body, frameMetadata
 # backends). Pull requests run only :capture-runtime-test, the part the

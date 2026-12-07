@@ -18,7 +18,7 @@ for x86_64, Release simulator `.app`, both with the JS bundle embedded) uploads 
 downloads every SDK's app, installs the pinned Maestro (`tool/ci/install-maestro.sh`, version and SHA-256 in
 that file) and runs each SDK's suite in turn (`tool/ci/run-device-e2e.sh`, which calls
 `tool/ci/run-rn-e2e.sh` for this app). `ci.yml` runs it on pull requests that touch the React Native SDK, the
-native platforms or the engine, and on pushes to main; also nightly (Android) and from the Actions tab. Each
+native platforms or the engine, nightly on main (Android and iOS) and from the Actions tab. Each
 test job uploads `e2e-<os>`, with `rn/` holding `collector/requests.jsonl` and `frames/`,
 `maestro-report.xml`, `maestro/` (screenshots and Maestro's own logs), `maestro.log`, `verify.txt`.
 
