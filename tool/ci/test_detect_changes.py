@@ -74,6 +74,28 @@ class DetectChangesTest(unittest.TestCase):
         out = run("sdks/flutter/packages/tugboat/README.md")
         self.assertEqual(on(out), ["flutter"])
 
+    def test_e2e_sdk_change_runs_that_sdk_on_both_platforms(self):
+        out = run("sdks/react-native/src/index.ts")
+        self.assertEqual((out["e2e_platforms"], out["e2e_sdks"]), ("android,ios", "rn"))
+        out = run("sdks/flutter/packages/tugboat/lib/a.dart")
+        self.assertEqual((out["e2e_platforms"], out["e2e_sdks"]), ("android,ios", "flutter"))
+
+    def test_e2e_platform_change_runs_every_sdk_there(self):
+        out = run("platforms/android/tugboat-android/src/A.kt")
+        self.assertEqual((out["e2e_platforms"], out["e2e_sdks"]), ("android", "flutter,rn"))
+        out = run("platforms/apple/Sources/X.swift")
+        self.assertEqual((out["e2e_platforms"], out["e2e_sdks"]), ("ios", "flutter,rn"))
+
+    def test_e2e_everything_and_nothing(self):
+        out = run("core/session-engine/a.cpp")
+        self.assertEqual((out["e2e_platforms"], out["e2e_sdks"]), ("android,ios", "flutter,rn"))
+        out = run("docs/README.md")
+        self.assertEqual((out["e2e_platforms"], out["e2e_sdks"]), ("", ""))
+
+    def test_collector_runs_both_sdks(self):
+        out = run("tool/dev/capture-collector/capture_collector.py")
+        self.assertEqual(on(out), ["flutter", "rn"])
+
     def test_all_flag_and_empty_list(self):
         self.assertEqual(run(run_all=True)["all"], "true")
         self.assertEqual(dc.detect(FILTERS, [], False)["all"], "true")

@@ -13,12 +13,14 @@ route changes, background and foreground, frames, fingerprints).
 
 ## In CI
 
-`.github/workflows/react-native-e2e.yml`: a build job per OS (release APK for x86_64, Release simulator
-`.app`, both with the JS bundle embedded) uploads the app; a test job downloads it, installs the pinned
-Maestro (`tool/ci/install-maestro.sh`, version and SHA-256 in that file) and runs
-`tool/ci/run-rn-e2e.sh`. Start it from the Actions tab, by labelling a PR `device-report`, or nightly
-(Android). Each test job uploads `rn-e2e-<os>`: `collector/requests.jsonl` and `frames/`, `maestro-report.xml`,
-`maestro/` (screenshots and Maestro's own logs), `maestro.log`, `verify.txt`.
+`.github/workflows/device-e2e.yml`, shared with the Flutter example: a build job per SDK and OS (release APK
+for x86_64, Release simulator `.app`, both with the JS bundle embedded) uploads the app; one test job per OS
+downloads every SDK's app, installs the pinned Maestro (`tool/ci/install-maestro.sh`, version and SHA-256 in
+that file) and runs each SDK's suite in turn (`tool/ci/run-device-e2e.sh`, which calls
+`tool/ci/run-rn-e2e.sh` for this app). `ci.yml` runs it on pull requests that touch the React Native SDK, the
+native platforms or the engine, and on pushes to main; also nightly (Android) and from the Actions tab. Each
+test job uploads `e2e-<os>`, with `rn/` holding `collector/requests.jsonl` and `frames/`,
+`maestro-report.xml`, `maestro/` (screenshots and Maestro's own logs), `maestro.log`, `verify.txt`.
 
 ## Locally
 

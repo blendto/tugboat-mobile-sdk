@@ -19,6 +19,11 @@ Flags:
   device_platforms  "android", "ios", "android,ios" or "" for the device
                     suite (the Flutter example on an emulator and a
                     simulator)
+  e2e_platforms     "android", "ios", "android,ios" or "" and
+  e2e_sdks          "flutter", "rn", "flutter,rn" or "" for the Maestro
+                    end-to-end suites (device-e2e.yml). An SDK change tests
+                    that SDK on both platforms; a platform change tests every
+                    SDK on that platform.
 
 Usage:
   detect-changes.py --filters .github/file-filters.yml --files changed.txt
@@ -118,9 +123,17 @@ def detect(filters: dict[str, list[str]], files: list[str] | None, run_all: bool
         ("ios", flags["ios"] or flags["flutter"]),
     ) if on]
 
+    sdk_on = {s: flags[s] for s in ("flutter", "rn")}
+    e2e_platforms = [p for p in ("android", "ios") if flags[p] or any(sdk_on.values())]
+    e2e_sdks = [s for s, on in sdk_on.items() if on or flags["android"] or flags["ios"]]
+    if not e2e_platforms or not e2e_sdks:
+        e2e_platforms, e2e_sdks = [], []
+
     out = {area: str(on).lower() for area, on in flags.items()}
     out["all"] = str(everything).lower()
     out["device_platforms"] = ",".join(device)
+    out["e2e_platforms"] = ",".join(e2e_platforms)
+    out["e2e_sdks"] = ",".join(e2e_sdks)
     for path in unmatched[:20]:
         print(f"::notice::{path} matches no area in the filter file, so everything runs", file=sys.stderr)
     return out

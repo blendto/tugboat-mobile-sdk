@@ -33,17 +33,9 @@ jobs:
       contents: read
       pull-requests: write
 
-  react-native-e2e:
-    name: React Native end-to-end (Android)
-    uses: ./.github/workflows/react-native-e2e.yml
-    with:
-      platforms: android
-    permissions:
-      contents: read
-
-  flutter-e2e:
-    name: Flutter end-to-end (Android)
-    uses: ./.github/workflows/flutter-e2e.yml
+  device-e2e:
+    name: Device end-to-end (Android, every SDK)
+    uses: ./.github/workflows/device-e2e.yml
     with:
       platforms: android
     permissions:
