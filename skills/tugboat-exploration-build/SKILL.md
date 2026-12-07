@@ -62,7 +62,11 @@ the launch the explorer makes, with the config it actually mounts.
   `emitSceneInventory` and `acceptActionContext`. When the app builds its
   config by hand from `TugboatLaunchOptions.fromPlatform()` instead, check it
   sets `enabled: enabled || launch.captureRequested` and passes both flags
-  through.
+  through. From `tugboat` 0.12.20, `TugboatReplay.wrapApp` applies the same
+  launch inputs itself in a debug or profile build (never in release), so an
+  app on 0.12.20+ that mounts Tugboat through `wrapApp` needs no override
+  call; one it already has stays harmless. Check the app does reach `wrapApp`
+  on that launch.
 - **The recording gate.** Trace the app's own gate around Tugboat (consent,
   sampling, a feature flag, a missing collector token, a `deactivate()` call)
   and make sure an exploration launch still mounts Tugboat with that config and
@@ -106,8 +110,8 @@ Decide with the user, per platform:
   them behind one compile-time flag that also requires non-release, e.g.
   `const bool.fromEnvironment('MYAPP_AUTOMATION_BUILD') && !kReleaseMode`
   set with `--dart-define=MYAPP_AUTOMATION_BUILD=true`.
-- **Code chains** (Flutter, `tugboat` 0.12.17+; skip this when the app's
-  resolved `tugboat` is older). Add
+- **Code chains** (Flutter, `tugboat` 0.12.17+, first published as 0.12.20;
+  skip this when the app's resolved `tugboat` is older). Add
   `--dart-define=TUGBOAT_CODE_ROOT="$PWD/lib/"` (an absolute path to the app's
   `lib/`, run from the app root; Windows runners can't supply one) so taps and
   scene inventory carry `codeChain`: where in the app's code each control was
@@ -136,8 +140,11 @@ Done when the secret exists and you have one app id per platform.
 
 Upload only from the default branch, gated inside the job (not only by the
 trigger), because a feature branch at the same version would overwrite the
-default branch's build. Name anything else that registers the same app at the
-same version (another workflow, a manual upload) and make sure it can't. If CI
+default branch's build. Check the event too, not only the branch: some PR
+triggers (GitHub's `pull_request_target`) report the base branch, which lets a
+fork PR pass a branch-only gate with the secret in scope. Name anything else
+that registers the same app at the same version (another workflow, a manual
+upload) and make sure it can't. If CI
 cancels superseded runs, a rapid run of merges cancels earlier uploads; the
 last one wins, which is usually what you want.
 
