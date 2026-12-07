@@ -1,3 +1,4 @@
+#include "result_frames.h"
 #include "pointer_interactions.h"
 
 #include <memory>
@@ -32,6 +33,7 @@ void pointer_down(Turn& turn, const PointerDownSignal& signal) {
   // A new gesture makes a waiting scroll-end frame stale.
   const std::vector<std::string> stale =
       cancel_scroll_end_delays(&state, turn.out);
+  result_frames_pointer_down(turn);
   if (const TransactionPtr previous =
           interactions.registry.take_released(signal.pointer)) {
     finalize_abandoned(&state, *turn.session, *previous, turn.out);
@@ -77,6 +79,7 @@ void pointer_up(Turn& turn, const PointerUpSignal& signal) {
   if (tx == nullptr) return;
   tx->released_at_ms = turn.now_ms();
   tx->released_frame_sequence = state.captures.sequence();
+  result_frames_released(turn, tx->id());
   const bool scroll_linked = !tx->scroll_start_ids.empty();
   if (is_pan_or_zoom(tx->gesture) && (is_zoom(tx->gesture) || !scroll_linked)) {
     tx->end_position = signal.position;

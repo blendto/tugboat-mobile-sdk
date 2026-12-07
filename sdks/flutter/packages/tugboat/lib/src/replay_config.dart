@@ -93,6 +93,7 @@ class TugboatReplayConfig {
     this.captureFocusChanges = false,
     this.captureSystemInput = false,
     this.capturePressDuration = false,
+    this.captureResultFrames = false,
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -187,6 +188,17 @@ class TugboatReplayConfig {
   /// downstream. Off by default: the collector must keep the fact.
   final bool capturePressDuration;
 
+  /// Takes one extra frame of what a tap's network calls rendered, such as an
+  /// error message, a reply or a loaded list (BLE-782). A network call that
+  /// starts within 1 s after a pointer release is caused by that interaction.
+  /// Once the caused calls have been quiet for 300 ms, the SDK requests a
+  /// `result` frame, and each caused `network_call` event carries
+  /// `relatedEventId` (the interaction) and `afterFrame` (the result frame).
+  /// Calls that finish more than 10 s after the release, or after the next
+  /// pointer-down, get no frame. Off by default: the collector must accept the
+  /// `result` frame trigger.
+  final bool captureResultFrames;
+
   final String? explorationRunId;
   final String? userId;
   final TugboatCollectorAppInfo? appInfo;
@@ -255,6 +267,7 @@ class TugboatReplayConfig {
     bool? captureFocusChanges,
     bool? captureSystemInput,
     bool? capturePressDuration,
+    bool? captureResultFrames,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -328,6 +341,7 @@ class TugboatReplayConfig {
         capturePressDuration,
         this.capturePressDuration,
       ),
+      captureResultFrames: _or(captureResultFrames, this.captureResultFrames),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),
       appInfo: _or(appInfo, this.appInfo),
