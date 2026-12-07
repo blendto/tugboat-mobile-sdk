@@ -23,6 +23,11 @@ public final class TugboatRN: NSObject {
   // creates a new instance and runs `start` again; a repeated `start` in the same context does not restart.
   private static var startedFromJs = false
   private static weak var starter: AnyObject?
+  // Calls of Expo's `fetch` that JavaScript began and has not ended (see `beginFetchCall`).
+  private static var fetchCalls: [String: TugboatNetworkCall] = [:]
+  // Ids of `fetchCalls` in the order they began, so a full map drops its oldest call.
+  private static var fetchOrder: [String] = []
+  private static let maxOpenFetchCalls = 1024
 
   /// `config` is what JavaScript passed to `Tugboat.start`; `owner` is the calling module instance.
   @objc public static func start(_ config: NSDictionary, owner: AnyObject) {
@@ -76,6 +81,7 @@ public final class TugboatRN: NSObject {
     let reloaded = startedFromJs && starter !== owner
     startedFromJs = true
     starter = owner
+    if reloaded { fetchCalls.removeAll(); fetchOrder.removeAll() }  // the earlier context's calls never end
     lock.unlock()
     // A reload recreates the JavaScript context and runs `start` again: the session this adapter started
     // ends and a new one begins, and `start` below is then ignored (the configuration is kept, but for `maskLevel`, which the newest start config sets). Called first
@@ -116,6 +122,8 @@ public final class TugboatRN: NSObject {
     lock.lock()
     startedFromJs = false
     starter = nil
+    fetchCalls.removeAll()
+    fetchOrder.removeAll()
     lock.unlock()
     Tugboat.stop()
   }
@@ -216,6 +224,38 @@ public final class TugboatRN: NSObject {
       }
     ) { request in
       route(of: request)
+    }
+  }
+
+  /// Expo's `fetch` on iOS (JavaScript wrapper, BLE-745): a call began. `url` is scheme, host and path (JavaScript
+  /// strips the query). The route and the host filter are those of `instrumentedSession`, so a `fetch` and an
+  /// axios call to one endpoint get one route string. Nothing is recorded when capture is off, the host is not
+  /// allowed, or the URL cannot be read. Any thread.
+  @objc public static func beginFetchCall(_ id: String, method: String, url: String) {
+    guard capturesNetwork, let parsed = URL(string: url) else { return }
+    guard let route = route(of: URLRequest(url: parsed)) else { return }
+    let call = Tugboat.beginNetworkCall(method: method, route: route)
+    lock.lock()
+    // A call that never ends (a request with no timeout that never answers) must not grow this without bound.
+    while fetchCalls.count >= maxOpenFetchCalls, !fetchOrder.isEmpty {
+      fetchCalls.removeValue(forKey: fetchOrder.removeFirst())
+    }
+    fetchCalls[id] = call
+    fetchOrder.append(id)
+    lock.unlock()
+  }
+
+  /// The call `id` ended: `outcome` is `response` (with `statusCode`), `network_error` or `cancelled`. Any thread.
+  @objc public static func endFetchCall(_ id: String, outcome: String, statusCode: Int) {
+    lock.lock()
+    let call = fetchCalls.removeValue(forKey: id)
+    if call != nil, let index = fetchOrder.firstIndex(of: id) { fetchOrder.remove(at: index) }
+    lock.unlock()
+    guard let call = call else { return }
+    switch outcome {
+    case "response": call.complete(statusCode: statusCode > 0 ? statusCode : nil)
+    case "cancelled": call.fail(.cancelled)
+    default: call.fail(.networkError)
     }
   }
 

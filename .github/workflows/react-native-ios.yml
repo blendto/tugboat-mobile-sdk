@@ -3,6 +3,7 @@
 # the Swift host, the engine and the capture runtime itself (ios/vendor/), with
 # default static linking and with `use_frameworks! :linkage => :static`.
 # The expo job does the same for an Expo SDK 58 app (`expo prebuild --platform ios --clean`, BLE-737).
+# The bare-min and expo-min jobs do the same on React Native 0.81 and Expo SDK 54 (BLE-776).
 # Runs only when the package or the native sources it vendors change.
 # The swift-route-patterns job runs the Swift route matcher against the shared conformance fixture (BLE-752).
 name: React Native iOS
@@ -60,6 +61,43 @@ jobs:
         with:
           node-version: '24'
       - name: Pack, install into an Expo app, prebuild for iOS, build for the simulator
+        run: bash tool/ci/build-expo-ios-from-pack.sh
+
+  # The supported minimums (BLE-773, BLE-776): React Native 0.81 and Expo SDK 54. Build only; a
+  # launch on iOS 27 needs the UIScene lifecycle in the app. The peer dependency is still
+  # react-native >=0.88, hence LEGACY_PEER_DEPS.
+  bare-min:
+    name: Bare React Native 0.81 app from tarball
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pack, install into a bare 0.81 app, build for the simulator
+        env:
+          RN_VERSION: '0.81.6'
+          LEGACY_PEER_DEPS: '1'
+        run: bash tool/ci/build-react-native-ios-from-pack.sh static
+
+  expo-min:
+    name: Expo SDK 54 app from tarball
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pack, install into an Expo 54 app, prebuild for iOS, build for the simulator
+        env:
+          EXPO_SDK: '54'
+          LEGACY_PEER_DEPS: '1'
         run: bash tool/ci/build-expo-ios-from-pack.sh
 
   swift-route-patterns:
