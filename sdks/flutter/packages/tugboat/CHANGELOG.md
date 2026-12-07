@@ -1,4 +1,4 @@
-## 0.12.21
+## 0.12.22
 
 ### Added
 
@@ -18,6 +18,14 @@
   value and new envelope fields on `network_call`. Nothing changes while it is
   off. `TugboatFrameTrigger` has a new value, so an exhaustive `switch` over it
   needs a `result` case.
+
+## 0.12.21
+
+### Changed
+
+- The iOS plugin depends on CocoaPods `TugboatCaptureRuntime` 0.2.0 (was
+  0.1.1). The 0.2.0 API only adds fields and an overload with defaults, so the
+  plugin's Swift code is unchanged. Android still uses `capture-runtime` 0.1.0.
 
 ## 0.12.20
 

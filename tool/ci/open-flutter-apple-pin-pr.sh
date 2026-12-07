@@ -83,9 +83,11 @@ def set_pubspec_version(path: Path) -> None:
 
 set_pubspec_version(root / "sdks/flutter/packages/tugboat/pubspec.yaml")
 set_pubspec_version(root / "sdks/flutter/packages/tugboat_dio/pubspec.yaml")
+set_pubspec_version(root / "sdks/flutter/packages/tugboat_http/pubspec.yaml")
 
 for rel in (
     "sdks/flutter/packages/tugboat_dio/pubspec.yaml",
+    "sdks/flutter/packages/tugboat_http/pubspec.yaml",
     "sdks/flutter/packages/tugboat/example/pubspec.yaml",
 ):
     path = root / rel
@@ -111,6 +113,10 @@ prepend_changelog(
 prepend_changelog(
     root / "sdks/flutter/packages/tugboat_dio/CHANGELOG.md",
     f"## {flutter}\n\n### Changed\n\n- Compatibility release for `tugboat` {flutter}. The Dio adapter has no runtime\n  behavior change.\n\n",
+)
+prepend_changelog(
+    root / "sdks/flutter/packages/tugboat_http/CHANGELOG.md",
+    f"## {flutter}\n\n### Changed\n\n- Compatibility release for `tugboat` {flutter}. The HTTP adapter has no runtime\n  behavior change.\n\n",
 )
 
 compat = root / "docs/releases/compatibility.md"
@@ -141,6 +147,8 @@ git add \
   sdks/flutter/packages/tugboat/example/pubspec.yaml \
   sdks/flutter/packages/tugboat_dio/pubspec.yaml \
   sdks/flutter/packages/tugboat_dio/CHANGELOG.md \
+  sdks/flutter/packages/tugboat_http/pubspec.yaml \
+  sdks/flutter/packages/tugboat_http/CHANGELOG.md \
   docs/releases/compatibility.md
 git commit -m "$(cat <<EOF
 Pin Flutter plugin to TugboatCaptureRuntime ${runtime}.
@@ -158,7 +166,7 @@ url="$(
   gh pr create --base main --head "$branch" --title "Pin Flutter to TugboatCaptureRuntime ${runtime}" --body "$(cat <<EOF
 ## Summary
 - CocoaPods trunk now has \`TugboatCaptureRuntime\` \`${runtime}\`.
-- Pin the iOS plugin to that pod and bump \`tugboat\` / \`tugboat_dio\` to \`${flutter}\`.
+- Pin the iOS plugin to that pod and bump \`tugboat\`, \`tugboat_dio\` and \`tugboat_http\` to \`${flutter}\`.
 
 Merging publishes \`${flutter}\` to pub.dev via \`publish.yml\`.
 

@@ -1,10 +1,18 @@
+## 0.12.22
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.22 (`captureResultFrames`, off by
+  default); its `tugboat` floor is now `^0.12.22`. The HTTP adapter has no
+  runtime behavior change.
+
 ## 0.12.21
 
 ### Changed
 
-- Compatibility release for `tugboat` 0.12.21 (`captureResultFrames`: a frame
-  of what a tap's network calls rendered); its `tugboat` floor is now
-  `^0.12.21`.
+- Compatibility release for `tugboat` 0.12.21 (iOS pins
+  `TugboatCaptureRuntime` 0.2.0); its `tugboat` floor is now `^0.12.21`. The
+  HTTP adapter has no runtime behavior change.
 
 ## 0.12.20
 
