@@ -110,9 +110,16 @@ else xcrun simctl terminate "$device" "$pkg" >/dev/null 2>&1; fi
 sleep 1
 
 log "verifying what the collector received"
+# Every control the flow taps on both platforms (shop-flow.yaml), by testID; and the card number the flow
+# types into the Payment screen's sensitive field must not be in anything the SDK sent.
 python3 -I "$here/verify-collector-run.py" "$out/collector" --platform "$platform" \
   --min-taps 8 --min-scrolls 1 --min-routes 4 \
   --expect-route Catalog --expect-route Cart --expect-route Shipping --expect-route Payment \
+  --expect-tap home-catalog --expect-tap catalog-tab-popular --expect-tap catalog-chip-bags \
+  --expect-tap catalog-toggle-view --expect-tap product-add-mini-crossbody --expect-tap catalog-view-cart \
+  --expect-tap cart-plus-mini-crossbody --expect-tap cart-continue-shipping --expect-tap shipping-name \
+  --expect-tap shipping-email --expect-tap shipping-continue --expect-tap payment-card-number \
+  --forbid-text 4242424242424242 \
   --min-frames 5 2>&1 | tee "$out/verify.txt"
 verify_rc=${PIPESTATUS[0]}
 

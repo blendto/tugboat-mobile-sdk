@@ -34,7 +34,7 @@ Android reaches the collector through `adb reverse tcp:3000 tcp:<port>`; the iOS
 `127.0.0.1:3000`. To look at a run afterwards:
 `python3 tool/dev/capture-collector/capture_collector.py summarise /tmp/rn-e2e/collector`.
 
-The verifier has its own test: `python3 tool/ci/test_verify_collector_run.py`.
+The verifier has its own test: `python3 tool/ci/test_verify_collector_run.py` (CI: `e2e-verifier.yml`, a short Ubuntu job).
 
 ## Not covered yet
 
