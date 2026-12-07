@@ -4,21 +4,13 @@
 # tugboat-android, so before this job those tests ran only nightly.
 name: Android SDK unit tests
 
+# Called by ci.yml, which decides when it runs (.github/file-filters.yml).
 on:
-  pull_request:
-    paths:
-      - 'platforms/android/**'
-      - 'core/session-engine/**'
-      - 'conformance/**'
-      - '.github/workflows/android-sdk-unit-tests.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tugboat-android:

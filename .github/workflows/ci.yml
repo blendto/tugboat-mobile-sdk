@@ -1,0 +1,220 @@
+# The one entry point for pull request and main-branch CI (BLE-788).
+#
+# 1. `changes` reads the pull request's changed files against
+#    .github/file-filters.yml and sets one flag per area (core, conformance,
+#    android, ios, flutter, rn, ci). It fails open: an unmatched path or a CI
+#    change runs everything, and core or conformance runs every platform.
+# 2. Each test workflow is called only when its flags are on. A job that does
+#    not run shows as skipped.
+# 3. `gate` ("CI gate") always runs. It fails only when a job it needs failed
+#    or was cancelled; skipped jobs count as passes. It is the only check
+#    meant to be required in branch protection.
+#
+# Pushes to main, manual runs, and pull requests labelled `device-report` run
+# everything. See README.md in this folder.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per pull request: a new push cancels the previous run. Every push
+# to main gets its own group (by commit), so main runs are never cancelled.
+# Adding a label other than `device-report` starts a run in a group of its
+# own, so it never cancels a run in progress (that run still checks the PR
+# normally, so its gate result is as trustworthy as the one it sits beside).
+concurrency:
+  group: >-
+    ci-${{
+      (github.event.action == 'labeled' && github.event.label.name != 'device-report')
+      && github.run_id
+      || github.event.pull_request.number || github.sha
+    }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      all: ${{ steps.detect.outputs.all }}
+      core: ${{ steps.detect.outputs.core }}
+      conformance: ${{ steps.detect.outputs.conformance }}
+      android: ${{ steps.detect.outputs.android }}
+      ios: ${{ steps.detect.outputs.ios }}
+      flutter: ${{ steps.detect.outputs.flutter }}
+      rn: ${{ steps.detect.outputs.rn }}
+      ci: ${{ steps.detect.outputs.ci }}
+      device_platforms: ${{ steps.detect.outputs.device_platforms }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/file-filters.yml
+            tool/ci/detect-changes.py
+            tool/ci/test_detect_changes.py
+          sparse-checkout-cone-mode: false
+      # A broken filter file fails here, which fails the gate.
+      - name: Test the change detector against the filter file
+        run: python3 -m unittest tool/ci/test_detect_changes.py
+      - name: List changed files
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        # The files API lists at most 3000 files. Past that, or on any API
+        # error, the list is left empty and everything runs.
+        run: |
+          : > "$RUNNER_TEMP/changed.txt"
+          if (( CHANGED_FILES >= 3000 )); then
+            echo "::notice::$CHANGED_FILES changed files; running everything."
+            exit 0
+          fi
+          for page in $(seq 1 30); do
+            if ! batch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" --jq '.[] | .filename, (.previous_filename // empty)'); then
+              echo "::warning::Could not list the changed files; running everything."
+              : > "$RUNNER_TEMP/changed.txt"
+              exit 0
+            fi
+            [[ -z "$batch" ]] && break
+            printf '%s\n' "$batch" >> "$RUNNER_TEMP/changed.txt"
+          done
+          sort -u -o "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/changed.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/changed.txt") changed paths"
+      - name: Set the flags
+        id: detect
+        env:
+          # Pushes to main, manual runs and the `device-report` label run everything.
+          RUN_ALL: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'device-report') }}
+        run: |
+          args=(--filters .github/file-filters.yml --files "$RUNNER_TEMP/changed.txt")
+          [[ "$RUN_ALL" == true ]] && args+=(--all)
+          python3 tool/ci/detect-changes.py "${args[@]}" > "$RUNNER_TEMP/flags.txt"
+          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/flags.txt"
+          printf '### Changed areas\n```\n%s\n```\n' "$(cat "$RUNNER_TEMP/flags.txt")" >> "$GITHUB_STEP_SUMMARY"
+
+  # Quick tier.
+
+  version-policy:
+    name: Version bump check
+    needs: changes
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/version-bump-check.yml
+
+  image-core:
+    name: Image core
+    needs: changes
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.conformance == 'true'
+    uses: ./.github/workflows/image-core.yml
+
+  flutter:
+    name: Flutter adapter
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
+    uses: ./.github/workflows/flutter-adapter.yml
+
+  apple-runtime:
+    name: Apple runtime
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    uses: ./.github/workflows/apple-runtime.yml
+
+  android-unit:
+    name: Android SDK unit tests
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    uses: ./.github/workflows/android-sdk-unit-tests.yml
+
+  rn-android:
+    name: React Native Android
+    needs: changes
+    if: needs.changes.outputs.rn == 'true' || needs.changes.outputs.android == 'true'
+    uses: ./.github/workflows/react-native-android.yml
+
+  rn-ios:
+    name: React Native iOS
+    needs: changes
+    if: needs.changes.outputs.rn == 'true' || needs.changes.outputs.ios == 'true'
+    uses: ./.github/workflows/react-native-ios.yml
+
+  # Device tier: emulators, simulators and the native runtime builds.
+  # Pull requests run the parts the Flutter SDK uses (see each workflow);
+  # nightly and manual runs of those workflows run them in full.
+
+  android-runtime:
+    name: Android runtime
+    needs: changes
+    if: needs.changes.outputs.android == 'true' || needs.changes.outputs.flutter == 'true'
+    uses: ./.github/workflows/android-runtime.yml
+
+  android-runtime-device:
+    name: Android runtime device tests
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    uses: ./.github/workflows/android-runtime-device.yml
+
+  apple-host:
+    name: Apple host
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    uses: ./.github/workflows/apple-host.yml
+
+  device-suite:
+    name: Device suite
+    needs: changes
+    if: needs.changes.outputs.device_platforms != ''
+    uses: ./.github/workflows/device-suite.yml
+    with:
+      platforms: ${{ needs.changes.outputs.device_platforms }}
+      ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      pr-number: ${{ github.event.pull_request.number && format('{0}', github.event.pull_request.number) || '' }}
+    # The suite's report job posts the report as a PR comment.
+    permissions:
+      contents: read
+      pull-requests: write
+
+  gate:
+    name: CI gate
+    if: always()
+    needs:
+      - changes
+      - version-policy
+      - image-core
+      - flutter
+      - apple-runtime
+      - android-unit
+      - rn-android
+      - rn-ios
+      - android-runtime
+      - android-runtime-device
+      - apple-host
+      - device-suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every needed job passed or was skipped
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"' | sort
+          bad=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")')
+          if [[ -n "$bad" ]]; then
+            echo "::error::Failed or cancelled: $bad"
+            exit 1
+          fi
+          # `changes` decides what runs; if it was skipped nothing was checked.
+          if [[ "$(echo "$RESULTS" | jq -r '.changes.result')" != success ]]; then
+            echo "::error::Detect changes did not succeed, so nothing was checked."
+            exit 1
+          fi

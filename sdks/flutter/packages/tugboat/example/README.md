@@ -28,8 +28,9 @@ an in-memory sink. It covers named navigation, scene inventory, repeatable tap
 fingerprints, and privacy masking in a real encoded frame. No collector is
 required. It also runs on the host in the package tests. The device suite
 workflow (`.github/workflows/device-suite.yml`) runs the per-feature
-checklist and the capture benchmarks on both platforms when asked for: a
-manual run from the Actions tab, or a pull request labelled `device-report`.
+checklist and the capture benchmarks on both platforms. CI runs it on pull
+requests that touch the Flutter, Android or iOS code (`.github/file-filters.yml`),
+and it can be run by hand from the Actions tab.
 
 The example always builds against the native runtimes in this repo, not the
 published ones. iOS compiles `TugboatCaptureRuntime` from source through the

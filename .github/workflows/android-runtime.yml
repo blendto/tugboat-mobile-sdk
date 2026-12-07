@@ -1,36 +1,22 @@
 name: Android runtime
 
-# Runs daily from nightly.yml (everything), on demand (everything), and on
-# pull requests labelled `device-report` (every push while the label is on),
-# where it covers only what the Flutter SDK uses: capture-runtime, its test
+# Runs daily from nightly.yml (everything), on demand and on pushes to main
+# (everything), and from ci.yml on pull requests that touch the Android or
+# Flutter areas (.github/file-filters.yml), where it covers only what the
+# Flutter SDK uses: capture-runtime, its test
 # module and `:sample`, the public API dump and the Flutter plugin check. The
 # unpublished native modules (tugboat-android, tugboat-sample, tugboat-compose,
 # tugboat-okhttp) are skipped there. See README.md in this folder.
 on:
   workflow_call:
   workflow_dispatch:
-  # Pull requests labelled `device-report`: every push while the label is on.
-  pull_request:
-    types: [labeled, synchronize, reopened]
 
 permissions:
   contents: read
 
-# A new push to a labelled PR cancels its running tests. Adding some other
-# label gets a group of its own, so it never cancels a run in progress.
-concurrency:
-  group: >-
-    android-runtime-${{
-      (github.event.action == 'labeled' && github.event.label.name != 'device-report')
-      && github.run_id
-      || github.event.pull_request.number || github.sha
-    }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   aar:
     name: Build and publish local AAR
-    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'device-report') && (github.event.action != 'labeled' || github.event.label.name == 'device-report'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

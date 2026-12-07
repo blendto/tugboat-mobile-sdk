@@ -11,14 +11,15 @@ checklist and the profile (2 rounds per backend) on an Android emulator and
 an iOS simulator through
 `tool/ci/device-report/run-device-suite.sh`, and
 `tool/ci/device-report/render-report.py` renders the results as one report.
-It is not a merge gate and runs only when asked for:
+It runs:
 
+- From `ci.yml`, on every push to a pull request that touches the Flutter,
+  Android or iOS code (`.github/file-filters.yml`), and on pushes to main.
+  When both platforms ran, it keeps one PR comment up to date. A run that
+  does not finish leaves the last full report in place and marks it out of
+  date. The `device-report` label runs it, and everything else, on any PR.
 - Actions tab, "Device suite", "Run workflow" (optionally a ref, the
   platforms, and a PR number to post the report on).
-- A pull request labelled `device-report`: the suite runs on every push
-  while the label is on and keeps one PR comment up to date. A run that
-  does not finish leaves the last full report in place and marks it out of
-  date.
 - Another workflow, with `uses: ./.github/workflows/device-suite.yml`.
 
 # Capture backend profiling

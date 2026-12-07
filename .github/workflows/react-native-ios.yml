@@ -8,27 +8,13 @@
 # The swift-route-patterns job runs the Swift route matcher against the shared conformance fixture (BLE-752).
 name: React Native iOS
 
+# Called by ci.yml, which decides when it runs (.github/file-filters.yml).
 on:
-  pull_request:
-    paths:
-      - 'sdks/react-native/**'
-      - 'platforms/apple/Sources/**'
-      - 'core/session-engine/**'
-      - 'core/image-processing/**'
-      - 'conformance/network/route_patterns.json'
-      - 'conformance/url_path_vectors.json'
-      - 'tool/ci/build-react-native-ios-from-pack.sh'
-      - 'tool/ci/build-expo-ios-from-pack.sh'
-      - 'tool/ci/test-react-native-swift-routes.sh'
-      - '.github/workflows/react-native-ios.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

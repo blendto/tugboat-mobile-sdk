@@ -62,8 +62,9 @@ Unfamiliar terms are defined in `docs/glossary/INDEX.md`.
   `dart run melos run test:build`. `format` skips Pigeon output (`*.g.dart`);
   `format:check` is the CI form. Test files run in parallel; the wall-clock
   tap benchmark (tag `benchmark`) runs alone afterwards and CI skips it.
-- CI (`.github/workflows/flutter-adapter.yml`) runs format, analyze and all
-  three packages' tests on every pull request.
+- CI (`.github/workflows/ci.yml`) picks the jobs a pull request needs from
+  `.github/file-filters.yml`; `flutter-adapter.yml` runs format, analyze and
+  all three packages' tests. The `CI gate` job is the one required check.
 - C++ core tests: `bash tool/ci/run-image-core-tests.sh`.
 - Android AAR build: `bash tool/ci/build-android-runtime.sh` (NDK
   28.2.13676358, CMake 3.22.1).

@@ -6,8 +6,8 @@
 #
 # Usage: test-apple-host.sh [--runtime-only] [xcodebuild args...]
 #   --runtime-only  what the Flutter SDK uses: skip `swift build --target
-#                   Tugboat` and run only TugboatCaptureRuntimeTests. Used for
-#                   `device-report` PRs. Without it, every test target runs.
+#                   Tugboat` and run only TugboatCaptureRuntimeTests. Used on
+#                   pull requests. Without it, every test target runs.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
