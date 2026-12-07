@@ -20,7 +20,15 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 pkg="${E2E_PACKAGE:-com.tugboat.rnexample}"
-verify_args="${E2E_VERIFY_ARGS:---min-taps 8 --min-scrolls 1 --min-routes 4 --expect-route Catalog --expect-route Cart --expect-route Shipping --expect-route Payment --min-frames 5}"
+# Default checks for the React Native flow: every control shop-flow.yaml taps on both platforms, by testID,
+# and the card number it types into the Payment screen's sensitive field must not be in anything sent.
+verify_args="${E2E_VERIFY_ARGS:---min-taps 8 --min-scrolls 1 --min-routes 4 \
+--expect-route Catalog --expect-route Cart --expect-route Shipping --expect-route Payment \
+--expect-tap home-catalog --expect-tap catalog-tab-popular --expect-tap catalog-chip-bags \
+--expect-tap catalog-toggle-view --expect-tap product-add-mini-crossbody --expect-tap catalog-view-cart \
+--expect-tap cart-plus-mini-crossbody --expect-tap cart-continue-shipping --expect-tap shipping-name \
+--expect-tap shipping-email --expect-tap shipping-continue --expect-tap payment-card-number \
+--forbid-text 4242424242424242 --min-frames 5}"
 
 usage() { sed -n '2,/^set -/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' >&2; exit 2; }
 

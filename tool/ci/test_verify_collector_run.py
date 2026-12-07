@@ -143,6 +143,32 @@ class Verify(unittest.TestCase):
         self.assertFails("malformed request")
         self.assertFails("duplicate id")
 
+    def test_expect_tap(self):
+        self.assertEqual(self.fails(expect_taps=["home-catalog", "catalog-tab-popular", "product-add-mini-crossbody"]), [])
+        # An id that is only a prefix of a tapped one does not count.
+        self.assertFails("no tap on 'home-cat'", expect_taps=["home-cat"])
+
+        def retarget(recs):
+            for e in self.events(recs, "interaction", "tap"):
+                e["targetAnchor"]["canonicalPath"] = "Pressable#somewhere-else"
+        self.mutate(retarget)
+        self.assertFails("no tap on 'home-catalog'", expect_taps=["home-catalog"])
+
+    def test_forbid_text(self):
+        self.assertEqual(self.fails(forbid_text=["4242424242424242"]), [])
+
+        def leak(recs):
+            next(self.events(recs, "interaction", "tap"))["payload"]["text"] = "card 4242424242424242"
+        self.mutate(leak)
+        self.assertFails("1 request(s) contain the forbidden text '4242424242424242'", forbid_text=["4242424242424242"])
+
+    def test_cli_expect_tap_and_forbid_text(self):
+        args = [sys.executable, SCRIPT, self.run_dir, "--min-taps", "8", "--expect-tap", "home-catalog",
+                "--forbid-text", "4242424242424242"]
+        self.assertEqual(subprocess.run(args, capture_output=True).returncode, 0)
+        args[-3] = "not-tapped"
+        self.assertEqual(subprocess.run(args, capture_output=True).returncode, 1)
+
     def test_event_for_unknown_session(self):
         def stray(recs):
             next(self.events(recs, "route_change"))["sessionId"] = "session-other"

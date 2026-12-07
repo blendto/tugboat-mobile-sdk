@@ -1,3 +1,16 @@
+## 0.12.20
+
+### Changed
+
+- `TugboatReplay.wrapApp` applies a walk's launch inputs itself in a debug or
+  profile build: it reads `TugboatLaunchOptions.fromPlatform()` once on Android
+  or iOS before capture mounts and merges them as `withDeviceFarmOverrides`
+  does (capture on, scene inventory, action context, a local collector URL).
+  An app that never called `withDeviceFarmOverrides` now reports a walk to the
+  walk's collector instead of production. Release builds are unchanged and
+  never read the launch inputs. New `TugboatReplayConfig.withLaunchOptions`
+  is the same merge for launch inputs already read.
+
 ## 0.12.19
 
 ### Changed

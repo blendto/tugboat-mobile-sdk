@@ -1,3 +1,10 @@
+## 0.12.20
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.20 (`wrapApp` applies a walk's
+  launch inputs itself); its `tugboat` floor is now `^0.12.20`.
+
 ## 0.12.19
 
 ### Changed

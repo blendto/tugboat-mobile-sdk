@@ -12,6 +12,7 @@ import 'health.dart';
 import 'interaction_transaction.dart';
 import 'input_capture.dart';
 import 'input_context_capture.dart';
+import 'launch_options.dart';
 import 'lifecycle.dart';
 import 'models.dart';
 import 'navigator_observer_registry.dart';
@@ -271,9 +272,15 @@ class TugboatReplay {
     }
   }
 
+  /// The launch inputs the capture gate reads instead of the platform's, in a
+  /// test (the host has no launch channel).
+  @visibleForTesting
+  static TugboatLaunchOptions? debugLaunchOptionsOverride;
+
   /// Resets lifecycle state between tests.
   @visibleForTesting
   static void resetForTest() {
+    debugLaunchOptionsOverride = null;
     _syncIdentityFromController();
     _controller?.dispose();
     _controller = null;
@@ -494,22 +501,55 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
   int? _mountedEpoch;
   bool _captureMounted = false;
 
+  /// The launch's Device Farm inputs (`TugboatLaunchOptions`), read once in a
+  /// debug or profile build before capture mounts, so a walk's collector and
+  /// evidence flags apply without the host calling `withDeviceFarmOverrides`.
+  /// A release build never reads them.
+  TugboatLaunchOptions? _launch;
+  bool _launchRead =
+      kReleaseMode ||
+      (TugboatReplay.debugLaunchOptionsOverride == null &&
+          !Platform.isAndroid &&
+          !Platform.isIOS);
+
+  TugboatReplayConfig _configOf(TugboatReplayConfig config) {
+    final launch = _launch;
+    return launch == null ? config : config.withLaunchOptions(launch);
+  }
+
+  TugboatReplayConfig get _config => _configOf(widget.config);
+
   @override
   void initState() {
     super.initState();
     _listener = _onLifecycle;
     TugboatReplay._lifecycle.addListener(_listener);
+    if (!_launchRead) unawaited(_readLaunch());
+    _syncCaptureFlag();
+  }
+
+  Future<void> _readLaunch() async {
+    final launch =
+        TugboatReplay.debugLaunchOptionsOverride ??
+        await TugboatLaunchOptions.fromPlatform();
+    if (!mounted) return;
+    if (launch.captureRequested) {
+      // No launch token, API key, or URL is included here.
+      debugPrint('TUGBOAT_LAUNCH ${launch.toJson()}');
+    }
+    _launch = launch;
+    _launchRead = true;
     _syncCaptureFlag();
   }
 
   @override
   void didUpdateWidget(covariant _TugboatActivationGate oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.config.enabled != widget.config.enabled) {
+    final previous = _configOf(oldWidget.config);
+    if (previous.enabled != _config.enabled) {
       _syncCaptureFlag();
     }
-    if (_captureMounted &&
-        _capabilitiesChanged(oldWidget.config, widget.config)) {
+    if (_captureMounted && _capabilitiesChanged(previous, _config)) {
       _mountedEpoch = TugboatReplay._lifecycle.beginCapabilityRemount();
     }
   }
@@ -539,8 +579,10 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
   }
 
   void _syncCaptureFlag() {
+    // Capture waits for the launch inputs, which may name the collector.
+    if (!_launchRead) return;
     final lifecycle = TugboatReplay._lifecycle;
-    final should = lifecycle.shouldCapture(widget.config.enabled);
+    final should = lifecycle.shouldCapture(_config.enabled);
     final epoch = lifecycle.requestEpoch;
 
     if (!should) {
@@ -580,7 +622,7 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
     final lifecycle = TugboatReplay._lifecycle;
     return _TugboatReplayRoot(
       key: ValueKey('$tugboatCaptureRootKeyPrefix${_mountedEpoch ?? 0}'),
-      config: widget.config.copyWith(enabled: true),
+      config: _config.copyWith(enabled: true),
       activationRequestId: lifecycle.activationRequestId,
       sessionEpoch: _mountedEpoch ?? lifecycle.requestEpoch,
       child: widget.child,
