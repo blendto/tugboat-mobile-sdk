@@ -1,3 +1,11 @@
+## 0.12.21
+
+### Changed
+
+- The iOS plugin depends on CocoaPods `TugboatCaptureRuntime` 0.2.0 (was
+  0.1.1). The 0.2.0 API only adds fields and an overload with defaults, so the
+  plugin's Swift code is unchanged. Android still uses `capture-runtime` 0.1.0.
+
 ## 0.12.20
 
 ### Changed

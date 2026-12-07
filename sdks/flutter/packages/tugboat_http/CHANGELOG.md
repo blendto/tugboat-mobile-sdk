@@ -1,3 +1,11 @@
+## 0.12.21
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.21 (iOS pins
+  `TugboatCaptureRuntime` 0.2.0); its `tugboat` floor is now `^0.12.21`. The
+  HTTP adapter has no runtime behavior change.
+
 ## 0.12.20
 
 ### Changed
