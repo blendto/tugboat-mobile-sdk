@@ -9,8 +9,8 @@ name: Device end-to-end
 #     installs every app and runs each SDK's suite in turn (tool/ci/run-device-e2e.sh). Each suite has its
 #     own time limit, output and result; a failure does not stop the next suite.
 # Split the test job into one job per SDK only if the sequential run takes more than about 15 minutes.
-#   - ci.yml calls it on pull requests and pushes to main (the SDKs and platforms its flags ask for).
-#   - nightly.yml calls it for Android.
+#   - ci.yml calls it on pull requests (the SDKs and platforms its flags ask for) and on its nightly and
+#     manual runs (everything). Pushes to main skip it.
 #   - Actions tab: "Run workflow".
 # Callers grant `contents: read`. Per-SDK details: sdks/react-native/example/e2e/README.md and
 # sdks/flutter/packages/tugboat/example/e2e/README.md.

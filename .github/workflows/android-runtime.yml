@@ -1,7 +1,7 @@
 name: Android runtime
 
-# Runs daily from nightly.yml (everything), on demand and on pushes to main
-# (everything), and from ci.yml on pull requests that touch the Android or
+# Runs from ci.yml's nightly and manual runs (everything), on demand from
+# the Actions tab (everything), and from ci.yml on pull requests that touch the Android or
 # Flutter areas (.github/file-filters.yml), where it covers only what the
 # Flutter SDK uses: capture-runtime, its test
 # module and `:sample`, the public API dump and the Flutter plugin check. The

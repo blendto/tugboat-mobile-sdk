@@ -10,8 +10,10 @@
 #    or was cancelled; skipped jobs count as passes. It is the only check
 #    meant to be required in branch protection.
 #
-# Pushes to main, manual runs, and pull requests labelled `device-report` run
-# everything. See README.md in this folder.
+# Pull requests labelled `device-report`, the nightly run and manual runs run
+# everything. Pushes to main run every quick-tier job but skip the device tier
+# (emulators, simulators, native runtime builds); the nightly run covers it.
+# See README.md in this folder.
 name: CI
 
 on:
@@ -19,6 +21,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   push:
     branches: [main]
+  schedule:
+    # Nightly full run on main, device tier included: 02:00 UTC.
+    # A failed scheduled run is emailed to whoever last changed this schedule.
+    - cron: "0 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,13 +32,17 @@ permissions:
 
 # One run per pull request: a new push cancels the previous run. Every push
 # to main gets its own group (by commit), so main runs are never cancelled.
-# Adding a label other than `device-report` starts a run in a group of its
-# own, so it never cancels a run in progress (that run still checks the PR
-# normally, so its gate result is as trustworthy as the one it sits beside).
+# Nightly and manual runs, and adding a label other than `device-report`, each
+# get a group of their own, so they never cancel or wait on another run (a
+# label run still checks the PR normally, so its gate result is as
+# trustworthy as the one it sits beside).
 concurrency:
   group: >-
     ci-${{
-      (github.event.action == 'labeled' && github.event.label.name != 'device-report')
+      (
+        github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        || (github.event.action == 'labeled' && github.event.label.name != 'device-report')
+      )
       && github.run_id
       || github.event.pull_request.number || github.sha
     }}
@@ -97,7 +107,8 @@ jobs:
       - name: Set the flags
         id: detect
         env:
-          # Pushes to main, manual runs and the `device-report` label run everything.
+          # Pushes to main, nightly and manual runs and the `device-report` label
+          # set every flag; pushes to main then skip the device tier below.
           RUN_ALL: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'device-report') }}
         run: |
           args=(--filters .github/file-filters.yml --files "$RUNNER_TEMP/changed.txt")
@@ -158,30 +169,32 @@ jobs:
 
   # Device tier: emulators, simulators and the native runtime builds.
   # Pull requests run the parts the Flutter SDK uses (see each workflow);
-  # nightly and manual runs of those workflows run them in full.
+  # nightly and manual runs run them in full. Pushes to main skip them: they
+  # take 30-40 minutes of runner time plus macOS queueing, and the nightly
+  # run checks main every day.
 
   android-runtime:
     name: Android runtime
     needs: changes
-    if: needs.changes.outputs.android == 'true' || needs.changes.outputs.flutter == 'true'
+    if: github.event_name != 'push' && (needs.changes.outputs.android == 'true' || needs.changes.outputs.flutter == 'true')
     uses: ./.github/workflows/android-runtime.yml
 
   android-runtime-device:
     name: Android runtime device tests
     needs: changes
-    if: needs.changes.outputs.android == 'true'
+    if: github.event_name != 'push' && (needs.changes.outputs.android == 'true')
     uses: ./.github/workflows/android-runtime-device.yml
 
   apple-host:
     name: Apple host
     needs: changes
-    if: needs.changes.outputs.ios == 'true'
+    if: github.event_name != 'push' && (needs.changes.outputs.ios == 'true')
     uses: ./.github/workflows/apple-host.yml
 
   device-suite:
     name: Device suite
     needs: changes
-    if: needs.changes.outputs.device_platforms != ''
+    if: github.event_name != 'push' && (needs.changes.outputs.device_platforms != '')
     uses: ./.github/workflows/device-suite.yml
     with:
       platforms: ${{ needs.changes.outputs.device_platforms }}
@@ -197,7 +210,7 @@ jobs:
   device-e2e:
     name: Device end-to-end
     needs: changes
-    if: needs.changes.outputs.e2e_platforms != '' && needs.changes.outputs.e2e_sdks != ''
+    if: github.event_name != 'push' && (needs.changes.outputs.e2e_platforms != '' && needs.changes.outputs.e2e_sdks != '')
     uses: ./.github/workflows/device-e2e.yml
     with:
       platforms: ${{ needs.changes.outputs.e2e_platforms }}

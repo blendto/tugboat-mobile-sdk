@@ -6,7 +6,7 @@ name: Apple host
 # ci.yml calls it on pull requests that touch the iOS area
 # (.github/file-filters.yml); they run only what the Flutter SDK uses:
 # TugboatCaptureRuntimeTests on an iOS simulator. The Swift host build, the other test targets, the SwiftUI sample
-# and its UI tests, and TugboatAlamofire run on demand and on pushes to main
+# and its UI tests, and TugboatAlamofire run on demand and in ci.yml's nightly run
 # (see README.md in this folder).
 on:
   workflow_call:
