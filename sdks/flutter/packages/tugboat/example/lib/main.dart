@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tugboat/tugboat.dart';
 
+import 'e2e.dart';
 import 'profiling.dart';
 import 'screens/home_screen.dart';
 
@@ -9,16 +10,19 @@ import 'screens/home_screen.dart';
 /// control — mobile tokens are client-visible.
 const TugboatCollectorConfig? _productionCollector = null;
 
-void main() {
-  if (profilingEnabled) {
-    WidgetsFlutterBinding.ensureInitialized();
-    CaptureProfiler.instance.start();
-  }
-  runApp(const ReplayDemoApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (profilingEnabled) CaptureProfiler.instance.start();
+  // Set only by the scripted end-to-end run (see lib/e2e.dart).
+  final e2eCollector = await loadE2eCollector();
+  runApp(ReplayDemoApp(collector: e2eCollector));
 }
 
 class ReplayDemoApp extends StatelessWidget {
-  const ReplayDemoApp({super.key});
+  const ReplayDemoApp({this.collector, super.key});
+
+  /// Overrides the (unset) production collector. Null keeps the default.
+  final TugboatCollectorConfig? collector;
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +43,9 @@ class ReplayDemoApp extends StatelessWidget {
             appId: 'com.example.tugboat.demo',
           ),
           // Standalone HTTP collector for production ingestion.
-          collector: _productionCollector,
+          collector: collector ?? _productionCollector,
           // Backend comparison runs: see integration_test/README.md.
-          enabled: profilingEnabled,
+          enabled: profilingEnabled || collector != null,
           screenshotCaptureBackend: profileBackend,
           emitCaptureDiagnostics: profilingEnabled,
           sinkFactories: [if (profilingEnabled) CaptureProfiler.instance],

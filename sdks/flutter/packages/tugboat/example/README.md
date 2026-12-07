@@ -31,6 +31,10 @@ workflow (`.github/workflows/device-suite.yml`) runs the per-feature
 checklist and the capture benchmarks on both platforms when asked for: a
 manual run from the Actions tab, or a pull request labelled `device-report`.
 
+A Maestro flow drives the example on an Android emulator and an iOS simulator
+and checks what the SDK sent to a local collector: see `e2e/README.md`
+(`.github/workflows/flutter-e2e.yml`).
+
 The example always builds against the native runtimes in this repo, not the
 published ones. iOS compiles `TugboatCaptureRuntime` from source through the
 Podfile. Android resolves `capture-runtime` from the repo's `.local-maven`;

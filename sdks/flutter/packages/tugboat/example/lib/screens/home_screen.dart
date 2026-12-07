@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../e2e.dart';
 import '../navigation.dart';
 import '../widgets/demo_widgets.dart';
 import 'browse_screen.dart';
@@ -25,7 +26,7 @@ class HomeScreen extends StatelessWidget {
               label: Text('3'),
               child: Icon(Icons.notifications_outlined),
             ),
-          ),
+          ).e2eId('home-notifications'),
           IconButton(
             tooltip: 'Profile',
             onPressed: () => pushDemoScreen(
@@ -34,7 +35,7 @@ class HomeScreen extends StatelessWidget {
               screen: const ProfileScreen(),
             ),
             icon: const Icon(Icons.person_outline),
-          ),
+          ).e2eId('home-profile'),
         ],
       ),
       body: ListView(
@@ -107,7 +108,7 @@ class HomeScreen extends StatelessWidget {
                   routeName: '/catalog',
                   screen: const CatalogScreen(),
                 ),
-              ),
+              ).e2eId('home-catalog'),
               DemoNavTile(
                 title: 'Shopping cart',
                 subtitle: 'Quantity steppers, promo codes, checkout',
@@ -117,7 +118,7 @@ class HomeScreen extends StatelessWidget {
                   routeName: '/cart',
                   screen: const CartScreen(),
                 ),
-              ),
+              ).e2eId('home-cart'),
               DemoNavTile(
                 title: 'Long browse feed',
                 subtitle: 'Scroll-heavy list for replay testing',
@@ -127,7 +128,7 @@ class HomeScreen extends StatelessWidget {
                   routeName: '/browse',
                   screen: const BrowseScreen(),
                 ),
-              ),
+              ).e2eId('home-browse'),
               DemoNavTile(
                 title: 'Scroll playground',
                 subtitle: 'Scrollable anchors, dead swipes, nested carousels',
@@ -137,7 +138,7 @@ class HomeScreen extends StatelessWidget {
                   routeName: '/scroll-playground',
                   screen: const ScrollPlaygroundScreen(),
                 ),
-              ),
+              ).e2eId('home-scroll-playground'),
               DemoNavTile(
                 title: 'Native privacy fixture',
                 subtitle: 'Known private tiles for CPU-capture mask checks',
@@ -147,7 +148,7 @@ class HomeScreen extends StatelessWidget {
                   routeName: '/native-privacy',
                   screen: const NativePrivacyFixtureScreen(),
                 ),
-              ),
+              ).e2eId('home-native-privacy'),
             ],
           ),
           DemoSection(
@@ -168,12 +169,12 @@ class HomeScreen extends StatelessWidget {
                             TextButton(
                               onPressed: () => Navigator.pop(context),
                               child: const Text('Got it'),
-                            ),
+                            ).e2eId('dialog-got-it'),
                           ],
                         ),
                       ),
                       child: const Text('Show dialog'),
-                    ),
+                    ).e2eId('home-show-dialog'),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -228,7 +229,7 @@ class HomeScreen extends StatelessWidget {
         ),
         icon: const Icon(Icons.add_shopping_cart),
         label: const Text('Shop now'),
-      ),
+      ).e2eId('home-shop-now'),
     );
   }
 
