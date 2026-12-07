@@ -195,7 +195,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-api${{ env.ANDROID_API_LEVEL }}-x86_64-pixel_6
+          key: avd-api${{ env.ANDROID_API_LEVEL }}-x86_64-default-pixel6
       - name: Create the AVD and its snapshot
         if: steps.avd.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2

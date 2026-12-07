@@ -43,6 +43,7 @@ When a workflow starts reading files outside its areas, add them to
 | `apple-runtime.yml` | `ios` | `pod lib lint` of TugboatCaptureRuntime |
 | `android-sdk-unit-tests.yml` | `android` | `:tugboat-android:testDebugUnitTest` (JVM unit tests, Robolectric; BLE-758) |
 | `react-native-android.yml` | `rn`, `android` | Bare RN 0.81 and Expo 54 Android apps from the packed tarball |
+| `e2e-verifier.yml` | `flutter`, `rn` | Unit tests of the end-to-end collector verifier against its fixtures (Ubuntu, seconds) |
 | `react-native-ios.yml` | `rn`, `ios` | Bare and Expo iOS simulator builds from the packed tarball, Swift route fixture, JS tests, RN Android unit tests |
 
 **Device tier.** Emulators, simulators and native runtime builds. On pull

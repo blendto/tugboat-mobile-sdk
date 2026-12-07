@@ -112,8 +112,6 @@ jobs:
         run: npm test
       - name: Tap identity gate verdict tests (BLE-730)
         run: python3 -W ignore sdks/react-native/example/tools/test_gate.py
-      - name: End-to-end collector verifier tests (BLE-697)
-        run: python3 -I tool/ci/test_verify_collector_run.py
       - name: Tap identity gate on the committed runs
         run: python3 sdks/react-native/example/tools/gate.py docs/performance/data/ble-730-rn-tap-gate
 

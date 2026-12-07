@@ -150,6 +150,12 @@ jobs:
     if: needs.changes.outputs.rn == 'true' || needs.changes.outputs.ios == 'true'
     uses: ./.github/workflows/react-native-ios.yml
 
+  e2e-verifier:
+    name: End-to-end verifier
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true' || needs.changes.outputs.rn == 'true'
+    uses: ./.github/workflows/e2e-verifier.yml
+
   # Device tier: emulators, simulators and the native runtime builds.
   # Pull requests run the parts the Flutter SDK uses (see each workflow);
   # nightly and manual runs of those workflows run them in full.
@@ -210,6 +216,7 @@ jobs:
       - android-unit
       - rn-android
       - rn-ios
+      - e2e-verifier
       - android-runtime
       - android-runtime-device
       - apple-host

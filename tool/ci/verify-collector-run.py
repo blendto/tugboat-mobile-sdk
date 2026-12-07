@@ -3,7 +3,7 @@
 
 usage: verify-collector-run.py <run-dir> [--platform android|ios] [--min-taps N] [--min-scrolls N]
            [--min-routes N] [--expect-route SUBSTRING]... [--min-frames N] [--min-resolved-share F]
-           [--no-lifecycle] [--profile react-native|flutter] [--forbid-text TEXT]...
+           [--no-lifecycle] [--profile react-native|flutter] [--expect-tap ID]... [--forbid-text TEXT]...
 
 <run-dir> is the --out folder of tool/dev/capture-collector/capture_collector.py: requests.jsonl and
 frames/<sessionId>/<n>.jpg. Standard library only. Exit 0 when every check passes, 1 when one fails
@@ -17,7 +17,9 @@ Checks:
              atMs does not go backwards inside one session once events are ordered by arrival.
   taps       at least --min-taps `tap` interactions and --min-scrolls `scroll` interactions; every tap has a
              route key; at least --min-resolved-share of the taps (default 0.8) have a 16-hex targetFingerprint
-             equal to targetAnchor.fingerprint, and a role.
+             equal to targetAnchor.fingerprint, and a role; each --expect-tap ID was tapped: some tap's
+             targetAnchor.canonicalPath has a segment named `<Type>#<ID>` (React Native puts the testID
+             there, for example `Scrollable#cart-screen/Pressable#cart-continue-shipping`).
   routes     at least --min-routes `route_change` events, each with a route; each --expect-route
              substring appears in some route.
   lifecycle  `app_backgrounded` and `app_foregrounded` events (skipped by --no-lifecycle).
@@ -64,7 +66,8 @@ def load(run):
 
 
 def verify(run, platform=None, min_taps=5, min_scrolls=1, min_routes=3, expect_routes=(),
-           min_frames=3, min_resolved_share=0.8, lifecycle=True, profile="react-native", forbid_text=()):
+           min_frames=3, min_resolved_share=0.8, lifecycle=True, profile="react-native", forbid_text=(),
+           expect_taps=()):
     """Returns (failures, facts): lists of strings."""
     requests = load(run)
     fails, facts = [], []
@@ -169,6 +172,15 @@ def verify(run, platform=None, min_taps=5, min_scrolls=1, min_routes=3, expect_r
     facts.append(f"taps: {len(taps)} ({resolved} with a fingerprint), scrolls: {len(scrolls)}")
     if taps and share < min_resolved_share:
         fail(f"only {resolved} of {len(taps)} taps ({share:.0%}) have a fingerprint and role; expected {min_resolved_share:.0%}")
+    tapped = {seg.split("#", 1)[1]
+              for t in taps
+              for seg in str((t.get("targetAnchor") or {}).get("canonicalPath") or "").split("/")
+              if "#" in seg}
+    for want in expect_taps:
+        if want not in tapped:
+            fail(f"no tap on {want!r}; tapped: {sorted(tapped)}")
+    if expect_taps:
+        facts.append(f"expected taps found: {sum(1 for w in expect_taps if w in tapped)} of {len(expect_taps)}")
     for s in scrolls:
         if not FINGERPRINT.match(s.get("targetFingerprint") or ""):
             fail(f"scroll {s.get('id')}: no 16-hex targetFingerprint")
@@ -297,10 +309,12 @@ def main(argv=None):
     p.add_argument("--min-resolved-share", type=float, default=0.8)
     p.add_argument("--no-lifecycle", action="store_true")
     p.add_argument("--profile", choices=PROFILES, default="react-native")
+    p.add_argument("--expect-tap", action="append", default=[], metavar="ID")
     p.add_argument("--forbid-text", action="append", default=[], metavar="TEXT")
     a = p.parse_args(argv)
     fails, facts = verify(a.run, a.platform, a.min_taps, a.min_scrolls, a.min_routes, a.expect_route,
-                          a.min_frames, a.min_resolved_share, not a.no_lifecycle, a.profile, a.forbid_text)
+                          a.min_frames, a.min_resolved_share, not a.no_lifecycle, a.profile, a.forbid_text,
+                          a.expect_tap)
     for f in facts:
         print(f)
     for f in fails:

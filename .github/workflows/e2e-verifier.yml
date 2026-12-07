@@ -1,0 +1,24 @@
+# Unit tests for the end-to-end collector verifier (tool/ci/verify-collector-run.py) against its committed
+# fixtures. Python only, so it runs on Ubuntu in seconds instead of inside a macOS React Native job.
+name: End-to-end verifier
+
+# Called by ci.yml when the `flutter` or `rn` area of .github/file-filters.yml changes (that includes the
+# local collector); the verifier and its fixtures are under tool/ci, which runs everything.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Collector verifier tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tool
+      - name: verify-collector-run.py tests
+        run: python3 -I tool/ci/test_verify_collector_run.py
