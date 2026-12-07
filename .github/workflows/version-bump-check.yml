@@ -21,14 +21,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bash tool/ci/check-version-policy.sh
 
-  apple-pin-published:
-    name: Flutter Apple pin is on CocoaPods trunk
+  flutter-ios-vendor:
+    name: Flutter iOS capture runtime copy is current
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Require pinned TugboatCaptureRuntime on trunk
-        run: bash tool/ci/check-flutter-apple-pin-published.sh
+      - name: Compare the vendored copy with platforms/apple and core/image-processing
+        run: bash tool/ci/vendor-flutter-ios.sh --check
 
   license:
     name: AGPL-3.0-only license

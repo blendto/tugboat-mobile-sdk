@@ -19,9 +19,14 @@ a portable C++ image core, native capture runtimes, and framework adapters.
 | `docs/` | Architecture, integration, privacy, performance, releases |
 | `tool/ci` | Host test, generate, and release-control scripts |
 
-Do not copy the C++ core into the published pub package. The Flutter Android
-plugin depends on Maven Central `com.gettugboat.sdk:capture-runtime`. The iOS
-plugin depends on CocoaPods `TugboatCaptureRuntime` and requires iOS 15.
+The Flutter Android plugin depends on Maven Central
+`com.gettugboat.sdk:capture-runtime`. The iOS plugin requires iOS 15 and compiles
+its own copy of the Apple capture runtime and the image core
+(`sdks/flutter/packages/tugboat/ios/tugboat/Sources`, refreshed by
+`tool/ci/vendor-flutter-ios.sh`; CI fails when the copy is stale), through Swift
+Package Manager or CocoaPods. It cannot depend on a CocoaPods trunk pod: trunk is
+read-only from December 2, 2026. Do not copy the session engine into the pub
+package.
 
 ## Capture backends
 
@@ -37,7 +42,7 @@ gates pass. Raw pixels never enter Dart. See
 
 ## Requirements
 
-- Flutter 3.35.0 or newer
+- Flutter 3.41.0 or newer
 - Dart 3.9.2 or newer
 - Android NDK `28.2.13676358` and CMake `3.22.1` to build the AAR
 - Git

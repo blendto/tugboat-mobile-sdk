@@ -6,7 +6,7 @@ cd "$root/sdks/flutter/packages/tugboat"
 generated=(
   lib/src/native_capture.g.dart
   android/src/main/kotlin/com/tugboat/flutter/NativeCapture.g.kt
-  ios/Classes/NativeCapture.g.swift
+  ios/tugboat/Sources/tugboat/NativeCapture.g.swift
 )
 
 before="$(mktemp)"
@@ -36,7 +36,7 @@ if ! cmp -s "$before" "$after"; then
 fi
 echo "Pigeon outputs are current."
 
-plugin="ios/Classes/TugboatPlugin.swift"
+plugin="ios/tugboat/Sources/tugboat/TugboatPlugin.swift"
 if grep -Eq '^[[:space:]]+public func (getCapabilities|capture|cancel|dispose)' "$plugin"; then
   echo "iOS Pigeon protocol methods must not expose internal generated types as public API." >&2
   exit 1

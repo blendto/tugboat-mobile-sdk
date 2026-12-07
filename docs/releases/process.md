@@ -16,7 +16,7 @@ Each package is released by a tag on a commit of `main`:
 | --- | --- | --- |
 | `tugboat`, `tugboat_dio` and `tugboat_http` (lockstep) | `v<version>` | **Publish to pub.dev** (`publish.yml`) |
 | `com.gettugboat.sdk:capture-runtime` | `capture-runtime-v<version>` | **Publish Android runtime** (`publish-android.yml`) |
-| `TugboatCaptureRuntime` | `apple-runtime-v<version>` | **Publish Apple runtime** (`publish-apple.yml`) |
+| `TugboatCaptureRuntime` | None: CocoaPods trunk is read-only; each SDK compiles it from source | None |
 | `com.gettugboat.sdk:tugboat-android` | `tugboat-android-v<version>` | **Publish Android SDK** (`publish-android-sdk.yml`) |
 | `com.gettugboat.sdk:tugboat-okhttp` | `tugboat-okhttp-v<version>` | **Publish Android SDK** (`publish-android-sdk.yml`) |
 | `TugboatSessionEngine` | `session-engine-v<version>` | **Publish Apple SDK** (`publish-apple-sdk.yml`) |
@@ -71,10 +71,11 @@ procedure.
 - The Flutter plugin's `capture-runtime` Maven pin must not be newer than
   `VERSION_NAME`. Changing the pin requires it to equal `VERSION_NAME`.
   Runtime-only PRs may leave the pin lagging until Central has the new AAR.
-- The Flutter plugin's `TugboatCaptureRuntime` CocoaPods pin must not be
-  newer than the root podspec `s.version`. Changing the pin requires it to
-  equal that version. Runtime-only PRs may leave the pin lagging until trunk
-  has the new pod.
+- The Flutter iOS plugin has no CocoaPods pin: it compiles a copy of the Apple
+  capture runtime (`tool/ci/vendor-flutter-ios.sh`). A PR that changes
+  `platforms/apple/Sources/TugboatCaptureRuntime`, the image bridge or
+  `core/image-processing` refreshes the copy in the same PR (CI fails on a
+  stale copy), which bumps `tugboat`.
 
 ## Native SDKs (Android `tugboat-android`, iOS `Tugboat`)
 
@@ -94,8 +95,8 @@ Release in dependency order, waiting for each to appear before the next:
 
 1. `capture-runtime-v<version>` (Maven Central)
 2. `tugboat-android-v<version>`, then `tugboat-okhttp-v<version>`
-3. `apple-runtime-v<version>` (CocoaPods trunk)
-4. `session-engine-v<version>`, then `apple-host-v<version>`
+3. `session-engine-v<version>`, then `apple-host-v<version>` (CocoaPods trunk,
+   read-only from December 2, 2026: these pushes now fail)
 
 The Android job refuses to publish while a `com.gettugboat.sdk` dependency in
 the module's POM is not on Maven Central
@@ -223,7 +224,7 @@ dependencies {
 The Flutter plugin depends on Maven Central
 `com.gettugboat.sdk:capture-runtime:0.1.0`. Do not point it at GitHub
 Packages; pub.dev hosts cannot supply GitHub credentials. iOS native capture
-depends on CocoaPods `TugboatCaptureRuntime` `0.1.0` and requires iOS 15.
+compiles the vendored Apple capture runtime and requires iOS 15.
 
 ### Sequence for a new AAR
 
@@ -260,34 +261,25 @@ Required before the Flutter plugin can depend on the AAR from pub.dev.
    a new version). The job skips GitHub Packages if that version already exists
    and publishes Central when the secrets are present.
 
-## Apple CocoaPod (`TugboatCaptureRuntime`)
+## Apple capture runtime (`TugboatCaptureRuntime`)
 
-Tag `apple-runtime-v<version>` runs `publish-apple.yml` (macOS `pod lib
-lint` + `pod trunk push`). Running the workflow on `main` creates that tag when
-trunk does not have the root podspec `s.version`. `s.source` uses that same tag. Trunk `0.1.0` was
-published from `capture-runtime-v0.1.0` before this alignment; later versions
-clone `apple-runtime-v<version>`. The tag is still created when trunk already
-has the version so the git source exists.
+CocoaPods trunk is read-only from December 2, 2026: `0.2.0` is the last
+`TugboatCaptureRuntime` on trunk and `publish-apple.yml` is gone. Nothing
+publishes the runtime on its own any more. Every SDK compiles it from source:
 
-Add repository secret `COCOAPODS_TRUNK_TOKEN` (from `pod trunk me` after
-`pod trunk register`). Without it the job lints and skips the push.
+- Flutter: `sdks/flutter/packages/tugboat/ios/tugboat/Sources`, a committed copy
+  made by `tool/ci/vendor-flutter-ios.sh`, built by the plugin's
+  `Package.swift` (Swift Package Manager, Flutter's default from 3.44) or its
+  podspec (CocoaPods). `version-bump-check.yml` fails when the copy is stale.
+- React Native: `sdks/react-native/scripts/vendor-ios.sh` at `npm pack`.
+- Native: the root `Package.swift`.
 
-The Flutter plugin depends on `TugboatCaptureRuntime` `0.1.0` from trunk and
-sets the plugin floor to iOS 15. The example app path-overrides the pod to
-this repository for unpublished runtime work.
+### Sequence for a runtime change
 
-### Sequence for a new Apple runtime
-
-1. Runtime PR: bump `TugboatCaptureRuntime.podspec` `s.version` and merge.
-   Release it with tag `apple-runtime-v<version>` and wait until trunk has
-   that version.
-2. Flutter PR: pin `s.dependency 'TugboatCaptureRuntime', '<that version>'`,
-   bump `tugboat` / `tugboat_dio`, merge, and release with tag `v<version>`.
-
-Do not merge a Flutter pin for a version that is not on trunk yet. After an
-`apple-runtime-v*` publish, `publish-apple.yml` waits for trunk and opens
-`chore/pin-tugboat-capture-runtime-<version>` when the plugin still lags.
-Recovery: re-run **Publish Apple runtime** on the tag.
+1. Change `platforms/apple` (or `core/image-processing`), run
+   `bash tool/ci/vendor-flutter-ios.sh`, bump `tugboat` / `tugboat_dio` /
+   `tugboat_http` with changelog entries, and merge.
+2. Release Flutter with tag `v<version>`.
 
 ## After native gates pass
 

@@ -1,3 +1,16 @@
+## 0.13.0
+
+### Changed
+
+- iOS: the plugin supports Swift Package Manager (`ios/tugboat/Package.swift`),
+  Flutter's default from 3.44, and still builds with CocoaPods. It no longer
+  depends on the CocoaPods trunk pod `TugboatCaptureRuntime` (trunk is
+  read-only from December 2, 2026): it compiles its own copy of the Apple
+  capture runtime and image core, so capture fixes reach Flutter again. No
+  Dart API or capture behavior change.
+- Requires Flutter 3.41.0 or newer (was 3.35.0), the first version whose
+  Swift Package Manager plugins can depend on `FlutterFramework`.
+
 ## 0.12.22
 
 ### Added
