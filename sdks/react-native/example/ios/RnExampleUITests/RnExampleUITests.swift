@@ -163,7 +163,9 @@ final class RnExampleUITests: XCTestCase {
   private func tapLike() {
     let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", ", Like"))
     // A row that is hittable can still sit partly under the chip bar above the list, where a tap at its
-    // button lands on a chip: take only rows that start below the bar.
+    // button lands on a chip: take only rows whose middle (where the tap goes) is below the bar. Not rows
+    // whose top is below it: after the swipe the list usually settles with a row's top right at the bar's
+    // edge, so that test picked row 8 in one launch and row 9 in the next; the middle is half a row away.
     let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Popular")).firstMatch
     var row: XCUIElement?
     var last = CGRect.null
@@ -171,7 +173,7 @@ final class RnExampleUITests: XCTestCase {
     let deadline = Date().addingTimeInterval(15)
     while still < 3 && Date() < deadline {
       let top = bar.exists ? bar.frame.maxY : 0
-      let hittable = rows.allElementsBoundByIndex.first { $0.exists && $0.isHittable && $0.frame.minY >= top }
+      let hittable = rows.allElementsBoundByIndex.first { $0.exists && $0.isHittable && $0.frame.midY >= top + 4 }
       if let hittable = hittable {
         let now = hittable.frame
         still = (row != nil && now == last) ? still + 1 : 0
