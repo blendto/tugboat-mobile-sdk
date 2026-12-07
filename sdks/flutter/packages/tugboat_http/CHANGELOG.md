@@ -1,3 +1,11 @@
+## 0.12.22
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.22 (`captureResultFrames`, off by
+  default); its `tugboat` floor is now `^0.12.22`. The HTTP adapter has no
+  runtime behavior change.
+
 ## 0.12.21
 
 ### Changed

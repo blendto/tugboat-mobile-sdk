@@ -153,7 +153,7 @@ struct CaptureResult {
 // captures (initial, lifecycle, scroll screenshots) only add frames.
 struct CaptureOwner {
   enum class Kind { kNone, kTapSettle, kGesture, kScrollEnd, kObservation,
-                    kRoute };
+                    kRoute, kResult };
   Kind kind = Kind::kNone;
   std::string key;
 };

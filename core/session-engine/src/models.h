@@ -71,6 +71,8 @@ enum class FrameTrigger {
   kLifecycle,
   kManual,
   kInteraction,
+  // BLE-782: what a tap's network calls rendered (result_frames.h).
+  kResult,
 };
 
 const char* frame_trigger_name(FrameTrigger trigger);

@@ -565,7 +565,8 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.acceptActionContext != current.acceptActionContext ||
       previous.captureFocusChanges != current.captureFocusChanges ||
       previous.captureSystemInput != current.captureSystemInput ||
-      previous.capturePressDuration != current.capturePressDuration;
+      previous.capturePressDuration != current.capturePressDuration ||
+      previous.captureResultFrames != current.captureResultFrames;
 
   @override
   void dispose() {

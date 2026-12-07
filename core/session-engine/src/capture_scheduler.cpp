@@ -16,6 +16,7 @@ int trigger_priority(FrameTrigger trigger) {
     case FrameTrigger::kManual: return 7;
     case FrameTrigger::kInteraction: return 6;
     case FrameTrigger::kRoute: return 5;
+    case FrameTrigger::kResult: return 5;  // BLE-782: as a route capture
     case FrameTrigger::kLifecycle: return 4;
     case FrameTrigger::kTap: return 3;
     case FrameTrigger::kScroll: return 2;
