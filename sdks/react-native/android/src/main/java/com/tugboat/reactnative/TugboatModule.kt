@@ -114,6 +114,12 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             TugboatAdapters.reportNavigation(facts, seeds, focusedRoute, routePaths)
         }
 
+    // Expo's `fetch` on iOS is recorded by a JavaScript wrapper; on Android the OkHttp interceptor already
+    // records `expo/fetch`, and the wrapper is never installed here. No-ops, kept for the shared spec.
+    override fun beginFetchCall(id: String, method: String, url: String) = Unit
+
+    override fun endFetchCall(id: String, outcome: String, statusCode: Double) = Unit
+
     // `<Tugboat.Sensitive>` says a mark exists; native reads the rectangles at draw time.
     override fun expectMask(id: String) = guarded("expectMask") { ReactNativeMasks.expect(id) }
 

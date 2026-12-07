@@ -1,0 +1,118 @@
+# Builds fresh Android apps from the PACKED @tugboat-ai/react-native tarball, as a customer
+# installs it, on the supported minimums (BLE-773, BLE-776): a bare React Native 0.81 app and an
+# Expo SDK 54 app (`expo prebuild --platform android --clean` with the config plugin), both on
+# the New Architecture. Each job runs a Gradle debug build.
+# tugboat-android 0.1.5 and tugboat-okhttp 0.1.2 are not on Maven Central yet, so the apps read
+# them from .local-maven, which the `sdks` job publishes once and the app jobs download. Drop
+# that job when both are on Central. The peer dependency is still react-native >=0.88, so the
+# scripts install with --legacy-peer-deps until the companion issue lowers it.
+# iOS builds are in react-native-ios.yml.
+name: React Native Android
+
+# Called by ci.yml, which decides when it runs (.github/file-filters.yml).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdks:
+    name: Publish the Android SDKs to .local-maven
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install NDK and CMake
+        run: |
+          yes | sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-36" "build-tools;35.0.0"
+      - name: Publish the Android SDKs to .local-maven
+        working-directory: platforms/android
+        run: >
+          ./gradlew --no-daemon
+          :capture-runtime:publishAllPublicationsToLocalCaptureRepository
+          :tugboat-android:publishAllPublicationsToLocalCaptureRepository
+          :tugboat-okhttp:publishAllPublicationsToLocalCaptureRepository
+      - name: Upload .local-maven
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-maven
+          path: .local-maven
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  bare:
+    name: Bare React Native 0.81 app from tarball
+    needs: sdks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download .local-maven
+        uses: actions/download-artifact@v4
+        with:
+          name: local-maven
+          path: .local-maven
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install the build tools the React Native 0.81 template asks for
+        run: |
+          yes | sdkmanager --install "ndk;27.1.12297006" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+      - name: Pack, install into a bare app, build the debug APK
+        run: bash tool/ci/build-react-native-android-from-pack.sh
+
+  expo:
+    name: Expo SDK 54 app from tarball
+    needs: sdks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download .local-maven
+        uses: actions/download-artifact@v4
+        with:
+          name: local-maven
+          path: .local-maven
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install the build tools the Expo SDK 54 template asks for
+        run: |
+          yes | sdkmanager --install "ndk;27.1.12297006" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+      - name: Pack, install into an Expo app, prebuild for Android, build the debug APK
+        run: bash tool/ci/build-expo-android-from-pack.sh
