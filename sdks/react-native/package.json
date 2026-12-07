@@ -1,6 +1,6 @@
 {
   "name": "@tugboat-ai/react-native",
-  "version": "0.0.14",
+  "version": "0.0.17",
   "description": "Tugboat session capture for React Native (Android and iOS).",
   "license": "AGPL-3.0-only",
   "homepage": "https://github.com/blendto/tugboat-mobile-sdk/tree/main/sdks/react-native#readme",
@@ -39,7 +39,7 @@
     "@react-navigation/native": "*",
     "expo": "*",
     "react": "*",
-    "react-native": ">=0.88.0"
+    "react-native": ">=0.81.0"
   },
   "peerDependenciesMeta": {
     "@react-navigation/native": {

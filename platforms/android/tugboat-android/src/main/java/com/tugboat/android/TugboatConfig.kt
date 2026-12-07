@@ -19,7 +19,7 @@ data class TugboatConfig @JvmOverloads constructor(
      * does not start a session again until the next [Tugboat.activate].
      */
     val enabled: Boolean = false,
-    /** Only [MaskLevel.AllTextAndMedia] exists in this release. */
+    /** Default [MaskLevel.AllTextAndMedia]. A narrower level never turns off fail-closed masks. */
     val maskLevel: MaskLevel = MaskLevel.AllTextAndMedia,
     /** Records `focus_changed` for text-input focus transitions (engine capability `focusChanges`). */
     val captureFocusChanges: Boolean = false,
@@ -105,4 +105,19 @@ enum class MaskLevel {
      * or Compose `Modifier.tugboatSensitive()`.
      */
     AllTextAndMedia,
+
+    /**
+     * The `text` dimension only: every `TextView` (so every `EditText`, button and label) is masked.
+     * Images are not. Everything [AllTextAndMedia] masks for content the SDK cannot see into stays
+     * masked, as do marked views.
+     */
+    AllText,
+
+    /**
+     * Secure inputs only: an `EditText`-like field that obscures its value (a password), or whose
+     * input type is email address, phone number or visible password. Other text and images are not
+     * masked. Content the SDK cannot see into (`WebView`, `SurfaceView` incl. `VideoView`,
+     * `TextureView`, Compose hosts) and marked views stay masked, as at every level.
+     */
+    SensitiveInputsOnly,
 }

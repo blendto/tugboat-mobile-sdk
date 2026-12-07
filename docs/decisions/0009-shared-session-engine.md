@@ -2,7 +2,7 @@
 
 Status: Accepted (2026-11-26)
 Date: 2026-10-08
-Amended: 2026-11-26 (see "Amendment: external review")
+Amended: 2026-11-26 (see "Amendment: external review"), 2026-11-29 (see "Amendment: React Native identity")
 
 ## Context
 
@@ -49,12 +49,13 @@ navigator events) and forwards its facts to the native host;
 `TugboatReplayController` is decomposed accordingly and the Dart HTTP and
 WebSocket sinks retire.
 
-React Native computes target identity in JavaScript from the React tree
-(component type, `testID`, navigation route), so an RN app's iOS and
-Android builds produce the same fingerprints. JavaScript sends identity
-parts and mask marks to native, never rectangles: native reads each mask's
-rectangles from its own view when the frame is drawn. Raw pixels, the engine,
-and transport stay native; raw pixels never enter JavaScript.
+React Native resolves target identity natively, by hit-testing the native
+views on each OS, with one React Native path grammar shared by the Android
+and iOS hosts (see "Amendment: React Native identity"). JavaScript sends
+navigation facts, the route key and small hints where native views carry no
+data (list row index, `<Tugboat.Tag>` ids); it never computes or hashes identity. JavaScript
+also sends mask rectangles to native. Raw pixels, the engine, and transport
+stay native; raw pixels never enter JavaScript.
 
 Anchors gain a `toolkit` field (`flutter`, `view`, `compose`, `uikit`,
 `swiftui`, `react-native`). It is not a hash input, so existing Flutter
@@ -224,3 +225,80 @@ references:
   https://developer.android.com/reference/android/app/ApplicationExitInfo
 - Apple Developer Forums, guidance on in-process crash reporters:
   https://developer.apple.com/forums/thread/113742
+
+## Amendment: React Native identity (2026-11-29)
+
+Contract change. Awaiting user sign-off (BLE-731). Decided in BLE-726;
+evidence in
+[the tap-identity write-up](../../internal/docs/plans/2026-11-29-rn-tap-identity-native-vs-js.md).
+
+### What changes
+
+The original text said React Native computes target identity in JavaScript
+from the React tree, "so an RN app's iOS and Android builds produce the same
+fingerprints". That sentence is replaced by:
+
+> React Native resolves target identity by **native hit-testing** on both
+> OSes, with **one React Native path grammar** shared by the Android and iOS
+> hosts. For identity, JavaScript supplies the route key, the list-index
+> hint and `<Tugboat.Tag>` ids only.
+> **Cross-OS fingerprint equality is best effort**, not a guarantee and not a
+> release gate.
+
+The grammar is specified in
+[Capture and fingerprint: React Native canonicalization](../design/capture-and-fingerprint.md#react-native-canonicalization).
+
+### Why
+
+- **The cross-OS guarantee has no consumer that needs it.** Context Graph keeps
+  one app id per platform, Atlas corpora and manifest aliases are keyed by
+  platform, and the dashboard works per session. The only cross-OS path is
+  Atlas's fallback to a sibling platform's corpus, which matches by
+  normalized canonical path first and caps confidence below an exact-build
+  match. Equality helps that fallback; nothing breaks without it.
+  `tagFingerprint` is read by no consumer today, so it is not the cross-OS
+  claim either.
+- **The evidence is thin.** The Android numbers come from our sample app (29
+  controls); iOS is unmeasured, which is why rule 2 below gates the release.
+  Path matching by screen class downstream has nothing to match in a React
+  Native path (role tokens only), as for Android Views today.
+- **Stability across builds on one platform matters more.** Manifest
+  revisions and dashboard findings key on the fingerprint. The measured
+  native identity was stable (32 of 32 steps over 3 launches and React
+  Native 0.87 and 0.88, Android, no `testID`).
+- **JavaScript identity is expensive.** It depends on private React
+  internals, holds the native `up` on the touch path, needs a FlashList
+  branch and a canary per React Native release, and costs an estimated 3 to
+  5 engineer-weeks, against about 1.5 for native identity with fixes.
+
+### What stays the same
+
+- The hash, `fingerprintParts` and confidence tiers are shared and owned by
+  the engine. Anchors carry `toolkit: "react-native"`, still not a hash input.
+- JavaScript never sees raw pixels and never hashes.
+- Navigation facts stay in JavaScript, and the route key is the same string
+  on both OSes (BLE-687).
+
+### Rules this amendment adds
+
+1. **One grammar, two hosts.** The Android and Swift hosts emit the same
+   portable role tokens and segment forms for React Native views. Where the
+   two OSes keep the same set of views, the structural fingerprint is equal.
+   Where they do not, it is not, and that is not a defect.
+2. **iOS must resolve taps without `testID`.** For 0.1.0 the Swift host treats a
+   React Native view that is an accessibility element as a `Pressable`, and
+   resolves the target by the design doc's target rule (nearest `Pressable`,
+   `TextInput` or `Switch` at or above the hit view). A measurement on a
+   simulator and a device with the no-`testID` script gates the release. If
+   under about 90%
+   of control taps resolve after that rule, JavaScript identity is reopened.
+3. **`testID` is in the path by default and carries no user data.** The path
+   leaves the device in clear. A data-derived filter and the
+   `identity.testIdInPath` switch ship in 0.1.0.
+4. **Reopen JavaScript identity only if** iOS fails rule 2, or the product
+   decides Atlas must serve one OS from the other's corpus at exact-match grade
+   for unnamed controls.
+5. **Network is recorded natively in React Native** (BLE-671): by the OkHttp
+   client factory on Android and `TugboatHTTPRequestHandler` on iOS, not by a
+   JavaScript wrapper. JavaScript sends only the `networkRoutes` patterns, which
+   native code applies.

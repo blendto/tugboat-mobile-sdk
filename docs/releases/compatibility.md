@@ -1,7 +1,33 @@
 # Artifact compatibility
 
+## At a glance (2026-11-29)
+
+Each SDK's version against the engine it compiles in, the runtime it uses, the
+collector contract and the minimum OS. **Unreleased** means on `main` with no
+tag and not on its registry yet: it ships with the next tag. Registries were
+checked on 2026-11-29 (npm, Maven Central, pub.dev, git tags). The per-release
+history is the table below.
+
+| SDK | Published | On `main` | Session engine | Capture runtime | Minimum OS and toolchain |
+| --- | --- | --- | --- | --- | --- |
+| Flutter `tugboat` (pub.dev) | 0.12.15 | 0.12.20 | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` 0.1.1 | Android `minSdk` 21, iOS 15; Flutter 3.35.0, Dart 3.9.2 |
+| Android `tugboat-android` (Maven Central) | 0.1.2 | 0.1.6 (**unreleased**; 0.1.3 to 0.1.5 were never published) | Compiled in from `core/session-engine`: 0.1.2 on `main` (**unreleased**) | `capture-runtime` 0.3.1 | `minSdk` 24 |
+| Android `tugboat-okhttp` (Maven Central) | 0.1.1 | 0.1.2 (**unreleased**) | None | Needs `tugboat-android` | `minSdk` 24; OkHttp 3.14.9 or later |
+| Apple `Tugboat` (CocoaPods trunk) | 0.1.3 (the last trunk version) | 0.1.4 (**unreleased**) | 0.1.2 on `main` (**unreleased**); trunk `TugboatSessionEngine` 0.1.1 is the last | `TugboatCaptureRuntime` 0.2.0 | iOS 15 |
+| `@tugboat-ai/react-native` (npm) | 0.0.11 | 0.0.16 (**unreleased**; 0.0.12 to 0.0.15 were never published) | Compiled in: see the React Native rows below | See the React Native rows below | React Native 0.81 or later, New Architecture only (0.0.11 needs 0.88); Android `minSdk` 24; iOS 15.1; Expo SDK 54 or later (0.0.11: 58) |
+
+**Collector.** Every SDK sends the wire contract in
+[collector.md](../integration/collector.md) (frames are schema-v10 records).
+No minimum collector version is declared for any SDK: the contract changes
+only as the rows below say, and a contract change is called out in the row.
+
 | Adapter | Adapter version | Native runtime |
 | --- | --- | --- |
+| Flutter `tugboat` | 0.12.20 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.20, and `tugboat_http` 0.12.20. `wrapApp` applies a walk's launch inputs (scene inventory, action context, a local collector URL) itself in debug and profile builds; release builds never read them. No capture contract, fingerprint or route key change. |
+| Flutter `tugboat` | 0.12.19 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.19, and `tugboat_http` 0.12.19. A tap, swipe, pan, zoom or scroll inside the route-settle window (right after a navigation, before the new route's capture lands) keeps `payload.position` (and `endPosition`, `delta`), taken from the capture boundary; `beforeFrame` stays absent. A contract change in captured evidence. No fingerprint or route key change. |
+| Flutter `tugboat` | 0.12.18 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.18, and `tugboat_http` 0.12.18. The collector sink honours `Retry-After` on 429 and 503 per delivery lane. Contract change: sink behaviour. |
+| Flutter `tugboat` | 0.12.17 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.17, and `tugboat_http` 0.12.17. Exploration builds record `codeChain` (BLE-761) only in exploration mode (`emitSceneInventory`) with widget creation tracking and `--dart-define=TUGBOAT_CODE_ROOT=<app lib/>/`: tap anchors and scene inventory entries carry the app-code creation locations of the control and its ancestors. Release builds never record it (the SDK checks release mode and Flutter does not track widget creation there); never fingerprint, hash or de-duplication input. No fingerprint, alias or route key change. |
+| Flutter `tugboat` | 0.12.16 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.16, and `tugboat_http` 0.12.16. The fingerprint schema is `8` (BLE-757), shared by every toolkit for the React Native path grammar; events and the collector record carry `fingerprintSchemaVersion: 8`. No Flutter fingerprint, alias or route key change. |
 | Flutter `tugboat` | 0.12.15 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.15, and `tugboat_http` 0.12.15. A `TugboatHttpClient` wrapped in another records each call once. No capture contract change. |
 | Flutter `tugboat` | 0.12.14 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.14, and `tugboat_http` 0.12.14. Tap anchors: a switch, checkbox or radio (and their list tiles) reports its own role, not `button`. `overscrollCount` counts edge hits, not overscroll updates. An anchor (and scene inventory entry) on a scrollable carries `enabled: true`. A drag that moves no scrollable and hits no edge is a `swipe`, not a `scroll`. A route removal that reveals no new route drops the removed routes from `routeStack`, and a removal of a route that is not the visible one is not a route change. A contract change in captured evidence. No fingerprint or route key change. |
 | Flutter `tugboat` | 0.12.10 | Android `capture-runtime` `0.1.0`, Apple `TugboatCaptureRuntime` `0.1.1`, `tugboat_dio` 0.12.10, and `tugboat_http` 0.12.10. `Navigator.popUntil` is one `route_pop` that keeps the causing tap, with `fromRoute` the screen that was on top (it was one pop per route, without the cause). A contract change in captured evidence. |
@@ -49,6 +75,8 @@
 | Flutter `tugboat` | 0.8.13 | Android `capture-runtime` 0.1.x compiled from monorepo sources (hosted Maven is not required). Apple `TugboatCaptureRuntime` 0.1.x compiled from monorepo sources (unpublished CocoaPod is not required). Plugin iOS floor 12; native capture still reports unsupported below iOS 15. |
 | Flutter `tugboat` | 0.8.12 | none (Flutter `flutterRepaintBoundary` only; session identity stamp patch) |
 | Apple `TugboatCaptureRuntime` | 0.1.0 | CocoaPods trunk / SwiftPM git tag; iOS 15 live Flutter-layer CPU path |
+| `@tugboat-ai/react-native` | 0.0.16 | **Unreleased** (npm has 0.0.11). Pins Android `tugboat-android` `0.1.6` and `tugboat-okhttp` `0.1.2` (**neither is on Maven Central yet**: publish them before the npm release, or an app cannot resolve them) with Android `capture-runtime` `0.3.1`. iOS compiles the Swift host `0.1.4` and the session engine `0.1.2` from the package (both **unreleased**), and `TugboatCaptureRuntime` `0.2.0` (published on CocoaPods trunk); no CocoaPods dependency. React Native 0.81 or later (Expo SDK 54 or later), Android `minSdk` 24, iOS 15.1. `networkRoutes`, error-body URL rules, `health()`, `<Tugboat.CellRenderer>`, `Tugboat.screenLayout` and native masks are new in 0.0.12 to 0.0.16; `maskLevel` (`allText`, `sensitiveInputsOnly`) is new in 0.0.15 on Android and iOS. |
+| `@tugboat-ai/react-native` | 0.0.11 | **Published** on npm (2026-11-29, tag `react-native-v0.0.11`). Pins Android `tugboat-android` `0.1.1` and `tugboat-okhttp` `0.1.0` (Maven Central). iOS compiles the Swift host `0.1.1`, the session engine `0.1.0` line and `TugboatCaptureRuntime` `0.2.0` from the package (no CocoaPods dependency). React Native 0.88 or later, Android `minSdk` 24, iOS 15.1. |
 | `@tugboat-ai/react-native` | 0.0.8 | Published on npm as `@tugboat-ai/react-native` 0.0.8. Pins Android `tugboat-android` and `tugboat-okhttp` `0.1.0` (Maven Central) and Apple `Tugboat` `0.1.0` (CocoaPods trunk). |
 
 The native SDKs, Android `tugboat-android` (Maven Central) and Apple `Tugboat` (CocoaPods trunk), both 0.1.0, follow

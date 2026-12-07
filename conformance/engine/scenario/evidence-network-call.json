@@ -8,7 +8,7 @@
   ],
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "configure": {

@@ -1,3 +1,38 @@
+## 0.12.20
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.20 (`wrapApp` applies a walk's
+  launch inputs itself); its `tugboat` floor is now `^0.12.20`.
+
+## 0.12.19
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.19 (interactions right after a
+  navigation keep their position); its `tugboat` floor is now `^0.12.19`.
+
+## 0.12.18
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.18 (`Retry-After` on the collector
+  sink). Its `tugboat` floor is now `^0.12.18`.
+
+## 0.12.17
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.17 (exploration `codeChain`, BLE-761). No `tugboat_dio`
+  change; its `tugboat` floor is now `^0.12.17`.
+
+## 0.12.16
+
+### Changed
+
+- Compatibility release for `tugboat` 0.12.16 (fingerprint schema 8, BLE-757). No `tugboat_dio`
+  change; its `tugboat` floor is now `^0.12.16`.
+
 ## 0.12.15
 
 ### Changed

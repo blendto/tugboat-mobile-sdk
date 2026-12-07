@@ -5,7 +5,7 @@
   "description": "The initial capture failed, so the session has no frame yet; a session_start seed with captureFrame still takes a route frame of the seeded screen (without it the launch screen would have none).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

@@ -5,7 +5,7 @@
   "description": "Tap with every optional field. The flat interaction record keeps a reduced targetAnchor (no schemaVersion, no fingerprintParts) and drops result.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "host": {
@@ -158,7 +158,7 @@
         "platform": "android",
         "versionName": "2.4.0",
         "buildNumber": "240",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       }
     }
   }

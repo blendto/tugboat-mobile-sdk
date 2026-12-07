@@ -238,7 +238,7 @@ the section. To verify the wiring, open the sheet and inspect the session's
 `routeNamed: true`.
 
 Session JSON uses schema version `10` and structural fingerprints use
-version `7`. Scope fingerprints by app build and schema version. A later
+version `8`. Scope fingerprints by app build and schema version. A later
 frame shows what was visible after an interaction. Use explicit event
 attribution when linking it to a route change, especially for rapid modal
 chains and automatic redirects. [Event and fingerprint details](https://github.com/blendto/tugboat-flutter/blob/main/docs/design/capture-and-fingerprint.md)
@@ -258,10 +258,13 @@ Enable capabilities individually in `TugboatReplayConfig`.
 
 ### Device Farm launch options
 
-After initializing Flutter bindings, call
-`await baseConfig.withDeviceFarmOverrides()` before wrapping your app. The
-helper reads the following launch inputs via `TugboatLaunchOptions.fromPlatform()`.
-Either evidence flag starts capture for the launch.
+In a debug or profile build, `TugboatReplay.wrapApp` reads the following
+launch inputs (`TugboatLaunchOptions.fromPlatform()`) before capture starts and
+merges them into your config, so a Tugboat walk of your own build reports to
+its local collector with no code of yours. A release build never reads them.
+Either evidence flag starts capture for the launch. To merge them yourself,
+for example before deciding whether to wrap at all, call
+`await baseConfig.withDeviceFarmOverrides()`; merging twice is harmless.
 
 | Android Intent extra | iOS environment | iOS launch argument |
 | --- | --- | --- |

@@ -5,7 +5,8 @@ optional. Without tags, Tugboat identifies controls by their place in the UI
 tree (the structural fingerprint). Tags are for the controls you most want to
 follow reliably.
 
-Every SDK uses the same name, `tugboatTag`.
+Every SDK uses the same name, `tugboatTag`, except React Native, which uses
+the standard `testID` prop (see below).
 
 ## Why tag
 
@@ -96,7 +97,22 @@ Setting `null` or an empty string removes the tag.
 
 ### React Native
 
-There is no React Native SDK yet. It will use the same `tugboatTag` name.
+React Native has no `tugboatTag`. The tag is the control's `testID`
+(`@tugboat-ai/react-native` 0.0.12 or later puts it in the tap path):
+
+```tsx
+<Pressable testID="checkout.pay" onPress={pay}><Text>Pay</Text></Pressable>
+```
+
+The naming rules below apply to a `testID` in full: it is sent as telemetry.
+The SDK itself ignores a `testID` that looks built from data (`item-8841`, a
+UUID, an email, an all-digit value, 16 or more hex digits, over 64 bytes) and
+names that view by its ordinal instead. If your `testID`s can carry user data,
+start with `identity: { testIdInPath: false }`: no `testID` is then used. Give
+a `FlatList` row its data index with
+`CellRendererComponent={Tugboat.CellRenderer}` so a tag keeps its path as the
+list scrolls. There is no `accessibility` option. See the
+[React Native guide](react-native.md).
 
 ## The `accessibility` option
 
@@ -138,6 +154,7 @@ already has as the alias. A `tugboatTag` always wins.
 | Flutter | A `ValueKey<String>` on the widget | Any string `ValueKey` is used, including keys built from data in lists. Avoid data-derived string keys on controls, or tag the control. |
 | SwiftUI | None by default; opt-in accessibility-tree identity ([ADR 0010](../decisions/0010-swiftui-accessibility-identity.md)) | By default nothing is read. With `swiftUIAccessibilityIdentity` on or sampled in (iOS 18 only), untagged taps read the element's `accessibilityIdentifier` and traits as path evidence only (`AXIdentified#<k>`, `AX<Role>#<k>`): never as an alias, and the identifier's value is never sent. It has a lasting scroll, CPU and memory cost per process; see the [SDK README](../../platforms/apple/Sources/Tugboat/README.md#accessibility-tree-identity-opt-in-adr-0010) before turning it on. |
 | Compose | `testTag` | Any `testTag` is used, including tags built from data, such as `testTag("row_${item.id}")`. Avoid data-derived test tags, or tag the control. |
+| React Native | The `testID` (there is no separate tag) | Used only when it does not look built from data (see above). |
 | Views | The entry name of the view's `android:id` | Only when no other view under the screen's root has the same id, and only for ids from the app's resources (not generated ids). Skipped when resource names look obfuscated. |
 
 The same naming rules apply to these identifiers when Tugboat reads them:
@@ -195,6 +212,19 @@ binding.cardNumber.tugboatSensitive()
 ```
 
 From Java: `TugboatViews.tugboatSensitive(view)`.
+
+### React Native
+
+```tsx
+import { Tugboat } from '@tugboat-ai/react-native';
+
+<Tugboat.Sensitive>
+  <CardFields />
+</Tugboat.Sensitive>
+```
+
+It masks the view and every native view below it, and is not a path segment.
+A `<Modal>` inside it needs its own `<Tugboat.Sensitive>`.
 
 ## Tagging with a coding agent
 

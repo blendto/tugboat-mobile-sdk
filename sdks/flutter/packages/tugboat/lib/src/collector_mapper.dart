@@ -139,6 +139,7 @@ Map<String, Object?>? _collectorInteractionTargetAnchor(
       'relativePosition': anchor.relativePosition,
     if (anchor.enabled != null) 'enabled': anchor.enabled,
     if (anchor.actions.isNotEmpty) 'actions': anchor.actions,
+    if (anchor.codeChain.isNotEmpty) 'codeChain': anchor.codeChain,
   };
   return payload.isEmpty ? null : payload;
 }

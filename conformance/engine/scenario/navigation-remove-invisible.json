@@ -5,7 +5,7 @@
   "description": "A removal that reveals nothing new is invisible (Dart _isInvisibleRouteRemoval): no route epoch, no route_change, and the pending route capture of the push before it survives. That is a removal revealing no route, or the visible route itself (pushNamedAndRemoveUntil clearing the routes below). A removal that reveals another route is a visible route_remove. The route a removal names as departing still leaves the navigator stack (BLE-739): the first removal drops /home, so the later route_change carries routeStack [/pay] and stackRevision 1; an unknown departing route changes nothing.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

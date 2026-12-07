@@ -2,6 +2,7 @@ package com.tugboat.reactnative
 
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -34,6 +35,7 @@ class ReactNativeMasksTest {
     private class Plain(context: Context) : FrameLayout(context)
     private class Svg(context: Context) : FrameLayout(context)
     private class Camera(context: Context) : View(context)
+    private class DevOverlay(context: Context) : View(context)
 
     private var managed = true
 
@@ -43,6 +45,7 @@ class ReactNativeMasksTest {
         override fun isMedia(view: View) = view is Image
         override fun isPlain(view: View) = view is Plain
         override fun isManaged(view: View) = managed
+        override fun isDevOverlay(view: View) = view is DevOverlay
     }
 
     private fun classify(view: View) = ReactNativeMasks.classify(view, types)
@@ -84,6 +87,13 @@ class ReactNativeMasksTest {
     }
 
     @Test
+    fun theDevelopmentOverlayIsNotBoxedAsAnUnknownLeaf() {
+        // BLE-774: React Native's full-screen DebuggingOverlay (dev builds) was masked as an image: every frame dark.
+        assertNull(classify(DevOverlay(context)))
+        assertEquals("an unknown leaf next to it still is", HostMask.Media, classify(Camera(context)))
+    }
+
+    @Test
     fun plainViewsProgressBarsAndContainersWithChildrenAreNotBoxed() {
         assertNull(classify(View(context)))
         assertNull(classify(Plain(context)))
@@ -104,6 +114,8 @@ class ReactNativeMasksTest {
     fun verifiedVersionsAreTheTestedMinorsOnly() {
         fun version(major: Int, minor: Int) = mapOf<String, Any?>("major" to major, "minor" to minor, "patch" to 0)
         assertTrue(ReactNativeMasks.isVerified(version(0, 88)))
+        assertTrue("BLE-774: the mask lab passes on 0.81 on Android", ReactNativeMasks.isVerified(version(0, 81)))
+        assertFalse(ReactNativeMasks.isVerified(version(0, 82)))
         assertFalse(ReactNativeMasks.isVerified(version(0, 87)))
         assertFalse(ReactNativeMasks.isVerified(version(0, 89)))
         assertFalse(ReactNativeMasks.isVerified(version(1, 88)))
@@ -157,5 +169,23 @@ class ReactNativeMasksTest {
         ReactNativeMasks.expect("stale")
         ReactNativeMasks.reset()
         assertNull(classify(root))
+    }
+
+    // The real class name, against react-android on the classpath: a typo or a React Native rename fails here,
+    // not only on a device (where it would fail closed, as dark development frames).
+    @Test
+    fun theDebuggingOverlayClassNameIsReactNativesRealViewClass() {
+        val cls = Class.forName(ReactNativeMasks.DEBUGGING_OVERLAY_CLASS)
+        assertTrue(View::class.java.isAssignableFrom(cls))
+        assertFalse(ViewGroup::class.java.isAssignableFrom(cls))
+    }
+
+    @Test
+    fun theRealTypeCheckRecognisesTheRealOverlayAndNothingElse() {
+        val cls = Class.forName(ReactNativeMasks.DEBUGGING_OVERLAY_CLASS)
+        val overlay = cls.getConstructor(Context::class.java).newInstance(context) as View
+        assertTrue(ReactNativeMasks.ReactViewTypes.isDevOverlay(overlay))
+        assertFalse(ReactNativeMasks.ReactViewTypes.isDevOverlay(View(context)))
+        assertFalse(ReactNativeMasks.ReactViewTypes.isDevOverlay(FrameLayout(context)))
     }
 }

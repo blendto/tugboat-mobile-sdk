@@ -1,17 +1,37 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
 import type { ViewProps } from 'react-native';
-import NativeTugboat from './NativeTugboat';
+import type NativeTugboatModule from './NativeTugboat';
+
+// NativeTugboat.ts is the codegen spec, so it must stay a bare `TurboModuleRegistry.get<Spec>(...)`. Under
+// react-native-web `TurboModuleRegistry` is undefined and that call throws. Expo Router loads the root layout
+// there when it builds its server manifest (`web.output: "server"`, the default template), which failed a
+// Release build (BLE-737). Importing the package must not throw: no native module, as on any other platform.
+// On the legacy architecture it is not loaded at all (BLE-775): `TurboModuleRegistry.get` would do a legacy
+// `NativeModules` lookup and might instantiate the native module while nothing is meant to start.
+const nativeLoad = loadNativeModule<typeof NativeTugboatModule>(() =>
+  isNewArchitecture(globalThis) ? require('./NativeTugboat') : null,
+);
+const NativeTugboat = nativeLoad.module;
+import { loadNativeModule } from './loadNativeModule';
+import { isNewArchitecture, LEGACY_ARCHITECTURE_ERROR, viewMode } from './architecture';
 import { listItemIndex } from './listItem';
 import { SDK_VERSION } from './sdkVersion';
 import { NavigationReporter, routeMarker } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
+import { maskLevelWarning, parseMaskLevel } from './maskLevel';
+import type { MaskLevel } from './maskLevel';
+
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
+import { explorationOptions } from './explorationOptions';
 import { readSinkHealth } from './health';
+import { installExpoFetchRecording, removeExpoFetchRecording, wrapDirectFetch } from './expoFetch';
+import type { FetchBridge } from './expoFetch';
 import type { TugboatSinkHealth } from './health';
 
 export type { TugboatSinkHealth } from './health';
+export type { MaskLevel } from './maskLevel';
 
 export interface TugboatConfig {
   collector: { baseUrl: string; apiKey: string };
@@ -25,19 +45,45 @@ export interface TugboatConfig {
   };
   /** Default false: dormant until `activate()`. */
   enabled?: boolean;
-  /** Only `'allTextAndMedia'` exists; any other string becomes it. */
-  maskLevel?: 'allTextAndMedia';
+  /**
+   * What the replay frames mask. Default `'allTextAndMedia'`: all text, every input, images and video.
+   * `'allText'`: all text and every input; images stay visible. `'sensitiveInputsOnly'`: only secure
+   * inputs (a password, email, phone or visible-password field); other text and images stay visible.
+   * At every level web views, video and other surfaces the SDK cannot see into, `<Tugboat.Sensitive>`
+   * marks and the fail-closed rules (an unverified React Native version, a mark with no native view)
+   * stay masked. Any other value becomes `'allTextAndMedia'`, with one warning. Android and iOS.
+   */
+  maskLevel?: MaskLevel;
   captureFocusChanges?: boolean;
   captureSystemInput?: boolean;
   captureDiagnostics?: boolean;
   durableOutbox?: boolean;
+  /**
+   * Exploration mode (context-graph's walk): also send a scene inventory (the controls on screen, with
+   * surface, viewport and scroll metadata, and a settled re-sample) after captured frames. Default false.
+   * Android only: iOS ignores it for now.
+   */
+  emitSceneInventory?: boolean;
+  /** Names one exploration run on `session.start`. Blank is omitted. Android only: iOS ignores it for now. */
+  explorationRunId?: string;
+  /**
+   * Default false. When true, the Android launch intent's extras (`adb shell am start --ez ...`) can switch
+   * capture on for one automation run, as Flutter's `withDeviceFarmOverrides()` does: `tugboat_emit_scene_inventory`
+   * and `tugboat_accept_action_context` (`1`, `true` or `yes`) force `enabled` and are OR-ed into the config;
+   * `tugboat_automation_run_id` is only logged (it is not `explorationRunId`); `tugboat_collector_base_url`
+   * replaces `collector.baseUrl` only in a debuggable build and only with a local `http` host (`127.0.0.1`,
+   * `localhost` or `10.0.2.2`, no path, query or credentials). Set it from the build, e.g. `__DEV__`, never a
+   * constant `true` in a release build: with it on, another app or `adb` can force capture on through the launch
+   * extras. Android only: iOS ignores it for now.
+   */
+  deviceFarmOverrides?: boolean;
   identity?: {
     /**
      * Default true: a usable `testID` names its view in the tap path and gives
      * the tap an alias. A `testID` that looks built from data (`item-8841`, a
      * UUID, an email, an all-digit or over-long value) is never used. Set false
-     * if your `testID`s can carry user data: no `testID` then enters a path
-     * (use `<Tugboat.Tag id>` instead). Read at `start`. Android and iOS.
+     * if your `testID`s can carry user data: no `testID` then enters a path.
+     * Read at `start`. Android and iOS.
      */
     testIdInPath?: boolean;
   };
@@ -94,24 +140,53 @@ export interface TugboatConfig {
   networkUnmatchedRoutes?: 'path' | 'drop';
 }
 
+// Where the native module has the fetch-recording methods (an older native build lacks them), the
+// bridge Expo's `fetch` wrapper reports through; otherwise null and nothing is wrapped.
+function fetchBridge(): FetchBridge | null {
+  const native = NativeTugboat;
+  if (native == null || typeof native.beginFetchCall !== 'function' || typeof native.endFetchCall !== 'function') {
+    return null;
+  }
+  return {
+    begin: (id, method, url) => native.beginFetchCall(id, method, url),
+    end: (id, outcome, statusCode) => native.endFetchCall(id, outcome, statusCode),
+  };
+}
+
 let warned = false;
 let warnedVersion = false;
 let warnedErrorBodyUrls = false;
 let warnedNetworkRoutes = false;
+let warnedMaskLevel = false;
 
-const supported = Platform.OS === 'android' || Platform.OS === 'ios';
+// Android or iOS, and not the legacy architecture (unsupported: nothing is started, views render plain).
+const platformSupported = Platform.OS === 'android' || Platform.OS === 'ios';
+const legacyArchitecture = platformSupported && !isNewArchitecture(globalThis);
+const supported = platformSupported && !legacyArchitecture;
+let warnedLegacy = false;
+function warnLegacyOnce(): void {
+  if (!legacyArchitecture || warnedLegacy) return;
+  warnedLegacy = true;
+  console.error(LEGACY_ARCHITECTURE_ERROR);
+}
 
 // Nothing here throws into the app. Where the native module is missing (an
 // unsupported platform, or one that is not linked) every call is a no-op with
 // one warning.
 function call(name: string, run: () => void): void {
   try {
+    if (legacyArchitecture) {
+      if (name === 'start') warnLegacyOnce();
+      return;
+    }
     if (!supported || NativeTugboat == null) {
       if (!warned) {
         warned = true;
         console.warn(
           supported
-            ? `[Tugboat] ${name}: the native module is not linked; ignored.`
+            ? `[Tugboat] ${name}: the native module is not linked; ignored.${
+                nativeLoad.error === undefined ? '' : ` Loading it threw: ${String(nativeLoad.error)}`
+              }`
             : `[Tugboat] ${name}: only Android and iOS are supported; ignored.`,
         );
       }
@@ -128,9 +203,10 @@ function call(name: string, run: () => void): void {
  * native capture masks this view and everything below it.
  */
 function Sensitive(props: ViewProps) {
-  if (!supported) {
-    return React.createElement(React.Fragment, null, props.children);
-  }
+  const mode = viewMode(platformSupported, legacyArchitecture);
+  if (mode === 'fragment') return React.createElement(React.Fragment, null, props.children);
+  // Legacy architecture: a plain View keeps style, testID and onLayout, so the layout is unchanged.
+  if (mode === 'view') return React.createElement(View, { ...props, collapsable: false });
   return React.createElement(SensitiveNative, props);
 }
 
@@ -179,7 +255,7 @@ export interface ListItemProps extends ViewProps {
  * the row, or let `Tugboat.CellRenderer` do it for every row of a list. Never `collapsable`.
  */
 function ListItem({ index, ...props }: ListItemProps) {
-  if (!supported) return React.createElement(View, props);
+  if (!supported) return React.createElement(View, { ...props, collapsable: false });
   const Native = require('./TugboatListItemNativeComponent').default;
   return React.createElement(Native, { ...props, index: listItemIndex(index), collapsable: false });
 }
@@ -232,6 +308,10 @@ function screenLayout({ route, children }: { route: { key: string }; children: R
 
 export const Tugboat = {
   start(config: TugboatConfig): void {
+    if (legacyArchitecture) {
+      warnLegacyOnce();
+      return;
+    }
     warnIfMasksUnverified();
     let safe: TugboatConfig = config;
     try {
@@ -256,7 +336,31 @@ export const Tugboat = {
     } catch {
       // never throws into the app
     }
-    call('start', () => NativeTugboat!.start({ ...safe, sdkVersion: SDK_VERSION }));
+    let maskLevel: MaskLevel = 'allTextAndMedia';
+    try {
+      // An unknown level is the default, never a narrower one; native parses the same names too.
+      maskLevel = parseMaskLevel(safe.maskLevel);
+      const warning = maskLevelWarning(safe.maskLevel);
+      if (warning != null && !warnedMaskLevel) {
+        warnedMaskLevel = true;
+        console.warn(warning);
+      }
+    } catch {
+      // never throws into the app
+    }
+    // Exactly typed (BLE-784); Android reads them, iOS ignores them.
+    const exploration = explorationOptions(safe);
+    call('start', () =>
+      NativeTugboat!.start({ ...safe, maskLevel, ...exploration, sdkVersion: SDK_VERSION }),
+    );
+    // Expo's `fetch` on iOS has no native seam that leaves the request alone: wrap it here (never
+    // throws; a no-op on Android, in a bare app and when the global is React Native's own `fetch`).
+    installExpoFetchRecording({
+      platform: Platform.OS,
+      target: globalThis as { fetch?: unknown },
+      bridge: supported ? fetchBridge() : null,
+      captureNetwork: config?.captureNetwork !== false,
+    });
     // After the native call: a reload's new context clears its navigation inside `start`.
     try {
       navigation.afterStart();
@@ -271,7 +375,17 @@ export const Tugboat = {
     call('deactivate', () => NativeTugboat!.deactivate());
   },
   stop(): void {
+    removeExpoFetchRecording(globalThis as { fetch?: unknown });
     call('stop', () => NativeTugboat!.stop());
+  },
+  /**
+   * For `import { fetch } from 'expo/fetch'`, which the global wrapper never sees: returns a `fetch`
+   * that is recorded once per call (iOS only; the request is untouched). On Android, for a function
+   * already wrapped and for React Native's own `fetch` it returns its argument unchanged, so it is
+   * safe to use everywhere: `const fetch = Tugboat.wrapFetch(expoFetch)`.
+   */
+  wrapFetch<F extends (...args: any[]) => any>(fetchFunction: F): F {
+    return wrapDirectFetch(fetchFunction, Platform.OS, globalThis as { fetch?: unknown }, supported ? fetchBridge() : null);
   },
   /**
    * Names the current screen (a custom navigator): a new `instanceId` is a push, one already
@@ -322,7 +436,12 @@ export const Tugboat = {
    */
   health(): Promise<TugboatSinkHealth> {
     return readSinkHealth(supported ? NativeTugboat : null, (message, error) => {
-      if (error === undefined) {
+      if (legacyArchitecture) {
+        if (!warnedLegacy) {
+          warnedLegacy = true;
+          console.error(LEGACY_ARCHITECTURE_ERROR);
+        }
+      } else if (error === undefined) {
         if (!warned) {
           warned = true;
           console.warn(message);

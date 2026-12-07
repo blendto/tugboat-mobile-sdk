@@ -5,7 +5,7 @@
   "description": "Durations are clamped to 86400000 ms.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

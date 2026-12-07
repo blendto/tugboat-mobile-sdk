@@ -5,7 +5,7 @@
   "description": "Invalid JSON deep inside a 600-level nesting fails jsonDecode, so the body is text.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "input": {
     "method": "GET",

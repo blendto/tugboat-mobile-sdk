@@ -68,9 +68,12 @@ final class ReactNativeMasksTests: XCTestCase {
     XCTAssertEqual(classify(Root()), .wholeView, "an unknown version fails closed")
   }
 
-  func testVerifiedVersionIsMinor88Only() {
+  func testVerifiedVersionsAreMinors81And88Only() {
     XCTAssertTrue(ReactNativeMasks.isVerified(["major": 0, "minor": 88, "patch": 1]))
+    XCTAssertTrue(ReactNativeMasks.isVerified(["major": 0, "minor": 81, "patch": 6]))
     XCTAssertFalse(ReactNativeMasks.isVerified(["major": 0, "minor": 87]))
+    XCTAssertFalse(ReactNativeMasks.isVerified(["major": 0, "minor": 82]))
+    XCTAssertFalse(ReactNativeMasks.isVerified(["major": 1, "minor": 81]))
     XCTAssertFalse(ReactNativeMasks.isVerified(["major": 1, "minor": 88]))
     XCTAssertFalse(ReactNativeMasks.isVerified([:]))
     XCTAssertFalse(ReactNativeMasks.isVerified(nil))

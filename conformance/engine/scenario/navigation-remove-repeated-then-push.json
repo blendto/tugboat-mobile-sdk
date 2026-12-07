@@ -5,7 +5,7 @@
   "description": "Repeated invisible removals: B and C leave a four-route stack [A,B,C,D] one after another, B is removed a second time (already gone: no change), and an unknown route is removed (no change, and the visible route D is never dropped as a fallback). The push of E then carries routeStack [A,D,E] and stackRevision 3.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

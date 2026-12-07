@@ -1,7 +1,85 @@
 # Changelog
 
+## 0.0.17
+
+- Expo's `fetch` on iOS is recorded (BLE-745, iOS only; contract change). `expo/fetch` builds its own `URLSession`, so
+  React Native's native recorder never saw it and a default Expo app on iOS recorded no `fetch` call.
+  `Tugboat.start` now wraps the global `fetch` in JavaScript when the platform is iOS, `captureNetwork`
+  is not `false` and the global is Expo's (Expo marks its globals; React Native's own `fetch`, as with
+  `EXPO_PUBLIC_USE_RN_FETCH=1`, and a bare app are never wrapped: they are recorded natively already, so
+  there is one event per call). The wrapper reports through two new TurboModule methods (`beginFetchCall`,
+  `endFetchCall`, no-ops on Android) into the Swift host's existing `Tugboat.beginNetworkCall`, with the
+  route rules and `networkAllowHosts` of the native path. It does not touch the request: arguments, the
+  `Response` and its body stream are the app's own, and the returned promise is derived from the original (same `Response`, same error object; an unhandled rejection is still reported). Only scheme, host and path leave
+  JavaScript (never the query, fragment or user info). Outcomes: a response (its status), `network_error`,
+  or `cancelled` (the signal was aborted). Idempotent across `start`, Fast Refresh and reload; `stop`
+  restores the original `fetch` if it is still ours. New `Tugboat.wrapFetch(fetch)` for a direct
+  `import { fetch } from 'expo/fetch'` (a pass-through on Android, for a wrapped function and for React
+  Native's own `fetch`). Limits: no error body for these calls, the call ends at the response headers, and
+  a `fetch` reference captured before `Tugboat.start` is not recorded. No `URLProtocol`, no provider hook,
+  no `URLSession` swizzle, and no `platforms/apple` change. `networkRoutes`, `networkUnmatchedRoutes` and `networkAllowHosts` apply to the wrapper. A library that wraps `fetch` before `Tugboat.start` hides Expo's mark, so nothing is recorded.
+
+## 0.0.16
+
+- Android exploration mode (BLE-784). `Tugboat.start` takes `emitSceneInventory` (send the scene inventory
+  and its settled re-sample) and `explorationRunId` (named on `session.start`), passed to `tugboat-android`.
+  iOS ignores both for now.
+- `deviceFarmOverrides` (default `false`) matches Flutter's `withDeviceFarmOverrides()`. When `true`, the Android
+  module reads the launch activity's extras: `tugboat_emit_scene_inventory` and `tugboat_accept_action_context`
+  (`1`, `true` or `yes`, any case) force `enabled` and are OR-ed into the config (the host has no
+  `acceptActionContext` option yet, so that one only forces `enabled`); `tugboat_automation_run_id` is only
+  logged; `tugboat_collector_base_url` applies only in a debuggable build and only for a local `http` host
+  (`127.0.0.1`, `localhost`, `10.0.2.2`; no path, query or credentials). Off by default: the extras are then not
+  read. iOS ignores it for now. A flag of the wrong type counts as off.
+
+## 0.0.15
+
+- `Tugboat.start({ maskLevel })` takes `'allText'` and `'sensitiveInputsOnly'` besides the default
+  `'allTextAndMedia'` (BLE-780), on Android and iOS. `'allText'` masks all text and every input, and
+  leaves images visible. `'sensitiveInputsOnly'` masks only secure inputs (`secureTextEntry`, email and phone
+  keyboards, visible password) and leaves other text and images visible. At every level web views,
+  video and other surfaces the SDK cannot see into, `<Tugboat.Sensitive>` marks and the fail-closed rules (an
+  unverified React Native version, a mark with no native view) stay masked. Any other value, of any type, becomes
+  `'allTextAndMedia'` with one warning, never a narrower level. The default behaves as in 0.0.14. Android
+  needs `tugboat-android` 0.1.6. After a reload, the level of the newest `start` applies (Android and iOS).
+- Android: the module reads `maskLevel` (it ignored it before) and passes it to `tugboat-android`, also when a
+  reload recreates the JavaScript context (`TugboatAdapters.restartWithMaskLevel`).
+
 ## 0.0.14
 
+- The minimum is now React Native 0.81 and Expo SDK 54 (BLE-778), down from 0.88 and SDK 58: the peer
+  dependency is `react-native >=0.81.0` (`expo` stays optional). The New Architecture must be on (0.81 still
+  allows turning it off). The package builds and runs on 0.81 on Android and iOS, and the Expo config plugin
+  accepts Expo 54. The README has install notes for apps on Xcode 27 / iOS 27 (neither problem is caused by
+  this package): bare 0.81 needs `CLANG_CXX_LANGUAGE_STANDARD = c++17` for the `fmt` pod, and any app must
+  adopt the UIScene lifecycle or iOS 27 traps at launch (Expo 54 uses precompiled React Native and needs
+  no `fmt` change). `react-native-screens` 4.30.x fails codegen on 0.81; 4.16.x works.
+- Legacy architecture (BLE-775, Android and iOS): the package supports the New Architecture only. An app that runs the
+  legacy architecture (no Fabric, not bridgeless) now gets one `console.error` from `Tugboat.start` and capture does
+  not start; every other call is a no-op. `<Tugboat.Sensitive>`, `<Tugboat.ListItem>` and
+  `Tugboat.CellRenderer` render a plain `View` with their props (`style`, `testID`, `onLayout`), so the app's UI is not broken (before, the native view failed
+  silently with `Could not find generated setter` and the screen rendered wrongly). No legacy support is added.
+- Android: React Native's development overlay is no longer masked (BLE-774). A development build (JavaScript
+  from Metro) renders a full-screen `DebuggingOverlay` that the "unknown React Native view" rule masked as an
+  image, so every captured frame was a uniform dark fill (`mode: "precise"`, no reasons). It affected 0.81 and
+  0.88 alike; a build with the JavaScript bundle embedded (a Release build, the mask lab) never has it. Frames
+  captured before the first render of a Metro-loaded app are the blank window and are unchanged.
+- Android: React Native 0.81 joins the verified minors (`ReactNativeMasks.kt`, `src/maskVersion.ts`): the mask
+  lab passes 11 of 11 steps on a Nokia 5.4 (`internal/docs/lab/rn-masks/android-nokia-5-4-rn-0-81/`).
+- iOS: React Native 0.81 is on the verified list for masks (BLE-777). On a simulator the mask lab, the text input
+  lab, text and image masks and taps pass on 0.81.6, so `<Tugboat.Sensitive>` is masked precisely and the app view is
+  no longer masked whole there. With BLE-774 and BLE-778, masks are verified on 0.81 and 0.88 on Android and iOS.
+- The fingerprint schema is now `8` (BLE-757). The React Native path grammar ships under schema 8, and the
+  data-derived `testID` filter floor is frozen for schema 8. Fingerprint aliases and findings from builds
+  with an earlier React Native package (schema 7 paths such as `ViewGroup` tokens) do not carry over; corpora
+  are keyed by build and schema, so old and new paths do not mix.
+- CI builds an Expo SDK 58 app for the iOS simulator from the packed tarball (BLE-737):
+  `npx expo prebuild --platform ios --clean` with the config plugin, `pod install` and `xcodebuild`, with no
+  `expo-dev-client`. No native pin change.
+- Expo Router with `web.output: "server"` (the default template): a Release build failed while bundling,
+  because Expo Router loads the root layout under react-native-web to build its server manifest, where
+  `TurboModuleRegistry` is undefined and importing the package threw `Cannot read properties of undefined
+  (reading 'get')` (BLE-737). Importing it there now gives no native module, as on any other platform.
 - Android and iOS: stopping makes one last, immediate attempt at a `session_end` that only a collector
   `Retry-After` wait (a 429 or 503 on the lifecycle lane) was holding back (BLE-754), as Flutter 0.12.16
   does. Before, a `session_end` still waiting out the `Retry-After` when the host closed was never sent (on
@@ -41,14 +119,14 @@
   list is `Scrollable`). README "Scrolls" lists what is not covered (`FlashList` and `SectionList` are untested).
 - `<Tugboat.Sensitive>` is a native view of its own class that view flattening never removes, and a
   mask that cannot be placed masks more, never less (BLE-644). New Architecture only (the only one
-  React Native 0.88 has). JavaScript sends marks, not rectangles: each mounted `<Tugboat.Sensitive>`
+  React Native 0.82 and later has; 0.81 still allows turning it off). JavaScript sends marks, not rectangles: each mounted `<Tugboat.Sensitive>`
   tells native its id (`expectMask`, `releaseMask`), and native reads the view's rectangles at draw time.
   A mark JavaScript expects but native never created a view for masks the React root view; if no root
   view can be found, the whole frame. A view created and since detached draws nothing.
 - Android: React Native's own text, input and image views are classified by type (R8 renames class names);
   a React Native view with no children that is not a plain view (a map, an SVG) is masked at its bounds as
   media; the React root view is masked whole on a React Native version this package is not tested on
-  (0.88 only for now). Needs `tugboat-android` 0.1.5, which this version pins.
+  (0.81 and 0.88). Needs `tugboat-android` 0.1.5, which this version pins.
 - iOS: the same marks, the same ladder, and the same verified-version rule (needs `Tugboat` 0.1.3). A
   `<Tugboat.Sensitive>` now masks every visible native view below it, not only its own frame: React Native
   children overflow their parent, and an overflowing child was not masked before.
@@ -57,7 +135,7 @@
   is not verified.
 - One warning per process, in JavaScript (`start`) and natively, when the React Native version is not
   verified: "React Native X.Y is not verified for Tugboat masks; the app view is masked whole". Verified
-  is 0.88 only; a minor becomes verified when the mask lab passes on it.
+  is 0.81 and 0.88; a minor becomes verified when the mask lab passes on it.
 - A `<Modal>` or portal rendered inside `<Tugboat.Sensitive>` is not covered by that mark (it is not a
   native descendant): wrap the modal's content in its own `<Tugboat.Sensitive>`.
 - `<Tugboat.Sensitive>` never changes identity: it is neither a path segment nor an excluded subtree.
@@ -90,6 +168,16 @@
   native view with no JavaScript. Typed text is in no fact, and every text input, `secureTextEntry` included,
   is masked in the captured frame. This release checked it on Android and the iOS Simulator and added
   tests; no host code changed.
+
+- Android and iOS: a tap, swipe or scroll right after a navigation keeps its position (BLE-743). The
+  navigation fact reaches the engine within about 150 ms, but the screen's `route_change` is published
+  `transitionMs` plus the settle delay (about 1.1 to 1.2 s) later, by design and as on Flutter and native.
+  A gesture in that window used to have no position and no `beforeFrame`. It now has `payload.position`
+  (and `endPosition`, `delta`) from the capture boundary, and still no `beforeFrame`: the SDK has no
+  picture of the new screen from before the gesture, and the position is drawn on the gesture's
+  `afterFrame` or the screen's `route_change` frame. A gesture 1.8 s after navigation is unchanged.
+  Needs `tugboat-android` 0.1.5 and iOS the vendored Swift host 0.1.4, which this version pins. No
+  JavaScript API change.
 
 ## 0.0.13
 
@@ -131,8 +219,8 @@
   client checks hold in minified release builds. An app that sets its own client factory (certificate pinning) replaces ours:
   `start` logs it and falls back to `setCustomClientBuilder`, so React Native's `fetch` and
   XHR are still recorded but `expo/fetch` (Expo's global `fetch`) is not. `EXPO_PUBLIC_USE_RN_FETCH` is no longer needed. iOS
-  `expo/fetch` is not recorded: checked (BLE-745), it makes its own `URLSession`, which
-  `TugboatHTTPRequestHandler` never sees. The README says so.
+  `expo/fetch` makes its own `URLSession`, which `TugboatHTTPRequestHandler` never sees: BLE-745's finding was a
+  source check, and the JavaScript wrapper above now records it on iOS.
 - Not yet: a tab bar or JavaScript header is rooted at the focused leaf route, not its
   enclosing route.
 

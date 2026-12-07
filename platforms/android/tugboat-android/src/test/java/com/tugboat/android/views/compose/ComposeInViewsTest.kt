@@ -101,6 +101,15 @@ class ComposeInViewsTest {
         assertTrue("the ComposeView is not fail-closed", result.rects.any { it.covers(normalized(boundsInDecor(composeView))) })
     }
 
+    @Test
+    fun theComposeHostStaysFailClosedAtEveryMaskLevel() {
+        ToolkitRegions.all.toList().forEach(ToolkitRegions::unregister)
+        for (level in com.tugboat.android.MaskLevel.values()) {
+            val result = WindowMasks.compute(compose.activity.window, level)
+            assertTrue("$level: the ComposeView is not fail-closed", result.rects.any { it.covers(normalized(boundsInDecor(composeView))) })
+        }
+    }
+
     private fun boundsInDecor(view: View): RectF {
         val origin = IntArray(2).also(view::getLocationInWindow)
         val decor = IntArray(2).also(compose.activity.decor::getLocationInWindow)

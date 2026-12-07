@@ -5,7 +5,7 @@
   "description": "Hosts send an IDN host in its ASCII (punycode) form, so an ASCII deny pattern can name it: xn--bcher-kva.example/admin/* drops the body. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

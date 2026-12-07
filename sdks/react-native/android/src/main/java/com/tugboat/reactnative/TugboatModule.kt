@@ -1,12 +1,14 @@
 package com.tugboat.reactnative
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.util.Log
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.bridge.ReadableType
 import com.facebook.react.module.annotations.ReactModule
 import com.tugboat.android.AppInfo
 import com.tugboat.android.CollectorConfig
@@ -37,28 +39,47 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         )
         // A reload recreates the JavaScript context (and this module instance) and runs `start` again.
         // The session this adapter started ends and a new one begins; `start` below is then ignored (the
-        // config is kept). Called first so a session the earlier start never began (a refused config)
+        // config is kept, but for `maskLevel`, which the newest start config sets). Called first so a session the earlier start never began (a refused config)
         // still starts below. A repeated `start` in the same context (Fast Refresh, a StrictMode double
         // effect) does not restart: `start` below is a no-op.
         if (contexts.startedFromNewContext(this)) {
             // The navigation the earlier context reported is stale: the new one reports its own.
             TugboatAdapters.clearHostNavigation()
             ReactNativeMasks.reset()
-            Tugboat.restart()
+            // The new session masks at the level of this start config, not the first one's (BLE-780).
+            TugboatAdapters.restartWithMaskLevel(MaskLevels.parse(config.string("maskLevel")))
         }
         // Read at start; a later `start` in the same process changes it for paths built from then on.
         identity.testIdInPath = config.getMap("identity")?.bool("testIdInPath", true) ?: true
         ReactNativeMasks.warnIfUnverified()
+        // Opt-in (BLE-784): only `deviceFarmOverrides: true` reads the launch intent's extras, as Flutter's
+        // `withDeviceFarmOverrides()` does. Without it the extras are not looked at here.
+        val farm = if (config.strictBool("deviceFarmOverrides")) launchExtras() else DeviceFarmLaunch.OFF
+        val debuggable = application.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        val merged = farm.mergeInto(
+            enabled = config.bool("enabled", false),
+            emitSceneInventory = config.strictBool("emitSceneInventory"),
+            baseUrl = collector.string("baseUrl").orEmpty(),
+            debuggable = debuggable,
+        )
         Tugboat.start(
             application,
             TugboatConfig(
                 collector = CollectorConfig(
-                    baseUrl = collector.string("baseUrl").orEmpty(),
+                    baseUrl = merged.baseUrl,
                     apiKey = collector.string("apiKey").orEmpty(),
                 ),
                 app = appInfo,
-                enabled = config.bool("enabled", false),
-                // maskLevel is not read: only allTextAndMedia exists, and it is the default.
+                enabled = merged.enabled,
+                emitSceneInventory = merged.emitSceneInventory,
+                // Blank is omitted by the host. A wrong type is ignored, never thrown.
+                explorationRunId = if (config.hasKey("explorationRunId") && config.getType("explorationRunId") == ReadableType.String) {
+                    config.getString("explorationRunId")?.trim()?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                },
+                // An unknown or missing level is allTextAndMedia (`MaskLevels`); JavaScript sends a checked name.
+                maskLevel = MaskLevels.parse(config.string("maskLevel")),
                 captureFocusChanges = config.bool("captureFocusChanges", false),
                 captureSystemInput = config.bool("captureSystemInput", false),
                 captureDiagnostics = config.bool("captureDiagnostics", false),
@@ -92,6 +113,12 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         guarded("reportNavigation") {
             TugboatAdapters.reportNavigation(facts, seeds, focusedRoute, routePaths)
         }
+
+    // Expo's `fetch` on iOS is recorded by a JavaScript wrapper; on Android the OkHttp interceptor already
+    // records `expo/fetch`, and the wrapper is never installed here. No-ops, kept for the shared spec.
+    override fun beginFetchCall(id: String, method: String, url: String) = Unit
+
+    override fun endFetchCall(id: String, outcome: String, statusCode: Double) = Unit
 
     // `<Tugboat.Sensitive>` says a mark exists; native reads the rectangles at draw time.
     override fun expectMask(id: String) = guarded("expectMask") { ReactNativeMasks.expect(id) }
@@ -151,12 +178,39 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
     private fun ReadableMap.string(key: String): String? =
         if (hasKey(key) && !isNull(key)) getString(key)?.takeIf { it.isNotBlank() } else null
 
+    /**
+     * The launch activity's extras, raw. No extras is "off". No activity or intent yet (`start` ran before the host
+     * activity attached) is also "off", with one warning so an automation run can see why. Never throws.
+     */
+    private fun launchExtras(): DeviceFarmLaunch = try {
+        val intent = reactApplicationContext.currentActivity?.intent
+        if (intent == null && warnedNoLaunchIntent.compareAndSet(false, true)) {
+            Log.w(
+                LOG_TAG,
+                "deviceFarmOverrides is on but there is no launch activity or intent at start; the launch extras are not applied",
+            )
+        }
+        val extras = intent?.extras
+        DeviceFarmLaunch.parse { name -> extras?.get(name) }
+    } catch (t: Throwable) {
+        Log.w(TAG, "launch extras unreadable", t)
+        DeviceFarmLaunch.OFF
+    }
+
+    /** True only for a boolean `true`: a wrong type (a string, a number) is false and never throws. */
+    private fun ReadableMap.strictBool(key: String): Boolean =
+        hasKey(key) && getType(key) == ReadableType.Boolean && getBoolean(key)
+
     private fun ReadableMap.bool(key: String, default: Boolean): Boolean =
         if (hasKey(key) && !isNull(key)) getBoolean(key) else default
 
     companion object {
         const val NAME = "Tugboat"
         private const val TAG = "TugboatRN"
+
+        /** The host's log tag (`TUGBOAT_LAUNCH`), so Device Farm log filters on `Tugboat` see the warning. */
+        private const val LOG_TAG = "Tugboat"
+        private val warnedNoLaunchIntent = AtomicBoolean(false)
 
         /** The module instance (JavaScript context) that last called `start`. Brownfield is out of scope. */
         private val contexts = JsContextTracker()

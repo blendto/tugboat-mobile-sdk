@@ -125,6 +125,9 @@ object Tugboat {
         SinkLedger.process.resetForTests()
     }
 
+    /** The level the next session starts with (tests only). */
+    internal val maskLevelForTesting: MaskLevel? get() = config?.maskLevel
+
     /** JVM tests only: replaces [JniEngineTransport.open] for [start]. */
     internal var openTransportForTesting: (() -> EngineTransport?)? = null
 
@@ -243,6 +246,13 @@ object Tugboat {
                 setState(TugboatLifecycleState.STARTING)
             }
             onMain("activate", ::reconcile)
+        }
+    }
+
+    /** The config the next session starts with names [level] (main thread; before [start] there is no config). */
+    internal fun setMaskLevel(level: MaskLevel) {
+        onMain("setMaskLevel") {
+            config = config?.let { if (it.maskLevel == level) it else it.copy(maskLevel = level) }
         }
     }
 

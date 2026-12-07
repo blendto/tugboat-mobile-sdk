@@ -170,6 +170,24 @@ public enum Tugboat {
     onMain { driver.reconcile() }
   }
 
+  /// `restart()` for a new React Native JavaScript context whose `start` config names `level`: a second `start`
+  /// is ignored ("already started"), so without this a reload would keep the first level. The change and the
+  /// restart run in one main-thread turn, so a session begun in between cannot keep the old level. The new
+  /// session, and every later one, masks at `level`; nothing else of the configuration changes. While dormant
+  /// nothing restarts and the level applies to the next session; before `start` there is no configuration and
+  /// nothing happens. Any thread.
+  static func restart(maskLevel level: TugboatConfig.MaskLevel) {
+    onMain {
+      driver.setMaskLevel(level)
+      restart()
+    }
+  }
+
+  /// The stored configuration's level (tests); main thread.
+  static var maskLevelForTesting: TugboatConfig.MaskLevel? {
+    driver.config?.maskLevel
+  }
+
   /// Returns Tugboat to dormant, as Flutter's `TugboatReplay.deactivate`.
   /// Coded events and network calls stop being recorded before this
   /// returns, on the calling thread; then the session ends on the main

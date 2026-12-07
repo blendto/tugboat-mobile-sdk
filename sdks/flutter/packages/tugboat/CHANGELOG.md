@@ -1,3 +1,83 @@
+## 0.12.20
+
+### Changed
+
+- `TugboatReplay.wrapApp` applies a walk's launch inputs itself in a debug or
+  profile build: it reads `TugboatLaunchOptions.fromPlatform()` once on Android
+  or iOS before capture mounts and merges them as `withDeviceFarmOverrides`
+  does (capture on, scene inventory, action context, a local collector URL).
+  An app that never called `withDeviceFarmOverrides` now reports a walk to the
+  walk's collector instead of production. Release builds are unchanged and
+  never read the launch inputs. New `TugboatReplayConfig.withLaunchOptions`
+  is the same merge for launch inputs already read.
+
+## 0.12.19
+
+### Changed
+
+- A tap, swipe, pan, zoom or scroll right after a navigation, before the new
+  route's capture lands (`route_change` arrives `transitionMs` plus the settle
+  delay later), had no `payload.position` (and no `endPosition` or `delta`),
+  because the position needed a frame of the new route. It is the pointer point
+  over the capture boundary, so it is now kept. `beforeFrame` stays absent
+  there; a viewer draws the position on the `afterFrame` or the route's
+  `route_change` frame. A gesture outside the boundary, or with no boundary
+  known, still has no position. Before any capture has landed there is no
+  position either, as in the engine. A contract change in captured evidence
+  (BLE-743, shared with the native engine). No fingerprint or route key change.
+
+## 0.12.18
+
+### Added
+
+- `CollectorHttpSink` honours `Retry-After` on a 429 or 503 (delta-seconds or
+  IMF-fixdate): that delivery lane (lifecycle, events or frames) does not send
+  again until the wait ends, measured on a monotonic clock. The wait is capped by
+  `TugboatCollectorConfig.maxRetryAfter` (default 60 s); once the session is
+  ending the lifecycle lane uses `maxEndingRetryAfter` (default 10 s), and a
+  longer lifecycle wait already running shrinks to it. Other lanes are
+  unaffected. A missing or unparseable value, or any other status, keeps the
+  flush-trigger pacing. The native engine and hosts already did this; the
+  Flutter sink lost it in the 0.11 sink rewrite. Contract change: a
+  rate-limited collector now receives fewer requests.
+- Teardown: `endSession` does not wait for a held lifecycle post. At dispose, a
+  `session_end` still queued behind a lifecycle wait gets one immediate
+  best-effort attempt that ignores the wait (as 0.12.15 sent it once); events
+  and frames on a waiting lane are dropped. A new session clears the waits.
+  `maxEndingRetryAfter` is clamped to `maxRetryAfter`. An ended session whose
+  sink is not disposed resends `session_end` at the ending cap while the
+  collector keeps answering `Retry-After`.
+
+## 0.12.17
+
+### Added
+
+- Exploration builds can record where in the app's code each tapped control and each scene
+  inventory entry was created (BLE-761). It is recorded only when the SDK is in exploration mode
+  (`emitSceneInventory`), Flutter tracks widget creation (`flutter run` does in debug and profile;
+  `flutter test` does) and the build passes
+  `--dart-define=TUGBOAT_CODE_ROOT=<absolute path to the app's lib/>/` (an absolute path, not just
+  `/`; a missing trailing slash is added). Then tap anchors, the collector's `targetAnchor` and
+  scene inventory entries carry `codeChain`: up to eight `Type@<path under lib/>:line:column`
+  entries, nearest first, for the control and its ancestors created under that directory. With the
+  define missing, exploration mode logs one line saying code chains need it. It reads the creation
+  locations from Flutter's public widget inspector, so no Flutter patch is needed. A release build
+  never records it: the SDK returns early in release mode and Flutter forces tracking off there.
+  `flutter build ios` and `flutter build ipa` do not track; an iOS exploration build should use
+  `flutter run` or a direct Xcode build. The chain holds app source paths and never user data, and
+  is never fingerprint, inventory hash or de-duplication input. `TugboatTargetAnchor` and
+  `TugboatSceneInventoryEntry` gain a `codeChain` field (default empty).
+
+## 0.12.16
+
+### Changed
+
+- The fingerprint schema is now `8` (`tugboatFingerprintSchemaVersion`; BLE-757). The React Native
+  path grammar ships under schema 8, and the number is shared by every toolkit. Flutter's own paths,
+  fingerprints and aliases do not change, so no schema 7 aliases are emitted. Events and the collector
+  record carry `fingerprintSchemaVersion: 8`, so Atlas corpora from this release are keyed under 8.
+- The package README gives the current structural fingerprint version as `8`.
+
 ## 0.12.15
 
 ### Changed

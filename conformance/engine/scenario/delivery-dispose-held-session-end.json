@@ -5,7 +5,7 @@
   "description": "engine.dispose while a session_end waits behind a lifecycle Retry-After wait (the 429 on session_start held the lane; the end drain finished and queued session_end behind it): dispose sends session_end once, immediately, ignoring the wait (BLE-754, Flutter 0.12.16). The attempt has no answer timer and is not retried, and what is still queued (session_start, events, frames) is reported and dropped as in delivery-engine-dispose. engineOnly: the Dart scenario runner has no engine.dispose step (C6).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
     "C6",

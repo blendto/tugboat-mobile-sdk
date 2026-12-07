@@ -95,6 +95,7 @@ extension TugboatExcludedSemanticsApi on AnchorResolver {
       boundsNorm: TugboatNormalizedBounds.fromRect(rect, rootRender.size),
       tier: 'interactive',
       visibleFraction: evidence.visibleFractionFor(control, rect),
+      codeChain: target.codeChain,
     );
   }
 

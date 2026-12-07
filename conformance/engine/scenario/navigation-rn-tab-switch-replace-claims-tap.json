@@ -5,7 +5,7 @@
  "description": "React Native tab switch (design note Q13, BLE-687): the tab navigator is a stack of its focused route, so switching tabs is a `replace` on that navigator, departing the old tab's route. The tab bar button's tap is anchored at the focused leaf, as on `main` today: anchoring it at its enclosing route (`Tabs`) so it keeps one fingerprint across tabs is the follow-up BLE-738 and is not done here. React Native's order is the pointer-up first and the navigation after it (the JavaScript `onPress` runs after the native up), inside the claim window: the replace claims the tap as delayed_likely, and the route_change names the replacement route path.",
  "contract": {
   "sessionSchemaVersion": 10,
-  "fingerprintSchemaVersion": 7
+  "fingerprintSchemaVersion": 8
  },
  "runners": [
   "cpp"
