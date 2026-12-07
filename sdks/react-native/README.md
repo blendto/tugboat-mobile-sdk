@@ -352,7 +352,7 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
   and a `SceneDelegate` that creates the window. Expo 54 needs this too.
 - **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
-- **Android:** needs `tugboat-android` 0.1.6 and `tugboat-okhttp` 0.1.2 from Maven Central,
+- **Android:** needs `tugboat-android` 0.1.7 and `tugboat-okhttp` 0.1.2 from Maven Central,
   which this version pins (see "Android"). At the time of writing neither is published there yet: both must be
   on Maven Central before this version is released to npm, or an Android build cannot resolve them.
 
@@ -564,6 +564,20 @@ keyboards, visible password). Web views, surfaces (video, camera, maps drawn int
 is `'allTextAndMedia'`, with one warning. After a reload the level of the newest `start` applies. The levels are defined in
 `docs/architecture/native-capture-contracts.md` ("Levels"). The mask lab runs at all three
 (`internal/docs/lab/rn-masks/`).
+
+## Result frames
+
+`Tugboat.start({ captureResultFrames: true })` (Android and iOS, default `false`) takes one more frame of
+what a tap's network calls rendered, such as an error message, a reply or a loaded list (BLE-782). A tap's
+after-frame is taken right after release, so anything that renders when a call returns is otherwise missing
+until the next tap. A `fetch` or `XMLHttpRequest` that starts within 1 s after a pointer release, before the
+next pointer-down, is caused by that interaction. Once the caused calls have been quiet for 300 ms, the SDK
+takes one frame with trigger `result`, and each caused `network_call` carries `relatedEventId` (the
+interaction) and `afterFrame` (the result frame). The next pointer-down, going to the background, or a call
+finishing more than 10 s after the release records the call with `relatedEventId` only. Turning it on is a
+contract change (a new frame trigger value, new `network_call` fields), so turn it on only once your collector
+accepts them. The rules are the session engine's (`core/session-engine/docs/stateful-engine.md`, "Result
+frames"), shared with Flutter's `captureResultFrames`.
 
 ## Building against the in-repo SDKs
 

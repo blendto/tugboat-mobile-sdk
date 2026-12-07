@@ -57,6 +57,15 @@ export interface TugboatConfig {
   captureFocusChanges?: boolean;
   captureSystemInput?: boolean;
   captureDiagnostics?: boolean;
+  /**
+   * Default false. Takes one more frame of what a tap's network calls rendered, such as an error message or a
+   * loaded list (BLE-782; Flutter's `captureResultFrames`). A call that starts within 1 s after a pointer
+   * release, before the next pointer-down, is caused by that interaction; once the caused calls have been quiet
+   * for 300 ms the SDK takes one frame with trigger `result`, and each caused `network_call` carries
+   * `relatedEventId` and `afterFrame`. A contract change when on (a new frame trigger, new `network_call`
+   * fields): turn it on only once the collector accepts them. Android and iOS.
+   */
+  captureResultFrames?: boolean;
   durableOutbox?: boolean;
   /**
    * Exploration mode (context-graph's walk): also send a scene inventory (the controls on screen, with

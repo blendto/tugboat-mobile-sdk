@@ -104,6 +104,7 @@ public final class TugboatRN: NSObject {
         maskLevel: maskLevel(config["maskLevel"]),
         captureFocusChanges: (config["captureFocusChanges"] as? Bool) ?? false,
         captureDiagnostics: (config["captureDiagnostics"] as? Bool) ?? false,
+        captureResultFrames: (config["captureResultFrames"] as? Bool) ?? false,
         // JavaScript names every screen with setScreen; no view controller is a route.
         trackHostingControllers: false,
         durableOutbox: (config["durableOutbox"] as? Bool) ?? false,

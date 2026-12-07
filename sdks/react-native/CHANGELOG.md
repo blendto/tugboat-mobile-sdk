@@ -18,6 +18,10 @@
   Native's own `fetch`). Limits: no error body for these calls, the call ends at the response headers, and
   a `fetch` reference captured before `Tugboat.start` is not recorded. No `URLProtocol`, no provider hook,
   no `URLSession` swizzle, and no `platforms/apple` change. `networkRoutes`, `networkUnmatchedRoutes` and `networkAllowHosts` apply to the wrapper. A library that wraps `fetch` before `Tugboat.start` hides Expo's mark, so nothing is recorded.
+- `captureResultFrames` (default `false`, Android and iOS; BLE-782): a `fetch` or `XMLHttpRequest` a tap caused
+  waits for one frame with trigger `result`, and its `network_call` carries `relatedEventId` and `afterFrame`.
+  Contract change only when turned on (a new frame trigger value, new `network_call` fields); the collector must
+  accept them first. Android now pins `tugboat-android` 0.1.7 (not on Maven Central yet).
 
 ## 0.0.16
 
