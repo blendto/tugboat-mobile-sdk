@@ -418,6 +418,8 @@ Both bounds cover frames waiting for upload: a flush takes one batch of up to
 | `maxPendingEvents` | `60` |
 | `maxPendingFrames` | `400` |
 | `maxPendingFrameBytes` | `8 MiB` |
+| `maxRetryAfter` | `60 seconds` |
+| `maxEndingRetryAfter` | `10 seconds` |
 
 A full batch triggers a flush; the periodic timer sends partial batches.
 Lifecycle backgrounding also asks the sink hub to flush, and session end drains
@@ -434,6 +436,20 @@ When it answers with an error status, one fresh batch is still tried, so a
 batch the collector keeps rejecting cannot hold every later event. Every
 collector request times out after 15 seconds; the request is then aborted, so
 its connection and body are released, and retried.
+
+A `429` or `503` that carries a parseable `Retry-After` (delta-seconds or an
+HTTP date) holds that delivery lane (lifecycle, events, or frames) until the
+wait ends; the other lanes keep sending. The wait is capped by `maxRetryAfter`,
+and by `maxEndingRetryAfter` (never above `maxRetryAfter`) for the lifecycle
+lane once the session is ending. A newer value replaces the older wait; a
+missing, zero, or unparseable value keeps the normal retry pacing. Held items
+stay queued and bounded as above, and a timer resumes the lane when the wait
+ends: a held `session_start` goes first, then events and frames, then
+`session_end`. `endSession` does not wait for a held lifecycle post. At
+dispose, a `session_end` still queued behind a lifecycle wait gets one
+immediate attempt that ignores the wait; it is not retried, and events and
+frames on a waiting lane are dropped. Starting a new session clears the waits,
+so its `session_start` posts at once.
 
 Bounded `capture_diagnostic` events describe delivery problems without image
 contents, payloads, or credentials: `collector_frame_upload` (frame upload

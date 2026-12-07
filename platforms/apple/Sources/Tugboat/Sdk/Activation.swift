@@ -225,6 +225,14 @@ final class ActivationDriver<Session: AnyObject> {
     return true
   }
 
+  /// The stored configuration names `level`, for sessions begun from now on (the running one keeps the level it
+  /// began with). Nothing when no configuration is stored. Does not reconcile.
+  func setMaskLevel(_ level: TugboatConfig.MaskLevel) {
+    guard var stored = config, stored.maskLevel != level else { return }
+    stored.maskLevel = level
+    storedConfig = stored
+  }
+
   /// Ends the session and forgets the configuration (`Tugboat.stop`;
   /// `stops` is what its `reset` returned). A configuration stored by a
   /// later `start` is kept.

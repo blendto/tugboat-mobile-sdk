@@ -84,7 +84,8 @@ android {
 
     namespace "com.tugboat.rnexample"
     defaultConfig {
-        applicationId "com.tugboat.rnexample"
+        // `-PappIdSuffix=.lab` installs next to another build of the example (device runs, BLE-780).
+        applicationId "com.tugboat.rnexample" + (project.findProperty("appIdSuffix") ?: "")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

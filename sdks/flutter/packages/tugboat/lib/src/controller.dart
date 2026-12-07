@@ -3652,6 +3652,13 @@ class TugboatReplayController extends ChangeNotifier {
         unavailableReason: 'boundary_unavailable',
       );
     }
+    // No frame and no earlier capture: no position, as in the engine, which
+    // learns the boundary rect only from a capture (BLE-743, BLE-753).
+    if (frameId == null && (_session?.frames.isEmpty ?? true)) {
+      return const TugboatCaptureCoordinate.unavailable(
+        unavailableReason: 'missing_frame',
+      );
+    }
     final frame = frameId == null ? null : _session?.frameById(frameId);
     final provenance = frameId == null ? null : _frameProvenance[frameId];
     if (frame != null &&

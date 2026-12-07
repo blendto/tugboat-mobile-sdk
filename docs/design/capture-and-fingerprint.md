@@ -221,6 +221,12 @@ Events may carry `beforeFrame`, `afterFrame`, `targetAnchor`,
 Schema-v2 production `interaction` and `route_change` collector records are
 flat facts-only shapes without inferred interaction results. `interaction`
 carries gesture facts under nested `payload` (omitted for `cancelled`).
+`payload.position` (and `endPosition` and `delta` for swipe, pan and zoom) is
+the pointer point divided by the capture boundary rect, so it does not need a
+frame: a gesture inside the route-settle window, before the new route's
+`route_change` frame lands, still has its position but no `beforeFrame`. A
+viewer draws that position on the `afterFrame` or the route's `route_change`
+frame, never on the previous route's frame.
 Route transition values live in `route_change` fields, not in a session-level
 route dictionary.
 

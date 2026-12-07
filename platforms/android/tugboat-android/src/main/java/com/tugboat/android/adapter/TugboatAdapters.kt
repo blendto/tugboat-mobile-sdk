@@ -2,6 +2,7 @@ package com.tugboat.android.adapter
 
 import android.app.Application
 import android.view.View
+import com.tugboat.android.MaskLevel
 import com.tugboat.android.Tugboat
 import com.tugboat.android.views.identity.ViewTags
 import com.tugboat.android.views.navigation.NavigationObservation
@@ -160,6 +161,19 @@ object TugboatAdapters {
     @JvmStatic
     fun reportNavigation(factsJson: String, seedsJson: String, focusedRoute: String?, routePathsJson: String?) {
         Tugboat.reportHostNavigation(factsJson, seedsJson, focusedRoute, routePathsJson)
+    }
+
+    /**
+     * [Tugboat.restart] for a new JavaScript context, whose `Tugboat.start` config names [maskLevel]: a second
+     * [Tugboat.start] is ignored ("already started"), so without this a reload keeps the first level, and a
+     * wider one asked for later would mask less than the app now says. The new session, and every later one,
+     * masks at [maskLevel]; nothing else of the config changes. While dormant nothing restarts, and the level
+     * applies to the next session. Any thread. Never throws.
+     */
+    @JvmStatic
+    fun restartWithMaskLevel(maskLevel: MaskLevel) {
+        Tugboat.setMaskLevel(maskLevel)
+        Tugboat.restart()
     }
 
     /** Forgets what [reportNavigation] kept (a new JavaScript context starts over). Any thread. */

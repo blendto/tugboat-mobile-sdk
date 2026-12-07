@@ -1,0 +1,638 @@
+{
+  "fixtureFormat": 1,
+  "kind": "engine.scenario",
+  "name": "interaction-route-settle-window-scroll",
+  "description": "BLE-743. A drag that becomes a scroll inside the route-settle window keeps payload.position from the capture boundary rect and has no beforeFrame; the scroll offsets are unchanged.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 8
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "configure": {
+      "host": {
+        "$preset": "default-host"
+      },
+      "interaction": {
+        "settleDelayMs": 300,
+        "claimWindowMs": 0
+      }
+    },
+    "steps": [
+      {
+        "send": {
+          "type": "session.start",
+          "at": {
+            "monoUs": 5000000,
+            "wallUs": 1781827200000000
+          },
+          "input": {
+            "viewport": {
+              "width": 412.0,
+              "height": 915.0
+            },
+            "platform": "android",
+            "sessionEpoch": 0,
+            "idSeed": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-80090238-d01c-4d21-98aa-f2cc9389094d",
+                "atMs": 0,
+                "type": "session_start",
+                "stream": "semantic",
+                "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-0",
+              "trigger": "initial",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5000000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-0",
+              "atMonoUs": 10000000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5000000
+          },
+          "input": {
+            "requestId": "capture-0",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-start",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-start",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-start",
+              "frame": {
+                "id": "frame-1",
+                "atMs": 0,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-start",
+                "masked": true,
+                "trigger": "initial",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-0"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "navigation",
+          "at": {
+            "monoUs": 5100000
+          },
+          "input": {
+            "kind": "push",
+            "navigatorId": "root",
+            "route": {
+              "instanceId": "a-a",
+              "name": "/a",
+              "type": "MaterialPageRoute<dynamic>",
+              "overlayKind": "page",
+              "transitionMs": 0
+            }
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.schedule",
+              "timerId": "navigation.timeout.1",
+              "atMonoUs": 10400000
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "navigation.deadline.1",
+              "atMonoUs": 5400000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5200000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "down",
+            "x": 100.0,
+            "y": 700.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5205000
+          },
+          "input": {
+            "scrollableId": "list",
+            "phase": "start",
+            "offset": 0.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0,
+            "anchor": {
+              "widgetType": "ListView",
+              "role": "scrollable",
+              "fingerprint": "fp-list",
+              "canonicalPath": "Scaffold/ListView"
+            }
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5210000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "move",
+            "x": 100.0,
+            "y": 690.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "input.pointer",
+          "at": {
+            "monoUs": 5220000
+          },
+          "input": {
+            "pointerId": 1,
+            "phase": "up",
+            "x": 100.0,
+            "y": 690.0,
+            "device": "touch"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "scroll",
+          "at": {
+            "monoUs": 5230000
+          },
+          "input": {
+            "scrollableId": "list",
+            "phase": "end",
+            "offset": 40.0,
+            "axis": "vertical",
+            "maxScrollExtent": 1000.0
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-1",
+              "trigger": "interaction",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5230000,
+              "context": {
+                "routeEpoch": 1,
+                "navigatorId": "nav-0",
+                "routeInstanceId": "route-0",
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-1",
+              "atMonoUs": 10230000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5270000
+          },
+          "input": {
+            "requestId": "capture-1",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-scroll",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-scroll",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-scroll",
+              "frame": {
+                "id": "frame-4",
+                "atMs": 270,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-scroll",
+                "masked": true,
+                "trigger": "interaction",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-97064b2f-2e98-4caf-8493-f07667766eb8",
+                "atMs": 200,
+                "type": "interaction",
+                "stream": "semantic",
+                "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
+                "targetAnchor": {
+                  "widgetType": "ListView",
+                  "role": "scrollable",
+                  "fingerprint": "fp-list",
+                  "canonicalPath": "Scaffold/ListView"
+                },
+                "afterFrame": "frame-4",
+                "data": {
+                  "interactionSchema": 2,
+                  "gesture": "scroll",
+                  "route": "/a",
+                  "targetFingerprint": "fp-list",
+                  "payload": {
+                    "position": {
+                      "xNorm": 0.24271844660194175,
+                      "yNorm": 0.7650273224043715
+                    },
+                    "startOffset": 0.0,
+                    "endOffset": 40.0
+                  }
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-1"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "timer.fired",
+          "at": {
+            "monoUs": 5400000
+          },
+          "input": {
+            "timerId": "navigation.deadline.1"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-2",
+              "trigger": "route",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5400000,
+              "context": {
+                "routeEpoch": 1,
+                "navigatorId": "nav-0",
+                "routeInstanceId": "route-0",
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-2",
+              "atMonoUs": 10400000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5450000
+          },
+          "input": {
+            "requestId": "capture-2",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-route",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-route",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-route",
+              "frame": {
+                "id": "frame-7",
+                "atMs": 450,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-route",
+                "masked": true,
+                "trigger": "route",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-16097887-13c4-4a27-892d-030eb6cba33f",
+                "atMs": 450,
+                "type": "route_change",
+                "stream": "evidence",
+                "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
+                "afterFrame": "frame-7",
+                "result": "navigated",
+                "data": {
+                  "route": "/a",
+                  "navigation": "route_push",
+                  "captureRequestId": "capture_request-6",
+                  "routeName": "/a",
+                  "routeType": "MaterialPageRoute<dynamic>",
+                  "routeNamed": true,
+                  "navigatorId": "nav-0",
+                  "routeInstanceId": "route-0",
+                  "stackRevision": 1,
+                  "overlayKind": "page",
+                  "visualObservationGeneration": 1,
+                  "navigationOrigin": "automatic_or_unknown",
+                  "routeStack": [
+                    {
+                      "routeInstanceId": "route-0",
+                      "route": "/a",
+                      "routeNamed": true,
+                      "overlayKind": "page",
+                      "navigatorId": "nav-0"
+                    }
+                  ]
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-2"
+            },
+            {
+              "type": "timer.cancel",
+              "timerId": "navigation.timeout.1"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "finalSnapshot": {
+      "schemaVersion": 10,
+      "session": {
+        "id": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
+        "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
+        "startedAt": "2026-06-19T00:00:00.000Z",
+        "platform": "android",
+        "viewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "width": 412.0,
+          "height": 915.0
+        },
+        "truncated": false,
+        "appInfo": {
+          "name": "Example App",
+          "version": "2.4.0",
+          "buildNumber": "240",
+          "installationId": "inst-0001",
+          "appId": "com.example.app",
+          "packageName": "com.example.app"
+        }
+      },
+      "frames": [
+        {
+          "id": "frame-1",
+          "atMs": 0,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-start",
+          "masked": true,
+          "trigger": "initial",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+        },
+        {
+          "id": "frame-4",
+          "atMs": 270,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-scroll",
+          "masked": true,
+          "trigger": "interaction",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+        },
+        {
+          "id": "frame-7",
+          "atMs": 450,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-route",
+          "masked": true,
+          "trigger": "route",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+        }
+      ],
+      "events": [
+        {
+          "id": "event-80090238-d01c-4d21-98aa-f2cc9389094d",
+          "atMs": 0,
+          "type": "session_start",
+          "stream": "semantic",
+          "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b"
+        },
+        {
+          "id": "event-97064b2f-2e98-4caf-8493-f07667766eb8",
+          "atMs": 200,
+          "type": "interaction",
+          "stream": "semantic",
+          "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
+          "targetAnchor": {
+            "widgetType": "ListView",
+            "role": "scrollable",
+            "fingerprint": "fp-list",
+            "canonicalPath": "Scaffold/ListView"
+          },
+          "afterFrame": "frame-4",
+          "data": {
+            "interactionSchema": 2,
+            "gesture": "scroll",
+            "route": "/a",
+            "targetFingerprint": "fp-list",
+            "payload": {
+              "position": {
+                "xNorm": 0.24271844660194175,
+                "yNorm": 0.7650273224043715
+              },
+              "startOffset": 0.0,
+              "endOffset": 40.0
+            }
+          }
+        },
+        {
+          "id": "event-16097887-13c4-4a27-892d-030eb6cba33f",
+          "atMs": 450,
+          "type": "route_change",
+          "stream": "evidence",
+          "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
+          "afterFrame": "frame-7",
+          "result": "navigated",
+          "data": {
+            "route": "/a",
+            "navigation": "route_push",
+            "captureRequestId": "capture_request-6",
+            "routeName": "/a",
+            "routeType": "MaterialPageRoute<dynamic>",
+            "routeNamed": true,
+            "navigatorId": "nav-0",
+            "routeInstanceId": "route-0",
+            "stackRevision": 1,
+            "overlayKind": "page",
+            "visualObservationGeneration": 1,
+            "navigationOrigin": "automatic_or_unknown",
+            "routeStack": [
+              {
+                "routeInstanceId": "route-0",
+                "route": "/a",
+                "routeNamed": true,
+                "overlayKind": "page",
+                "navigatorId": "nav-0"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

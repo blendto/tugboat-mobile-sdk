@@ -382,9 +382,13 @@ per pointer gesture from the facts above, with Dart's controller rules:
 - **Positions.** The before-frame is the latest frame when it is compatible
   with the pointer-down's context (route epoch, route, navigator, route
   instance, boundary generation). Positions are normalised against that
-  frame's `boundaryRect` (or the observed boundary). Without an observed
-  boundary, a frame of the current boundary generation, or outside the
-  boundary, the interaction has no positions. `cancelled` has no payload.
+  frame's `boundaryRect` (or the observed boundary). When the latest frame is
+  not of the pointer-down's surface, or there is none (the route-settle window
+  after a navigation: `route_change` lands `transitionMs` plus the settle delay
+  later), positions are normalised against the observed boundary rect instead,
+  and `beforeFrame` stays absent (BLE-743). Without an observed boundary, with a
+  frame of another boundary generation, or outside the boundary, the
+  interaction has no positions. `cancelled` has no payload.
 - **Teardown.** `paused`, `hidden`, `detached`, `session.end`, and a
   replacing `session.start` cancel settles and outstanding captures,
   abandon pending pointers (a tap becomes `cancelled`; swipe, scroll, pan,

@@ -1,0 +1,100 @@
+[
+  {
+    "n": 1,
+    "step": "level lab at sensitiveInputsOnly",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "yellow": "present",
+      "text": "present",
+      "image": "present",
+      "plain": "present",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 5649,
+      "yellow": 5397,
+      "text": 5362,
+      "image": 5883,
+      "plain": 5304,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-7",
+    "session": "session-1e690604-7657-4dae-983e-85fa907f0653",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  },
+  {
+    "n": 2,
+    "step": "level lab at sensitiveInputsOnly: fail closed, a mark expected and no native view",
+    "ok": true,
+    "expect": {
+      "cyan": "absent",
+      "yellow": "absent",
+      "text": "absent",
+      "image": "absent",
+      "plain": "absent",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 0,
+      "yellow": 0,
+      "text": 0,
+      "image": 0,
+      "plain": 0,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-10",
+    "session": "session-1e690604-7657-4dae-983e-85fa907f0653",
+    "coverageMode": "wholeHost",
+    "coverageReasons": [
+      "walkExhausted"
+    ],
+    "problems": []
+  },
+  {
+    "n": 3,
+    "step": "level lab at sensitiveInputsOnly: mark released",
+    "ok": true,
+    "expect": {
+      "cyan": "present",
+      "yellow": "present",
+      "text": "present",
+      "image": "present",
+      "plain": "present",
+      "secure": "absent",
+      "email": "absent",
+      "phone": "absent",
+      "mark": "absent"
+    },
+    "counts": {
+      "cyan": 5649,
+      "yellow": 5397,
+      "text": 5362,
+      "image": 5883,
+      "plain": 5304,
+      "secure": 0,
+      "email": 0,
+      "phone": 0,
+      "mark": 0
+    },
+    "frame": "frame-13",
+    "session": "session-1e690604-7657-4dae-983e-85fa907f0653",
+    "coverageMode": "precise",
+    "coverageReasons": [],
+    "problems": []
+  }
+]

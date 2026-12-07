@@ -206,7 +206,15 @@ void test_coordinate_and_payload() {
   frame.context.boundary = BoundaryRect{0, 100, 400, 800};
   RequestContext context;
   context.boundary = BoundaryRect{0, 0, 10, 10};
-  CHECK(!sample_coordinate({10, 10}, nullptr, context).available);
+  // BLE-743: no surface-compatible frame still places the pointer in the
+  // engine's boundary rect; without a rect, or outside it, there is no position.
+  const CaptureCoordinate boundary_only =
+      sample_coordinate({5, 2.5}, nullptr, context);
+  CHECK(boundary_only.available);
+  CHECK(boundary_only.normalized_x == 0.5 && boundary_only.normalized_y == 0.25);
+  CHECK(!sample_coordinate({10.5, 5}, nullptr, context).available);
+  RequestContext no_boundary;
+  CHECK(!sample_coordinate({5, 5}, nullptr, no_boundary).available);
   CHECK(!sample_coordinate({10, 50}, &frame, context).available);  // outside
   // The frame's own boundary wins over the observed one.
   CHECK(sample_coordinate({400, 900}, &frame, context).available);

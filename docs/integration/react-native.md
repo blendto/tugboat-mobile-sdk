@@ -11,19 +11,22 @@ This guide gets an app from install to a verified session. The package
 [README](../../sdks/react-native/README.md) is the reference for every option
 and known gap.
 
-**Versions.** npm has `0.0.11`. This guide is written for `0.0.14`, which is
+**Versions.** npm has `0.0.11`. This guide is written for `0.0.16`, which is
 not published yet. What is missing from `0.0.11` is marked *(0.0.12 or
 later)*. Check what is current in the
 [compatibility table](../releases/compatibility.md).
 
 ## Requirements
 
-- React Native 0.88 or later, New Architecture (the only one 0.88 has).
+- React Native 0.81 or later, New Architecture (the only one from 0.82 on; on 0.81
+  keep `newArchEnabled` on).
 - Android: `minSdk` 24.
 - iOS: 15.1 or later.
-- Expo: SDK 58 or later, in a development build. Expo Go cannot load the
+- Expo: SDK 54 or later, in a development build. Expo Go cannot load the
   package.
 - A collector URL and API key ([collector.md](collector.md)).
+- On React Native 0.81 with Xcode 27 / iOS 27, see "React Native 0.81 and Xcode 27" in the
+  package README (`fmt` pod flag, UIScene lifecycle, `react-native-screens` version).
 
 ## 1. Install
 
@@ -100,7 +103,20 @@ innermost. See the README, "Expo".
 Screenshots are masked **before** they leave native code. React Native text,
 text inputs (a `secureTextEntry` field included) and images are masked by
 default (`allTextAndMedia`), with nothing to set *(0.0.14 classifies them by view
-type on Android)*. There is no way to reveal them.
+type on Android)*. To see more of the screen in replays, set `maskLevel` *(0.0.15, Android and iOS)*:
+
+```ts
+Tugboat.start({ /* ... */ maskLevel: 'allText' });
+```
+
+- `'allTextAndMedia'` (default): all text, every input, images.
+- `'allText'`: all text and every input. Images stay visible.
+- `'sensitiveInputsOnly'`: only secure inputs (`secureTextEntry`, email and phone
+  keyboards, visible password). Other text and images stay visible.
+
+At every level web views, video and other surfaces the SDK cannot see into,
+`<Tugboat.Sensitive>` marks and the fail-closed rules below stay masked. Any other
+value falls back to `'allTextAndMedia'` with a warning.
 
 Wrap anything that must never be recorded, whatever its type, in
 `<Tugboat.Sensitive>`:
@@ -118,7 +134,7 @@ Wrap anything that must never be recorded, whatever its type, in
   React root view until it goes away.
 - A `<Modal>` or a portal rendered inside it is a different native tree *(0.0.14)*:
   wrap the modal's content in its own `<Tugboat.Sensitive>`.
-- Masks are verified on React Native 0.88 only *(0.0.14)*. On another version the
+- Masks are verified on React Native 0.81 and 0.88 *(0.0.14)*. On another version the
   app view is masked whole, and the SDK warns once.
 
 The privacy model is in
@@ -190,6 +206,27 @@ data.
 
 `await Tugboat.health()` *(0.0.14)* returns `{ pending, accepted, dropped }`,
 the collector sink's counters for the whole process. It sends nothing.
+
+### Exploration runs *(0.0.16 or later, Android only)*
+
+Context Graph's exploration walk needs a scene inventory (the controls on screen, with
+surface, viewport and scroll metadata). `emitSceneInventory: true` turns it on and
+`explorationRunId` names the run. iOS ignores both for now.
+
+An automation run can also switch this on from the launch intent, with
+`deviceFarmOverrides` (default `false`). Set it from the build, never `true` in a
+release build:
+
+```ts
+Tugboat.start({ /* ... */ deviceFarmOverrides: __DEV__ });
+```
+
+Why: with the option on, any app or `adb` command that can start your launcher activity
+can pass `--ez tugboat_emit_scene_inventory true` and force capture on. The collector URL
+extra is already limited to debuggable builds and local `http` hosts; `enabled` is not.
+The extras are `tugboat_emit_scene_inventory`, `tugboat_accept_action_context` (`1`,
+`true` or `yes`), `tugboat_automation_run_id` (logged only) and `tugboat_collector_base_url`.
+See the package README, "Exploration mode (Android)".
 
 ## 8. Verify
 

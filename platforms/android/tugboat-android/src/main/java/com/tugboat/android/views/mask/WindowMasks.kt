@@ -5,9 +5,12 @@ import android.view.TextureView
 import android.view.View
 import android.view.Window
 import android.webkit.WebView
+import android.text.InputType
+import android.text.method.PasswordTransformationMethod
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.VideoView
+import com.tugboat.android.MaskLevel
 import com.tugboat.android.toolkit.MaskCoverageReason
 import com.tugboat.android.views.AdapterGuard
 
@@ -57,8 +60,8 @@ internal data class WindowMaskResult(
 }
 
 /**
- * Mask geometry for a window under `allTextAndMedia` (native SDK note 2.1,
- * Views row). Runs on the main thread inside `capture-runtime`'s mask
+ * Mask geometry for a window at a [MaskLevel] (native SDK note 2.1,
+ * Views row; the rules below are `allTextAndMedia`, and [sourceOf] says what a narrower level drops). Runs on the main thread inside `capture-runtime`'s mask
  * supplier, immediately before the pixel copy, so the masks describe the
  * frame being copied.
  *
@@ -82,21 +85,21 @@ internal data class WindowMaskResult(
  *   region or View is asked for masks of a frame in motion.
  */
 internal object WindowMasks {
-    fun compute(window: Window): WindowMaskResult =
+    fun compute(window: Window, level: MaskLevel = MaskLevel.AllTextAndMedia): WindowMaskResult =
         AdapterGuard.run("mask computation", WindowMaskResult.wholeFrame(MaskCoverageReason.WalkExhausted)) {
             val decor = window.peekDecorView()
             if (decor == null || !decor.isAttachedToWindow) {
                 WindowMaskResult.wholeFrame(MaskCoverageReason.NoDecor)
             } else {
-                compute(decor)
+                compute(decor, level)
             }
         }
 
-    fun compute(decor: View): WindowMaskResult =
+    fun compute(decor: View, level: MaskLevel = MaskLevel.AllTextAndMedia): WindowMaskResult =
         AdapterGuard.run("mask computation", WindowMaskResult.wholeFrame(MaskCoverageReason.WalkExhausted)) {
             if (decor.width <= 0 || decor.height <= 0) return@run WindowMaskResult.wholeFrame(MaskCoverageReason.NoWindowSize)
             if (AnimationProbe.isAnimating(decor)) return@run WindowMaskResult.wholeFrame(MaskCoverageReason.Animating)
-            val walk = MaskWalk(decor)
+            val walk = MaskWalk(decor, level)
             walk.collect(decor)
             val wholeFrame = walk.wholeFrameReason
             if (wholeFrame != null) {
@@ -106,14 +109,47 @@ internal object WindowMasks {
             }
         }
 
-    /** The reason [view] is masked as a View, or null when it is not. Region hosts are asked first ([MaskWalk]). */
-    fun sourceOf(view: View): MaskSource? =
+    /**
+     * The reason [view] is masked as a View at [level], or null when it is not. Region hosts are asked first
+     * ([MaskWalk]). Content the SDK cannot see into is [MaskSource.FailClosed] at every level.
+     */
+    fun sourceOf(view: View, level: MaskLevel = MaskLevel.AllTextAndMedia): MaskSource? =
         when (view) {
             is WebView, is SurfaceView, is TextureView -> MaskSource.FailClosed
-            is TextView -> MaskSource.Text
-            is ImageView, is VideoView -> MaskSource.Media
+            is TextView -> if (masksText(view, level)) MaskSource.Text else null
+            is ImageView, is VideoView -> if (level == MaskLevel.AllTextAndMedia) MaskSource.Media else null
             else -> if (isComposeContent(view)) MaskSource.FailClosed else null
         }
+
+    /** Whether a text-drawing [view] (a `TextView`, or a host's text view) is masked at [level]. */
+    fun masksText(view: View, level: MaskLevel): Boolean =
+        when (level) {
+            MaskLevel.AllTextAndMedia, MaskLevel.AllText -> true
+            MaskLevel.SensitiveInputsOnly -> isSecureInput(view)
+        }
+
+    /**
+     * A secure input (native capture contracts, "Levels"): an editable text field that obscures its value
+     * (a password transformation, or a password input type), or whose input type is email address, phone
+     * number or visible password. A label never is, whatever its input type says.
+     */
+    fun isSecureInput(view: View): Boolean {
+        if (view !is TextView || !view.onCheckIsTextEditor()) return false
+        if (view.transformationMethod is PasswordTransformationMethod) return true
+        val type = view.inputType
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        return when (type and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_PHONE -> true
+            InputType.TYPE_CLASS_TEXT ->
+                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                    variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+    }
 
     /** What a fail-closed View contributes to the coverage report. */
     fun failClosedReason(view: View): MaskCoverageReason? =

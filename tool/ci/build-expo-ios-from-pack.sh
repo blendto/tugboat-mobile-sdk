@@ -9,6 +9,8 @@
 #   bash tool/ci/build-expo-ios-from-pack.sh
 #
 # Set KEEP=1 to keep the scratch app. EXPO_SDK overrides the template dist-tag (default 58).
+# For SDK 54 (the supported minimum, BLE-776) set EXPO_SDK=54 LEGACY_PEER_DEPS=1: the peer
+# dependency is still react-native >=0.88. SDK 54 uses precompiled React Native.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,7 +29,7 @@ cd "$work"
 CI=1 npx --yes create-expo-app@5.0.0 Consumer --template "expo-template-default@sdk-$sdk" --no-install
 cd Consumer
 npm install --no-audit --no-fund
-npm install --no-audit --no-fund "$tarball"
+npm install --no-audit --no-fund ${LEGACY_PEER_DEPS:+--legacy-peer-deps} "$tarball"
 echo "::endgroup::"
 
 test -d node_modules/@tugboat-ai/react-native/ios/vendor/host || {
@@ -78,6 +80,23 @@ echo "::endgroup::"
 echo "::group::expo prebuild --platform ios --clean"
 npx expo prebuild --platform ios --clean --no-install
 cd ios
+# SDK 54 pods such as SDWebImage still declare iOS 9.0, which Xcode 27 rejects (supported
+# range 15.0 and up). A stock app needs this in its Podfile post_install; later SDKs do not.
+if [[ "$sdk" == 54 ]]; then
+  node -e '
+const fs = require("fs");
+const src = fs.readFileSync("Podfile", "utf8");
+const call = /react_native_post_install\([\s\S]*?\n\s*\)/;
+if (!call.test(src)) { console.error("::error::The Podfile has no react_native_post_install call."); process.exit(1); }
+const fix = (m) => m + `
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |c|
+        c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.1" if c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"].to_f < 15.0
+      end
+    end`;
+fs.writeFileSync("Podfile", src.replace(call, fix));
+'
+fi
 pod install
 echo "::endgroup::"
 
