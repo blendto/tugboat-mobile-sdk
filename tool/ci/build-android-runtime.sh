@@ -4,7 +4,7 @@
 #                   native host modules (tugboat-android, tugboat-sample,
 #                   tugboat-compose, tugboat-okhttp).
 #   --runtime-only  only what the Flutter SDK uses: capture-runtime, its
-#                   test module and `:sample`. Used for `device-report` PRs.
+#                   test module and `:sample`. Used on pull requests.
 set -euo pipefail
 runtime_only=0
 case "${1:-}" in

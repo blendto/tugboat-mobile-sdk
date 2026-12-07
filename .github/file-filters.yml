@@ -1,0 +1,52 @@
+# Which areas of the repo a pull request touches (BLE-788).
+#
+# Read by tool/ci/detect-changes.py in the `changes` job of ci.yml, which
+# turns these areas into the flags every CI job runs on. Workflows have no
+# `paths:` lists of their own; add a path here instead.
+#
+# Fail open:
+#   - A changed file that matches none of the patterns below runs everything.
+#   - A change under `ci` (workflows, this file, CI scripts) runs everything.
+#   - A change under `core` or `conformance` runs every platform.
+#   - `docs` runs nothing by itself: it exists so that documentation does not
+#     fail open.
+#
+# Patterns: `**` matches across folders, `*` within one folder name.
+# A file may match several areas.
+
+ci:
+  - ".github/**"
+  - "tool/ci/**"
+
+core:
+  - "core/**"
+
+conformance:
+  - "conformance/**"
+
+android:
+  - "platforms/android/**"
+
+ios:
+  - "platforms/apple/**"
+  - "Package.swift"
+  - "*.podspec"
+
+flutter:
+  - "sdks/flutter/**"
+  - "pubspec.yaml"
+  - "pubspec.lock"
+  - "analysis_options.yaml"
+
+rn:
+  - "sdks/react-native/**"
+
+docs:
+  - "docs/**"
+  - "internal/docs/**"
+  - "skills/**"
+  - ".agents/**"
+  - ".opencode/**"
+  - "**/*.md"
+  - "LICENSE"
+  - ".gitignore"

@@ -1,37 +1,14 @@
 # Lint TugboatCaptureRuntime.podspec (needs Xcode).
 name: Apple runtime
 
-# Quick tier: runs on every push to a pull request and every push to main
-# that changes the files it checks (see README.md in this folder).
+# Quick tier: ci.yml calls it on pull requests and pushes to main when its
+# areas in .github/file-filters.yml change (see README.md in this folder).
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "TugboatCaptureRuntime.podspec"
-      - "Package.swift"
-      - "platforms/apple/**"
-      - "core/image-processing/**"
-      - "tool/ci/lint-apple-runtime.sh"
-      - ".github/workflows/apple-runtime.yml"
-  push:
-    branches: [main]
-    paths:
-      - "TugboatCaptureRuntime.podspec"
-      - "Package.swift"
-      - "platforms/apple/**"
-      - "core/image-processing/**"
-      - "tool/ci/lint-apple-runtime.sh"
-      - ".github/workflows/apple-runtime.yml"
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
-
-# One run per PR: a new push cancels the previous run. Every push to main
-# gets its own group (by commit), so main runs are never cancelled or
-# superseded, and each merge saves its caches.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pod-lib-lint:

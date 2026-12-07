@@ -9,24 +9,13 @@
 # iOS builds are in react-native-ios.yml.
 name: React Native Android
 
+# Called by ci.yml, which decides when it runs (.github/file-filters.yml).
 on:
-  pull_request:
-    paths:
-      - 'sdks/react-native/**'
-      - 'platforms/android/**'
-      - 'core/session-engine/**'
-      - 'core/image-processing/**'
-      - 'tool/ci/build-react-native-android-from-pack.sh'
-      - 'tool/ci/build-expo-android-from-pack.sh'
-      - '.github/workflows/react-native-android.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   sdks:

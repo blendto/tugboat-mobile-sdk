@@ -3,37 +3,22 @@ name: Android runtime device tests
 # Runs :capture-runtime-test:connectedAndroidTest (lifecycle and window
 # capture) on emulators: API 26 is the window-capture floor and uses the
 # two-animation-frame wait; API 34 uses the frame-commit callback.
-# Nightly and on demand it also runs :tugboat-android:connectedAndroidTest: the
-# real session engine through JNI, including the collector contract test
-# (session_start body, frameMetadata backends). Pull requests labelled
-# `device-report` (every push while the label is on) run only
-# :capture-runtime-test, the part the Flutter SDK uses. See
-# .github/workflows/README.md.
+# Nightly, on demand and on pushes to main it also runs
+# :tugboat-android:connectedAndroidTest: the real session engine through JNI,
+# including the collector contract test (session_start body, frameMetadata
+# backends). Pull requests run only :capture-runtime-test, the part the
+# Flutter SDK uses. ci.yml calls it on pull requests that touch the Android
+# area (.github/file-filters.yml). See .github/workflows/README.md.
 on:
   workflow_call:
   workflow_dispatch:
-  # Pull requests labelled `device-report`: every push while the label is on.
-  pull_request:
-    types: [labeled, synchronize, reopened]
 
 permissions:
   contents: read
 
-# A new push to a labelled PR cancels its running tests. Adding some other
-# label gets a group of its own, so it never cancels a run in progress.
-concurrency:
-  group: >-
-    android-runtime-device-${{
-      (github.event.action == 'labeled' && github.event.label.name != 'device-report')
-      && github.run_id
-      || github.event.pull_request.number || github.sha
-    }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   connected:
     name: Instrumented tests (API ${{ matrix.api-level }})
-    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'device-report') && (github.event.action != 'labeled' || github.event.label.name == 'device-report'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
