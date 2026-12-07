@@ -56,6 +56,8 @@ jobs:
       rn: ${{ steps.detect.outputs.rn }}
       ci: ${{ steps.detect.outputs.ci }}
       device_platforms: ${{ steps.detect.outputs.device_platforms }}
+      e2e_platforms: ${{ steps.detect.outputs.e2e_platforms }}
+      e2e_sdks: ${{ steps.detect.outputs.e2e_sdks }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -148,6 +150,12 @@ jobs:
     if: needs.changes.outputs.rn == 'true' || needs.changes.outputs.ios == 'true'
     uses: ./.github/workflows/react-native-ios.yml
 
+  e2e-verifier:
+    name: End-to-end verifier
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true' || needs.changes.outputs.rn == 'true'
+    uses: ./.github/workflows/e2e-verifier.yml
+
   # Device tier: emulators, simulators and the native runtime builds.
   # Pull requests run the parts the Flutter SDK uses (see each workflow);
   # nightly and manual runs of those workflows run them in full.
@@ -184,6 +192,18 @@ jobs:
       contents: read
       pull-requests: write
 
+  # Every SDK's sample app driven by its Maestro flow on one Android emulator
+  # and one iOS simulator, with the local collector's output checked.
+  device-e2e:
+    name: Device end-to-end
+    needs: changes
+    if: needs.changes.outputs.e2e_platforms != '' && needs.changes.outputs.e2e_sdks != ''
+    uses: ./.github/workflows/device-e2e.yml
+    with:
+      platforms: ${{ needs.changes.outputs.e2e_platforms }}
+      sdks: ${{ needs.changes.outputs.e2e_sdks }}
+      ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
   gate:
     name: CI gate
     if: always()
@@ -196,10 +216,12 @@ jobs:
       - android-unit
       - rn-android
       - rn-ios
+      - e2e-verifier
       - android-runtime
       - android-runtime-device
       - apple-host
       - device-suite
+      - device-e2e
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

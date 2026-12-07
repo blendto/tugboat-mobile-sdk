@@ -34,12 +34,14 @@ ios:
 
 flutter:
   - "sdks/flutter/**"
+  - "tool/dev/capture-collector/**"
   - "pubspec.yaml"
   - "pubspec.lock"
   - "analysis_options.yaml"
 
 rn:
   - "sdks/react-native/**"
+  - "tool/dev/capture-collector/**"
 
 docs:
   - "docs/**"

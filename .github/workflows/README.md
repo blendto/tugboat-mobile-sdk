@@ -43,6 +43,7 @@ When a workflow starts reading files outside its areas, add them to
 | `apple-runtime.yml` | `ios` | `pod lib lint` of TugboatCaptureRuntime |
 | `android-sdk-unit-tests.yml` | `android` | `:tugboat-android:testDebugUnitTest` (JVM unit tests, Robolectric; BLE-758) |
 | `react-native-android.yml` | `rn`, `android` | Bare RN 0.81 and Expo 54 Android apps from the packed tarball |
+| `e2e-verifier.yml` | `flutter`, `rn` | Unit tests of the end-to-end collector verifier against its fixtures (Ubuntu, seconds) |
 | `react-native-ios.yml` | `rn`, `ios` | Bare and Expo iOS simulator builds from the packed tarball, Swift route fixture, JS tests, RN Android unit tests |
 
 **Device tier.** Emulators, simulators and native runtime builds. On pull
@@ -54,23 +55,19 @@ nightly they run in full.
 | `device-suite.yml` | Android: `android`, `flutter`. iOS: `ios`, `flutter` | The Flutter example on an Android emulator and an iOS simulator: feature checklist and capture benchmarks. The report is posted as a PR comment when both platforms ran | Same (nightly: Android only) |
 | `android-runtime.yml` | `android`, `flutter` | `build-android-runtime.sh --runtime-only`: capture-runtime tests, capture-runtime-test unit tests and androidTest APK, release AAR, local Maven publish, `:sample:assembleDebug`; API dump; plugin compiled against the pinned and the in-repo runtime | Also `tugboat-android`, `tugboat-sample`, `tugboat-compose` and `tugboat-okhttp`, published adapters, AAR sizes |
 | `android-runtime-device.yml` | `android` | `:capture-runtime-test` instrumented tests on API 26 and 34 emulators | Also `:tugboat-android` instrumented tests |
+| `device-e2e.yml` | Platforms: `android`, `ios`, or both for an SDK change. SDKs: `flutter`, `rn`, or both for a platform change | Every SDK's sample app driven by its Maestro flow, with the local collector's output checked. One build job per SDK and OS; one test job per OS boots one emulator or simulator and runs each SDK's suite in turn, each with its own time limit and result (`tool/ci/run-device-e2e.sh`) | Same (nightly: Android only) |
 | `apple-host.yml` | `ios` | `TugboatCaptureRuntimeTests` on an iOS simulator | Also `swift build --target Tugboat`, every other test target, the SwiftUI sample build and its XCUITests, and TugboatAlamofire |
 
 If the iOS simulator jobs make pull requests too slow, move them back behind
 the `device-report` label in `ci.yml`.
 
 **Full tier: daily.** `nightly.yml` runs at 02:00 UTC on `main`, Android only
-for now: `device-suite.yml` (Android), `android-runtime.yml` and
+for now: `device-suite.yml` (Android), `device-e2e.yml` (Android), `android-runtime.yml` and
 `android-runtime-device.yml`, all in full.
 
 `device-suite.yml`, `android-runtime.yml` and `android-runtime-device.yml`
 can also be called from other workflows (see the comment at the top of
 `device-suite.yml` for the permissions a caller must grant).
-
-Not yet behind `ci.yml`: `react-native-e2e.yml` and `flutter-e2e.yml` (the
-Maestro end-to-end flows, on the `device-report` label, on demand and
-nightly) and `e2e-verifier.yml` (their verifier's unit tests, on its own
-paths). They move into `ci.yml` with the device end-to-end job (BLE-788).
 
 Release tags run their own publish workflows (`publish*.yml`), outside
 `ci.yml`.

@@ -2,24 +2,14 @@
 # fixtures. Python only, so it runs on Ubuntu in seconds instead of inside a macOS React Native job.
 name: End-to-end verifier
 
+# Called by ci.yml when the `flutter` or `rn` area of .github/file-filters.yml changes (that includes the
+# local collector); the verifier and its fixtures are under tool/ci, which runs everything.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'tool/ci/verify-collector-run.py'
-      - 'tool/ci/test_verify_collector_run.py'
-      - 'tool/ci/fixtures/collector-run*/**'
-      - 'tool/ci/run-rn-e2e.sh'
-      - 'tool/dev/capture-collector/**'
-      - '.github/workflows/e2e-verifier.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:

@@ -34,7 +34,7 @@ and it can be run by hand from the Actions tab.
 
 A Maestro flow drives the example on an Android emulator and an iOS simulator
 and checks what the SDK sent to a local collector: see `e2e/README.md`
-(`.github/workflows/flutter-e2e.yml`).
+(`.github/workflows/device-e2e.yml`).
 
 The example always builds against the native runtimes in this repo, not the
 published ones. iOS compiles `TugboatCaptureRuntime` from source through the

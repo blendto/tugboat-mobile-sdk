@@ -48,12 +48,14 @@ profile has its own test and a fixture (`python3 tool/ci/test_verify_collector_r
 
 ## In CI
 
-`.github/workflows/flutter-e2e.yml`: a build job per OS (`tool/ci/build-flutter-e2e-app.sh`: a release APK for
-x86_64, a debug simulator `.app` because Flutter has no release build for the simulator; both from the in-repo
-SDK and runtimes, like the device suite) uploads the app; a test job downloads it, installs the pinned Maestro
-(`tool/ci/install-maestro.sh`) and runs `tool/ci/run-flutter-e2e.sh`, a thin wrapper over
-`tool/ci/run-rn-e2e.sh`. Start it from the Actions tab, by labelling a PR `device-report`, or nightly
-(Android). Each test job uploads `flutter-e2e-<os>`: `collector/requests.jsonl` and `frames/`,
+`.github/workflows/device-e2e.yml`, shared with the React Native example: a build job per SDK and OS
+(`tool/ci/build-flutter-e2e-app.sh`: a release APK for x86_64, a debug simulator `.app` because Flutter has no
+release build for the simulator; both from the in-repo SDK and runtimes, like the device suite) uploads the
+app; one test job per OS downloads every SDK's app, installs the pinned Maestro (`tool/ci/install-maestro.sh`)
+and runs each SDK's suite in turn (`tool/ci/run-device-e2e.sh`, which calls `tool/ci/run-flutter-e2e.sh`, a
+thin wrapper over `tool/ci/run-rn-e2e.sh`). `ci.yml` runs it on pull requests that touch the Flutter SDK, the
+native platforms or the engine, and on pushes to main; also nightly (Android) and from the Actions tab. Each
+test job uploads `e2e-<os>`, with `flutter/` holding `collector/requests.jsonl` and `frames/`,
 `maestro-report.xml`, `maestro/` (screenshots and Maestro's logs), `maestro.log`, `verify.txt`.
 
 ## Locally
