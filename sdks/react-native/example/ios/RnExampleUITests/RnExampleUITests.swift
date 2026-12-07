@@ -189,6 +189,12 @@ final class RnExampleUITests: XCTestCase {
       XCTFail("no Like row on screen")
       return
     }
+    // A row that never held still for three checks is still scrolling: a tap now would land as a scroll
+    // (the flake this wait is for), so fail the step rather than tap it.
+    guard still >= 3 else {
+      XCTFail("the Like row did not stop moving within 15 s")
+      return
+    }
     target.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
   }
 
