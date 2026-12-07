@@ -157,6 +157,8 @@ class _ScheduledCapture {
         return 6;
       case TugboatFrameTrigger.route:
         return 5;
+      case TugboatFrameTrigger.result:
+        return 5; // BLE-782: as a route capture
       case TugboatFrameTrigger.lifecycle:
         return 4;
       case TugboatFrameTrigger.tap:
@@ -1098,7 +1100,7 @@ class TugboatReplayController extends ChangeNotifier {
        _initialUserId = initialUserId,
        _initialUserIdOverride = initialUserIdOverride {
     _evidence = TugboatEvidenceRecorder(
-      appendEvidence: (event) => _addEvent(event, attachActionContext: false),
+      appendEvidence: _appendEvidence,
       nextEventId: generateTugboatCaptureId,
       nowMs: () => atMs,
     );
@@ -1759,6 +1761,7 @@ class TugboatReplayController extends ChangeNotifier {
     );
     _clearScrollCompletionState();
     _flushPendingInputObservations();
+    _flushResultFrames();
     _captureLifecycleActive = false;
 
     _addEvent(
@@ -1797,6 +1800,7 @@ class TugboatReplayController extends ChangeNotifier {
     _abandonAllPendingPointers(gestureFinal: 'session_end');
     _clearReleasedInteractions(reason: InteractionRejectionReason.sessionEnd);
     _flushPendingInputObservations();
+    _flushResultFrames();
     _captureLifecycleActive = true;
     _captureLifecycleEpoch++;
     _lastLifecycleState = null;
@@ -3131,6 +3135,7 @@ class TugboatReplayController extends ChangeNotifier {
     // an idle scroll frame stale, and cancelling it here keeps the next scroll
     // responsive even when Flutter has not yet delivered ScrollStart.
     _cancelDeferredScrollEndCaptures('superseded_by_pointer');
+    _resultFramesPointerDown();
     final previousClaim = _interactions.removeReleased(pointer);
     if (previousClaim != null) {
       _finalizeAbandonedTransaction(
@@ -3903,6 +3908,7 @@ class TugboatReplayController extends ChangeNotifier {
     if (pending == null) return;
     pending.releasedAtMs = atMs;
     pending.releasedFrameSequence = _frameCompletionSequence;
+    _resultFramesReleased(pending.id);
 
     if (_completePanOrZoomPointerUp(pending, position)) return;
     if (_completeSkippedTapPointerUp(pending, position)) return;
@@ -5751,6 +5757,132 @@ class TugboatReplayController extends ChangeNotifier {
     }
   }
 
+  // Result frames (BLE-782; the engine's result_frames.h). A network call
+  // that starts within _resultCauseWindowMs after the latest pointer release
+  // (and before the next pointer-down) is caused by that interaction. Its
+  // network_call waits until the caused calls have been quiet for
+  // _resultQuietMs, then one `result` capture is requested and every held
+  // call is recorded with relatedEventId and afterFrame. At most one result
+  // frame per interaction.
+  static const int _resultCauseWindowMs = 1000;
+  static const int _resultQuietMs = 300;
+  static const int _resultMaxWaitMs = 10000;
+  String? _resultCauseId;
+  int _resultCauseReleasedAtMs = 0;
+  bool _resultRequested = false;
+  final List<TugboatEvent> _resultHeld = [];
+  void Function()? _cancelResultQuiet;
+
+  void _appendEvidence(TugboatEvent event) {
+    if (event.type == 'network_call' && _takeCausedNetworkCall(event)) return;
+    _addEvent(event, attachActionContext: false);
+  }
+
+  bool _takeCausedNetworkCall(TugboatEvent event) {
+    final causeId = _resultCauseId;
+    if (!config.captureResultFrames || causeId == null) return false;
+    final durationMs = event.data['durationMs'];
+    if (durationMs is! int) return false;
+    final sinceRelease = event.atMs - durationMs - _resultCauseReleasedAtMs;
+    if (sinceRelease < 0 || sinceRelease > _resultCauseWindowMs) return false;
+    final caused = event.copyWith(relatedEventId: causeId);
+    if (_resultRequested ||
+        event.atMs - _resultCauseReleasedAtMs > _resultMaxWaitMs) {
+      // Caused, but past the one result frame or the wait.
+      _addEvent(caused, attachActionContext: false);
+      return true;
+    }
+    _resultHeld.add(caused);
+    _cancelResultQuiet?.call();
+    final quiet = _scheduleDelay(const Duration(milliseconds: _resultQuietMs));
+    var cancelled = false;
+    _cancelResultQuiet = () {
+      cancelled = true;
+      quiet.cancel();
+    };
+    unawaited(
+      quiet.done.then((_) {
+        if (cancelled) return;
+        _cancelResultQuiet = null;
+        _onResultQuiet();
+      }),
+    );
+    return true;
+  }
+
+  void _onResultQuiet() {
+    if (_resultHeld.isEmpty || _resultRequested) return;
+    final causeId = _resultCauseId;
+    if (causeId == null) {
+      _releaseResultHeld();
+      return;
+    }
+    _resultRequested = true;
+    final session = _session;
+    final request = _requestCaptureCancellable(
+      trigger: TugboatFrameTrigger.result,
+      relatedEventId: causeId,
+    );
+    unawaited(
+      request.done.then(
+        (frameId) {
+          if (!identical(session, _session)) return;
+          _finishResultFrame(causeId, frameId);
+        },
+        onError: (Object _) {
+          if (!identical(session, _session)) return;
+          _finishResultFrame(causeId, null);
+        },
+      ),
+    );
+  }
+
+  void _finishResultFrame(String causeId, String? frameId) {
+    if (_resultHeld.isEmpty) return;
+    if (_resultHeld.first.relatedEventId != causeId) return;
+    _recordResultHeld(frameId);
+  }
+
+  void _recordResultHeld(String? frameId) {
+    final held = [..._resultHeld];
+    _resultHeld.clear();
+    for (final event in held) {
+      _addEvent(
+        frameId == null ? event : event.copyWith(afterFrame: frameId),
+        attachActionContext: false,
+      );
+    }
+  }
+
+  /// Records what is held without a frame and stops waiting.
+  void _releaseResultHeld() {
+    _cancelResultQuiet?.call();
+    _cancelResultQuiet = null;
+    _recordResultHeld(null);
+  }
+
+  void _resultFramesPointerDown() {
+    if (_resultHeld.isNotEmpty && !_resultRequested) _releaseResultHeld();
+    // A requested capture still attaches its frame to what it holds.
+    _resultCauseId = null;
+  }
+
+  void _resultFramesReleased(String interactionId) {
+    if (!config.captureResultFrames) return;
+    if (_resultHeld.isNotEmpty && !_resultRequested) _releaseResultHeld();
+    _resultCauseId = interactionId;
+    _resultCauseReleasedAtMs = atMs;
+    _resultRequested = false;
+  }
+
+  /// Teardown: records what is held without a frame and forgets the cause.
+  void _flushResultFrames() {
+    _releaseResultHeld();
+    _resultCauseId = null;
+    _resultCauseReleasedAtMs = 0;
+    _resultRequested = false;
+  }
+
   void recordAppLifecycleState(AppLifecycleState state) {
     final eventType = _appLifecycleEventType(state);
     // Flutter emits hidden + paused back-to-back on every background
@@ -5783,6 +5915,7 @@ class TugboatReplayController extends ChangeNotifier {
         );
         _clearScrollCompletionState();
         _flushPendingInputObservations();
+        _flushResultFrames();
         _captureLifecycleActive = false;
         _stopSettledWatch();
         break;
@@ -6364,6 +6497,7 @@ class TugboatReplayController extends ChangeNotifier {
         TugboatFrameTrigger.interaction => 'gesture',
         TugboatFrameTrigger.scroll => 'scroll',
         TugboatFrameTrigger.manual => 'manual',
+        TugboatFrameTrigger.result => 'result',
       };
 
   void _resetSettledInventoryState() {

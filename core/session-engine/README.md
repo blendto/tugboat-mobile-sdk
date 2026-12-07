@@ -46,6 +46,7 @@ core/session-engine/
 | `engine_module.cpp` | `engine.configure`, `engine.dispose`, `session.snapshot`, `timer.fired`. |
 | `session_module.cpp` | `session.start`, `session.end`, `app.lifecycle`. |
 | `evidence_module.cpp` | `event.record`, `locale.set`. |
+| `result_frames` | Result frames (design section 4.3.1a, BLE-782): which `network_call` a released pointer caused, holding it until `result.quiet`, the one `result` capture, and recording the held calls with `relatedEventId` and `afterFrame`. Wired from the pointer and evidence paths; its timer and teardown are registered by `interaction_module.cpp`. |
 | `scene_inventory`, `scene_inventory_module.cpp` | Native scene inventory (design section 4.3): the `scene.inventory` fact, its element bounds and cap (C20), the per-session dedupe, and recording `scene_inventory` (with the `truncatedFrom` diagnostic). |
 | `evidence_messages.cpp` | `evidence.externalEvent`, `evidence.networkCall` ([docs/evidence-messages.md](docs/evidence-messages.md)): decoding, the no-session and stale-call drops, duration, recording. |
 | `evidence_url_rules.cpp` | The per-URL error-body rules of `evidence.networkCall` (`errorBodyDenyUrls`, `errorBodyUrls`, `requestUrls`; [section 5](docs/evidence-messages.md)): `tugboat_dio`'s glob syntax and deny/allow decision, once for every native host (BLE-623). |

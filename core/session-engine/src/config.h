@@ -44,6 +44,11 @@ struct InteractionConfig {
   bool capture_scroll_screenshots = false;
   int64_t scroll_capture_interval_ms = 2000;
   int64_t fact_grace_ms = 0;
+  // BLE-782 result frames (result_frames.h). Off by default.
+  bool result_frames = false;
+  int64_t result_cause_window_ms = 1000;
+  int64_t result_quiet_ms = 300;
+  int64_t result_max_wait_ms = 10000;
 };
 
 struct NavigationConfig {

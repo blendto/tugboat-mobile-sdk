@@ -16,6 +16,7 @@
 #include "lifecycle.h"
 #include "models.h"
 #include "navigation_state.h"
+#include "result_frames.h"
 #include "scene_resample.h"
 #include "session.h"
 
@@ -63,6 +64,8 @@ struct EngineState {
   NavigationState navigation;
   // The native scene inventory re-sample (scene_resample.h).
   SceneResampleState scene_resample;
+  // Result frames after a tap's network calls (result_frames.h).
+  ResultFrameState result_frames;
   // Deferred work and the publication queue.
   Coordination coordination;
 

@@ -1,3 +1,24 @@
+## 0.12.22
+
+### Added
+
+- `TugboatReplayConfig.captureResultFrames` (off by default) takes one more
+  frame of what a tap's network calls rendered, such as an error message, a
+  reply or a loaded list (BLE-782). The after-frame of a tap is taken right
+  after release, so anything that renders when a call returns was missing from
+  the session unless the user tapped again. A network call that starts within
+  1 s after a pointer release, before the next pointer-down, is caused by that
+  interaction. Once the caused calls have been quiet for 300 ms, the SDK
+  requests one frame with the new trigger `TugboatFrameTrigger.result`, and
+  each caused `network_call` carries `relatedEventId` (the interaction) and
+  `afterFrame` (the result frame). A pointer-down, going to the background,
+  session end, or a call finishing more than 10 s after the release records the
+  call with `relatedEventId` only. Shared with the native engine (fixtures
+  `result-frame-*`). A contract change when turned on: a new frame trigger
+  value and new envelope fields on `network_call`. Nothing changes while it is
+  off. `TugboatFrameTrigger` has a new value, so an exhaustive `switch` over it
+  needs a `result` case.
+
 ## 0.12.21
 
 ### Changed

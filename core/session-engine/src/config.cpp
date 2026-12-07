@@ -162,10 +162,14 @@ GroupSpec interaction_spec(InteractionConfig* c) {
            count("maxReleased", &c->max_released),
            duration("scrollEndCaptureDelayMs", &c->scroll_end_capture_delay_ms),
            duration("scrollCaptureIntervalMs", &c->scroll_capture_interval_ms),
-           duration("factGraceMs", &c->fact_grace_ms)},
+           duration("factGraceMs", &c->fact_grace_ms),
+           duration("resultCauseWindowMs", &c->result_cause_window_ms),
+           duration("resultQuietMs", &c->result_quiet_ms),
+           duration("resultMaxWaitMs", &c->result_max_wait_ms)},
           {},
           {{"captureScrollSamples", &c->capture_scroll_samples},
-           {"captureScrollScreenshots", &c->capture_scroll_screenshots}}};
+           {"captureScrollScreenshots", &c->capture_scroll_screenshots},
+           {"resultFrames", &c->result_frames}}};
 }
 
 GroupSpec navigation_spec(NavigationConfig* c) {

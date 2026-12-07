@@ -237,6 +237,37 @@ enriches and appends the event.
 `locale.set {locale}` dedupes, updates the current locale, and emits
 `locale_changed` while a session is active.
 
+#### 4.3.1a Result frames (BLE-782)
+
+An interaction's `afterFrame` is taken right after release, before anything
+asynchronous has rendered: an error from a network call, a reply, a loaded
+list. With `interaction.resultFrames` (off by default; Flutter
+`captureResultFrames`) the engine takes one more frame once the calls a tap
+caused have finished (`result_frames.cpp`):
+
+- **Cause.** A `network_call` whose start is within
+  `interaction.resultCauseWindowMs` (1000) after the latest pointer release,
+  and before the next pointer-down, is caused by that interaction.
+- **Wait.** Its event is held, and `result.quiet` is armed
+  `interaction.resultQuietMs` (300) after its finish. Each caused call that
+  finishes re-arms it.
+- **Capture.** When `result.quiet` fires, the engine asks for one capture
+  with trigger `result` (not forced: an unchanged paint may reuse a frame;
+  normal budget and absorption, priority as `route`). Every held call is then
+  recorded, in finish order, with `relatedEventId` (the interaction) and
+  `afterFrame` (the result frame, when the capture produced one). Their `atMs`
+  stays the finish.
+- **Limits.** One result frame per interaction: a caused call after it, or
+  one that finishes more than `interaction.resultMaxWaitMs` (10000) after the
+  release, is recorded at once with `relatedEventId` only. A pointer-down, a
+  lifecycle teardown, session end or replacement records what is held at
+  once, with `relatedEventId` and no frame. Uncaused calls are recorded as
+  before.
+
+Append order is not `atMs` order here either: a held call is appended after
+events recorded while it waited. Fixtures `result-frame-*` pin the rules;
+Flutter's controller runs the same rules (`result_frames_test.dart`).
+
 #### 4.3.2 Exploration metadata and the settled re-sample
 
 Flutter 0.11.0 added exploration metadata and a settled re-sample to its
@@ -426,7 +457,7 @@ again between sessions.
 | `host` | app, device, ip, locale, configuredUserId (the slice 1 vocabulary) |
 | `limits` | maxEvents 5000, maxFrames 500, maxScrollSamples 200, maxSceneInventoryElements 500 (change C20) |
 | `gesture` | touchSlop, panSlop, scaleSlop, trackpadScaleThreshold. These are toolkit values: Flutter uses 18 / 36 / 18 / 1.08, Android uses `ViewConfiguration`, iOS uses UIKit recognizer defaults. |
-| `interaction` | claimWindowMs 1250, settleDelayMs 1000, maxReleased 8, scrollEndCaptureDelayMs 0, captureScrollSamples false, scrollCaptureIntervalMs 2000, factGraceMs |
+| `interaction` | claimWindowMs 1250, settleDelayMs 1000, maxReleased 8, scrollEndCaptureDelayMs 0, captureScrollSamples false, scrollCaptureIntervalMs 2000, factGraceMs, resultFrames false, resultCauseWindowMs 1000, resultQuietMs 300, resultMaxWaitMs 10000 (section 4.3.1a) |
 | `navigation` | routeBarrierTimeoutMs 5000, routeStackLimit 16 |
 | `capture` | budgetMs 60, budgetWindowMs 5000, degradedScale, answerTimeoutMs 5000 (change C18) |
 | `collector` | enabled, batchSize 10, flushIntervalMs 3000, maxPendingBatches 20, maxPendingEvents 60, maxPendingFrames 400, maxPendingFrameBytes 8388608, frameChunk 20, frameTimeoutMs 15000, jsonTimeoutMs 15000 (change C3), identityDebounceMs 3000, backgroundFlushDelayMs 500, endDrainTimeoutMs 5000 (change C5), reportEventLaneGaps false (change C6), answerGraceMs 5000 (change C15), maxRetryAfterMs 60000, maxEndingRetryAfterMs 10000 |

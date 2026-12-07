@@ -246,6 +246,10 @@ enum TugboatFrameTrigger {
   lifecycle,
   manual,
   interaction,
+
+  /// What a tap's network calls rendered (BLE-782,
+  /// [TugboatReplayConfig.captureResultFrames]).
+  result,
 }
 
 enum TugboatInteractionResult { changed, noVisibleChange, navigated, unknown }

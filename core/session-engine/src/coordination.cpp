@@ -6,6 +6,7 @@
 #include "input_observations.h"
 #include "interaction_publish.h"
 #include "route_barrier.h"
+#include "result_frames.h"
 #include "route_capture.h"
 #include "scroll_interactions.h"
 #include "tap_settle.h"
@@ -33,6 +34,9 @@ void answer(Turn& turn, const CaptureAnswer& task) {
       break;
     case CaptureOwner::Kind::kRoute:
       finish_route_capture(turn, key, resolution);
+      break;
+    case CaptureOwner::Kind::kResult:
+      finish_result_frame(turn, key, resolution);
       break;
     case CaptureOwner::Kind::kNone:
       break;
