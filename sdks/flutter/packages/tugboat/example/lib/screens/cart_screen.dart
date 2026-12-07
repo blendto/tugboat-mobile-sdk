@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../e2e.dart';
 import '../navigation.dart';
 import '../widgets/demo_widgets.dart';
 import 'catalog_screen.dart';
@@ -49,7 +50,7 @@ class _CartScreenState extends State<CartScreen> {
             child: TextButton(
               onPressed: () => setState(_quantities.clear),
               child: const Text('Clear'),
-            ),
+            ).e2eId('cart-clear'),
           ),
         ],
       ),
@@ -83,6 +84,7 @@ class _CartScreenState extends State<CartScreen> {
                           ),
                         ),
                         _QuantityStepper(
+                          id: entry.key.toLowerCase().replaceAll(' ', '-'),
                           value: entry.value,
                           onChanged: (value) => setState(() {
                             if (value <= 0) {
@@ -111,7 +113,7 @@ class _CartScreenState extends State<CartScreen> {
                         hintText: 'SAVE10',
                         border: OutlineInputBorder(),
                       ),
-                    ),
+                    ).e2eId('cart-promo'),
                   ),
                   const SizedBox(width: 12),
                   FilledButton.tonal(
@@ -119,7 +121,7 @@ class _CartScreenState extends State<CartScreen> {
                       const SnackBar(content: Text('Promo code applied')),
                     ),
                     child: const Text('Apply'),
-                  ),
+                  ).e2eId('cart-promo-apply'),
                 ],
               ),
             ],
@@ -151,7 +153,7 @@ class _CartScreenState extends State<CartScreen> {
                     screen: const ShippingScreen(),
                   ),
             child: const Text('Continue to shipping'),
-          ),
+          ).e2eId('cart-continue-shipping'),
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: () => pushDemoScreen(
@@ -160,7 +162,7 @@ class _CartScreenState extends State<CartScreen> {
               screen: const CatalogScreen(),
             ),
             child: const Text('Continue shopping'),
-          ),
+          ).e2eId('cart-continue-shopping'),
         ],
       ),
     );
@@ -168,8 +170,14 @@ class _CartScreenState extends State<CartScreen> {
 }
 
 class _QuantityStepper extends StatelessWidget {
-  const _QuantityStepper({required this.value, required this.onChanged});
+  const _QuantityStepper({
+    required this.id,
+    required this.value,
+    required this.onChanged,
+  });
 
+  /// Automation id suffix (`cart-minus-<id>`, `cart-plus-<id>`).
+  final String id;
   final int value;
   final ValueChanged<int> onChanged;
 
@@ -181,7 +189,7 @@ class _QuantityStepper extends StatelessWidget {
         IconButton.outlined(
           onPressed: () => onChanged(value - 1),
           icon: const Icon(Icons.remove),
-        ),
+        ).e2eId('cart-minus-$id'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Text('$value', style: Theme.of(context).textTheme.titleMedium),
@@ -189,7 +197,7 @@ class _QuantityStepper extends StatelessWidget {
         IconButton.filledTonal(
           onPressed: () => onChanged(value + 1),
           icon: const Icon(Icons.add),
-        ),
+        ).e2eId('cart-plus-$id'),
       ],
     );
   }

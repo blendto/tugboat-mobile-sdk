@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tugboat/tugboat.dart';
 
+import '../e2e.dart';
 import '../widgets/demo_widgets.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -52,7 +53,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     onChanged: (value) => setState(() => _method = value!),
                     title: Text(option.$3),
                     secondary: Icon(option.$2),
-                  ),
+                  ).e2eId('payment-method-${option.$1}'),
                 ),
             ],
           ),
@@ -65,20 +66,20 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     labelText: 'Card number',
                     hintText: '4242 4242 4242 4242',
                   ),
-                ).tugboatSensitive(),
+                ).tugboatSensitive().e2eId('payment-card-number'),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: const TextField(
                         decoration: InputDecoration(labelText: 'Expiry'),
-                      ).tugboatSensitive(),
+                      ).tugboatSensitive().e2eId('payment-expiry'),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: const TextField(
                         decoration: InputDecoration(labelText: 'CVC'),
-                      ).tugboatSensitive(),
+                      ).tugboatSensitive().e2eId('payment-cvc'),
                     ),
                   ],
                 ),
@@ -89,7 +90,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   title: const Text('Save card for next time'),
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
-                ),
+                ).e2eId('payment-save-card'),
               ],
             ),
           ],
@@ -102,7 +103,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     setState(() => _billingSameAsShipping = value),
                 title: const Text('Same as shipping address'),
                 contentPadding: EdgeInsets.zero,
-              ),
+              ).e2eId('payment-billing-same'),
             ],
           ),
           const SizedBox(height: 8),
@@ -123,18 +124,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       Navigator.popUntil(context, (route) => route.isFirst);
                     },
                     child: const Text('Back to home'),
-                  ),
+                  ).e2eId('payment-back-home'),
                 ],
               ),
             ),
             icon: const Icon(Icons.lock_outline),
             label: const Text('Pay \$244'),
-          ),
+          ).e2eId('payment-pay'),
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Back to shipping'),
-          ),
+          ).e2eId('payment-back-shipping'),
         ],
       ),
     );

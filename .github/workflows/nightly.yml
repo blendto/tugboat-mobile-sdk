@@ -2,9 +2,9 @@ name: Nightly full tests
 
 # Full tier, once a day on main (Android only for now): the device suite on
 # an Android emulator (feature checklist and capture benchmarks, built from
-# the in-repo SDK and runtime), the React Native example's Maestro flow on an
-# Android emulator, the Android runtime build and unit tests, and its
-# instrumented tests.
+# the in-repo SDK and runtime), the React Native and Flutter examples' Maestro
+# flows on an Android emulator, the Android runtime build and unit tests, and
+# its instrumented tests.
 # The quick tier runs on every push (see README.md in this folder).
 # A failed scheduled run is emailed to whoever last changed this schedule.
 
@@ -36,6 +36,14 @@ jobs:
   react-native-e2e:
     name: React Native end-to-end (Android)
     uses: ./.github/workflows/react-native-e2e.yml
+    with:
+      platforms: android
+    permissions:
+      contents: read
+
+  flutter-e2e:
+    name: Flutter end-to-end (Android)
+    uses: ./.github/workflows/flutter-e2e.yml
     with:
       platforms: android
     permissions:
