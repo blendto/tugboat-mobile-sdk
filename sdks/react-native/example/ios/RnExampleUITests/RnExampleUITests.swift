@@ -124,7 +124,11 @@ final class RnExampleUITests: XCTestCase {
       print("STEP\t\(Date().timeIntervalSince1970)\t\(line)")
       switch parts[0] {
       case "tap":
-        textElement(rest).tap()
+        if rest == "Like" {
+          tapLike()
+        } else {
+          textElement(rest).tap()
+        }
       case "tapat":
         let pieces = rest.split(separator: " ").map(String.init)
         let text = pieces.dropLast(2).joined(separator: " ")
@@ -147,6 +151,45 @@ final class RnExampleUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
     XCUIDevice.shared.press(.home)  // backgrounds the app so the session flushes
     Thread.sleep(forTimeInterval: 5)
+  }
+
+  /// BLE-749: taps the Like button inside the first list row that is on screen (as the Android driver does).
+  /// The row is one accessible element whose label ends with ", Like" (the row is a TouchableOpacity, so iOS
+  /// folds the Like text into it), so the button has no element of its own: tap the row at the button's place,
+  /// near its right edge (x = 0.94 of the row, as on Android), not at the row's centre, which is the row's own
+  /// tap. `firstMatch` would be row 0 even when it is scrolled away, and XCUITest then scrolls it back into view
+  /// and taps during that scroll's momentum, which lands as a scroll: pick a hittable row below the chip bar and
+  /// wait until it has stopped moving.
+  private func tapLike() {
+    let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", ", Like"))
+    // A row that is hittable can still sit partly under the chip bar above the list, where a tap at its
+    // button lands on a chip: take only rows whose middle (where the tap goes) is below the bar. Not rows
+    // whose top is below it: after the swipe the list usually settles with a row's top right at the bar's
+    // edge, so that test picked row 8 in one launch and row 9 in the next; the middle is half a row away.
+    let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Popular")).firstMatch
+    var row: XCUIElement?
+    var last = CGRect.null
+    var still = 0
+    let deadline = Date().addingTimeInterval(15)
+    while still < 3 && Date() < deadline {
+      let top = bar.exists ? bar.frame.maxY : 0
+      let hittable = rows.allElementsBoundByIndex.first { $0.exists && $0.isHittable && $0.frame.midY >= top + 4 }
+      if let hittable = hittable {
+        let now = hittable.frame
+        still = (row != nil && now == last) ? still + 1 : 0
+        row = hittable
+        last = now
+      } else {
+        still = 0
+        row = nil
+      }
+      Thread.sleep(forTimeInterval: 0.25)
+    }
+    guard let target = row else {
+      XCTFail("no Like row on screen")
+      return
+    }
+    target.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
   }
 
   /// The element whose accessibility label is `text` (or starts with `text, `, as a tab with an icon does).

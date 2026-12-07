@@ -39,3 +39,19 @@ and the iOS runs are from two invocations of `gate.sh` over the same code: the f
 (`ios-withid-1` step 26, a `tap Like` on a list row recorded as a scroll event, a touch-synthesis flake on the
 simulator, nothing the tab-bar steps touch), and the iOS half was re-run once and passed. Cross-OS match is 29 of 36
 steps with `testID`s (80%) and 28 of 36 without (77%).
+
+## After BLE-749 (iOS `tap Like` taps the Like button of an on-screen row)
+
+The iOS runs (`ios-*`) are new; the Android runs are the BLE-738 ones above, unchanged. The XCUITest driver now taps
+`Like` on the first list row that is on screen with its middle below the chip bar, at x=0.94 of the row (where the
+button is, as on Android), once the row has stopped moving; the `same-control ios * tap Like` allowlist entry is gone.
+Recorded with `gate.sh --ios` on a GitHub `macos-26` runner (Xcode 26.6, iPhone 17 simulator, iOS 26.5), 3 launches
+each with and without `testID`s: PASS. The two `tap Like` steps are now two rows on iOS too: `[item:0]` before the
+swipe (the same `canonicalPath` as Android) and `[item:8]` after it (Android lands on `[item:11]`; the swipe scrolls
+a different distance). Cross-OS match is 30 of 36 steps with `testID`s (83%) and 29 of 36 without (80%). On this
+iOS version the header back button is `Control#0` rather than `Host#0/Control#0`.
+
+A first recording, with the row picked by its top edge, failed: after the swipe the list settles with a row's top
+right at the chip bar, so that test chose row 8 in two launches and row 9 in one. The row's middle is half a row
+clear of that edge. That recording's first launch also stalled on a cold simulator ("Popular" not found after 2
+minutes); the second recording had no such stall.

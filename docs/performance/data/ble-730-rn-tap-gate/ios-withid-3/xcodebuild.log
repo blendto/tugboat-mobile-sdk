@@ -1,608 +1,728 @@
 Command line invocation:
-    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -workspace /Users/chinu/dev/work/tugboat-flutter/.claude/worktrees/fuzzy-mixing-hammock/sdks/react-native/example/tools/../ios/RnExample.xcworkspace -scheme RnExample -configuration Release -destination "platform=iOS Simulator,id=30EEE29C-C3AA-4DC7-9D2D-1314323DDE0F" -derivedDataPath /private/tmp/claude-501/-Users-chinu-dev-work-tugboat-flutter/1399b03f-c9f7-4709-bd9e-1cc719f22d89/scratchpad/gate-ios2/build/ios-dd-withid "-only-testing:RnExampleUITests/RnExampleUITests/testTapScript"
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -workspace /Users/runner/work/tugboat-mobile-sdk/tugboat-mobile-sdk/sdks/react-native/example/tools/../ios/RnExample.xcworkspace -scheme RnExample -configuration Release -destination "platform=iOS Simulator,id=C231B9E7-0AAD-424B-AE62-E5FDB90E8C57" -derivedDataPath /Users/runner/work/_temp/gate/build/ios-dd-withid "-only-testing:RnExampleUITests/RnExampleUITests/testTapScript"
 
-2026-11-29 14:55:13.347079+0530 RnExampleUITests-Runner[2537:10193776] [Default] Running tests...
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:C231B9E7-0AAD-424B-AE62-E5FDB90E8C57, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:C231B9E7-0AAD-424B-AE62-E5FDB90E8C57, OS:26.5, name:iPhone 17 }
+2026-12-07 08:03:22.723249+0000 RnExampleUITests-Runner[70769:183035] [Default] Running tests...
     t =      nans Interface orientation changed to Portrait
-Test Suite 'Selected tests' started at 2026-11-29 14:55:16.049.
-Test Suite 'RnExampleUITests.xctest' started at 2026-11-29 14:55:16.050.
-Test Suite 'RnExampleUITests' started at 2026-11-29 14:55:16.050.
+Test Suite 'Selected tests' started at 2026-12-07 08:03:25.226.
+Test Suite 'RnExampleUITests.xctest' started at 2026-12-07 08:03:25.228.
+Test Suite 'RnExampleUITests' started at 2026-12-07 08:03:25.228.
 Test Case '-[RnExampleUITests.RnExampleUITests testTapScript]' started.
-    t =     0.00s Start Test at 2026-11-29 14:55:16.053
-    t =     0.02s Set Up
-    t =     0.03s Open com.tugboat.rnexample
-    t =     0.03s     Launch com.tugboat.rnexample
-2026-11-29 14:55:16.170 xcodebuild[2527:10193553] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
-2026-11-29 14:55:16.170 xcodebuild[2527:10193553] [MT] IDELaunchParametersSnapshot: no debugger version
-objc[2537]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.zST9AS/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1068c8310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.zST9AS/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10687c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
-    t =     0.76s         Setting up automation session
-    t =     2.94s         Wait for com.tugboat.rnexample to idle
-    t =    11.06s Find the Window (First Match)
-STEP	1795944327.1485848	tap Product catalog
-    t =    11.10s Waiting 8.0s for Any (First Match) to exist
-    t =    12.16s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    12.16s         Checking existence of `Any (First Match)`
-    t =    12.22s Tap Any (First Match)
-    t =    12.22s     Wait for com.tugboat.rnexample to idle
-    t =    12.22s     Find the Any (First Match)
-    t =    12.24s     Check for interrupting elements affecting "home-catalog" Other
-    t =    12.29s     Synthesize event
-    t =    12.59s     Wait for com.tugboat.rnexample to idle
-STEP	1795944329.839833	tap Popular
-    t =    13.79s Waiting 8.0s for Any (First Match) to exist
-    t =    14.84s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    14.84s         Checking existence of `Any (First Match)`
-    t =    14.88s Tap Any (First Match)
-    t =    14.88s     Wait for com.tugboat.rnexample to idle
-    t =    14.88s     Find the Any (First Match)
-    t =    14.89s     Check for interrupting elements affecting "catalog-tab-popular" Other
-    t =    14.94s     Synthesize event
-    t =    15.23s     Wait for com.tugboat.rnexample to idle
-STEP	1795944332.4922462	tap Bags
-    t =    16.44s Waiting 8.0s for Any (First Match) to exist
-    t =    17.46s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    17.46s         Checking existence of `Any (First Match)`
-    t =    17.49s Tap Any (First Match)
-    t =    17.49s     Wait for com.tugboat.rnexample to idle
-    t =    17.49s     Find the Any (First Match)
-    t =    17.52s     Check for interrupting elements affecting "catalog-chip-bags" Other
-    t =    17.55s     Synthesize event
-    t =    17.83s     Wait for com.tugboat.rnexample to idle
-STEP	1795944335.090801	tap Grid view
-    t =    19.04s Waiting 8.0s for Any (First Match) to exist
-    t =    20.08s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    20.08s         Checking existence of `Any (First Match)`
-    t =    20.11s Tap Any (First Match)
-    t =    20.11s     Wait for com.tugboat.rnexample to idle
-    t =    20.11s     Find the Any (First Match)
-    t =    20.13s     Check for interrupting elements affecting "catalog-toggle-view" Button
-    t =    20.16s     Synthesize event
-    t =    20.46s     Wait for com.tugboat.rnexample to idle
-STEP	1795944337.710163	tap Add
-    t =    21.66s Waiting 8.0s for Any (First Match) to exist
-    t =    22.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    22.69s         Checking existence of `Any (First Match)`
-    t =    22.73s Tap Any (First Match)
-    t =    22.73s     Wait for com.tugboat.rnexample to idle
-    t =    22.73s     Find the Any (First Match)
-    t =    22.76s     Check for interrupting elements affecting "product-mini-crossbody" Other
-    t =    22.79s     Synthesize event
-    t =    23.08s     Wait for com.tugboat.rnexample to idle
-STEP	1795944340.330092	tap 🏠, Home
-    t =    24.28s Waiting 8.0s for Any (First Match) to exist
-    t =    25.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    25.32s         Checking existence of `Any (First Match)`
-    t =    25.37s         Capturing element debug description
-    t =    26.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    26.29s         Checking existence of `Any (First Match)`
-    t =    26.33s         Capturing element debug description
-    t =    27.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    27.29s         Checking existence of `Any (First Match)`
-    t =    27.33s         Capturing element debug description
-    t =    28.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    28.28s         Checking existence of `Any (First Match)`
-    t =    28.32s         Capturing element debug description
-    t =    29.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    29.29s         Checking existence of `Any (First Match)`
-    t =    29.34s         Capturing element debug description
-    t =    30.36s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    30.36s         Checking existence of `Any (First Match)`
-    t =    30.41s         Capturing element debug description
-    t =    31.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    31.32s         Checking existence of `Any (First Match)`
-    t =    31.36s         Capturing element debug description
-    t =    32.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    32.29s         Checking existence of `Any (First Match)`
-    t =    32.34s         Capturing element debug description
-    t =    32.34s     Checking existence of `Any (First Match)`
-    t =    32.36s Collecting debug information to assist test failure triage
-    t =    32.36s     Requesting snapshot of accessibility hierarchy for app with pid 2564
-    t =    32.39s Waiting 15.0s for Any (First Match) to exist
-    t =    33.41s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    33.41s         Checking existence of `Any (First Match)`
-    t =    33.42s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Home"'
-    t =    33.43s Tap Any (Element at index 0)
-    t =    33.43s     Wait for com.tugboat.rnexample to idle
-    t =    33.43s     Find the Any (Element at index 0)
-    t =    33.45s     Check for interrupting elements affecting "tab-home" Button
-    t =    33.46s     Synthesize event
-    t =    33.75s     Wait for com.tugboat.rnexample to idle
-STEP	1795944351.0072122	tap Shopping cart
-    t =    34.96s Waiting 8.0s for Any (First Match) to exist
-    t =    35.99s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    35.99s         Checking existence of `Any (First Match)`
-    t =    36.03s Tap Any (First Match)
-    t =    36.03s     Wait for com.tugboat.rnexample to idle
-    t =    36.03s     Find the Any (First Match)
-    t =    36.05s     Check for interrupting elements affecting "home-cart" Other
-    t =    36.08s     Synthesize event
-    t =    36.36s     Wait for com.tugboat.rnexample to idle
-STEP	1795944354.048357	tap +
-    t =    38.00s Waiting 8.0s for Any (First Match) to exist
-    t =    39.04s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    39.04s         Checking existence of `Any (First Match)`
-    t =    39.08s Tap Any (First Match)
-    t =    39.08s     Wait for com.tugboat.rnexample to idle
-    t =    39.08s     Find the Any (First Match)
-    t =    39.10s     Check for interrupting elements affecting "cart-plus-canvas-weekender" Button
-    t =    39.15s     Synthesize event
-    t =    39.44s     Wait for com.tugboat.rnexample to idle
-STEP	1795944356.7077231	tap −
-    t =    40.66s Waiting 8.0s for Any (First Match) to exist
-    t =    41.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    41.69s         Checking existence of `Any (First Match)`
-    t =    41.72s Tap Any (First Match)
-    t =    41.72s     Wait for com.tugboat.rnexample to idle
-    t =    41.72s     Find the Any (First Match)
-    t =    41.75s     Check for interrupting elements affecting "cart-minus-canvas-weekender" Button
-    t =    41.78s     Synthesize event
-    t =    42.08s     Wait for com.tugboat.rnexample to idle
-STEP	1795944359.3353019	tap Apply
-    t =    43.29s Waiting 8.0s for Any (First Match) to exist
-    t =    44.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    44.32s         Checking existence of `Any (First Match)`
-    t =    44.37s Tap Any (First Match)
-    t =    44.37s     Wait for com.tugboat.rnexample to idle
-    t =    44.37s     Find the Any (First Match)
-    t =    44.40s     Check for interrupting elements affecting "cart-promo-apply" Button
-    t =    44.56s     Synthesize event
-    t =    44.85s     Wait for com.tugboat.rnexample to idle
-STEP	1795944362.1799989	tap Order summary
-    t =    46.13s Waiting 8.0s for Any (First Match) to exist
-    t =    47.14s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    47.14s         Checking existence of `Any (First Match)`
-    t =    47.19s Tap Any (First Match)
-    t =    47.19s     Wait for com.tugboat.rnexample to idle
-    t =    47.19s     Find the Any (First Match)
-    t =    47.21s     Check for interrupting elements affecting "Order summary" StaticText
-    t =    47.24s     Synthesize event
-    t =    47.53s     Wait for com.tugboat.rnexample to idle
-STEP	1795944364.79503	tap Navigate up
-    t =    48.75s Waiting 15.0s for Button (Element at index 0) to exist
-    t =    49.77s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 0)`
-    t =    49.77s         Checking existence of `Button (Element at index 0)`
-    t =    49.79s Tap Button (Element at index 0)
-    t =    49.79s     Wait for com.tugboat.rnexample to idle
-    t =    49.79s     Find the Button (Element at index 0)
-    t =    49.81s     Check for interrupting elements affecting "BackButton" Button
-    t =    49.82s     Synthesize event
-    t =    50.11s     Wait for com.tugboat.rnexample to idle
-STEP	1795944367.677063	tap Realistic screen
-    t =    51.63s Waiting 8.0s for Any (First Match) to exist
-    t =    52.67s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    52.68s         Checking existence of `Any (First Match)`
-    t =    52.72s Tap Any (First Match)
-    t =    52.72s     Wait for com.tugboat.rnexample to idle
-    t =    52.72s     Find the Any (First Match)
-    t =    52.74s     Check for interrupting elements affecting "home-realistic" Other
-    t =    52.77s     Synthesize event
-    t =    53.06s     Wait for com.tugboat.rnexample to idle
-STEP	1795944370.7126498	tap ＋
-    t =    54.66s Waiting 8.0s for Any (First Match) to exist
-    t =    55.72s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    55.72s         Checking existence of `Any (First Match)`
-    t =    55.75s Tap Any (First Match)
-    t =    55.75s     Wait for com.tugboat.rnexample to idle
-    t =    55.76s     Find the Any (First Match)
-    t =    55.77s     Check for interrupting elements affecting "＋" Other
-    t =    55.81s     Synthesize event
-    t =    56.10s     Wait for com.tugboat.rnexample to idle
-STEP	1795944373.3595362	tap New
-    t =    57.31s Waiting 8.0s for Any (First Match) to exist
-    t =    58.34s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    58.34s         Checking existence of `Any (First Match)`
-    t =    58.37s Tap Any (First Match)
-    t =    58.37s     Wait for com.tugboat.rnexample to idle
-    t =    58.37s     Find the Any (First Match)
-    t =    58.39s     Check for interrupting elements affecting "New" Other
-    t =    58.42s     Synthesize event
-    t =    58.70s     Wait for com.tugboat.rnexample to idle
-STEP	1795944375.9660702	tap Banner
-    t =    59.92s Waiting 8.0s for Any (First Match) to exist
-    t =    60.96s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    60.96s         Checking existence of `Any (First Match)`
-    t =    60.98s Tap Any (First Match)
-    t =    60.98s     Wait for com.tugboat.rnexample to idle
-    t =    60.99s     Find the Any (First Match)
-    t =    61.01s     Check for interrupting elements affecting "Banner" Other
-    t =    61.04s     Synthesize event
-    t =    61.32s     Wait for com.tugboat.rnexample to idle
-STEP	1795944378.584372	tap New
-    t =    62.53s Waiting 8.0s for Any (First Match) to exist
-    t =    63.57s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    63.57s         Checking existence of `Any (First Match)`
-    t =    63.60s Tap Any (First Match)
-    t =    63.60s     Wait for com.tugboat.rnexample to idle
-    t =    63.61s     Find the Any (First Match)
-    t =    63.62s     Check for interrupting elements affecting "New" Other
-    t =    63.66s     Synthesize event
-    t =    63.94s     Wait for com.tugboat.rnexample to idle
-STEP	1795944381.205625	tap Dismiss
-    t =    65.16s Waiting 8.0s for Any (First Match) to exist
-    t =    66.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    66.19s         Checking existence of `Any (First Match)`
-    t =    66.22s Tap Any (First Match)
-    t =    66.22s     Wait for com.tugboat.rnexample to idle
-    t =    66.22s     Find the Any (First Match)
-    t =    66.24s     Check for interrupting elements affecting "Dismiss" StaticText
-    t =    66.27s     Synthesize event
-    t =    66.56s     Wait for com.tugboat.rnexample to idle
-STEP	1795944383.818277	tap New
-    t =    67.77s Waiting 8.0s for Any (First Match) to exist
-    t =    68.82s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    68.82s         Checking existence of `Any (First Match)`
-    t =    68.85s Tap Any (First Match)
-    t =    68.85s     Wait for com.tugboat.rnexample to idle
-    t =    68.85s     Find the Any (First Match)
-    t =    68.87s     Check for interrupting elements affecting "New" Other
-    t =    68.90s     Synthesize event
-    t =    69.18s     Wait for com.tugboat.rnexample to idle
-STEP	1795944386.4422169	tap ♡
-    t =    70.39s Waiting 8.0s for Any (First Match) to exist
-    t =    71.43s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    71.43s         Checking existence of `Any (First Match)`
-    t =    71.46s Tap Any (First Match)
-    t =    71.46s     Wait for com.tugboat.rnexample to idle
-    t =    71.46s     Find the Any (First Match)
-    t =    71.48s     Check for interrupting elements affecting "♡" Other
-    t =    71.51s     Synthesize event
-    t =    71.79s     Wait for com.tugboat.rnexample to idle
-STEP	1795944389.056845	tap Item 1
-    t =    73.01s Waiting 8.0s for Any (First Match) to exist
-    t =    74.04s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    74.04s         Checking existence of `Any (First Match)`
-    t =    74.09s Tap Any (First Match)
-    t =    74.09s     Wait for com.tugboat.rnexample to idle
-    t =    74.10s     Find the Any (First Match)
-    t =    74.12s     Check for interrupting elements affecting "Item 1, New · tap the card, Like" Other
-    t =    74.15s     Synthesize event
-    t =    74.44s     Wait for com.tugboat.rnexample to idle
-STEP	1795944391.699467	tapat Item 2 -360 0
-    t =    75.65s Waiting 8.0s for Any (First Match) to exist
-    t =    76.68s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    76.68s         Checking existence of `Any (First Match)`
-    t =    76.73s Tap Any (First Match)[0.50, 0.50] -> (-201.0, 0.0)
-    t =    76.73s     Wait for com.tugboat.rnexample to idle
-    t =    76.74s     Find the Any (First Match)
-    t =    76.77s     Check for interrupting elements affecting "Item 2, New · tap the card, Like" Other
-    t =    76.79s     Synthesize event
-    t =    76.80s         Find the "Item 2, New · tap the card, Like" Other
-    t =    76.83s         Find the "Item 2, New · tap the card, Like" Other
-    t =    76.85s         Find the "Item 2, New · tap the card, Like" Other
-    t =    77.16s     Wait for com.tugboat.rnexample to idle
-STEP	1795944394.4236279	tap Like
-    t =    78.37s Waiting 8.0s for Any (First Match) to exist
-    t =    79.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    79.42s         Checking existence of `Any (First Match)`
-    t =    79.47s Tap Any (First Match)
-    t =    79.47s     Wait for com.tugboat.rnexample to idle
-    t =    79.48s     Find the Any (First Match)
-    t =    79.50s     Check for interrupting elements affecting "Item 0, New · tap the card, Like" Other
-    t =    79.53s     Synthesize event
-    t =    79.82s     Wait for com.tugboat.rnexample to idle
-STEP	1795944397.082057	swipe 360 1200 360 400 300
-    t =    81.04s Press Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (201.0, 672.3) for 0.1 seconds, then drag to Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (201.0, 224.1) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
-    t =    81.04s     Wait for com.tugboat.rnexample to idle
-    t =    81.04s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    81.05s     Check for interrupting elements affecting Window
-    t =    81.08s     Synthesize event
-    t =    81.08s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    81.09s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    81.10s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    81.10s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    81.11s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    82.34s     Wait for com.tugboat.rnexample to idle
-STEP	1795944401.096737	tap Item 13
-    t =    85.05s Waiting 8.0s for Any (First Match) to exist
-    t =    86.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    86.06s         Checking existence of `Any (First Match)`
-    t =    86.11s Tap Any (First Match)
-    t =    86.11s     Wait for com.tugboat.rnexample to idle
-    t =    86.11s     Find the Any (First Match)
-    t =    86.14s     Check for interrupting elements affecting "Item 13, New · tap the card, Like" Other
-    t =    86.17s     Synthesize event
-    t =    86.46s     Wait for com.tugboat.rnexample to idle
-STEP	1795944403.720695	tap Like
-    t =    87.67s Waiting 8.0s for Any (First Match) to exist
-    t =    88.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    88.69s         Checking existence of `Any (First Match)`
-    t =    88.74s Tap Any (First Match)
-    t =    88.74s     Wait for com.tugboat.rnexample to idle
-    t =    88.74s     Find the Any (First Match)
-    t =    88.77s     Check for interrupting elements affecting "Item 0, New · tap the card, Like" Other
-    t =    88.80s     Synthesize event
-    t =    88.81s         Scroll element to visible
-    t =    88.81s         Find the "Item 0, New · tap the card, Like" Other
-    t =    88.84s         Computed hit point {201, 263.66666412353516} after scrolling to visible
-    t =    89.11s     Wait for com.tugboat.rnexample to idle
-STEP	1795944406.367025	tap Menu
-    t =    90.32s Waiting 8.0s for Any (First Match) to exist
-    t =    91.36s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    91.36s         Checking existence of `Any (First Match)`
-    t =    91.39s Tap Any (First Match)
-    t =    91.39s     Wait for com.tugboat.rnexample to idle
-    t =    91.39s     Find the Any (First Match)
-    t =    91.41s     Check for interrupting elements affecting "Menu" Other
-    t =    91.44s     Synthesize event
-    t =    91.73s     Wait for com.tugboat.rnexample to idle
-STEP	1795944409.303092	tap Settings
-    t =    93.25s Waiting 8.0s for Any (First Match) to exist
-    t =    94.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =    94.28s         Checking existence of `Any (First Match)`
-    t =    94.30s Tap Any (First Match)
-    t =    94.30s     Wait for com.tugboat.rnexample to idle
-    t =    94.30s     Find the Any (First Match)
-    t =    94.32s     Check for interrupting elements affecting "Settings" Other
-    t =    94.34s     Synthesize event
-    t =    94.63s     Wait for com.tugboat.rnexample to idle
-STEP	1795944412.227674	tapxy 160 232
-    t =    96.19s Tap Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (89.3, 130.0)
-    t =    96.19s     Wait for com.tugboat.rnexample to idle
-    t =    96.19s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    96.20s     Check for interrupting elements affecting Window
-    t =    96.23s     Synthesize event
-    t =    96.23s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    96.24s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    96.24s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
-    t =    96.53s     Wait for com.tugboat.rnexample to idle
-STEP	1795944413.792657	tap Navigate up
-    t =    97.74s Waiting 15.0s for Button (Element at index 0) to exist
-    t =    98.78s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 0)`
-    t =    98.78s         Checking existence of `Button (Element at index 0)`
-    t =    98.82s Tap Button (Element at index 0)
-    t =    98.82s     Wait for com.tugboat.rnexample to idle
-    t =    98.82s     Find the Button (Element at index 0)
-    t =    98.84s     Check for interrupting elements affecting "BackButton" Button
-    t =    98.86s     Synthesize event
-    t =    99.14s     Wait for com.tugboat.rnexample to idle
-STEP	1795944416.734247	tap 🛍, Catalog
-    t =   100.68s Waiting 8.0s for Any (First Match) to exist
-    t =   101.72s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   101.72s         Checking existence of `Any (First Match)`
-    t =   101.77s         Capturing element debug description
-    t =   102.72s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   102.72s         Checking existence of `Any (First Match)`
-    t =   102.74s         Capturing element debug description
-    t =   103.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   103.69s         Checking existence of `Any (First Match)`
-    t =   103.73s         Capturing element debug description
-    t =   104.77s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   104.77s         Checking existence of `Any (First Match)`
-    t =   104.80s         Capturing element debug description
-    t =   105.74s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   105.74s         Checking existence of `Any (First Match)`
-    t =   105.79s         Capturing element debug description
-    t =   106.74s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   106.74s         Checking existence of `Any (First Match)`
-    t =   106.77s         Capturing element debug description
-    t =   107.71s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   107.72s         Checking existence of `Any (First Match)`
-    t =   107.75s         Capturing element debug description
-    t =   108.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   108.69s         Checking existence of `Any (First Match)`
-    t =   108.72s         Capturing element debug description
-    t =   108.72s     Checking existence of `Any (First Match)`
-    t =   108.75s Collecting debug information to assist test failure triage
-    t =   108.75s     Requesting snapshot of accessibility hierarchy for app with pid 2564
-    t =   108.76s Waiting 15.0s for Any (First Match) to exist
-    t =   109.81s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   109.81s         Checking existence of `Any (First Match)`
-    t =   109.83s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Catalog"'
-    t =   109.84s Tap Any (Element at index 0)
-    t =   109.84s     Wait for com.tugboat.rnexample to idle
-    t =   109.84s     Find the Any (Element at index 0)
-    t =   109.85s     Check for interrupting elements affecting "tab-catalog" Button
-    t =   109.86s     Synthesize event
-    t =   110.15s     Wait for com.tugboat.rnexample to idle
-STEP	1795944427.405524	tap 👤, Profile
-    t =   111.36s Waiting 8.0s for Any (First Match) to exist
-    t =   112.41s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   112.41s         Checking existence of `Any (First Match)`
-    t =   112.45s         Capturing element debug description
-    t =   113.37s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   113.37s         Checking existence of `Any (First Match)`
-    t =   113.40s         Capturing element debug description
-    t =   114.44s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   114.44s         Checking existence of `Any (First Match)`
-    t =   114.48s         Capturing element debug description
-    t =   115.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   115.42s         Checking existence of `Any (First Match)`
-    t =   115.46s         Capturing element debug description
-    t =   116.41s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   116.41s         Checking existence of `Any (First Match)`
-    t =   116.45s         Capturing element debug description
-    t =   117.36s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   117.36s         Checking existence of `Any (First Match)`
-    t =   117.40s         Capturing element debug description
-    t =   118.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   118.42s         Checking existence of `Any (First Match)`
-    t =   118.46s         Capturing element debug description
-    t =   119.36s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   119.36s         Checking existence of `Any (First Match)`
-    t =   119.40s         Capturing element debug description
-    t =   119.40s     Checking existence of `Any (First Match)`
-    t =   119.42s Collecting debug information to assist test failure triage
-    t =   119.42s     Requesting snapshot of accessibility hierarchy for app with pid 2564
-    t =   119.44s Waiting 15.0s for Any (First Match) to exist
-    t =   120.46s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   120.46s         Checking existence of `Any (First Match)`
-    t =   120.48s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Profile"'
-    t =   120.49s Tap Any (Element at index 0)
-    t =   120.49s     Wait for com.tugboat.rnexample to idle
-    t =   120.49s     Find the Any (Element at index 0)
-    t =   120.51s     Check for interrupting elements affecting "tab-profile" Button
-    t =   120.52s     Synthesize event
-    t =   120.81s     Wait for com.tugboat.rnexample to idle
-STEP	1795944438.0745559	tap 🏠, Home
-    t =   122.02s Waiting 8.0s for Any (First Match) to exist
-    t =   123.07s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   123.07s         Checking existence of `Any (First Match)`
-    t =   123.11s         Capturing element debug description
-    t =   124.05s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   124.05s         Checking existence of `Any (First Match)`
-    t =   124.09s         Capturing element debug description
-    t =   125.03s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   125.03s         Checking existence of `Any (First Match)`
-    t =   125.06s         Capturing element debug description
-    t =   126.07s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   126.08s         Checking existence of `Any (First Match)`
-    t =   126.12s         Capturing element debug description
-    t =   127.05s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   127.05s         Checking existence of `Any (First Match)`
-    t =   127.10s         Capturing element debug description
-    t =   128.05s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   128.05s         Checking existence of `Any (First Match)`
-    t =   128.10s         Capturing element debug description
-    t =   129.03s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   129.03s         Checking existence of `Any (First Match)`
-    t =   129.08s         Capturing element debug description
-    t =   130.03s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   130.03s         Checking existence of `Any (First Match)`
-    t =   130.07s         Capturing element debug description
-    t =   130.07s     Checking existence of `Any (First Match)`
-    t =   130.11s Collecting debug information to assist test failure triage
-    t =   130.11s     Requesting snapshot of accessibility hierarchy for app with pid 2564
-    t =   130.13s Waiting 15.0s for Any (First Match) to exist
-    t =   131.18s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   131.18s         Checking existence of `Any (First Match)`
-    t =   131.20s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Home"'
-    t =   131.21s Tap Any (Element at index 0)
-    t =   131.22s     Wait for com.tugboat.rnexample to idle
-    t =   131.22s     Find the Any (Element at index 0)
-    t =   131.23s     Check for interrupting elements affecting "tab-home" Button
-    t =   131.25s     Synthesize event
-    t =   131.54s     Wait for com.tugboat.rnexample to idle
-STEP	1795944448.8056269	tap 👤, Profile
-    t =   132.76s Waiting 8.0s for Any (First Match) to exist
-    t =   133.79s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   133.79s         Checking existence of `Any (First Match)`
-    t =   133.83s         Capturing element debug description
-    t =   134.76s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   134.76s         Checking existence of `Any (First Match)`
-    t =   134.79s         Capturing element debug description
-    t =   135.85s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   135.86s         Checking existence of `Any (First Match)`
-    t =   135.89s         Capturing element debug description
-    t =   136.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   136.83s         Checking existence of `Any (First Match)`
-    t =   136.86s         Capturing element debug description
-    t =   137.79s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   137.79s         Checking existence of `Any (First Match)`
-    t =   137.83s         Capturing element debug description
-    t =   138.77s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   138.77s         Checking existence of `Any (First Match)`
-    t =   138.81s         Capturing element debug description
-    t =   139.81s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   139.81s         Checking existence of `Any (First Match)`
-    t =   139.84s         Capturing element debug description
-    t =   140.76s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   140.76s         Checking existence of `Any (First Match)`
-    t =   140.79s         Capturing element debug description
-    t =   140.79s     Checking existence of `Any (First Match)`
-    t =   140.81s Collecting debug information to assist test failure triage
-    t =   140.81s     Requesting snapshot of accessibility hierarchy for app with pid 2564
-    t =   140.83s Waiting 15.0s for Any (First Match) to exist
-    t =   141.87s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   141.88s         Checking existence of `Any (First Match)`
-    t =   141.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Profile"'
-    t =   141.91s Tap Any (Element at index 0)
-    t =   141.91s     Wait for com.tugboat.rnexample to idle
-    t =   141.91s     Find the Any (Element at index 0)
-    t =   141.92s     Check for interrupting elements affecting "tab-profile" Button
-    t =   141.94s     Synthesize event
-    t =   142.23s     Wait for com.tugboat.rnexample to idle
-STEP	1795944459.479855	tap 🛍, Catalog
-    t =   143.43s Waiting 8.0s for Any (First Match) to exist
-    t =   144.49s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   144.49s         Checking existence of `Any (First Match)`
-    t =   144.55s         Capturing element debug description
-    t =   145.47s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   145.47s         Checking existence of `Any (First Match)`
-    t =   145.52s         Capturing element debug description
-    t =   146.44s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   146.44s         Checking existence of `Any (First Match)`
-    t =   146.48s         Capturing element debug description
-    t =   147.52s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   147.52s         Checking existence of `Any (First Match)`
-    t =   147.57s         Capturing element debug description
-    t =   148.48s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   148.48s         Checking existence of `Any (First Match)`
-    t =   148.53s         Capturing element debug description
-    t =   149.46s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   149.46s         Checking existence of `Any (First Match)`
-    t =   149.51s         Capturing element debug description
-    t =   150.45s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   150.45s         Checking existence of `Any (First Match)`
-    t =   150.51s         Capturing element debug description
-    t =   151.43s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   151.43s         Checking existence of `Any (First Match)`
-    t =   151.49s         Capturing element debug description
-    t =   151.49s     Checking existence of `Any (First Match)`
-    t =   151.52s Collecting debug information to assist test failure triage
-    t =   151.52s     Requesting snapshot of accessibility hierarchy for app with pid 2564
-    t =   151.55s Waiting 15.0s for Any (First Match) to exist
-    t =   152.56s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   152.56s         Checking existence of `Any (First Match)`
-    t =   152.59s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Catalog"'
-    t =   152.61s Tap Any (Element at index 0)
-    t =   152.61s     Wait for com.tugboat.rnexample to idle
-    t =   152.62s     Find the Any (Element at index 0)
-    t =   152.64s     Check for interrupting elements affecting "tab-catalog" Button
-    t =   152.65s     Synthesize event
-    t =   152.95s     Wait for com.tugboat.rnexample to idle
-STEP	1795944470.2090359	tap 🏠, Home
-    t =   154.16s Waiting 8.0s for Any (First Match) to exist
-    t =   155.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   155.19s         Checking existence of `Any (First Match)`
-    t =   155.25s         Capturing element debug description
-    t =   156.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   156.19s         Checking existence of `Any (First Match)`
-    t =   156.23s         Capturing element debug description
-    t =   157.17s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   157.17s         Checking existence of `Any (First Match)`
-    t =   157.21s         Capturing element debug description
-    t =   158.25s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   158.25s         Checking existence of `Any (First Match)`
-    t =   158.30s         Capturing element debug description
-    t =   159.23s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   159.23s         Checking existence of `Any (First Match)`
-    t =   159.28s         Capturing element debug description
-    t =   160.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   160.19s         Checking existence of `Any (First Match)`
-    t =   160.23s         Capturing element debug description
-    t =   161.17s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   161.17s         Checking existence of `Any (First Match)`
-    t =   161.21s         Capturing element debug description
-    t =   162.16s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   162.16s         Checking existence of `Any (First Match)`
-    t =   162.20s         Capturing element debug description
-    t =   162.20s     Checking existence of `Any (First Match)`
-    t =   162.23s Collecting debug information to assist test failure triage
-    t =   162.23s     Requesting snapshot of accessibility hierarchy for app with pid 2564
-    t =   162.24s Waiting 15.0s for Any (First Match) to exist
-    t =   163.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
-    t =   163.27s         Checking existence of `Any (First Match)`
-    t =   163.29s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Home"'
-    t =   163.31s Tap Any (Element at index 0)
-    t =   163.31s     Wait for com.tugboat.rnexample to idle
-    t =   163.31s     Find the Any (Element at index 0)
-    t =   163.32s     Check for interrupting elements affecting "tab-home" Button
-    t =   163.34s     Synthesize event
-    t =   163.62s     Wait for com.tugboat.rnexample to idle
-    t =   167.84s Pressing Home button
-    t =   173.32s Tear Down
-Test Case '-[RnExampleUITests.RnExampleUITests testTapScript]' passed (173.577 seconds).
-Test Suite 'RnExampleUITests' passed at 2026-11-29 14:58:09.630.
-	 Executed 1 test, with 0 failures (0 unexpected) in 173.577 (173.580) seconds
-Test Suite 'RnExampleUITests.xctest' passed at 2026-11-29 14:58:09.630.
-	 Executed 1 test, with 0 failures (0 unexpected) in 173.577 (173.580) seconds
-Test Suite 'Selected tests' passed at 2026-11-29 14:58:09.631.
-	 Executed 1 test, with 0 failures (0 unexpected) in 173.577 (173.581) seconds
-2026-11-29 14:58:09.916 xcodebuild[2527:10193553] [MT] IDETestOperationsObserverDebug: 177.739 elapsed -- Testing started completed.
-2026-11-29 14:58:09.916 xcodebuild[2527:10193553] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-2026-11-29 14:58:09.916 xcodebuild[2527:10193553] [MT] IDETestOperationsObserverDebug: 177.739 sec, +177.739 sec -- end
+    t =     0.00s Start Test at 2026-12-07 08:03:25.229
+    t =     0.19s Set Up
+    t =     0.19s Open com.tugboat.rnexample
+    t =     0.19s     Launch com.tugboat.rnexample
+2026-12-07 08:03:27.898 xcodebuild[69985:180986] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-07 08:03:27.899 xcodebuild[69985:180986] [MT] IDELaunchParametersSnapshot: no debugger version
+objc[70769]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a564310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a4c8398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     8.22s         Setting up automation session
+    t =    11.13s         Wait for com.tugboat.rnexample to idle
+    t =    19.75s Find the Window (First Match)
+STEP	1796630625.7411551	tap Product catalog
+    t =    20.51s Waiting 8.0s for Any (First Match) to exist
+    t =    21.53s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    21.53s         Checking existence of `Any (First Match)`
+    t =    21.83s Tap Any (First Match)
+    t =    21.83s     Wait for com.tugboat.rnexample to idle
+    t =    21.85s     Find the Any (First Match)
+    t =    22.06s     Check for interrupting elements affecting "home-catalog" Other
+    t =    22.27s     Synthesize event
+    t =    22.58s     Wait for com.tugboat.rnexample to idle
+STEP	1796630629.109147	tap Popular
+    t =    23.88s Waiting 8.0s for Any (First Match) to exist
+    t =    24.94s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    24.95s         Checking existence of `Any (First Match)`
+    t =    25.22s Tap Any (First Match)
+    t =    25.22s     Wait for com.tugboat.rnexample to idle
+    t =    25.22s     Find the Any (First Match)
+    t =    25.35s     Check for interrupting elements affecting "catalog-tab-popular" Other
+    t =    25.56s     Synthesize event
+    t =    25.87s     Wait for com.tugboat.rnexample to idle
+STEP	1796630632.3103151	tap Bags
+    t =    27.08s Waiting 8.0s for Any (First Match) to exist
+    t =    28.11s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    28.11s         Checking existence of `Any (First Match)`
+    t =    28.19s Tap Any (First Match)
+    t =    28.19s     Wait for com.tugboat.rnexample to idle
+    t =    28.19s     Find the Any (First Match)
+    t =    28.34s     Check for interrupting elements affecting "catalog-chip-bags" Other
+    t =    28.51s     Synthesize event
+    t =    28.82s     Wait for com.tugboat.rnexample to idle
+STEP	1796630635.260659	tap Grid view
+    t =    30.03s Waiting 8.0s for Any (First Match) to exist
+    t =    31.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    31.06s         Checking existence of `Any (First Match)`
+    t =    31.13s Tap Any (First Match)
+    t =    31.13s     Wait for com.tugboat.rnexample to idle
+    t =    31.14s     Find the Any (First Match)
+    t =    31.20s     Check for interrupting elements affecting "catalog-toggle-view" Button
+    t =    31.36s     Synthesize event
+    t =    31.68s     Wait for com.tugboat.rnexample to idle
+STEP	1796630638.126873	tap Add
+    t =    32.90s Waiting 8.0s for Any (First Match) to exist
+    t =    33.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    33.98s         Checking existence of `Any (First Match)`
+    t =    34.11s Tap Any (First Match)
+    t =    34.11s     Wait for com.tugboat.rnexample to idle
+    t =    34.11s     Find the Any (First Match)
+    t =    34.34s     Check for interrupting elements affecting "product-mini-crossbody" Other
+    t =    34.48s     Synthesize event
+    t =    34.78s     Wait for com.tugboat.rnexample to idle
+STEP	1796630641.223942	tap 🏠, Home
+    t =    36.00s Waiting 8.0s for Any (First Match) to exist
+    t =    37.06s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    37.06s         Checking existence of `Any (First Match)`
+    t =    37.16s         Capturing element debug description
+    t =    38.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    38.00s         Checking existence of `Any (First Match)`
+    t =    38.12s         Capturing element debug description
+    t =    39.03s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    39.03s         Checking existence of `Any (First Match)`
+    t =    39.16s         Capturing element debug description
+    t =    40.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    40.02s         Checking existence of `Any (First Match)`
+    t =    40.16s         Capturing element debug description
+    t =    41.01s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    41.02s         Checking existence of `Any (First Match)`
+    t =    41.14s         Capturing element debug description
+    t =    42.08s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    42.08s         Checking existence of `Any (First Match)`
+    t =    42.27s         Capturing element debug description
+    t =    43.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    43.00s         Checking existence of `Any (First Match)`
+    t =    43.13s         Capturing element debug description
+    t =    44.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    44.00s         Checking existence of `Any (First Match)`
+    t =    44.12s         Capturing element debug description
+    t =    44.12s     Checking existence of `Any (First Match)`
+    t =    44.24s Collecting debug information to assist test failure triage
+    t =    44.24s     Requesting snapshot of accessibility hierarchy for app with pid 71709
+    t =    44.33s Waiting 15.0s for Any (First Match) to exist
+    t =    45.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    45.33s         Checking existence of `Any (First Match)`
+    t =    45.38s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Home"'
+    t =    45.41s Tap Any (Element at index 0)
+    t =    45.41s     Wait for com.tugboat.rnexample to idle
+    t =    45.42s     Find the Any (Element at index 0)
+    t =    45.45s     Check for interrupting elements affecting "tab-home" Button
+    t =    45.51s     Synthesize event
+    t =    45.82s     Wait for com.tugboat.rnexample to idle
+STEP	1796630652.260975	tap Shopping cart
+    t =    47.03s Waiting 8.0s for Any (First Match) to exist
+    t =    48.08s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    48.08s         Checking existence of `Any (First Match)`
+    t =    48.18s Tap Any (First Match)
+    t =    48.18s     Wait for com.tugboat.rnexample to idle
+    t =    48.18s     Find the Any (First Match)
+    t =    48.26s     Check for interrupting elements affecting "home-cart" Other
+    t =    48.39s     Synthesize event
+    t =    48.79s     Wait for com.tugboat.rnexample to idle
+STEP	1796630656.367248	tap +
+    t =    51.14s Waiting 8.0s for Any (First Match) to exist
+    t =    52.20s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    52.20s         Checking existence of `Any (First Match)`
+    t =    52.40s Tap Any (First Match)
+    t =    52.40s     Wait for com.tugboat.rnexample to idle
+    t =    52.41s     Find the Any (First Match)
+    t =    52.52s     Check for interrupting elements affecting "cart-plus-canvas-weekender" Button
+    t =    52.68s     Synthesize event
+    t =    53.00s     Wait for com.tugboat.rnexample to idle
+STEP	1796630659.449755	tap −
+    t =    54.22s Waiting 8.0s for Any (First Match) to exist
+    t =    55.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    55.27s         Checking existence of `Any (First Match)`
+    t =    55.35s Tap Any (First Match)
+    t =    55.35s     Wait for com.tugboat.rnexample to idle
+    t =    55.37s     Find the Any (First Match)
+    t =    55.48s     Check for interrupting elements affecting "cart-minus-canvas-weekender" Button
+    t =    55.63s     Synthesize event
+    t =    55.95s     Wait for com.tugboat.rnexample to idle
+STEP	1796630662.3850179	tap Apply
+    t =    57.16s Waiting 8.0s for Any (First Match) to exist
+    t =    58.20s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    58.21s         Checking existence of `Any (First Match)`
+    t =    58.30s Tap Any (First Match)
+    t =    58.30s     Wait for com.tugboat.rnexample to idle
+    t =    58.30s     Find the Any (First Match)
+    t =    58.42s     Check for interrupting elements affecting "cart-promo-apply" Button
+    t =    58.57s     Synthesize event
+    t =    58.89s     Wait for com.tugboat.rnexample to idle
+STEP	1796630665.329459	tap Order summary
+    t =    60.10s Waiting 8.0s for Any (First Match) to exist
+    t =    61.15s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    61.15s         Checking existence of `Any (First Match)`
+    t =    61.28s Tap Any (First Match)
+    t =    61.28s     Wait for com.tugboat.rnexample to idle
+    t =    61.28s     Find the Any (First Match)
+    t =    61.38s     Check for interrupting elements affecting "Order summary" StaticText
+    t =    61.52s     Synthesize event
+    t =    61.83s     Wait for com.tugboat.rnexample to idle
+STEP	1796630668.263246	tap Navigate up
+    t =    63.04s Waiting 15.0s for Button (Element at index 0) to exist
+    t =    64.08s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 0)`
+    t =    64.08s         Checking existence of `Button (Element at index 0)`
+    t =    64.15s Tap Button (Element at index 0)
+    t =    64.15s     Wait for com.tugboat.rnexample to idle
+    t =    64.15s     Find the Button (Element at index 0)
+    t =    64.21s     Check for interrupting elements affecting "BackButton" Button
+    t =    64.29s     Synthesize event
+    t =    64.63s     Wait for com.tugboat.rnexample to idle
+STEP	1796630671.595954	tap Realistic screen
+    t =    66.37s Waiting 8.0s for Any (First Match) to exist
+    t =    67.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    67.42s         Checking existence of `Any (First Match)`
+    t =    67.58s Tap Any (First Match)
+    t =    67.58s     Wait for com.tugboat.rnexample to idle
+    t =    67.59s     Find the Any (First Match)
+    t =    67.74s     Check for interrupting elements affecting "home-realistic" Other
+    t =    67.90s     Synthesize event
+    t =    68.22s     Wait for com.tugboat.rnexample to idle
+STEP	1796630676.059963	tap ＋
+    t =    70.83s Waiting 8.0s for Any (First Match) to exist
+    t =    71.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    71.88s         Checking existence of `Any (First Match)`
+    t =    71.98s Tap Any (First Match)
+    t =    71.98s     Wait for com.tugboat.rnexample to idle
+    t =    71.99s     Find the Any (First Match)
+    t =    72.10s     Check for interrupting elements affecting "＋" Other
+    t =    72.25s     Synthesize event
+    t =    72.58s     Wait for com.tugboat.rnexample to idle
+STEP	1796630679.027724	tap New
+    t =    73.80s Waiting 8.0s for Any (First Match) to exist
+    t =    74.84s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    74.84s         Checking existence of `Any (First Match)`
+    t =    74.88s Tap Any (First Match)
+    t =    74.88s     Wait for com.tugboat.rnexample to idle
+    t =    74.88s     Find the Any (First Match)
+    t =    74.95s     Check for interrupting elements affecting "New" Other
+    t =    75.06s     Synthesize event
+    t =    75.39s     Wait for com.tugboat.rnexample to idle
+STEP	1796630681.824806	tap Banner
+    t =    76.60s Waiting 8.0s for Any (First Match) to exist
+    t =    77.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    77.62s         Checking existence of `Any (First Match)`
+    t =    77.77s Tap Any (First Match)
+    t =    77.77s     Wait for com.tugboat.rnexample to idle
+    t =    77.78s     Find the Any (First Match)
+    t =    77.89s     Check for interrupting elements affecting "Banner" Other
+    t =    78.13s     Synthesize event
+    t =    78.48s     Wait for com.tugboat.rnexample to idle
+STEP	1796630684.917438	tap New
+    t =    79.69s Waiting 8.0s for Any (First Match) to exist
+    t =    80.74s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    80.74s         Checking existence of `Any (First Match)`
+    t =    80.91s Tap Any (First Match)
+    t =    80.91s     Wait for com.tugboat.rnexample to idle
+    t =    80.91s     Find the Any (First Match)
+    t =    81.04s     Check for interrupting elements affecting "New" Other
+    t =    81.20s     Synthesize event
+    t =    81.53s     Wait for com.tugboat.rnexample to idle
+STEP	1796630687.970231	tap Dismiss
+    t =    82.74s Waiting 8.0s for Any (First Match) to exist
+    t =    83.76s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    83.76s         Checking existence of `Any (First Match)`
+    t =    83.82s Tap Any (First Match)
+    t =    83.82s     Wait for com.tugboat.rnexample to idle
+    t =    83.82s     Find the Any (First Match)
+    t =    83.90s     Check for interrupting elements affecting "Dismiss" StaticText
+    t =    84.05s     Synthesize event
+    t =    84.37s     Wait for com.tugboat.rnexample to idle
+STEP	1796630690.8134851	tap New
+    t =    85.59s Waiting 8.0s for Any (First Match) to exist
+    t =    86.60s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    86.60s         Checking existence of `Any (First Match)`
+    t =    86.66s Tap Any (First Match)
+    t =    86.66s     Wait for com.tugboat.rnexample to idle
+    t =    86.67s     Find the Any (First Match)
+    t =    86.78s     Check for interrupting elements affecting "New" Other
+    t =    86.97s     Synthesize event
+    t =    87.38s     Wait for com.tugboat.rnexample to idle
+STEP	1796630693.819209	tap ♡
+    t =    88.59s Waiting 8.0s for Any (First Match) to exist
+    t =    89.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    89.62s         Checking existence of `Any (First Match)`
+    t =    89.73s Tap Any (First Match)
+    t =    89.73s     Wait for com.tugboat.rnexample to idle
+    t =    89.74s     Find the Any (First Match)
+    t =    89.87s     Check for interrupting elements affecting "♡" Other
+    t =    90.04s     Synthesize event
+    t =    90.39s     Wait for com.tugboat.rnexample to idle
+STEP	1796630696.822567	tap Item 1
+    t =    91.60s Waiting 8.0s for Any (First Match) to exist
+    t =    92.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    92.62s         Checking existence of `Any (First Match)`
+    t =    92.81s Tap Any (First Match)
+    t =    92.81s     Wait for com.tugboat.rnexample to idle
+    t =    92.81s     Find the Any (First Match)
+    t =    93.14s     Check for interrupting elements affecting "Item 1, New · tap the card, Like" Other
+    t =    93.31s     Synthesize event
+    t =    93.62s     Wait for com.tugboat.rnexample to idle
+STEP	1796630700.06181	tapat Item 2 -360 0
+    t =    94.84s Waiting 8.0s for Any (First Match) to exist
+    t =    95.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    95.87s         Checking existence of `Any (First Match)`
+    t =    96.20s Tap Any (First Match)[0.50, 0.50] -> (-201.0, 0.0)
+    t =    96.20s     Wait for com.tugboat.rnexample to idle
+    t =    96.22s     Find the Any (First Match)
+    t =    96.45s     Check for interrupting elements affecting "Item 2, New · tap the card, Like" Other
+    t =    96.65s     Synthesize event
+    t =    96.67s         Find the "Item 2, New · tap the card, Like" Other
+    t =    97.04s         Find the "Item 2, New · tap the card, Like" Other
+    t =    97.35s         Find the "Item 2, New · tap the card, Like" Other
+    t =    97.90s     Wait for com.tugboat.rnexample to idle
+STEP	1796630704.3375049	tap Like
+    t =    99.11s Checking existence of `Any (First Match)`
+    t =    99.22s Find the Any (First Match)
+    t =    99.31s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =    99.41s Checking existence of `Any (Element at index 0)`
+    t =    99.47s Find the Any (Element at index 0)
+    t =    99.59s Find the "Item 0, New · tap the card, Like" Other
+    t =    99.67s Find the "Item 0, New · tap the card, Like" Other
+    t =   100.04s Checking existence of `"Popular" Other`
+    t =   100.11s Find the "Popular" Other
+    t =   100.19s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =   100.29s Checking existence of `Any (Element at index 0)`
+    t =   100.36s Find the Any (Element at index 0)
+    t =   100.45s Find the "Item 0, New · tap the card, Like" Other
+    t =   100.52s Find the "Item 0, New · tap the card, Like" Other
+    t =   100.88s Checking existence of `"Popular" Other`
+    t =   101.19s Find the "Popular" Other
+    t =   101.63s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =   101.74s Checking existence of `Any (Element at index 0)`
+    t =   101.80s Find the Any (Element at index 0)
+    t =   101.91s Find the "Item 0, New · tap the card, Like" Other
+    t =   102.00s Find the "Item 0, New · tap the card, Like" Other
+    t =   102.35s Checking existence of `"Popular" Other`
+    t =   102.41s Find the "Popular" Other
+    t =   102.47s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =   102.56s Checking existence of `Any (Element at index 0)`
+    t =   102.61s Find the Any (Element at index 0)
+    t =   102.70s Find the "Item 0, New · tap the card, Like" Other
+    t =   102.78s Find the "Item 0, New · tap the card, Like" Other
+    t =   103.11s Tap "Item 0, New · tap the card, Like" Other[0.94, 0.50]
+    t =   103.11s     Wait for com.tugboat.rnexample to idle
+    t =   103.11s     Find the "Item 0, New · tap the card, Like" Other
+    t =   103.16s     Check for interrupting elements affecting "Item 0, New · tap the card, Like" Other
+    t =   103.23s     Synthesize event
+    t =   103.24s         Find the "Item 0, New · tap the card, Like" Other
+    t =   103.30s         Find the "Item 0, New · tap the card, Like" Other
+    t =   103.37s         Find the "Item 0, New · tap the card, Like" Other
+    t =   103.72s     Wait for com.tugboat.rnexample to idle
+STEP	1796630710.160081	swipe 360 1200 360 400 300
+    t =   104.95s Press Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (201.0, 672.3) for 0.1 seconds, then drag to Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (201.0, 224.1) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =   104.95s     Wait for com.tugboat.rnexample to idle
+    t =   104.95s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   104.97s     Check for interrupting elements affecting Window
+    t =   105.03s     Synthesize event
+    t =   105.04s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   105.06s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   105.09s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   105.12s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   105.14s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   106.40s     Wait for com.tugboat.rnexample to idle
+STEP	1796630714.336262	tap Item 13
+    t =   109.11s Waiting 8.0s for Any (First Match) to exist
+    t =   110.14s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   110.14s         Checking existence of `Any (First Match)`
+    t =   110.34s Tap Any (First Match)
+    t =   110.34s     Wait for com.tugboat.rnexample to idle
+    t =   110.34s     Find the Any (First Match)
+    t =   110.61s     Check for interrupting elements affecting "Item 13, New · tap the card, Like" Other
+    t =   110.79s     Synthesize event
+    t =   111.12s     Wait for com.tugboat.rnexample to idle
+STEP	1796630717.567472	tap Like
+    t =   112.34s Checking existence of `Any (First Match)`
+    t =   112.41s Find the Any (First Match)
+    t =   112.51s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =   112.62s Checking existence of `Any (Element at index 0)`
+    t =   112.69s Find the Any (Element at index 0)
+    t =   112.79s Checking existence of `Any (Element at index 1)`
+    t =   112.87s Find the Any (Element at index 1)
+    t =   112.95s Checking existence of `Any (Element at index 2)`
+    t =   113.03s Find the Any (Element at index 2)
+    t =   113.12s Checking existence of `Any (Element at index 3)`
+    t =   113.20s Find the Any (Element at index 3)
+    t =   113.29s Checking existence of `Any (Element at index 4)`
+    t =   113.39s Find the Any (Element at index 4)
+    t =   113.50s Checking existence of `Any (Element at index 5)`
+    t =   113.58s Find the Any (Element at index 5)
+    t =   113.69s Checking existence of `Any (Element at index 6)`
+    t =   113.78s Find the Any (Element at index 6)
+    t =   113.94s Checking existence of `Any (Element at index 7)`
+    t =   114.03s Find the Any (Element at index 7)
+    t =   114.18s Checking existence of `Any (Element at index 8)`
+    t =   114.27s Find the Any (Element at index 8)
+    t =   114.38s Find the "Item 8, New · tap the card, Like" Other
+    t =   114.47s Find the "Item 8, New · tap the card, Like" Other
+    t =   114.81s Checking existence of `"Popular" Other`
+    t =   114.86s Find the "Popular" Other
+    t =   114.92s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =   115.06s Checking existence of `Any (Element at index 0)`
+    t =   115.14s Find the Any (Element at index 0)
+    t =   115.25s Checking existence of `Any (Element at index 1)`
+    t =   115.36s Find the Any (Element at index 1)
+    t =   115.49s Checking existence of `Any (Element at index 2)`
+    t =   115.58s Find the Any (Element at index 2)
+    t =   115.69s Checking existence of `Any (Element at index 3)`
+    t =   115.77s Find the Any (Element at index 3)
+    t =   115.88s Checking existence of `Any (Element at index 4)`
+    t =   116.00s Find the Any (Element at index 4)
+    t =   116.12s Checking existence of `Any (Element at index 5)`
+    t =   116.22s Find the Any (Element at index 5)
+    t =   116.36s Checking existence of `Any (Element at index 6)`
+    t =   116.45s Find the Any (Element at index 6)
+    t =   116.62s Checking existence of `Any (Element at index 7)`
+    t =   116.71s Find the Any (Element at index 7)
+    t =   116.84s Checking existence of `Any (Element at index 8)`
+    t =   117.00s Find the Any (Element at index 8)
+    t =   117.15s Find the "Item 8, New · tap the card, Like" Other
+    t =   117.24s Find the "Item 8, New · tap the card, Like" Other
+    t =   117.61s Checking existence of `"Popular" Other`
+    t =   117.72s Find the "Popular" Other
+    t =   117.81s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =   117.93s Checking existence of `Any (Element at index 0)`
+    t =   118.02s Find the Any (Element at index 0)
+    t =   118.12s Checking existence of `Any (Element at index 1)`
+    t =   118.20s Find the Any (Element at index 1)
+    t =   118.28s Checking existence of `Any (Element at index 2)`
+    t =   118.40s Find the Any (Element at index 2)
+    t =   118.59s Checking existence of `Any (Element at index 3)`
+    t =   118.84s Find the Any (Element at index 3)
+    t =   118.98s Checking existence of `Any (Element at index 4)`
+    t =   119.06s Find the Any (Element at index 4)
+    t =   119.18s Checking existence of `Any (Element at index 5)`
+    t =   119.28s Find the Any (Element at index 5)
+    t =   119.42s Checking existence of `Any (Element at index 6)`
+    t =   119.52s Find the Any (Element at index 6)
+    t =   119.67s Checking existence of `Any (Element at index 7)`
+    t =   119.75s Find the Any (Element at index 7)
+    t =   119.87s Checking existence of `Any (Element at index 8)`
+    t =   119.97s Find the Any (Element at index 8)
+    t =   120.11s Find the "Item 8, New · tap the card, Like" Other
+    t =   120.23s Find the "Item 8, New · tap the card, Like" Other
+    t =   120.59s Checking existence of `"Popular" Other`
+    t =   120.68s Find the "Popular" Other
+    t =   120.79s Get all elements bound by index for: Elements matching predicate 'label ENDSWITH ", Like"'
+    t =   120.94s Checking existence of `Any (Element at index 0)`
+    t =   121.05s Find the Any (Element at index 0)
+    t =   121.15s Checking existence of `Any (Element at index 1)`
+    t =   121.23s Find the Any (Element at index 1)
+    t =   121.34s Checking existence of `Any (Element at index 2)`
+    t =   121.41s Find the Any (Element at index 2)
+    t =   121.54s Checking existence of `Any (Element at index 3)`
+    t =   121.66s Find the Any (Element at index 3)
+    t =   121.78s Checking existence of `Any (Element at index 4)`
+    t =   121.90s Find the Any (Element at index 4)
+    t =   122.03s Checking existence of `Any (Element at index 5)`
+    t =   122.14s Find the Any (Element at index 5)
+    t =   122.31s Checking existence of `Any (Element at index 6)`
+    t =   122.38s Find the Any (Element at index 6)
+    t =   122.53s Checking existence of `Any (Element at index 7)`
+    t =   122.65s Find the Any (Element at index 7)
+    t =   122.82s Checking existence of `Any (Element at index 8)`
+    t =   122.95s Find the Any (Element at index 8)
+    t =   123.12s Find the "Item 8, New · tap the card, Like" Other
+    t =   123.23s Find the "Item 8, New · tap the card, Like" Other
+    t =   123.62s Tap "Item 8, New · tap the card, Like" Other[0.94, 0.50]
+    t =   123.62s     Wait for com.tugboat.rnexample to idle
+    t =   123.62s     Find the "Item 8, New · tap the card, Like" Other
+    t =   123.79s     Check for interrupting elements affecting "Item 8, New · tap the card, Like" Other
+    t =   123.93s     Synthesize event
+    t =   123.96s         Find the "Item 8, New · tap the card, Like" Other
+    t =   124.13s         Find the "Item 8, New · tap the card, Like" Other
+    t =   124.32s         Find the "Item 8, New · tap the card, Like" Other
+    t =   124.74s     Wait for com.tugboat.rnexample to idle
+STEP	1796630731.183476	tap Menu
+    t =   125.96s Waiting 8.0s for Any (First Match) to exist
+    t =   126.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   126.98s         Checking existence of `Any (First Match)`
+    t =   127.07s Tap Any (First Match)
+    t =   127.07s     Wait for com.tugboat.rnexample to idle
+    t =   127.08s     Find the Any (First Match)
+    t =   127.21s     Check for interrupting elements affecting "Menu" Other
+    t =   127.40s     Synthesize event
+    t =   127.76s     Wait for com.tugboat.rnexample to idle
+STEP	1796630734.5725641	tap Settings
+    t =   129.35s Waiting 8.0s for Any (First Match) to exist
+    t =   130.36s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   130.36s         Checking existence of `Any (First Match)`
+    t =   130.44s Tap Any (First Match)
+    t =   130.44s     Wait for com.tugboat.rnexample to idle
+    t =   130.45s     Find the Any (First Match)
+    t =   130.54s     Check for interrupting elements affecting "Settings" Other
+    t =   130.76s     Synthesize event
+    t =   131.17s     Wait for com.tugboat.rnexample to idle
+STEP	1796630738.08301	tapxy 160 232
+    t =   132.90s Tap Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (89.3, 130.0)
+    t =   132.90s     Wait for com.tugboat.rnexample to idle
+    t =   132.91s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   132.97s     Check for interrupting elements affecting Window
+    t =   133.14s     Synthesize event
+    t =   133.15s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   133.23s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   133.32s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   133.66s     Wait for com.tugboat.rnexample to idle
+STEP	1796630740.106958	tap Navigate up
+    t =   134.88s Waiting 15.0s for Button (Element at index 0) to exist
+    t =   135.89s     Checking `Expect predicate `existsNoRetry == 1` for object Button (Element at index 0)`
+    t =   135.90s         Checking existence of `Button (Element at index 0)`
+    t =   136.00s Tap Button (Element at index 0)
+    t =   136.00s     Wait for com.tugboat.rnexample to idle
+    t =   136.03s     Find the Button (Element at index 0)
+    t =   136.16s     Check for interrupting elements affecting "BackButton" Button
+    t =   136.30s     Synthesize event
+    t =   136.65s     Wait for com.tugboat.rnexample to idle
+STEP	1796630743.7363439	tap 🛍, Catalog
+    t =   138.51s Waiting 8.0s for Any (First Match) to exist
+    t =   139.53s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   139.53s         Checking existence of `Any (First Match)`
+    t =   139.72s         Capturing element debug description
+    t =   140.53s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   140.53s         Checking existence of `Any (First Match)`
+    t =   140.74s         Capturing element debug description
+    t =   141.55s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   141.55s         Checking existence of `Any (First Match)`
+    t =   141.78s         Capturing element debug description
+    t =   142.51s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   142.52s         Checking existence of `Any (First Match)`
+    t =   142.72s         Capturing element debug description
+    t =   143.57s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   143.57s         Checking existence of `Any (First Match)`
+    t =   143.86s         Capturing element debug description
+    t =   144.55s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   144.55s         Checking existence of `Any (First Match)`
+    t =   144.76s         Capturing element debug description
+    t =   145.55s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   145.55s         Checking existence of `Any (First Match)`
+    t =   145.79s         Capturing element debug description
+    t =   146.51s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   146.51s         Checking existence of `Any (First Match)`
+    t =   146.80s         Capturing element debug description
+    t =   146.81s     Checking existence of `Any (First Match)`
+    t =   147.08s Collecting debug information to assist test failure triage
+    t =   147.08s     Requesting snapshot of accessibility hierarchy for app with pid 71709
+    t =   147.17s Waiting 15.0s for Any (First Match) to exist
+    t =   148.19s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   148.19s         Checking existence of `Any (First Match)`
+    t =   148.31s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Catalog"'
+    t =   148.37s Tap Any (Element at index 0)
+    t =   148.37s     Wait for com.tugboat.rnexample to idle
+    t =   148.38s     Find the Any (Element at index 0)
+    t =   148.43s     Check for interrupting elements affecting "tab-catalog" Button
+    t =   148.52s     Synthesize event
+    t =   148.90s     Wait for com.tugboat.rnexample to idle
+STEP	1796630755.3496919	tap 👤, Profile
+    t =   150.12s Waiting 8.0s for Any (First Match) to exist
+    t =   151.14s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   151.14s         Checking existence of `Any (First Match)`
+    t =   151.40s         Capturing element debug description
+    t =   152.13s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   152.13s         Checking existence of `Any (First Match)`
+    t =   152.27s         Capturing element debug description
+    t =   153.20s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   153.20s         Checking existence of `Any (First Match)`
+    t =   153.35s         Capturing element debug description
+    t =   154.13s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   154.13s         Checking existence of `Any (First Match)`
+    t =   154.27s         Capturing element debug description
+    t =   155.20s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   155.20s         Checking existence of `Any (First Match)`
+    t =   155.38s         Capturing element debug description
+    t =   156.13s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   156.13s         Checking existence of `Any (First Match)`
+    t =   156.33s         Capturing element debug description
+    t =   157.16s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   157.16s         Checking existence of `Any (First Match)`
+    t =   157.37s         Capturing element debug description
+    t =   158.13s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   158.13s         Checking existence of `Any (First Match)`
+    t =   158.40s         Capturing element debug description
+    t =   158.40s     Checking existence of `Any (First Match)`
+    t =   158.73s Collecting debug information to assist test failure triage
+    t =   158.73s     Requesting snapshot of accessibility hierarchy for app with pid 71709
+    t =   158.82s Waiting 15.0s for Any (First Match) to exist
+    t =   159.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   159.86s         Checking existence of `Any (First Match)`
+    t =   159.94s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Profile"'
+    t =   160.03s Tap Any (Element at index 0)
+    t =   160.03s     Wait for com.tugboat.rnexample to idle
+    t =   160.03s     Find the Any (Element at index 0)
+    t =   160.17s     Check for interrupting elements affecting "tab-profile" Button
+    t =   160.31s     Synthesize event
+    t =   160.64s     Wait for com.tugboat.rnexample to idle
+STEP	1796630767.0778332	tap 🏠, Home
+    t =   161.85s Waiting 8.0s for Any (First Match) to exist
+    t =   162.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   162.87s         Checking existence of `Any (First Match)`
+    t =   163.27s         Capturing element debug description
+    t =   163.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   163.88s         Checking existence of `Any (First Match)`
+    t =   164.25s         Capturing element debug description
+    t =   164.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   164.88s         Checking existence of `Any (First Match)`
+    t =   165.18s         Capturing element debug description
+    t =   165.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   165.87s         Checking existence of `Any (First Match)`
+    t =   166.10s         Capturing element debug description
+    t =   166.92s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   166.92s         Checking existence of `Any (First Match)`
+    t =   167.12s         Capturing element debug description
+    t =   167.85s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   167.86s         Checking existence of `Any (First Match)`
+    t =   168.06s         Capturing element debug description
+    t =   168.88s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   168.88s         Checking existence of `Any (First Match)`
+    t =   169.06s         Capturing element debug description
+    t =   169.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   169.86s         Checking existence of `Any (First Match)`
+    t =   170.05s         Capturing element debug description
+    t =   170.05s     Checking existence of `Any (First Match)`
+    t =   170.17s Collecting debug information to assist test failure triage
+    t =   170.17s     Requesting snapshot of accessibility hierarchy for app with pid 71709
+    t =   170.31s Waiting 15.0s for Any (First Match) to exist
+    t =   171.33s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   171.34s         Checking existence of `Any (First Match)`
+    t =   171.40s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Home"'
+    t =   171.45s Tap Any (Element at index 0)
+    t =   171.45s     Wait for com.tugboat.rnexample to idle
+    t =   171.45s     Find the Any (Element at index 0)
+    t =   171.54s     Check for interrupting elements affecting "tab-home" Button
+    t =   172.24s     Synthesize event
+    t =   173.07s     Wait for com.tugboat.rnexample to idle
+STEP	1796630779.51269	tap 👤, Profile
+    t =   174.29s Waiting 8.0s for Any (First Match) to exist
+    t =   175.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   175.35s         Checking existence of `Any (First Match)`
+    t =   175.62s         Capturing element debug description
+    t =   176.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   176.35s         Checking existence of `Any (First Match)`
+    t =   176.50s         Capturing element debug description
+    t =   177.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   177.32s         Checking existence of `Any (First Match)`
+    t =   177.72s         Capturing element debug description
+    t =   178.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   178.35s         Checking existence of `Any (First Match)`
+    t =   178.56s         Capturing element debug description
+    t =   179.35s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   179.35s         Checking existence of `Any (First Match)`
+    t =   179.53s         Capturing element debug description
+    t =   180.38s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   180.38s         Checking existence of `Any (First Match)`
+    t =   180.69s         Capturing element debug description
+    t =   181.30s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   181.30s         Checking existence of `Any (First Match)`
+    t =   181.40s         Capturing element debug description
+    t =   182.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   182.30s         Checking existence of `Any (First Match)`
+    t =   182.47s         Capturing element debug description
+    t =   182.47s     Checking existence of `Any (First Match)`
+    t =   182.58s Collecting debug information to assist test failure triage
+    t =   182.58s     Requesting snapshot of accessibility hierarchy for app with pid 71709
+    t =   182.63s Waiting 15.0s for Any (First Match) to exist
+    t =   183.66s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   183.67s         Checking existence of `Any (First Match)`
+    t =   183.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Profile"'
+    t =   183.74s Tap Any (Element at index 0)
+    t =   183.75s     Wait for com.tugboat.rnexample to idle
+    t =   183.75s     Find the Any (Element at index 0)
+    t =   183.80s     Check for interrupting elements affecting "tab-profile" Button
+    t =   183.85s     Synthesize event
+    t =   184.17s     Wait for com.tugboat.rnexample to idle
+STEP	1796630790.6107612	tap 🛍, Catalog
+    t =   185.38s Waiting 8.0s for Any (First Match) to exist
+    t =   186.43s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   186.44s         Checking existence of `Any (First Match)`
+    t =   186.69s         Capturing element debug description
+    t =   187.40s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   187.40s         Checking existence of `Any (First Match)`
+    t =   187.59s         Capturing element debug description
+    t =   188.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   188.42s         Checking existence of `Any (First Match)`
+    t =   188.57s         Capturing element debug description
+    t =   189.40s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   189.40s         Checking existence of `Any (First Match)`
+    t =   189.72s         Capturing element debug description
+    t =   190.40s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   190.40s         Checking existence of `Any (First Match)`
+    t =   190.60s         Capturing element debug description
+    t =   191.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   191.42s         Checking existence of `Any (First Match)`
+    t =   191.55s         Capturing element debug description
+    t =   192.39s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   192.39s         Checking existence of `Any (First Match)`
+    t =   192.53s         Capturing element debug description
+    t =   193.42s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   193.43s         Checking existence of `Any (First Match)`
+    t =   193.60s         Capturing element debug description
+    t =   193.60s     Checking existence of `Any (First Match)`
+    t =   193.80s Collecting debug information to assist test failure triage
+    t =   193.80s     Requesting snapshot of accessibility hierarchy for app with pid 71709
+    t =   193.87s Waiting 15.0s for Any (First Match) to exist
+    t =   194.93s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   194.93s         Checking existence of `Any (First Match)`
+    t =   194.99s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Catalog"'
+    t =   195.04s Tap Any (Element at index 0)
+    t =   195.04s     Wait for com.tugboat.rnexample to idle
+    t =   195.04s     Find the Any (Element at index 0)
+    t =   195.09s     Check for interrupting elements affecting "tab-catalog" Button
+    t =   195.15s     Synthesize event
+    t =   195.48s     Wait for com.tugboat.rnexample to idle
+STEP	1796630801.919107	tap 🏠, Home
+    t =   196.69s Waiting 8.0s for Any (First Match) to exist
+    t =   197.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   197.73s         Checking existence of `Any (First Match)`
+    t =   197.85s         Capturing element debug description
+    t =   198.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   198.78s         Checking existence of `Any (First Match)`
+    t =   198.87s         Capturing element debug description
+    t =   199.70s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   199.70s         Checking existence of `Any (First Match)`
+    t =   200.02s         Capturing element debug description
+    t =   200.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   200.73s         Checking existence of `Any (First Match)`
+    t =   201.02s         Capturing element debug description
+    t =   201.73s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   201.73s         Checking existence of `Any (First Match)`
+    t =   201.87s         Capturing element debug description
+    t =   202.70s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   202.70s         Checking existence of `Any (First Match)`
+    t =   202.87s         Capturing element debug description
+    t =   203.70s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   203.70s         Checking existence of `Any (First Match)`
+    t =   203.89s         Capturing element debug description
+    t =   204.69s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   204.70s         Checking existence of `Any (First Match)`
+    t =   204.94s         Capturing element debug description
+    t =   204.94s     Checking existence of `Any (First Match)`
+    t =   205.14s Collecting debug information to assist test failure triage
+    t =   205.14s     Requesting snapshot of accessibility hierarchy for app with pid 71709
+    t =   205.23s Waiting 15.0s for Any (First Match) to exist
+    t =   206.28s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   206.29s         Checking existence of `Any (First Match)`
+    t =   206.35s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Home"'
+    t =   206.40s Tap Any (Element at index 0)
+    t =   206.40s     Wait for com.tugboat.rnexample to idle
+    t =   206.40s     Find the Any (Element at index 0)
+    t =   206.46s     Check for interrupting elements affecting "tab-home" Button
+    t =   206.53s     Synthesize event
+    t =   206.84s     Wait for com.tugboat.rnexample to idle
+    t =   211.06s Pressing Home button
+    t =   216.59s Tear Down
+Test Case '-[RnExampleUITests.RnExampleUITests testTapScript]' passed (216.932 seconds).
+Test Suite 'RnExampleUITests' passed at 2026-12-07 08:07:02.164.
+	 Executed 1 test, with 0 failures (0 unexpected) in 216.932 (216.936) seconds
+Test Suite 'RnExampleUITests.xctest' passed at 2026-12-07 08:07:02.164.
+	 Executed 1 test, with 0 failures (0 unexpected) in 216.932 (216.937) seconds
+Test Suite 'Selected tests' passed at 2026-12-07 08:07:02.165.
+	 Executed 1 test, with 0 failures (0 unexpected) in 216.932 (216.938) seconds
+2026-12-07 08:07:03.008 xcodebuild[69985:180986] [MT] IDETestOperationsObserverDebug: 232.688 elapsed -- Testing started completed.
+2026-12-07 08:07:03.008 xcodebuild[69985:180986] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-07 08:07:03.009 xcodebuild[69985:180986] [MT] IDETestOperationsObserverDebug: 232.688 sec, +232.688 sec -- end
 
 Test session results, code coverage, and logs:
-	/tmp/claude-501/-Users-chinu-dev-work-tugboat-flutter/1399b03f-c9f7-4709-bd9e-1cc719f22d89/scratchpad/gate-ios2/build/ios-dd-withid/Logs/Test/Test-RnExample-2026.11.29_14-55-12-+0530.xcresult
+	/Users/runner/work/_temp/gate/build/ios-dd-withid/Logs/Test/Test-RnExample-2026.12.07_08-03-04-+0000.xcresult
 
 ** TEST EXECUTE SUCCEEDED **
 
