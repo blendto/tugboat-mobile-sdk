@@ -22,7 +22,7 @@ copied into the pub package.
 changelogs independently: the Flutter adapter, the AAR, and the Apple runtime
 do not share a version line. Pins between them (e.g. the plugin's
 capture-runtime pin) are checked by `tool/ci/check-version-policy.sh`,
-`check-flutter-apple-pin-published.sh`, and the runtime API verifiers.
+`vendor-flutter-ios.sh --check`, and the runtime API verifiers.
 
 **Pin** — the recorded compatibility binding between a published package
 version and the native runtime version it requires. Pin updates go through

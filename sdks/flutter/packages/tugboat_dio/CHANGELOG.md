@@ -1,3 +1,11 @@
+## 0.13.0
+
+### Changed
+
+- Compatibility release for `tugboat` 0.13.0 (Swift Package Manager on iOS);
+  its `tugboat` floor is now `^0.13.0` and it requires Flutter 3.41.0 or
+  newer. The Dio adapter has no runtime behavior change.
+
 ## 0.12.22
 
 ### Changed

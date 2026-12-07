@@ -72,6 +72,51 @@ jobs:
           TUGBOAT_SKIP_BENCHMARKS: "1"
         run: bash tool/ci/run-flutter-tests.sh ${{ matrix.package }}
 
+  # The plugin's iOS side builds both ways Flutter offers: Swift Package Manager
+  # (the default from Flutter 3.44) and CocoaPods. Neither uses CocoaPods trunk
+  # for Tugboat; the capture runtime is vendored (tool/ci/vendor-flutter-ios.sh).
+  ios-build:
+    name: iOS example build (${{ matrix.manager }})
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [swiftpm, cocoapods]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Choose the dependency manager
+        run: |
+          if [[ "${{ matrix.manager }}" == "swiftpm" ]]; then
+            flutter config --enable-swift-package-manager
+          else
+            flutter config --no-enable-swift-package-manager
+          fi
+      - name: Install Dart dependencies
+        run: flutter pub get
+      - name: Build the example for the simulator
+        working-directory: sdks/flutter/packages/tugboat/example
+        run: flutter build ios --simulator --debug --no-codesign
+      - name: Check how the plugin was linked
+        working-directory: sdks/flutter/packages/tugboat/example/ios
+        run: |
+          if [[ "${{ matrix.manager }}" == "swiftpm" ]]; then
+            grep -q 'FlutterGeneratedPluginSwiftPackage' Runner.xcodeproj/project.pbxproj
+            if [[ -f Podfile.lock ]] && grep -q '^  - tugboat' Podfile.lock; then
+              echo "::error::tugboat came in through CocoaPods with Swift Package Manager on."
+              exit 1
+            fi
+          else
+            grep -q '^  - tugboat' Podfile.lock
+          fi
+          echo "tugboat linked through ${{ matrix.manager }}."
+
   pub-dry-run:
     name: pub publish dry-run
     runs-on: ubuntu-latest

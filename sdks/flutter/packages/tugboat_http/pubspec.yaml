@@ -2,7 +2,7 @@ name: tugboat_http
 description: >-
   HTTP client wrapper that records safe, bounded network evidence into an active
   Tugboat capture session.
-version: 0.12.22
+version: 0.13.0
 repository: https://github.com/blendto/tugboat-flutter
 issue_tracker: https://github.com/blendto/tugboat-flutter/issues
 homepage: https://github.com/blendto/tugboat-flutter
@@ -10,7 +10,7 @@ license: AGPL-3.0-only
 
 environment:
   sdk: ^3.9.2
-  flutter: ">=3.35.0"
+  flutter: ">=3.41.0"
 
 resolution: workspace
 
@@ -18,7 +18,7 @@ dependencies:
   http: ^1.5.0
   flutter:
     sdk: flutter
-  tugboat: ^0.12.22
+  tugboat: ^0.13.0
 
 dev_dependencies:
   flutter_lints: ^5.0.0

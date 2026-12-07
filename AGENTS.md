@@ -69,7 +69,7 @@ Unfamiliar terms are defined in `docs/glossary/INDEX.md`.
 - Android AAR build: `bash tool/ci/build-android-runtime.sh` (NDK
   28.2.13676358, CMake 3.22.1).
 - Version/pin discipline: `tool/ci/check-version-policy.sh`,
-  `check-flutter-apple-pin-published.sh`, `verify-android-runtime-api.sh`,
+  `vendor-flutter-ios.sh --check`, `verify-android-runtime-api.sh`,
   `verify-swift-api.sh`, `verify-native-capture-pigeon.sh` — run the relevant
   ones when touching native code or versions. Native runtimes version independently (ADR 0008).
 - Before opening or updating a PR to main that changes Flutter package source,
@@ -83,7 +83,7 @@ Unfamiliar terms are defined in `docs/glossary/INDEX.md`.
   released by running its publish workflow on `main` or pushing its tag
   (`docs/releases/process.md`). Anything on `main` ships with the next tag,
   so unfinished work stays off by default.
-- Requires Flutter 3.35+, Dart 3.9.2+.
+- Requires Flutter 3.41+, Dart 3.9.2+.
 - Cross-repo: host-app integration and end-to-end validation target is
   `mobile_app/` (see workspace `AGENTS.md`). Capture-contract changes must be
   checked against both sides.

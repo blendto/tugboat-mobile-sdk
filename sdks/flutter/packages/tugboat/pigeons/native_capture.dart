@@ -7,7 +7,7 @@ import 'package:pigeon/pigeon.dart';
     dartPackageName: 'tugboat',
     kotlinOut: 'android/src/main/kotlin/com/tugboat/flutter/NativeCapture.g.kt',
     kotlinOptions: KotlinOptions(package: 'com.tugboat.flutter'),
-    swiftOut: 'ios/Classes/NativeCapture.g.swift',
+    swiftOut: 'ios/tugboat/Sources/tugboat/NativeCapture.g.swift',
     swiftOptions: SwiftOptions(),
   ),
 )

@@ -1,5 +1,8 @@
 import Flutter
+// CocoaPods compiles the vendored runtime into this module; SwiftPM builds it as its own.
+#if SWIFT_PACKAGE
 import TugboatCaptureRuntime
+#endif
 
 enum NativeCaptureMapping {
   static func capabilities(_ value: CaptureCapabilities) -> NativeCaptureCapabilities {

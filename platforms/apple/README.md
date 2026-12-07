@@ -8,8 +8,10 @@ ImageIO JPEG. Flutter's layer delegate preserves Metal content. The slower
 for UIKit platform-view compatibility.
 
 `Package.swift` and `TugboatCaptureRuntime.podspec` live at the repository
-root. The Flutter example path-overrides the CocoaPod to this repository.
-`publish-apple.yml` pushes `0.1.0` to CocoaPods trunk.
+root. CocoaPods trunk is read-only from December 2, 2026, and 0.2.0 is the last
+trunk release: the Flutter plugin compiles a copy of these sources
+(`tool/ci/vendor-flutter-ios.sh`) and the React Native package vendors them at
+`npm pack`.
 
 See [apple-development.md](../../docs/integration/apple-development.md).
 

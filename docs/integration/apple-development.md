@@ -79,7 +79,9 @@ Requires Xcode. This Linux CI host cannot compile for simulator or device.
 swift test --package-path .  # needs Xcode / iOS SDK
 ```
 
-`publish-apple.yml` pushes `TugboatCaptureRuntime` when trunk does not yet
-have the root podspec `s.version` (currently `0.2.0`). The live-layer path
+`TugboatCaptureRuntime` 0.2.0 is the last release on CocoaPods trunk, which is
+read-only from December 2, 2026. The Flutter plugin compiles a committed copy of
+these sources (`bash tool/ci/vendor-flutter-ios.sh` after a change here; CI fails
+on a stale copy). The live-layer path
 uses Flutter's existing Metal readback. It does not call private Flutter
 selectors directly.

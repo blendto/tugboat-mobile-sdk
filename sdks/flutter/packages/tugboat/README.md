@@ -5,8 +5,10 @@ masked screenshots, gestures, scrolling, and navigation alongside structural
 anchors for the Flutter widgets involved. Use the same SDK to capture app
 sessions or collect evidence during automated exploration.
 
-Tugboat supports Android and iOS. It requires Flutter 3.35.0 or newer,
-Dart 3.9.2 or newer, and iOS 15 or newer for iOS builds.
+Tugboat supports Android and iOS. It requires Flutter 3.41.0 or newer,
+Dart 3.9.2 or newer, and iOS 15 or newer for iOS builds. On iOS the plugin
+supports both Swift Package Manager (Flutter's default from 3.44) and
+CocoaPods, and needs no pod from the CocoaPods trunk.
 
 ## Quick start
 

@@ -3,7 +3,7 @@
 #   tag apple-host-v<version>      ->  Tugboat.podspec
 # The tag is also the podspec's s.source, so it must be on the commit to
 # release, and its name must match s.version. TugboatCaptureRuntime has its
-# own workflow (publish-apple.yml).
+# own workflow (publish-apple.yml, removed when trunk went read-only on December 2, 2026).
 #
 # Merging to main never publishes. To release, push the tag on a main commit:
 #   git tag -a session-engine-v0.1.0 -m "TugboatSessionEngine 0.1.0" && git push origin session-engine-v0.1.0
