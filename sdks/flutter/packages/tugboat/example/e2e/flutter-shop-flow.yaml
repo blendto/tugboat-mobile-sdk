@@ -1,0 +1,160 @@
+# BLE-789: one end-to-end flow for the Flutter example app, shared by Android and iOS.
+# Every target is a Semantics identifier (Maestro `id:`; lib/e2e.dart `.e2eId(...)`), so the same file runs
+# on both. The collector the app talks to is checked afterwards by tool/ci/verify-collector-run.py
+# --profile flutter (tool/ci/run-flutter-e2e.sh runs both).
+# What the verifier expects from this flow: >= 8 taps, >= 1 scroll, route changes to /catalog, /cart,
+# /shipping and /payment, a background and a foreground, uploaded frames, and the card number typed on
+# the Payment screen nowhere in what was sent (that field is wrapped in tugboatSensitive).
+#
+# Swipes go by coordinates, not scrollUntilVisible: Flutter builds the semantics of a list item only when
+# it is near the screen, so there is nothing to scroll "until visible" for.
+appId: com.example.example
+name: Flutter shop flow
+tags:
+  - e2e
+---
+# Cold launch (a fresh session) and wait for the first screen.
+- launchApp:
+    clearState: true
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: home-catalog
+    timeout: 90000
+
+# Home: open the catalog.
+- tapOn:
+    id: home-catalog
+
+# Catalog: tab, filter chip, view toggle, add to cart.
+- extendedWaitUntil:
+    visible:
+      id: catalog-chip-bags
+    timeout: 20000
+- tapOn:
+    id: catalog-tab-popular
+- tapOn:
+    id: catalog-chip-bags
+- tapOn:
+    id: catalog-view-grid
+- tapOn:
+    id: catalog-view-list
+- tapOn:
+    id: catalog-add-canvas-weekender
+
+# Rotate where the app supports it: Android lets the activity handle orientation changes
+# (configChanges); Maestro cannot rotate an iOS simulator. No keyboard is up here.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: catalog-view-cart
+
+# Catalog -> Cart (a stack route change), change a quantity, apply the promo button.
+- tapOn:
+    id: catalog-view-cart
+- extendedWaitUntil:
+    visible:
+      id: cart-plus-canvas-weekender
+    timeout: 20000
+- tapOn:
+    id: cart-plus-canvas-weekender
+- tapOn:
+    id: cart-promo-apply
+
+# Cart -> Shipping.
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- tapOn:
+    id: cart-continue-shipping
+- extendedWaitUntil:
+    visible:
+      id: shipping-name
+    timeout: 20000
+
+# Shipping: type into form fields.
+- tapOn:
+    id: shipping-name
+- inputText: Ada Lovelace
+- tapOn:
+    id: shipping-email
+- inputText: ada@example.com
+# Android: close the keyboard (the back key). On iOS Maestro cannot dismiss a Flutter text field's keyboard,
+# so the swipes below start above it (45% of the screen height).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+
+# Shipping -> Payment: the list is long; swipes past its end do nothing.
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- swipe:
+    start: 50%, 45%
+    end: 50%, 15%
+    duration: 500
+- tapOn:
+    id: shipping-continue
+- extendedWaitUntil:
+    visible:
+      id: payment-card-number
+    timeout: 20000
+
+# Payment: the card field is wrapped in tugboatSensitive, so its typing is never recorded or sent.
+- tapOn:
+    id: payment-card-number
+- inputText: "4242424242424242"
+
+- takeScreenshot: payment-screen
+
+# Background, then foreground the same app process: app_backgrounded and app_foregrounded events.
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 3000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: payment-card-number
+    timeout: 20000
+- tapOn:
+    id: payment-card-number
+
+# End backgrounded, so the SDK flushes its queue before the run is checked.
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 8000

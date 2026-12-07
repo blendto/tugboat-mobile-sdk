@@ -32,6 +32,10 @@ checklist and the capture benchmarks on both platforms. CI runs it on pull
 requests that touch the Flutter, Android or iOS code (`.github/file-filters.yml`),
 and it can be run by hand from the Actions tab.
 
+A Maestro flow drives the example on an Android emulator and an iOS simulator
+and checks what the SDK sent to a local collector: see `e2e/README.md`
+(`.github/workflows/flutter-e2e.yml`).
+
 The example always builds against the native runtimes in this repo, not the
 published ones. iOS compiles `TugboatCaptureRuntime` from source through the
 Podfile. Android resolves `capture-runtime` from the repo's `.local-maven`;
