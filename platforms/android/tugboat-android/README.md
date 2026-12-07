@@ -31,6 +31,7 @@ Tugboat.start(application, TugboatConfig(
     explorationRunId = null,                 // optional session.start field
     emitSceneInventory = false,              // engine capability nativeSceneInventory
     durableOutbox = false,                   // keep unconfirmed requests on disk; see Durable outbox
+    captureResultFrames = false,             // engine interaction.resultFrames; see Coded events and network calls
 ))
 Tugboat.activate(activationRequestId)        // start a session (or enabled = true above)
 Tugboat.deactivate()                         // back to dormant
@@ -380,6 +381,15 @@ call.fail(NetworkFailure.NETWORK_ERROR)      // or CANCELLED; fail(failure, stat
 - **OkHttp.** [`tugboat-okhttp`](../tugboat-okhttp/README.md)'s
   `TugboatOkHttpInterceptor` records each OkHttp call this way, as
   `tugboat_dio` does for Dio.
+
+`captureResultFrames = true` (default `false`, engine `interaction.resultFrames`,
+BLE-782) takes one more frame of what a tap's network calls rendered. A call
+that starts within 1 s after a pointer release, before the next pointer-down,
+is caused by that interaction; once the caused calls have been quiet for
+300 ms the engine requests one frame with trigger `result`, and each caused
+`network_call` carries `relatedEventId` and `afterFrame`. Turning it on is a
+contract change (a new frame trigger value, new `network_call` fields), so turn
+it on only once the collector accepts them.
 
 ## What it contains
 

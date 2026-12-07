@@ -115,6 +115,18 @@ class HostMetadataTest {
     }
 
     @Test
+    fun resultFramesSetTheInteractionGroupOnlyWhenOn() {
+        val gesture = GestureConfig(touchSlop = 8.0, panSlop = 16.0, scaleSlop = 16.0)
+        val base = TugboatConfig(collector = CollectorConfig("http://10.0.2.2:3000", "key"), app = app)
+
+        val off = EngineConfiguration.build(base, HostMetadata(app, device), gesture)
+        val on = EngineConfiguration.build(base.copy(captureResultFrames = true), HostMetadata(app, device), gesture)
+
+        assertFalse(off.has("interaction"))
+        assertEquals("""{"resultFrames":true}""", on.getJSONObject("interaction").toString())
+    }
+
+    @Test
     fun sessionStartCarriesViewportPlatformEpochAndLocale() {
         val start = JSONObject(
             SessionMessages.sessionStart(

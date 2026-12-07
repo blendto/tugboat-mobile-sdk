@@ -58,6 +58,18 @@ data class TugboatConfig @JvmOverloads constructor(
      * Blank or null: this library's version.
      */
     val sdkVersion: String? = null,
+    /**
+     * Takes one more frame of what a tap's network calls rendered (engine
+     * `interaction.resultFrames`, BLE-782; Flutter's
+     * `TugboatReplayConfig.captureResultFrames`). A call that starts within 1 s
+     * after a pointer release, before the next pointer-down, is caused by that
+     * interaction; once the caused calls have been quiet for 300 ms the engine
+     * requests one frame with trigger `result`, and each caused `network_call`
+     * carries `relatedEventId` and `afterFrame`. Off by default: a contract
+     * change when on (a new frame trigger, new `network_call` envelope fields),
+     * so turn it on only once the collector accepts them.
+     */
+    val captureResultFrames: Boolean = false,
 )
 
 /** The collector the SDK delivers to. */

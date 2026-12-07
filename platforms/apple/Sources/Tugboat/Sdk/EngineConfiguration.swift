@@ -14,6 +14,8 @@
 ///   when the host has an inventory source (the engine arms the watch only with
 ///   both). iOS produces no system input facts, so `systemInput` keeps the
 ///   engine default (off).
+/// - `interaction.resultFrames`: only when `TugboatConfig.captureResultFrames`
+///   is on, so the configuration is unchanged while it is off.
 enum EngineConfiguration {
   static let maxEvents: Int64 = 5000
   static let maxFrames: Int64 = 500
@@ -50,6 +52,11 @@ enum EngineConfiguration {
     out.set("capture", capture)
     out.set("collector", collector)
     out.set("capabilities", capabilities)
+    if config.captureResultFrames {
+      var interaction = JSONObject()
+      interaction.set("resultFrames", true)
+      out.set("interaction", interaction)
+    }
     return out
   }
 }

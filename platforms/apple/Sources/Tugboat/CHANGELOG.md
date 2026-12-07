@@ -64,6 +64,11 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 - Interactions right after a navigation keep their position (BLE-743): a tap, swipe or scroll inside the
   route-settle window now has `payload.position` (and `endPosition`, `delta`) from the capture boundary, with
   no `beforeFrame`. Comes from the engine (engine 0.1.2, compiled from this repository); no Swift API change.
+- `TugboatConfig.captureResultFrames` (default `false`) sets the engine's `interaction.resultFrames` (BLE-782;
+  Flutter's `captureResultFrames`): a network call a tap caused waits for one frame with trigger `result`, and
+  carries `relatedEventId` and `afterFrame`. Contract change only when turned on (a new frame trigger value, new
+  `network_call` envelope fields); the collector must accept them first. With it off the `engine.configure` input
+  is unchanged.
 
 ## 0.1.3
 
