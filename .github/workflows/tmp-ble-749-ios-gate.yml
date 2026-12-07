@@ -1,0 +1,30 @@
+# TEMPORARY (BLE-749 review follow-up): two more iOS gate passes for the evidence; removed before merge.
+name: TMP BLE-749 iOS tap gate
+on:
+  push:
+    branches: [claude/project-thread-e7hq82]
+permissions:
+  contents: read
+jobs:
+  ios-gate:
+    strategy:
+      fail-fast: false
+      matrix:
+        pass: [2, 3]
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Gate (iOS, 3 launches, withid + noid)
+        working-directory: sdks/react-native/example
+        run: bash tools/gate.sh --ios --out "$RUNNER_TEMP/gate"
+      - name: Upload runs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-gate-pass-${{ matrix.pass }}
+          path: ${{ runner.temp }}/gate
+          if-no-files-found: warn
