@@ -1,0 +1,34 @@
+# Unit tests for the end-to-end collector verifier (tool/ci/verify-collector-run.py) against its committed
+# fixtures. Python only, so it runs on Ubuntu in seconds instead of inside a macOS React Native job.
+name: End-to-end verifier
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'tool/ci/verify-collector-run.py'
+      - 'tool/ci/test_verify_collector_run.py'
+      - 'tool/ci/fixtures/collector-run*/**'
+      - 'tool/ci/run-rn-e2e.sh'
+      - 'tool/dev/capture-collector/**'
+      - '.github/workflows/e2e-verifier.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Collector verifier tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tool
+      - name: verify-collector-run.py tests
+        run: python3 -I tool/ci/test_verify_collector_run.py

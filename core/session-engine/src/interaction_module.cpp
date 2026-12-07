@@ -6,6 +6,7 @@
 // it as deferred work (coordination.h).
 #include <string>
 
+#include "result_frames.h"
 #include "engine_state.h"
 #include "fact_command.h"
 #include "input_observations.h"
@@ -132,6 +133,16 @@ void teardown_gestures_and_scrolls(TeardownCause, const At&,
 void teardown_observations(TeardownCause, const At&, EngineState* state,
                            Output* out) {
   flush_observations(state, out);
+  // BLE-782: held network calls are recorded without a result frame.
+  flush_result_frames(state, out);
+}
+
+void fire_result_timer(const std::string& timer_id, const At& at,
+                       EngineState* state, Output* out) {
+  Session* session = state->live_session();
+  if (session == nullptr || timer_id != kResultQuietTimerId) return;
+  Turn turn{state, session, at, out};
+  result_frames_quiet(turn);
 }
 
 // Per-session interaction state starts empty (Dart `start()`).
@@ -139,6 +150,7 @@ void reset_for_session(const At&, EngineState* state, Output*) {
   InteractionState& interactions = state->interactions;
   interactions.registry.clear();
   interactions.emitted_inventories.clear();
+  reset_result_frames(state);
 }
 
 }  // namespace
@@ -163,6 +175,7 @@ void register_interaction_module(ModuleRegistry* registry) {
       {AtRule::kMono, SessionPolicy::kEventProducing,
        decode_fact<SystemInput, decode_system_input_fact, apply_system_input>});
   registry->add_timers("interaction.", fire_interaction_timer);
+  registry->add_timers("result.", fire_result_timer);
   // Dart's order (design section 4.2); `teardown.h` orders the stages.
   registry->add_teardown(TeardownStage::kTapSettles, teardown_tap_settles);
   registry->add_teardown(TeardownStage::kPendingPointers,

@@ -67,5 +67,10 @@ for now: `device-suite.yml` (Android), `android-runtime.yml` and
 can also be called from other workflows (see the comment at the top of
 `device-suite.yml` for the permissions a caller must grant).
 
+Not yet behind `ci.yml`: `react-native-e2e.yml` and `flutter-e2e.yml` (the
+Maestro end-to-end flows, on the `device-report` label, on demand and
+nightly) and `e2e-verifier.yml` (their verifier's unit tests, on its own
+paths). They move into `ci.yml` with the device end-to-end job (BLE-788).
+
 Release tags run their own publish workflows (`publish*.yml`), outside
 `ci.yml`.

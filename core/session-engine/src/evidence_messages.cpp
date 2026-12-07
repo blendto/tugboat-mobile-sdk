@@ -14,6 +14,8 @@
 #include "evidence_value.h"
 #include "modules.h"
 #include "recorder.h"
+#include "result_frames.h"
+#include "turn.h"
 
 namespace tugboat {
 namespace engine {
@@ -157,10 +159,17 @@ class RecordNetworkCall final : public Command {
         session.at_ms(end_mono_us_) - session.at_ms(start_mono_us_), 0,
         kOneDayMs);  // Dart `_finishNetworkCall` clamps durations to a day
     // Dart stamps the finish (`atMs: nowMs()`), not the start.
-    record_evidence(state, session, "network_call", end_mono_us_,
-                    network_call_data(call_, std::move(*method),
-                                      std::move(*route), duration_ms),
-                    out);
+    Event event = make_event(state, session, "network_call", end_mono_us_);
+    event.stream = EventStream::kEvidence;
+    event.data = network_call_data(call_, std::move(*method),
+                                   std::move(*route), duration_ms);
+    // BLE-782: a call a tap caused waits for its result frame.
+    Turn turn{state, &session, At{end_mono_us_, std::nullopt}, out};
+    if (result_frames_take_network_call(
+            turn, session.at_ms(start_mono_us_), &event)) {
+      return;
+    }
+    record_event(state, session, std::move(event), false, out);
   }
 
  private:

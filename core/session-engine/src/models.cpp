@@ -117,6 +117,7 @@ const char* frame_trigger_name(FrameTrigger trigger) {
     case FrameTrigger::kLifecycle: return "lifecycle";
     case FrameTrigger::kManual: return "manual";
     case FrameTrigger::kInteraction: return "interaction";
+    case FrameTrigger::kResult: return "result";
   }
   return "manual";
 }
