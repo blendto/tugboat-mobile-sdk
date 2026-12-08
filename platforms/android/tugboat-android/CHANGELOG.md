@@ -2,6 +2,8 @@
 
 ## 0.1.7
 
+- `CollectorConfig(apiKey)` delivers to Tugboat's collector, `CollectorConfig.DEFAULT_BASE_URL`
+  (`https://collector.gettugboat.com`), as Flutter does. `CollectorConfig(baseUrl, apiKey)` is unchanged.
 - `TugboatConfig.captureResultFrames` (default `false`) sets the engine's `interaction.resultFrames`
   (BLE-782; Flutter's `captureResultFrames`): a network call a tap caused waits for one frame with trigger
   `result`, and carries `relatedEventId` and `afterFrame`. Contract change only when turned on (a new frame

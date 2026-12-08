@@ -33,8 +33,13 @@ public final class TugboatRN: NSObject {
   @objc public static func start(_ config: NSDictionary, owner: AnyObject) {
     installSeams()
     TugboatAdapters.setHostNamesScreens(true)
-    guard let collector = config["collector"] as? [String: Any],
-      let baseUrl = (collector["baseUrl"] as? String).flatMap(URL.init(string:)),
+    let collector = config["collector"] as? [String: Any]
+    // Missing: Tugboat's collector (JavaScript fills it in too). Present but not a URL: refused.
+    let baseUrl: URL? =
+      (collector?["baseUrl"] as? String).map { URL(string: $0) }
+      ?? TugboatConfig.Collector.defaultBaseURL
+    guard let collector,
+      let baseUrl,
       let apiKey = collector["apiKey"] as? String,
       let app = config["app"] as? [String: Any]
     else {

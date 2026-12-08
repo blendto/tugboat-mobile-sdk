@@ -197,14 +197,15 @@ they are not set:
 ```ts
 import { Tugboat } from '@tugboat-ai/react-native';
 
-const baseUrl = process.env.EXPO_PUBLIC_TUGBOAT_URL; // or the app's config module
+// Optional: unset is Tugboat's collector, https://collector.gettugboat.com.
+const baseUrl = process.env.EXPO_PUBLIC_TUGBOAT_URL || undefined; // or the app's config module
 const apiKey = process.env.EXPO_PUBLIC_TUGBOAT_KEY;
 
-export const tugboatRecording = Boolean(baseUrl && apiKey);
+export const tugboatRecording = Boolean(apiKey);
 
 if (tugboatRecording) {
   Tugboat.start({
-    collector: { baseUrl: baseUrl!, apiKey: apiKey! },
+    collector: { baseUrl, apiKey: apiKey! },
     app: { name: 'My app' },
     enabled: true,
   });
