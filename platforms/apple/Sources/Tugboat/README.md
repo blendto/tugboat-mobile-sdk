@@ -6,8 +6,12 @@ SwiftPM product and module `Tugboat` in the root `Package.swift`, iOS 15+,
 depending on the internal `TugboatSessionEngine` target and (on iOS) the
 `TugboatCaptureRuntime` pixel runtime. Versioned on its own (ADR 0008): the
 version is `TugboatVersion.current` in `TugboatVersion.swift`, sent as
-`X-Sdk-Version` (see [CHANGELOG](CHANGELOG.md)). Published on CocoaPods trunk as `Tugboat` 0.1.0
-(`Tugboat.podspec` at the repository root). It mirrors the Android SDK in
+`X-Sdk-Version` (see [CHANGELOG](CHANGELOG.md)). Published for Swift Package Manager from
+[blendto/tugboat-ios](https://github.com/blendto/tugboat-ios), a mirror that
+`publish-apple-swiftpm.yml` updates and tags on each release:
+`.package(url: "https://github.com/blendto/tugboat-ios", from: "0.1.4")` and product
+`Tugboat`. CocoaPods trunk is read-only from December 2, 2026; `Tugboat` 0.1.3 was the
+last pod. It mirrors the Android SDK in
 `platforms/android/tugboat-android`. The sample app is
 [`Samples/TugboatSwiftUISample`](../../Samples/TugboatSwiftUISample/README.md).
 

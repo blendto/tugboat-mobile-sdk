@@ -1,6 +1,7 @@
 # The Swift host (`Tugboat`): the engine host, the UIKit and SwiftUI adapter,
 # capture and the network helpers. Published to CocoaPods trunk from tag
-# `apple-host-v<version>` (publish-apple-sdk.yml). The same sources as the
+# `apple-host-v<version>` (publish-apple-sdk.yml, removed: trunk is read-only from December 2, 2026,
+# and iOS ships through the SwiftPM mirror, publish-apple-swiftpm.yml). The same sources as the
 # `Tugboat` target in Package.swift. `s.version` is the last version published to
 # trunk (0.1.3); `TugboatVersion.current` may be newer, and those newer entries ship
 # vendored in the React Native package, not as a pod. The dependencies are exact: the

@@ -1,6 +1,7 @@
 # The portable C++ session engine behind the C ABI (ADR 0009), for the
 # `Tugboat` pod. Published to CocoaPods trunk from tag
-# `session-engine-v<version>` (publish-apple-sdk.yml). The same sources as the `TugboatSessionEngine`
+# `session-engine-v<version>` (publish-apple-sdk.yml, removed: trunk is read-only from December 2, 2026,
+# and iOS ships through the SwiftPM mirror, publish-apple-swiftpm.yml). The same sources as the `TugboatSessionEngine`
 # target in Package.swift.
 Pod::Spec.new do |s|
   s.name             = 'TugboatSessionEngine'
