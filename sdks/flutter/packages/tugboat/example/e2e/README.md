@@ -54,7 +54,8 @@ release build for the simulator; both from the in-repo SDK and runtimes, like th
 app; one test job per OS downloads every SDK's app, installs the pinned Maestro (`tool/ci/install-maestro.sh`)
 and runs each SDK's suite in turn (`tool/ci/run-device-e2e.sh`, which calls `tool/ci/run-flutter-e2e.sh`, a
 thin wrapper over `tool/ci/run-rn-e2e.sh`). `ci.yml` runs it on pull requests that touch the Flutter SDK, the
-native platforms or the engine, nightly on main (Android and iOS) and from the Actions tab. Each
+native platforms or the engine (Android only, unless the PR has the `device-report` label), nightly on main
+(Android and iOS) and from the Actions tab. Each
 test job uploads `e2e-<os>`, with `flutter/` holding `collector/requests.jsonl` and `frames/`,
 `maestro-report.xml`, `maestro/` (screenshots and Maestro's logs), `maestro.log`, `verify.txt`.
 

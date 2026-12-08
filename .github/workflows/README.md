@@ -50,8 +50,11 @@ When a workflow starts reading files outside its areas, add them to
 | `react-native-ios.yml` | `rn`, `ios` | Bare and Expo iOS simulator builds from the packed tarball, Swift route fixture, JS tests, RN Android unit tests |
 
 **Device tier.** Emulators, simulators and native runtime builds. On pull
-requests they run the parts the Flutter SDK uses; nightly and on demand they
-run in full. Pushes to `main` skip them.
+requests the Android jobs run the parts the Flutter SDK uses; the iOS
+simulator jobs (`apple-host.yml` and the iOS half of `device-suite.yml` and
+`device-e2e.yml`) wait in the macOS runner queue, so they run on a pull
+request only when it is labelled `device-report`. Nightly and on demand
+everything runs in full. Pushes to `main` skip the device tier.
 
 | Workflow | Flags | On pull requests | Nightly and on demand |
 |---|---|---|---|
@@ -61,8 +64,9 @@ run in full. Pushes to `main` skip them.
 | `device-e2e.yml` | Platforms: `android`, `ios`, or both for an SDK change. SDKs: `flutter`, `rn`, or both for a platform change | Every SDK's sample app driven by its Maestro flow, with the local collector's output checked. One build job per SDK and OS; one test job per OS boots one emulator or simulator and runs each SDK's suite in turn, each with its own time limit and result (`tool/ci/run-device-e2e.sh`) | Every SDK on both platforms |
 | `apple-host.yml` | `ios` | `TugboatCaptureRuntimeTests` on an iOS simulator | Also `swift build --target Tugboat`, every other test target, the SwiftUI sample build and its XCUITests, and TugboatAlamofire |
 
-If the iOS simulator jobs make pull requests too slow, move them back behind
-the `device-report` label in `ci.yml`.
+To run the iOS simulator jobs on a pull request, add the `device-report`
+label. The device report PR comment is posted only when both platforms ran,
+so it needs the label too.
 
 **Full run: daily.** `ci.yml`'s schedule runs everything at 02:00 UTC on
 `main`: the quick tier and the whole device tier, on Android and iOS. A

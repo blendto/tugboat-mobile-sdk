@@ -68,6 +68,7 @@ jobs:
       device_platforms: ${{ steps.detect.outputs.device_platforms }}
       e2e_platforms: ${{ steps.detect.outputs.e2e_platforms }}
       e2e_sdks: ${{ steps.detect.outputs.e2e_sdks }}
+      ios_devices: ${{ steps.detect.outputs.ios_devices }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,10 +111,18 @@ jobs:
           # Pushes to main, nightly and manual runs and the `device-report` label
           # set every flag; pushes to main then skip the device tier below.
           RUN_ALL: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'device-report') }}
+          # iOS simulator jobs wait in the macOS runner queue, so pull requests
+          # leave them to the nightly run unless labelled `device-report`.
+          IOS_DEVICES: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'device-report') }}
         run: |
           args=(--filters .github/file-filters.yml --files "$RUNNER_TEMP/changed.txt")
           [[ "$RUN_ALL" == true ]] && args+=(--all)
           python3 tool/ci/detect-changes.py "${args[@]}" > "$RUNNER_TEMP/flags.txt"
+          if [[ "$IOS_DEVICES" != true ]]; then
+            # Drop ios from the device platforms: "android,ios" -> "android", "ios" -> "".
+            sed -i -E '/^(device_platforms|e2e_platforms)=/{s/(=|,)ios(,|$)/\1/;s/,$//}' "$RUNNER_TEMP/flags.txt"
+          fi
+          echo "ios_devices=$IOS_DEVICES" >> "$RUNNER_TEMP/flags.txt"
           tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/flags.txt"
           printf '### Changed areas\n```\n%s\n```\n' "$(cat "$RUNNER_TEMP/flags.txt")" >> "$GITHUB_STEP_SUMMARY"
 
@@ -168,7 +177,9 @@ jobs:
     uses: ./.github/workflows/e2e-verifier.yml
 
   # Device tier: emulators, simulators and the native runtime builds.
-  # Pull requests run the parts the Flutter SDK uses (see each workflow);
+  # Pull requests run the Android parts the Flutter SDK uses (see each
+  # workflow); iOS simulator jobs run on pull requests only with the
+  # `device-report` label.
   # nightly and manual runs run them in full. Pushes to main skip them: they
   # take 30-40 minutes of runner time plus macOS queueing, and the nightly
   # run checks main every day.
@@ -188,7 +199,7 @@ jobs:
   apple-host:
     name: Apple host
     needs: changes
-    if: github.event_name != 'push' && (needs.changes.outputs.ios == 'true')
+    if: github.event_name != 'push' && needs.changes.outputs.ios_devices == 'true' && needs.changes.outputs.ios == 'true'
     uses: ./.github/workflows/apple-host.yml
 
   device-suite:

@@ -4,7 +4,8 @@ name: Device suite
 # checklist and capture benchmarks, built against the
 # SDK and native runtimes in this repo.
 #   - ci.yml: pull requests that touch the Flutter, Android or iOS areas
-#     (.github/file-filters.yml), and ci.yml's nightly and manual runs (both
+#     (.github/file-filters.yml), Android only unless the PR is labelled
+#     `device-report`; and ci.yml's nightly and manual runs (both
 #     platforms). The report is posted as a PR comment when both platforms
 #     ran on a pull request, otherwise to the run summary.
 #   - Actions tab: "Run workflow" (once this file is on the default branch).
