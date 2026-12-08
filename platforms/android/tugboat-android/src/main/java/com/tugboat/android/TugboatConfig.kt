@@ -72,7 +72,10 @@ data class TugboatConfig @JvmOverloads constructor(
     val captureResultFrames: Boolean = false,
 )
 
-/** The collector the SDK delivers to. */
+/**
+ * The collector the SDK delivers to. `CollectorConfig(apiKey)` delivers to
+ * Tugboat's collector, [DEFAULT_BASE_URL].
+ */
 data class CollectorConfig(
     /**
      * For example `https://collector.example.com`; request paths are resolved
@@ -82,6 +85,14 @@ data class CollectorConfig(
     val baseUrl: String,
     val apiKey: String,
 ) {
+    /** Delivers to Tugboat's collector, [DEFAULT_BASE_URL]. */
+    constructor(apiKey: String) : this(DEFAULT_BASE_URL, apiKey)
+
+    companion object {
+        /** Tugboat's collector, `https://collector.gettugboat.com`. */
+        const val DEFAULT_BASE_URL: String = "https://collector.gettugboat.com"
+    }
+
     /** Never prints the API key. */
     override fun toString(): String = "CollectorConfig(baseUrl=$baseUrl)"
 }

@@ -59,7 +59,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         val merged = farm.mergeInto(
             enabled = config.bool("enabled", false),
             emitSceneInventory = config.strictBool("emitSceneInventory"),
-            baseUrl = collector.string("baseUrl").orEmpty(),
+            // Missing: Tugboat's collector (JavaScript fills it in too).
+            baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
             debuggable = debuggable,
         )
         Tugboat.start(

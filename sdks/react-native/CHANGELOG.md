@@ -2,6 +2,9 @@
 
 ## 0.0.17
 
+- `collector.baseUrl` is optional: left out (or null), `Tugboat.start` delivers to Tugboat's collector,
+  `https://collector.gettugboat.com`, as Flutter does. Both native modules default it too. A given `baseUrl`,
+  an empty one included, is used as before.
 - Expo's `fetch` on iOS is recorded (BLE-745, iOS only; contract change). `expo/fetch` builds its own `URLSession`, so
   React Native's native recorder never saw it and a default Expo app on iOS recorded no `fetch` call.
   `Tugboat.start` now wraps the global `fetch` in JavaScript when the platform is iOS, `captureNetwork`

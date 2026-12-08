@@ -21,7 +21,7 @@ against the in-repo SDKs" below.
 
 ```ts
 Tugboat.start({
-  collector: { baseUrl, apiKey },
+  collector: { apiKey }, // baseUrl defaults to https://collector.gettugboat.com
   app: { name },
   enabled: true, // default false: dormant until Tugboat.activate(id)
 });
@@ -137,7 +137,7 @@ import { Stack, useNavigationContainerRef } from 'expo-router';
 import { useEffect } from 'react';
 import { Tugboat } from '@tugboat-ai/react-native';
 
-Tugboat.start({ collector: { baseUrl, apiKey }, app: { name }, enabled: true });
+Tugboat.start({ collector: { apiKey }, app: { name }, enabled: true });
 
 export default function RootLayout() {
   const ref = useNavigationContainerRef();

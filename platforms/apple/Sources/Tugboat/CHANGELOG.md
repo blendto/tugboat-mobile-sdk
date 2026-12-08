@@ -10,6 +10,8 @@ Unreleased. The first release for Swift Package Manager, from the mirror
 2 December 2026): 0.1.3 stays the last pod, and `Tugboat.podspec` stays at 0.1.3. It also ships vendored in the React
 Native package.
 
+- `TugboatConfig.Collector(apiKey:)` delivers to Tugboat's collector, `Collector.defaultBaseURL`
+  (`https://collector.gettugboat.com`), as Flutter does: `baseURL` now defaults to it.
 - `TugboatConfig.MaskLevel` has two more cases, `.allText` and `.sensitiveInputsOnly` (BLE-781). `.allText` masks
   text (UIKit text views, editable fields, allowlisted SwiftUI text layers) and not images; `.sensitiveInputsOnly`
   masks only secure inputs (`isSecureTextEntry`, an email or phone `keyboardType`, an email, phone or password
