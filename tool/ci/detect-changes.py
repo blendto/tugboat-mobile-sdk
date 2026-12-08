@@ -9,7 +9,10 @@ It fails open: when in doubt, it runs more.
   - --all (pushes to main, manual runs, the `device-report` label) sets
     every flag.
   - A changed file that matches no area sets every flag.
-  - A change under `ci` sets every flag.
+  - A change under `ci` sets every flag, unless the file also matches a
+    platform area (android, ios, flutter, rn): a workflow or script that
+    serves one platform, listed under that area in the filter file, runs
+    only that platform's jobs.
   - A change under `core` or `conformance` sets every platform flag.
   - No list of changed files (an empty or missing file) sets every flag.
 
@@ -103,14 +106,16 @@ def detect(filters: dict[str, list[str]], files: list[str] | None, run_all: bool
     if not everything:
         compiled = {area: [glob_to_regex(p) for p in pats] for area, pats in filters.items()}
         for path in files:
-            hit = False
-            for area, regexes in compiled.items():
-                if any(r.match(path) for r in regexes):
-                    hit = True
-                    if area in flags:
-                        flags[area] = True
-            if not hit:
+            hits = {area for area, regexes in compiled.items() if any(r.match(path) for r in regexes)}
+            if not hits:
                 unmatched.append(path)
+                continue
+            # A ci file that a platform area also claims runs that platform only.
+            if "ci" in hits and hits & set(PLATFORMS):
+                hits.discard("ci")
+            for area in hits:
+                if area in flags:
+                    flags[area] = True
         everything = bool(unmatched) or flags["ci"]
     if everything:
         flags = {area: True for area in AREAS}

@@ -18,7 +18,11 @@ nightly at 02:00 UTC on `main`, and on demand. It has three parts:
 The filters fail open, so a change is never left untested by accident:
 
 - A changed file that matches no area runs everything.
-- A change under `ci` (`.github/`, `tool/ci/`) runs everything.
+- A change under `ci` (`.github/`, `tool/ci/`) runs everything, except a file
+  that `file-filters.yml` also lists under a platform area (iOS-only wiring such
+  as `apple-host.yml`, `publish-apple-swiftpm.yml`, `build-ios-mirror.sh`): that
+  runs only that platform's jobs. `ci.yml`, `file-filters.yml` and
+  `detect-changes.py` always run everything.
 - A change under `core` or `conformance` runs every platform.
 - `docs` (Markdown, `docs/`, `skills/`) runs nothing by itself.
 
