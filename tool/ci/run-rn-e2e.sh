@@ -97,6 +97,19 @@ done
 [ "$up" = 1 ] || { echo "error: the collector did not start on 127.0.0.1:$port:" >&2; cat "$out/collector.log" >&2; exit 2; }
 
 if [ "$platform" = android ]; then
+  # A cold-booted CI emulator (its AVD snapshot failed to load) can raise "Quickstep isn't
+  # responding" over the app while the launcher catches up, and every Maestro assertion then
+  # fails behind that dialog (PR #300, run 48015667157). Wait for the boot to finish, hide
+  # system error dialogs (ANRs are still logged; an ANR in the app under test still fails
+  # the collector check), and close any dialog already showing.
+  adb -s "$device" wait-for-device
+  for _ in $(seq 1 60); do
+    [ "$(adb -s "$device" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+    sleep 2
+  done
+  adb -s "$device" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+  adb -s "$device" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+  adb -s "$device" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
   adb -s "$device" reverse tcp:3000 "tcp:$port" >/dev/null || { echo "error: adb reverse failed" >&2; exit 2; }
   adb -s "$device" uninstall "$pkg" >/dev/null 2>&1
   adb -s "$device" install -r "$app" > "$out/install.log" 2>&1 || { echo "error: adb install failed:" >&2; cat "$out/install.log" >&2; exit 2; }

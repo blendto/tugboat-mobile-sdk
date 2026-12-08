@@ -6,7 +6,11 @@
 #
 # Fail open:
 #   - A changed file that matches none of the patterns below runs everything.
-#   - A change under `ci` (workflows, this file, CI scripts) runs everything.
+#   - A change under `ci` (workflows, this file, CI scripts) runs everything,
+#     unless the file is also listed under a platform area below: a
+#     workflow or script that serves only that platform runs that platform's
+#     jobs. ci.yml, this file and tool/ci/detect-changes.py stay under `ci`
+#     alone, so changing how CI picks jobs always runs everything.
 #   - A change under `core` or `conformance` runs every platform.
 #   - `docs` runs nothing by itself: it exists so that documentation does not
 #     fail open.
@@ -31,9 +35,18 @@ ios:
   - "platforms/apple/**"
   - "Package.swift"
   - "*.podspec"
+  # iOS-only CI and release wiring.
+  - ".github/workflows/apple-host.yml"
+  - ".github/workflows/apple-runtime.yml"
+  - ".github/workflows/publish-apple-swiftpm.yml"
+  - "tool/ci/build-ios-mirror.sh"
+  - "tool/ci/test-apple-host.sh"
+  - "tool/ci/vendor-flutter-ios.sh"
 
 flutter:
   - "sdks/flutter/**"
+  # Its output is the Flutter plugin's vendored copy (also listed under ios).
+  - "tool/ci/vendor-flutter-ios.sh"
   - "tool/dev/capture-collector/**"
   - "pubspec.yaml"
   - "pubspec.lock"

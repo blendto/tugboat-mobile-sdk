@@ -6,7 +6,7 @@ entry here must match it.
 ## 0.1.4
 
 Unreleased. The first release for Swift Package Manager, from the mirror
-[blendto/tugboat-ios](https://github.com/blendto/tugboat-ios) (tag `0.1.4`). Not on CocoaPods trunk (read-only from
+[blendto/tugboat-ios-sdk](https://github.com/blendto/tugboat-ios-sdk) (tag `0.1.4`). Not on CocoaPods trunk (read-only from
 2 December 2026): 0.1.3 stays the last pod, and `Tugboat.podspec` stays at 0.1.3. It also ships vendored in the React
 Native package.
 

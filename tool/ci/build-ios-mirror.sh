@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Assembles the Swift Package Manager mirror of the native iOS SDK, the tree that
-# publish-apple-swiftpm.yml pushes to github.com/blendto/tugboat-ios and tags
+# publish-apple-swiftpm.yml pushes to github.com/blendto/tugboat-ios-sdk and tags
 # with plain semver (SwiftPM reads versions only from tags like `0.1.4`, and this
 # repository's tags are `apple-host-v0.1.4`, `v0.13.0` (pub.dev) and so on).
 #
@@ -96,13 +96,13 @@ for Swift Package Manager. Open issues and pull requests there.
 ## Install
 
 In Xcode: **File > Add Package Dependencies**, enter
-\`https://github.com/blendto/tugboat-ios\`, and add the \`Tugboat\` library to your app
+\`https://github.com/blendto/tugboat-ios-sdk\`, and add the \`Tugboat\` library to your app
 target. In a \`Package.swift\`:
 
 \`\`\`swift
-.package(url: "https://github.com/blendto/tugboat-ios", from: "$version"),
+.package(url: "https://github.com/blendto/tugboat-ios-sdk", from: "$version"),
 // in your target's dependencies:
-.product(name: "Tugboat", package: "tugboat-ios"),
+.product(name: "Tugboat", package: "tugboat-ios-sdk"),
 \`\`\`
 
 Usage, configuration and privacy: see the

@@ -59,6 +59,30 @@ class DetectChangesTest(unittest.TestCase):
             self.assertEqual(out["all"], "true", path)
             self.assertEqual(on(out), sorted(dc.AREAS))
 
+    def test_ios_ci_wiring_runs_ios_only(self):
+        for path in (
+            ".github/workflows/apple-host.yml",
+            ".github/workflows/publish-apple-swiftpm.yml",
+            "tool/ci/build-ios-mirror.sh",
+        ):
+            out = run(path)
+            self.assertEqual(on(out), ["ios"], path)
+            self.assertEqual(out["all"], "false", path)
+            self.assertEqual(out["e2e_platforms"], "ios", path)
+
+    def test_flutter_ios_vendor_script_runs_flutter_and_ios(self):
+        out = run("tool/ci/vendor-flutter-ios.sh")
+        self.assertEqual(on(out), ["flutter", "ios"])
+        self.assertEqual(out["all"], "false")
+
+    def test_ci_selection_files_still_run_everything(self):
+        for path in (".github/workflows/ci.yml", ".github/file-filters.yml", "tool/ci/detect-changes.py"):
+            self.assertEqual(run(path)["all"], "true", path)
+
+    def test_ios_wiring_with_another_ci_file_runs_everything(self):
+        out = run("tool/ci/build-ios-mirror.sh", "tool/ci/run-rn-e2e.sh")
+        self.assertEqual(out["all"], "true")
+
     def test_unmatched_path_runs_everything(self):
         out = run("docs/README.md", "tool/release/cut.sh")
         self.assertEqual(out["all"], "true")
