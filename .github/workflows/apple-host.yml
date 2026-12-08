@@ -35,7 +35,7 @@ jobs:
         if: github.event_name != 'pull_request' && (success() || failure())
         run: bash tool/ci/build-apple-sample.sh
 
-  # The package publish-apple-swiftpm.yml pushes to github.com/blendto/tugboat-ios:
+  # The package publish-apple-swiftpm.yml pushes to github.com/blendto/tugboat-ios-sdk:
   # assembled by tool/ci/build-ios-mirror.sh and built on its own, as an app that
   # depends on it would build it.
   swiftpm-mirror:

@@ -19,7 +19,7 @@ Each package is released by a tag on a commit of `main`:
 | `TugboatCaptureRuntime` | None: CocoaPods trunk is read-only; each SDK compiles it from source | None |
 | `com.gettugboat.sdk:tugboat-android` | `tugboat-android-v<version>` | **Publish Android SDK** (`publish-android-sdk.yml`) |
 | `com.gettugboat.sdk:tugboat-okhttp` | `tugboat-okhttp-v<version>` | **Publish Android SDK** (`publish-android-sdk.yml`) |
-| `Tugboat` (SwiftPM, [blendto/tugboat-ios](https://github.com/blendto/tugboat-ios) tag `<version>`) | `apple-host-v<version>` | **Publish Apple SDK (SwiftPM)** (`publish-apple-swiftpm.yml`) |
+| `Tugboat` (SwiftPM, [blendto/tugboat-ios-sdk](https://github.com/blendto/tugboat-ios-sdk) tag `<version>`) | `apple-host-v<version>` | **Publish Apple SDK (SwiftPM)** (`publish-apple-swiftpm.yml`) |
 | `@tugboat-ai/react-native` | `react-native-v<version>` | **Publish React Native** (`publish-react-native.yml`) |
 
 To cut a release:
@@ -95,7 +95,7 @@ needs plain semver tags, which this repository cannot carry (its `v<version>` ta
 are pub.dev releases), so `publish-apple-swiftpm.yml` assembles the package with
 `tool/ci/build-ios-mirror.sh` (the root `Package.swift` without test targets, plus
 the sources it names), commits it to
-[blendto/tugboat-ios](https://github.com/blendto/tugboat-ios) and tags it
+[blendto/tugboat-ios-sdk](https://github.com/blendto/tugboat-ios-sdk) and tags it
 `<version>`. The session engine and capture runtime ship inside it, so there is no
 separate engine release. The workflow needs repository secret `IOS_MIRROR_TOKEN`
 (fine-grained, Contents read and write on that repository only). Never commit to
