@@ -19,8 +19,7 @@ Each package is released by a tag on a commit of `main`:
 | `TugboatCaptureRuntime` | None: CocoaPods trunk is read-only; each SDK compiles it from source | None |
 | `com.gettugboat.sdk:tugboat-android` | `tugboat-android-v<version>` | **Publish Android SDK** (`publish-android-sdk.yml`) |
 | `com.gettugboat.sdk:tugboat-okhttp` | `tugboat-okhttp-v<version>` | **Publish Android SDK** (`publish-android-sdk.yml`) |
-| `TugboatSessionEngine` | `session-engine-v<version>` | **Publish Apple SDK** (`publish-apple-sdk.yml`) |
-| `Tugboat` | `apple-host-v<version>` | **Publish Apple SDK** (`publish-apple-sdk.yml`) |
+| `Tugboat` (SwiftPM, [blendto/tugboat-ios](https://github.com/blendto/tugboat-ios) tag `<version>`) | `apple-host-v<version>` | **Publish Apple SDK (SwiftPM)** (`publish-apple-swiftpm.yml`) |
 | `@tugboat-ai/react-native` | `react-native-v<version>` | **Publish React Native** (`publish-react-native.yml`) |
 
 To cut a release:
@@ -31,7 +30,7 @@ To cut a release:
 2. Either run the package's workflow on `main` (Actions > the workflow > Run
    workflow, branch `main`), or push the tag yourself:
    `git tag -a v0.12.5 -m "tugboat 0.12.5" <commit> && git push origin v0.12.5`.
-   The native SDK workflows (`publish-android-sdk.yml`, `publish-apple-sdk.yml`)
+   The native SDK workflows (`publish-android-sdk.yml`, `publish-apple-swiftpm.yml`)
    release only from a pushed tag; run from the Actions tab, they are a dry
    run (see "Native SDKs").
 3. Running the workflow on `main` (the `cut_release` job) checks that the
@@ -81,28 +80,40 @@ procedure.
 
 These release only by pushing the tag on a `main` commit; running the
 workflow from the Actions tab is a dry run instead. On a branch it builds the
-chosen module and prints its POM (Android), or lints the chosen podspec
-against the checkout's sources (iOS), and publishes nothing. Use it before
-tagging: Maven Central and CocoaPods trunk releases are permanent, and the
-pod tags are also the podspecs' `s.source`.
+chosen module and prints its POM (Android), or assembles and builds the
+SwiftPM mirror (iOS), and publishes nothing. Use it before tagging: Maven
+Central releases and mirror tags are permanent.
 
 Versions live in `val tugboatAndroidVersion` / `val tugboatOkHttpVersion`
-(`platforms/android/<module>/build.gradle.kts`) and in the podspecs'
-`s.version`. `Tugboat.podspec` pins `TugboatSessionEngine` and
-`TugboatCaptureRuntime` exactly; bump those pins with them.
+(`platforms/android/<module>/build.gradle.kts`) and in
+`TugboatVersion.current` (`platforms/apple/Sources/Tugboat/TugboatVersion.swift`).
+
+iOS ships through Swift Package Manager only. CocoaPods trunk is read-only from
+December 2, 2026 (`Tugboat` 0.1.3 and `TugboatSessionEngine` 0.1.1 are the last
+pods; the root podspecs are kept for `pod lib lint` and are not published). SwiftPM
+needs plain semver tags, which this repository cannot carry (its `v<version>` tags
+are pub.dev releases), so `publish-apple-swiftpm.yml` assembles the package with
+`tool/ci/build-ios-mirror.sh` (the root `Package.swift` without test targets, plus
+the sources it names), commits it to
+[blendto/tugboat-ios](https://github.com/blendto/tugboat-ios) and tags it
+`<version>`. The session engine and capture runtime ship inside it, so there is no
+separate engine release. The workflow needs repository secret `IOS_MIRROR_TOKEN`
+(fine-grained, Contents read and write on that repository only). Never commit to
+the mirror by hand.
 
 Release in dependency order, waiting for each to appear before the next:
 
 1. `capture-runtime-v<version>` (Maven Central)
 2. `tugboat-android-v<version>`, then `tugboat-okhttp-v<version>`
-3. `session-engine-v<version>`, then `apple-host-v<version>` (CocoaPods trunk,
-   read-only from December 2, 2026: these pushes now fail)
+3. `apple-host-v<version>` (SwiftPM mirror; independent of the Android ones)
 
 The Android job refuses to publish while a `com.gettugboat.sdk` dependency in
 the module's POM is not on Maven Central
-(`tool/ci/check-maven-pom-deps-published.sh`); `pod trunk push` fails on a
-missing pod dependency. Both jobs fail if their registry secrets are missing
-(`MAVEN_CENTRAL_*` and `MAVEN_GPG_*`, or `COCOAPODS_TRUNK_TOKEN`).
+(`tool/ci/check-maven-pom-deps-published.sh`).
+The Android job fails if its registry secrets are missing
+(`MAVEN_CENTRAL_*` and `MAVEN_GPG_*`); the iOS job fails without
+`IOS_MIRROR_TOKEN`, and refuses a tag that is not `apple-host-v` plus
+`TugboatVersion.current` or whose version has no CHANGELOG section.
 
 ## npm (`@tugboat-ai/react-native`)
 

@@ -5,8 +5,10 @@ entry here must match it.
 
 ## 0.1.4
 
-Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.3 stays the last trunk release, and
-`Tugboat.podspec` stays at 0.1.3. It ships vendored in the React Native package.
+Unreleased. The first release for Swift Package Manager, from the mirror
+[blendto/tugboat-ios](https://github.com/blendto/tugboat-ios) (tag `0.1.4`). Not on CocoaPods trunk (read-only from
+2 December 2026): 0.1.3 stays the last pod, and `Tugboat.podspec` stays at 0.1.3. It also ships vendored in the React
+Native package.
 
 - `TugboatConfig.MaskLevel` has two more cases, `.allText` and `.sensitiveInputsOnly` (BLE-781). `.allText` masks
   text (UIKit text views, editable fields, allowlisted SwiftUI text layers) and not images; `.sensitiveInputsOnly`
