@@ -280,6 +280,20 @@ Collector URL overrides apply to an existing collector config in non-release
 builds and accept local HTTP endpoints. Use a non-secret run ID for log
 correlation.
 
+#### Walk pictures (Android)
+
+With the extra `tugboat_walk_pictures=1` (debug or profile builds only), the
+plugin answers a walk's
+`adb shell am broadcast -a com.tugboat.WALK_PICTURE -p <package> --es requestId <id>`
+with a picture of the app's own screen: the pixels under the capture boundary
+at the device pixel ratio, lossless PNG, no masks, and so no system bars. It
+writes `<external files dir>/tugboat/walk-pictures/<id>.png` and `<id>.json`
+(`width`, `height`, `source`), or `<id>.json` with `error` alone:
+`platform_view` when a platform view or texture (video, maps, camera, web) is
+in the tree, whose pixels Flutter does not draw, and `not_mounted` before
+capture starts. Only a sender holding `android.permission.DUMP` (the adb
+shell) may ask. The request ID is 1 to 64 letters, digits, `-` or `_`.
+
 ### App events and network observations
 
 Add host events through `eventHook` and observe selected network calls

@@ -10,7 +10,7 @@ import 'replay_config.dart';
 ///
 /// * Android: `Intent` extras `tugboat_emit_scene_inventory`,
 ///   `tugboat_accept_action_context`, `tugboat_collector_base_url`,
-///   `tugboat_automation_run_id`
+///   `tugboat_automation_run_id`, `tugboat_walk_pictures`
 ///   (e.g. `adb shell am start ... -e tugboat_emit_scene_inventory 1`).
 /// * iOS: process environment `TUGBOAT_EMIT_SCENE_INVENTORY`,
 ///   `TUGBOAT_ACCEPT_ACTION_CONTEXT`, `TUGBOAT_COLLECTOR_BASE_URL`,
@@ -40,6 +40,7 @@ class TugboatLaunchOptions {
     this.acceptActionContext = false,
     this.collectorBaseUrl,
     this.automationRunId,
+    this.walkPictures = false,
   });
 
   static const MethodChannel channel = MethodChannel('tugboat/launch');
@@ -48,6 +49,7 @@ class TugboatLaunchOptions {
   static const String keyAcceptActionContext = 'acceptActionContext';
   static const String keyCollectorBaseUrl = 'collectorBaseUrl';
   static const String keyAutomationRunId = 'automationRunId';
+  static const String keyWalkPictures = 'walkPictures';
 
   final bool emitSceneInventory;
   final bool acceptActionContext;
@@ -65,6 +67,11 @@ class TugboatLaunchOptions {
   /// run. It MUST NOT carry Firebase custom tokens, credentials, or
   /// determine entitlements/authentication.
   final String? automationRunId;
+
+  /// A walk asks for pictures of the app's own screen ([TugboatWalkPictures]):
+  /// Android only, never in a release build (launch inputs are not read there).
+  /// Separate from capture: it changes no masking, cadence, or sink.
+  final bool walkPictures;
 
   bool get captureRequested => emitSceneInventory || acceptActionContext;
 
@@ -102,6 +109,7 @@ class TugboatLaunchOptions {
       automationRunId: rawRunId?.trim().isEmpty == true
           ? null
           : rawRunId?.trim(),
+      walkPictures: TugboatLaunchParsers.parseBool(values[keyWalkPictures]),
     );
   }
 
@@ -110,6 +118,7 @@ class TugboatLaunchOptions {
     'emitSceneInventory': emitSceneInventory,
     'acceptActionContext': acceptActionContext,
     if (automationRunId != null) 'automationRunId': automationRunId,
+    if (walkPictures) 'walkPictures': true,
   };
 }
 

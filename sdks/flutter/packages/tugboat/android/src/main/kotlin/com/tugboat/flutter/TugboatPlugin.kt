@@ -38,6 +38,8 @@ class TugboatPlugin :
     private var activity: Activity? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var launchChannel: MethodChannel? = null
+    private var walkPictureChannel: MethodChannel? = null
+    private var walkPictures: WalkPictureListener? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         runtime = CaptureRuntime()
@@ -51,11 +53,28 @@ class TugboatPlugin :
                 }
             }
         }
+        // Started only when Dart read a walk's `tugboat_walk_pictures` launch input (never in a release build).
+        walkPictureChannel = MethodChannel(binding.binaryMessenger, "tugboat/walk_picture").also { channel ->
+            val listener = WalkPictureListener(binding.applicationContext, channel, mainHandler)
+            walkPictures = listener
+            channel.setMethodCallHandler { call, result ->
+                if (call.method == "listen") {
+                    listener.start()
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         launchChannel?.setMethodCallHandler(null)
         launchChannel = null
+        walkPictureChannel?.setMethodCallHandler(null)
+        walkPictureChannel = null
+        walkPictures?.stop()
+        walkPictures = null
         NativeCaptureHostApi.setUp(binding.binaryMessenger, null)
         runtime?.dispose()
         runtime = null
@@ -129,6 +148,7 @@ class TugboatPlugin :
                 intent?.getStringExtra(TUGBOAT_AUTOMATION_RUN_ID)
                     ?: rawExtra(extras, TUGBOAT_AUTOMATION_RUN_ID)
                 ),
+            "walkPictures" to rawExtra(extras, TUGBOAT_WALK_PICTURES),
         )
     }
 

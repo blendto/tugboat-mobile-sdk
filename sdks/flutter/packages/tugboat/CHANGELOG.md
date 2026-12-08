@@ -1,3 +1,21 @@
+## 0.13.1
+
+### Added
+
+- Android: walk pictures. A debug or profile build launched with the intent
+  extra `tugboat_walk_pictures=1` answers a walk's
+  `adb shell am broadcast -a com.tugboat.WALK_PICTURE -p <package> --es requestId <id>`
+  with a picture of the app's own screen: the pixels under the capture
+  boundary at the device pixel ratio, lossless PNG, no masks, so no system
+  bars. It is written to `<external files dir>/tugboat/walk-pictures/<id>.png`
+  with `<id>.json` (`width`, `height`, `source: "sdk-flutter"`). A screen with
+  a platform view or a texture (video, maps, camera, web) is not pictured:
+  `<id>.json` carries `error: "platform_view"` and the walk takes its own
+  screen picture. Only a sender holding `android.permission.DUMP` (the adb
+  shell) may ask. Release builds never read launch inputs, so they never
+  listen. No capture contract, masking, cadence, sink, fingerprint or route
+  key change.
+
 ## 0.13.0
 
 ### Changed

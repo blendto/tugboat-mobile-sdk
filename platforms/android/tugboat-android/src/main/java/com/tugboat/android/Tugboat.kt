@@ -17,6 +17,7 @@ import com.tugboat.android.sdk.LifecycleSnapshot
 import com.tugboat.android.sdk.NavigationTracking
 import com.tugboat.android.sdk.SessionMessages
 import com.tugboat.android.sdk.TugboatRuntime
+import com.tugboat.android.sdk.WalkPictures
 import com.tugboat.android.views.navigation.NavEntry
 import com.tugboat.android.views.navigation.HostNavigation
 import com.tugboat.android.views.navigation.NavigationObservation
@@ -206,7 +207,10 @@ object Tugboat {
         // Dormant included: age, corrupt entries, and the bounds hold without a session (disk only, no network).
         if (config.durableOutbox) outbox.sweepAtStart(OutboxSettings.of(config))
         NavigationObservation.ensureInstalled(application)
-        NavigationObservation.onResumed = launch::onActivityResumed
+        NavigationObservation.onResumed = { activity ->
+            launch.onActivityResumed(activity)
+            guarded("walk pictures") { WalkPictures.onActivityResumed(activity) }
+        }
         // Only the session this start begins reuses the check above; a later one (activate) reads a fresh device snapshot.
         startValidated = true
         try {
@@ -218,6 +222,7 @@ object Tugboat {
         // the launch extras are read from the activity that is resumed now, once, with the session id.
         NavigationObservation.resumedActivity()?.let { activity ->
             guarded("launch correlation") { launch.onActivityResumed(activity) }
+            guarded("walk pictures") { WalkPictures.onActivityResumed(activity) }
         }
     }
 
