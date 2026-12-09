@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4B09 /* CaptureSizingOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B0B /* CaptureSizingOptions.swift */; };
+		A1B2C3D4E5F60718293A4B0A /* CaptureSizingOptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B0C /* CaptureSizingOptionsTests.swift */; };
 		A1B2C3D4E5F60718293A4B05 /* ReactNativeRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B07 /* ReactNativeRoutes.swift */; };
 		A1B2C3D4E5F60718293A4B06 /* ReactNativeRoutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B08 /* ReactNativeRoutesTests.swift */; };
 		A1B2C3D4E5F60718293A4B01 /* ReactNativeMasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B03 /* ReactNativeMasks.swift */; };
@@ -41,6 +43,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F60718293A4B0B /* CaptureSizingOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CaptureSizingOptions.swift; path = ../../ios/CaptureSizingOptions.swift; sourceTree = SOURCE_ROOT; };
+		A1B2C3D4E5F60718293A4B0C /* CaptureSizingOptionsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureSizingOptionsTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B07 /* ReactNativeRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReactNativeRoutes.swift; path = ../../ios/ReactNativeRoutes.swift; sourceTree = SOURCE_ROOT; };
 		A1B2C3D4E5F60718293A4B08 /* ReactNativeRoutesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReactNativeRoutesTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B03 /* ReactNativeMasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReactNativeMasks.swift; path = ../../ios/ReactNativeMasks.swift; sourceTree = SOURCE_ROOT; };
@@ -130,6 +134,8 @@
 				A1B2C3D4E5F60718293A4B04 /* ReactNativeMasksTests.swift */,
 				A1B2C3D4E5F60718293A4B03 /* ReactNativeMasks.swift */,
 				A1B2C3D4E5F60718293A4B08 /* ReactNativeRoutesTests.swift */,
+				A1B2C3D4E5F60718293A4B0B /* CaptureSizingOptions.swift */,
+				A1B2C3D4E5F60718293A4B0C /* CaptureSizingOptionsTests.swift */,
 				A1B2C3D4E5F60718293A4B07 /* ReactNativeRoutes.swift */,
 			);
 			name = RnExampleTests;
@@ -399,6 +405,8 @@
 				A1B2C3D4E5F60718293A4B02 /* ReactNativeMasksTests.swift in Sources */,
 				A1B2C3D4E5F60718293A4B01 /* ReactNativeMasks.swift in Sources */,
 				A1B2C3D4E5F60718293A4B06 /* ReactNativeRoutesTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B09 /* CaptureSizingOptions.swift in Sources */,
+				A1B2C3D4E5F60718293A4B0A /* CaptureSizingOptionsTests.swift in Sources */,
 				A1B2C3D4E5F60718293A4B05 /* ReactNativeRoutes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

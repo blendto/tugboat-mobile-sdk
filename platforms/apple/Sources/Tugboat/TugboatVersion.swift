@@ -3,5 +3,5 @@
 /// `X-Sdk-Version`, and the newest `CHANGELOG.md` entry must name it
 /// (`TugboatVersionTests`).
 enum TugboatVersion {
-  static let current = "0.1.4"
+  static let current = "0.1.5"
 }

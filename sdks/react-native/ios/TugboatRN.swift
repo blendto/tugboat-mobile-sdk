@@ -113,7 +113,12 @@ public final class TugboatRN: NSObject {
         // JavaScript names every screen with setScreen; no view controller is a route.
         trackHostingControllers: false,
         durableOutbox: (config["durableOutbox"] as? Bool) ?? false,
-        sdkVersion: text(config["sdkVersion"])))
+        sdkVersion: text(config["sdkVersion"]),
+        // Checked in JavaScript; the host checks the ranges again (one warning) and bounds the ratio.
+        capturePixelRatio: CaptureSizingOptions.pixelRatio(config["capturePixelRatio"]),
+        captureMaxWidth: CaptureSizingOptions.limit(config["captureMaxWidth"]),
+        captureMaxHeight: CaptureSizingOptions.limit(config["captureMaxHeight"]),
+        degradedCaptureScale: CaptureSizingOptions.degradedScale(config["degradedCaptureScale"])))
   }
 
   @objc public static func activate(_ activationRequestId: String) {

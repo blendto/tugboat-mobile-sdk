@@ -42,6 +42,8 @@ extension TugboatRuntime {
         HostLog.debug("surface \(input)")
         ref.host?.post(type: SurfaceReporter.factType, inputJSON: input, at: clock.now())
       }
+      let sizing = CaptureSizing(config: config)
+      if !sizing.problems.isEmpty { HostLog.warning(sizing.problems.joined(separator: "; ")) }
       let captures = CaptureCoordinator(
         window: { KeyWindow.current() },
         masks: { Parts.frameMasks(reporter, level: config.maskLevel) },
@@ -56,7 +58,8 @@ extension TugboatRuntime {
             type: HostMessages.captureResult, inputJSON: CaptureResultJSON.encode(answer), at: clock.now(),
             frameHandles: answer.frameHandles)
         },
-        captured: inventorySource == nil ? nil : { trigger in ref.scenes?.onCapturedFrame(trigger: trigger) }
+        captured: inventorySource == nil ? nil : { trigger in ref.scenes?.onCapturedFrame(trigger: trigger) },
+        sizing: sizing
       )
       let scenes = inventorySource.map { source in
         SceneWatcher(source: source, ticker: DisplayLinkTicker(), clock: clock) { type, input in

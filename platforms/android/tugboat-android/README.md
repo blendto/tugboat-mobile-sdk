@@ -32,6 +32,10 @@ Tugboat.start(application, TugboatConfig(
     emitSceneInventory = false,              // engine capability nativeSceneInventory
     durableOutbox = false,                   // keep unconfirmed requests on disk; see Durable outbox
     captureResultFrames = false,             // engine interaction.resultFrames; see Coded events and network calls
+    capturePixelRatio = 0.75,                // JPEG px per dp (Flutter's capturePixelRatio); at most 4 and the density
+    captureMaxWidth = null,                  // optional px limits that lower the ratio (Flutter's captureMaxWidth/Height)
+    captureMaxHeight = null,
+    degradedCaptureScale = 0.8,              // engine capture.degradedScale, while the screenshot budget is exceeded
 ))
 Tugboat.activate(activationRequestId)        // start a session (or enabled = true above)
 Tugboat.deactivate()                         // back to dormant
@@ -422,7 +426,8 @@ it on only once the collector accepts them.
 `engine.configure` (`sdk/EngineConfiguration`): `host` with every
 `session_start` field (`ipInfo.ip` is the placeholder `10.0.2.2`, as
 Flutter's Android host sends); `limits` at the Dart defaults; `gesture` from
-the adapter's `GestureConfig.toEngineJson()`; `capture.answerTimeoutMs` 5000;
+the adapter's `GestureConfig.toEngineJson()`; `capture.answerTimeoutMs` 5000 and
+`capture.degradedScale` (`degradedCaptureScale`, default 0.8);
 `collector.enabled`; `capabilities.focusChanges` / `systemInput` /
 `captureDiagnostics` from the config. Then `session.start {viewport (dp),
 platform: android, sessionEpoch, locale, activationRequestId?,
@@ -435,7 +440,8 @@ explorationRunId?}`.
 
 1. The request hops from the engine thread to the main thread. There the
    foreground activity's window (`ForegroundWindow`) and its decor size (for
-   the JPEG size: 0.75 pixels per dp, Flutter's `capturePixelRatio`, times
+   the JPEG size: `capturePixelRatio` (default 0.75) pixels per dp, lowered to
+   `captureMaxWidth` / `captureMaxHeight` and to the density, as Flutter, times
    the request's `scale`) are read. With no foreground window yet (the
    session's `initial` capture), it waits up to 3 s for one.
 2. `capture-runtime`'s `capture(window, request, masks, …)` waits for a

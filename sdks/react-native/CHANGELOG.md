@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.18
+
+- `Tugboat.start({ capturePixelRatio, captureMaxWidth, captureMaxHeight, degradedCaptureScale })` (Android and iOS),
+  with Flutter's names and meaning: JPEG pixels per dp of a replay frame (default `0.75`, unchanged), pixel limits
+  that lower it, and the scale applied while screenshots exceed their budget (default `0.8`). Raise
+  `capturePixelRatio` (1.5, say) when replay text is too small to read. The ratio is never above the screen's own
+  pixels per point and at most 4. A value that is not usable (a wrong type, not a positive number, a scale outside
+  (0, 1]) is the default, with one warning; both native modules check the values again. Masks and tap positions do
+  not depend on them. See "Frame resolution" in the README.
+- Pins `tugboat-android` 0.1.8; iOS compiles the Swift host 0.1.5.
+
 ## 0.0.17
 
 - `collector.baseUrl` is optional: left out (or null), `Tugboat.start` delivers to Tugboat's collector,

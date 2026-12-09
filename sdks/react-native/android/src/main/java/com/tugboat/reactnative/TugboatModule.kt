@@ -63,6 +63,7 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
             debuggable = debuggable,
         )
+        val raw = config.toHashMap()
         Tugboat.start(
             application,
             TugboatConfig(
@@ -87,12 +88,16 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
                 captureResultFrames = config.bool("captureResultFrames", false),
                 durableOutbox = config.bool("durableOutbox", false),
                 sdkVersion = config.string("sdkVersion"),
+                // Checked in JavaScript; the host checks the ranges again (one warning) and bounds the ratio.
+                capturePixelRatio = CaptureSizingOptions.pixelRatio(raw["capturePixelRatio"]),
+                captureMaxWidth = CaptureSizingOptions.limit(raw["captureMaxWidth"]),
+                captureMaxHeight = CaptureSizingOptions.limit(raw["captureMaxHeight"]),
+                degradedCaptureScale = CaptureSizingOptions.degradedScale(raw["degradedCaptureScale"]),
             ),
         )
         if (config.bool("captureNetwork", true)) {
             val hosts = config.getArray("networkAllowHosts")?.toArrayList()?.mapNotNull { it as? String }.orEmpty()
             // Raw values: a wrong type (or a non-string entry) must keep no error body, not be ignored.
-            val raw = config.toHashMap()
             val rules = TugboatNetwork.rulesOf(raw["networkErrorBodyDenyUrls"], raw["networkErrorBodyUrls"])
             // `networkRoutes` / `networkUnmatchedRoutes` (BLE-671), raw for the same reason.
             val routes = RoutePatterns.of(raw["networkRoutes"], raw["networkUnmatchedRoutes"])

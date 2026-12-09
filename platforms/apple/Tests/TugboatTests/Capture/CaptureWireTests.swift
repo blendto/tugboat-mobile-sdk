@@ -69,12 +69,51 @@ final class CaptureWireTests: XCTestCase {
       ])
   }
 
+  func testCaptureSizingFallsBackToTheDefaultsAndBoundsTheRatio() {
+    let valid = CaptureSizing(pixelRatio: 1.5, maxWidth: 720, maxHeight: 1600, degradedScale: 0.5)
+    XCTAssertEqual(valid.pixelRatio, 1.5)
+    XCTAssertEqual(valid.maxWidth, 720)
+    XCTAssertEqual(valid.maxHeight, 1600)
+    XCTAssertEqual(valid.degradedScale, 0.5)
+    XCTAssertTrue(valid.problems.isEmpty)
+    for bad in [0, -1, Double.nan, .infinity, -.infinity] {
+      let sizing = CaptureSizing(pixelRatio: bad, maxWidth: nil, maxHeight: nil, degradedScale: 0.8)
+      XCTAssertEqual(sizing.pixelRatio, 0.75, "\(bad)")
+      XCTAssertEqual(sizing.problems.count, 1, "\(bad)")
+    }
+    let high = CaptureSizing(pixelRatio: 9, maxWidth: nil, maxHeight: nil, degradedScale: 0.8)
+    XCTAssertEqual(high.pixelRatio, CaptureSizing.maxPixelRatio)
+    XCTAssertEqual(high.problems.count, 1)
+    let limits = CaptureSizing(pixelRatio: 0.75, maxWidth: 0, maxHeight: -5, degradedScale: 0.8)
+    XCTAssertNil(limits.maxWidth)
+    XCTAssertNil(limits.maxHeight)
+    XCTAssertEqual(limits.problems.count, 2)
+    for bad in [0, -0.5, 1.01, Double.nan] {
+      XCTAssertEqual(CaptureSizing(pixelRatio: 0.75, maxWidth: nil, maxHeight: nil, degradedScale: bad).degradedScale, 0.8)
+    }
+    XCTAssertEqual(CaptureSizing(pixelRatio: 0.75, maxWidth: nil, maxHeight: nil, degradedScale: 0.8), .default)
+  }
+
   func testPixelRatioFollowsFlutterAndTheEngineScale() {
     XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 1), 0.75)
     XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 0.8), 0.6, accuracy: 1e-9)
     XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 0), 0.075, accuracy: 1e-9, "bounded below")
     XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 5), 0.75, "bounded above")
     XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: .nan), 0.75)
+    // A configured ratio, bounded by the screen's scale before the engine's scale.
+    let sharp = CaptureSizing(pixelRatio: 1.5, maxWidth: nil, maxHeight: nil, degradedScale: 0.8)
+    XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 1, sizing: sharp, screenScale: 3), 1.5)
+    XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 0.8, sizing: sharp, screenScale: 3), 1.2, accuracy: 1e-9)
+    let max = CaptureSizing(pixelRatio: 4, maxWidth: nil, maxHeight: nil, degradedScale: 0.8)
+    XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 1, sizing: max, screenScale: 3), 3, "never upscaled")
+    XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 0.8, sizing: max, screenScale: 3), 2.4, accuracy: 1e-9)
+    // Frame-size limits lower the ratio for the window's size (390 x 844 pt).
+    let size = CGSize(width: 390, height: 844)
+    let wide = CaptureSizing(pixelRatio: 2, maxWidth: 585, maxHeight: nil, degradedScale: 0.8)
+    XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 1, sizing: wide, size: size, screenScale: 3), 1.5, accuracy: 1e-9)
+    XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 0.8, sizing: wide, size: size, screenScale: 3), 1.2, accuracy: 1e-9)
+    let tall = CaptureSizing(pixelRatio: 2, maxWidth: nil, maxHeight: 844, degradedScale: 0.8)
+    XCTAssertEqual(CaptureGeometry.pixelsPerPoint(scale: 1, sizing: tall, size: size, screenScale: 3), 1, accuracy: 1e-9)
     XCTAssertNil(CaptureGeometry(width: 0, height: 10))
     XCTAssertNil(CaptureGeometry(width: .infinity, height: 10))
     XCTAssertEqual(CaptureGeometry(width: 390, height: 844)?.boundaryRect, BoundaryRect(x: 0, y: 0, width: 390, height: 844))

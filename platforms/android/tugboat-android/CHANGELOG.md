@@ -1,5 +1,18 @@
 # tugboat-android
 
+## 0.1.8
+
+- `TugboatConfig.capturePixelRatio` (default `0.75`, unchanged), `captureMaxWidth`, `captureMaxHeight` (default
+  `null`) and `degradedCaptureScale` (default `0.8`), with Flutter's `TugboatReplayConfig` names and meaning:
+  JPEG pixels per dp of a replay frame, lowered so the frame fits the width and height limits, then times
+  `degradedCaptureScale` while the screenshot budget is exceeded. The ratio is never above the window's
+  density (no upscaling; bounded before the degraded scale, so a degraded frame still shrinks) and at most
+  4.0. A non-finite, zero or negative ratio, a non-positive limit or a scale outside (0, 1] is the default,
+  with one warning at `start`. Mask rectangles (fractions of the frame) and pointer facts (dp) do not depend
+  on it. The defaults capture exactly as 0.1.7.
+- `engine.configure` now always states `capture.degradedScale` (0.8 by default, the engine's own default).
+- The new parameters are last, so positional Java callers keep working.
+
 ## 0.1.7
 
 - Walk pictures: a debuggable build launched with the intent extra `tugboat_walk_pictures=1` answers a walk's

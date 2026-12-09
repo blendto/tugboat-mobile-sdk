@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.17 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.18 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -352,7 +352,7 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
   and a `SceneDelegate` that creates the window. Expo 54 needs this too.
 - **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
-- **Android:** needs `tugboat-android` 0.1.7 and `tugboat-okhttp` 0.1.2 from Maven Central,
+- **Android:** needs `tugboat-android` 0.1.8 and `tugboat-okhttp` 0.1.2 from Maven Central,
   which this version pins (see "Android"). At the time of writing neither is published there yet: both must be
   on Maven Central before this version is released to npm, or an Android build cannot resolve them.
 
@@ -413,7 +413,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.17 (Android unless noted):
+Known gaps in 0.0.18 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -578,6 +578,34 @@ finishing more than 10 s after the release records the call with `relatedEventId
 contract change (a new frame trigger value, new `network_call` fields), so turn it on only once your collector
 accepts them. The rules are the session engine's (`core/session-engine/docs/stateful-engine.md`, "Result
 frames"), shared with Flutter's `captureResultFrames`.
+
+## Frame resolution
+
+Replay frames are JPEGs at `capturePixelRatio` pixels per logical point (dp), default `0.75`: on a
+1080 x 2400 px Android phone at density 2.625 (411 x 914 dp) a frame is 309 x 686 px, and small text can be
+hard to read. Raise it for sharper frames (Android and iOS, the same names and meaning as Flutter's
+`TugboatReplayConfig`):
+
+```ts
+Tugboat.start({
+  // ...
+  capturePixelRatio: 1.5,     // 618 x 1372 px on that phone
+  captureMaxWidth: 1080,      // optional: lowers the ratio so a frame is at most 1080 px wide
+  captureMaxHeight: undefined,
+  degradedCaptureScale: 0.8,  // default: frames shrink by this while screenshots exceed 60 ms per 5 s
+});
+```
+
+- `capturePixelRatio` is never above the screen's own pixels per point (frames are not upscaled) and at most
+  4. A value that is not a positive number is the default, with one warning.
+- `captureMaxWidth` / `captureMaxHeight` (pixels) lower the ratio so the frame fits, before the degraded scale.
+  A value under 1 or not a number means no limit, with one warning.
+- `degradedCaptureScale` multiplies the ratio while screenshots exceed their time budget (60 ms per 5 s).
+  A value outside (0, 1] is `0.8`, with one warning.
+
+Mask rectangles and tap positions do not depend on these options. Larger frames cost more main-thread
+capture time, memory and upload bytes (roughly with the pixel count: 1.5 is four times the pixels of 0.75),
+and they reach the degraded scale sooner on slow devices.
 
 ## Building against the in-repo SDKs
 
