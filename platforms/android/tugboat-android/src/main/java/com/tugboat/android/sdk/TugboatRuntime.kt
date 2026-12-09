@@ -7,6 +7,7 @@ import android.util.Log
 import com.tugboat.android.TugboatConfig
 import com.tugboat.android.capture.CaptureAnswer
 import com.tugboat.android.capture.CaptureCoordinator
+import com.tugboat.android.capture.CaptureSizing
 import com.tugboat.android.capture.ForegroundWindow
 import com.tugboat.android.capture.RuntimeWindowCapturer
 import com.tugboat.android.capture.SurfaceReporter
@@ -255,6 +256,8 @@ internal class TugboatRuntime private constructor(
             adapter.sampleWindow = { foreground.window }
             // The inventory sent for a captured frame is labelled with what the capture was taken for.
             val sceneTriggers = ConcurrentHashMap<String, String>()
+            val sizing = CaptureSizing.of(config)
+            if (sizing.problems.isNotEmpty()) Log.w(TAG, "Tugboat: ${sizing.problems.joinToString("; ")}")
             val captures = CaptureCoordinator(
                 mainThread = main::post,
                 window = { foreground.window },
@@ -277,6 +280,7 @@ internal class TugboatRuntime private constructor(
                         ) { foreground.window }
                     }
                 },
+                sizing = sizing,
             )
             // Set below, before `assemble` returns; the hook only runs later, on the main thread.
             var runtime: TugboatRuntime? = null

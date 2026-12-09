@@ -62,6 +62,8 @@ internal class CaptureCoordinator(
     private val afterNextFrame: (View, Runnable) -> Boolean = { view, task ->
         view.isAttachedToWindow.also { if (it) view.postOnAnimation(task) }
     },
+    /** The checked frame-size options (`TugboatConfig.capturePixelRatio` and its limits). */
+    private val sizing: CaptureSizing = CaptureSizing.DEFAULT,
 ) : CaptureRequestSink {
     private val outcomes = RuntimeOutcomes(frames, nanoTime)
     private val inFlight = ConcurrentHashMap<Long, InFlightCapture>()
@@ -133,7 +135,7 @@ internal class CaptureCoordinator(
         // The runtime offers it to the dHash skip only if the copy-time structure matches.
         val baseline = request.dHashBaseline?.takeUnless { request.force }
         val frameMasks = FrameMasks(masks)
-        val (width, height) = geometry.pixelSize(request.scale)
+        val (width, height) = geometry.pixelSize(request.scale, sizing)
         inFlight[runtimeId] = InFlightCapture(
             requestId = request.requestId,
             requestGeometry = geometry,

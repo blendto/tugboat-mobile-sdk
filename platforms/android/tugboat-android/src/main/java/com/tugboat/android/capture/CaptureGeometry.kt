@@ -16,12 +16,20 @@ internal data class CaptureGeometry(val widthPx: Int, val heightPx: Int, val den
         get() = density.toDouble().takeIf { it > 0 } ?: 1.0
 
     /**
-     * Encoded frame size: [CAPTURE_PIXEL_RATIO] JPEG pixels per dp (Flutter's
-     * `capturePixelRatio` default) times the engine's [scale], never above
-     * the window's own pixels and at least one pixel.
+     * Encoded frame size, as Flutter sizes it: [CaptureSizing.pixelRatio] JPEG
+     * pixels per dp, lowered so the frame fits [CaptureSizing.maxWidth] x
+     * [CaptureSizing.maxHeight], times the engine's [scale]; never above the
+     * window's own pixels (no upscaling) and at least one pixel. Masks are
+     * normalized to the frame and pointer facts are in dp, so neither depends
+     * on the ratio.
      */
-    fun pixelSize(scale: Double): Pair<Int, Int> {
-        val ratio = CAPTURE_PIXEL_RATIO * scale.coerceIn(MIN_SCALE, 1.0)
+    fun pixelSize(scale: Double, sizing: CaptureSizing = CaptureSizing.DEFAULT): Pair<Int, Int> {
+        var ratio = sizing.pixelRatio
+        sizing.maxWidth?.let { ratio = minOf(ratio, it / (widthPx / dp)) }
+        sizing.maxHeight?.let { ratio = minOf(ratio, it / (heightPx / dp)) }
+        // The window's own pixels per dp, before the degraded scale, so a degraded frame is still smaller.
+        ratio = minOf(ratio, dp)
+        ratio *= if (scale.isFinite()) scale.coerceIn(MIN_SCALE, 1.0) else 1.0
         return scaled(widthPx, ratio) to scaled(heightPx, ratio)
     }
 
@@ -29,8 +37,6 @@ internal data class CaptureGeometry(val widthPx: Int, val heightPx: Int, val den
     private fun scaled(px: Int, ratio: Double): Int = ceil(px / dp * ratio - EPSILON).toInt().coerceIn(1, px)
 
     companion object {
-        /** Flutter `TugboatReplayConfig.capturePixelRatio` default. */
-        const val CAPTURE_PIXEL_RATIO = 0.75
         private const val MIN_SCALE = 0.1
         private const val EPSILON = 1e-6
 

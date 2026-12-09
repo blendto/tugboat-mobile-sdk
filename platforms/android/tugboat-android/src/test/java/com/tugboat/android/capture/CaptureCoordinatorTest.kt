@@ -98,6 +98,30 @@ class CaptureCoordinatorTest {
     }
 
     @Test
+    fun aConfiguredRatioSizesTheFrameAndLeavesTheNormalizedMasksAlone() {
+        val sized = CaptureCoordinator(
+            mainThread = { task -> task.run(); true },
+            window = { window },
+            awaitWindow = { _, onDone -> windowWaiters += onDone },
+            masks = { maskResult },
+            capturer = capturer,
+            frames = frames,
+            answer = { answers += it },
+            sizing = CaptureSizing.of(0.9, null, null, 0.8),
+        )
+        sized.onCaptureRequest(captureRequest("capture-1", force = true, scale = 0.8))
+        coordinator.onCaptureRequest(captureRequest("capture-2", force = true, scale = 0.8))
+
+        val (configured, default) = capturer.requests
+        // 1080 x 2400 px at density 1: x 0.9 x 0.8, against the default x 0.75 x 0.8.
+        assertEquals(778 to 1728, configured.pixelWidth to configured.pixelHeight)
+        assertEquals(648 to 1440, default.pixelWidth to default.pixelHeight)
+        // The masks are fractions of the frame, so the same rectangle at either size.
+        assertEquals(capturer.copy(configured.requestId).masks, capturer.copy(default.requestId).masks)
+        assertEquals(listOf(NormalizedMask(0.0, 0.1, 0.5, 0.2)), capturer.copy(configured.requestId).masks)
+    }
+
+    @Test
     fun theBaselineGoesToTheRuntimeWithItsStructureOnlyForUnforcedRequests() {
         val baseline = DHashBaseline("abcd", "s1")
         coordinator.onCaptureRequest(captureRequest("capture-1", force = false, baseline = baseline))
