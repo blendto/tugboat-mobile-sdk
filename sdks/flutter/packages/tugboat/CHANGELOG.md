@@ -11,7 +11,10 @@
   with `<id>.json` (`width`, `height`, `source: "sdk-flutter"`). A screen with
   a platform view or a texture (video, maps, camera, web) is not pictured:
   `<id>.json` carries `error: "platform_view"` and the walk takes its own
-  screen picture. Only a sender holding `android.permission.DUMP` (the adb
+  screen picture. The same goes for a screen under another window (a
+  permission prompt, a billing sheet, a photo picker, a plugin's native
+  dialog, the notification shade): while the app's window does not have
+  focus, `<id>.json` carries `error: "other_window"`. Only a sender holding `android.permission.DUMP` (the adb
   shell) may ask. Release builds never read launch inputs, so they never
   listen. No capture contract, masking, cadence, sink, fingerprint or route
   key change.

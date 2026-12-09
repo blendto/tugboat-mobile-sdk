@@ -19,6 +19,14 @@ import 'package:flutter/widgets.dart';
 /// is not pictured: those pixels are not in Flutter's layer tree, so the
 /// picture would have a blank hole. The answer says so (`platform_view`) and
 /// the walk takes its own screen picture instead.
+///
+/// The same goes for another window on top of the app: a permission prompt,
+/// a billing sheet, a photo picker, a plugin's native dialog or the
+/// notification shade. Those are not in Flutter's layers either, so the
+/// picture would show the screen underneath. They take the window's focus,
+/// which Flutter reports as a lifecycle state other than
+/// [AppLifecycleState.resumed]; the answer is then `other_window`. The
+/// keyboard does not take focus, so it does not count.
 abstract final class TugboatWalkPictures {
   TugboatWalkPictures._();
 
@@ -45,11 +53,16 @@ abstract final class TugboatWalkPictures {
   }
 
   /// One picture of what is under [boundaryKey]: `{png, width, height}`, or
-  /// `{error}` (`not_mounted`, `platform_view`, `capture_failed`). Never throws.
+  /// `{error}` (`not_mounted`, `other_window`, `platform_view`,
+  /// `capture_failed`). Never throws.
   static Future<Map<String, Object?>> take(GlobalKey boundaryKey) async {
     final render = boundaryKey.currentContext?.findRenderObject();
     if (render is! RenderRepaintBoundary || !render.attached) {
       return const {'error': 'not_mounted'};
+    }
+    // Unknown counts as not focused: the walk's own picture is never wrong.
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return const {'error': 'other_window'};
     }
     if (hasPlatformView(render)) return const {'error': 'platform_view'};
     try {

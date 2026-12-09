@@ -44,7 +44,7 @@ class WalkPicturesTest {
         app.applicationInfo.flags = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
     }
 
-    private fun activity(walkPictures: String?, content: FrameLayout.() -> Unit = {}): Activity {
+    private fun activity(walkPictures: String?, focused: Boolean = true, content: FrameLayout.() -> Unit = {}): Activity {
         val intent = Intent(app, Activity::class.java)
         if (walkPictures != null) intent.putExtra(WalkPictures.EXTRA, walkPictures)
         val controller = Robolectric.buildActivity(Activity::class.java, intent).setup()
@@ -53,7 +53,7 @@ class WalkPicturesTest {
             content()
         }
         controller.get().setContentView(root)
-        controller.visible()
+        controller.visible().windowFocusChanged(focused)
         return controller.get()
     }
 
@@ -111,6 +111,13 @@ class WalkPicturesTest {
         val answer = take(activity(walkPictures = "1") { addView(SurfaceView(context)) }, "w2")
         assertEquals("platform_view", answer.getString("error"))
         assertFalse(File(dir, "w2.png").exists())
+    }
+
+    @Test
+    fun `another window on top (a dialog, a system prompt) is refused, never pictured as the screen underneath`() {
+        val answer = take(activity(walkPictures = "1", focused = false), "w3")
+        assertEquals("other_window", answer.getString("error"))
+        assertFalse(File(dir, "w3.png").exists())
     }
 
     @Test

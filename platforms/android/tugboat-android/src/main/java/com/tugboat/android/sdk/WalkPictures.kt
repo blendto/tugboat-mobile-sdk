@@ -29,8 +29,10 @@ import java.util.concurrent.Executors
  * one picture: a `PixelCopy` of the resumed activity's window (API 26+), its own pixels only, so no system bars, at full
  * scale, lossless PNG, no masks. Only a sender holding DUMP may ask (the adb shell has it; apps cannot get it). The answer
  * is `<external files dir>/tugboat/walk-pictures/<id>.png` and `<id>.json` (`width`, `height`, `source: "sdk-native"`),
- * or `<id>.json` with `error` alone: `platform_view` when a visible `SurfaceView` (video, maps, camera) is on screen,
- * whose pixels the window copy leaves out; `no_activity`, `unsupported` (below API 26) or `capture_failed`.
+ * or `<id>.json` with `error` alone: `other_window` when the activity's window does not have focus (a `Dialog`, a
+ * focusable `PopupWindow`, a system prompt or the notification shade is on top; each is its own window, which the copy
+ * leaves out; the keyboard does not take focus); `platform_view` when a visible `SurfaceView` (video, maps, camera) is
+ * on screen, whose pixels the window copy leaves out; `no_activity`, `unsupported` (below API 26) or `capture_failed`.
  * The walk then takes its own screen picture.
  */
 internal object WalkPictures {
@@ -94,6 +96,7 @@ internal object WalkPictures {
         val decor = window?.decorView
         when {
             window == null || decor == null || decor.width <= 0 || decor.height <= 0 -> answer(null, 0, 0, "no_activity")
+            activity?.hasWindowFocus() != true -> answer(null, 0, 0, "other_window")
             hasVisibleSurfaceView(decor) -> answer(null, 0, 0, "platform_view")
             Build.VERSION.SDK_INT < 26 -> answer(null, 0, 0, "unsupported")
             else -> {

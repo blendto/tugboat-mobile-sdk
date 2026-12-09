@@ -63,7 +63,12 @@ Future<void> _mountApp(
 }
 
 void main() {
-  setUp(TugboatReplay.resetForTest);
+  setUp(() {
+    TugboatReplay.resetForTest();
+    // As on a device with the app's window focused.
+    TestWidgetsFlutterBinding.ensureInitialized()
+        .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
   tearDown(() {
     TugboatReplay.resetForTest();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -163,6 +168,29 @@ void main() {
         () => TugboatWalkPictures.take(key),
       ))!;
       expect(picture, {'error': 'platform_view'});
+    },
+  );
+
+  testWidgets(
+    'another window on top (a dialog, a system prompt) is refused, never pictured as the screen underneath',
+    (tester) async {
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: const SizedBox(
+            width: 40,
+            height: 20,
+            child: ColoredBox(color: Color(0xFF00FF00)),
+          ),
+        ),
+      );
+      // Android reports a lost window focus as inactive.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      final picture = (await tester.runAsync(
+        () => TugboatWalkPictures.take(key),
+      ))!;
+      expect(picture, {'error': 'other_window'});
     },
   );
 

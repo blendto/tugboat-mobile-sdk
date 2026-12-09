@@ -289,7 +289,9 @@ with a picture of the app's own screen: the pixels under the capture boundary
 at the device pixel ratio, lossless PNG, no masks, and so no system bars. It
 writes `<external files dir>/tugboat/walk-pictures/<id>.png` and `<id>.json`
 (`width`, `height`, `source`), or `<id>.json` with `error` alone:
-`platform_view` when a platform view or texture (video, maps, camera, web) is
+`other_window` when another window has focus over the app (a permission
+prompt, a billing sheet, a native dialog, the notification shade; not the
+keyboard), whose pixels Flutter does not draw, `platform_view` when a platform view or texture (video, maps, camera, web) is
 in the tree, whose pixels Flutter does not draw, and `not_mounted` before
 capture starts. Only a sender holding `android.permission.DUMP` (the adb
 shell) may ask. The request ID is 1 to 64 letters, digits, `-` or `_`.
