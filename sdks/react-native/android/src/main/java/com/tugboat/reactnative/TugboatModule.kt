@@ -63,8 +63,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
             debuggable = debuggable,
         )
-        // Never thrown into the host: without the raw values every option below is its default.
-        val raw: Map<String, Any?> = runCatching { config.toHashMap() }.getOrDefault(emptyMap())
+        // Only the frame-size options read this: unreadable, they are the defaults (which change nothing).
+        val sizing: Map<String, Any?> = runCatching { config.toHashMap() }.getOrDefault(emptyMap())
         Tugboat.start(
             application,
             TugboatConfig(
@@ -90,15 +90,16 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
                 durableOutbox = config.bool("durableOutbox", false),
                 sdkVersion = config.string("sdkVersion"),
                 // Checked in JavaScript; the host checks the ranges again (one warning) and bounds the ratio.
-                capturePixelRatio = CaptureSizingOptions.pixelRatio(raw["capturePixelRatio"]),
-                captureMaxWidth = CaptureSizingOptions.limit(raw["captureMaxWidth"]),
-                captureMaxHeight = CaptureSizingOptions.limit(raw["captureMaxHeight"]),
-                degradedCaptureScale = CaptureSizingOptions.degradedScale(raw["degradedCaptureScale"]),
+                capturePixelRatio = CaptureSizingOptions.pixelRatio(sizing["capturePixelRatio"]),
+                captureMaxWidth = CaptureSizingOptions.limit(sizing["captureMaxWidth"]),
+                captureMaxHeight = CaptureSizingOptions.limit(sizing["captureMaxHeight"]),
+                degradedCaptureScale = CaptureSizingOptions.degradedScale(sizing["degradedCaptureScale"]),
             ),
         )
         if (config.bool("captureNetwork", true)) {
             val hosts = config.getArray("networkAllowHosts")?.toArrayList()?.mapNotNull { it as? String }.orEmpty()
             // Raw values: a wrong type (or a non-string entry) must keep no error body, not be ignored.
+            val raw = config.toHashMap()
             val rules = TugboatNetwork.rulesOf(raw["networkErrorBodyDenyUrls"], raw["networkErrorBodyUrls"])
             // `networkRoutes` / `networkUnmatchedRoutes` (BLE-671), raw for the same reason.
             val routes = RoutePatterns.of(raw["networkRoutes"], raw["networkUnmatchedRoutes"])
