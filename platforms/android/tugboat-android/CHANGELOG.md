@@ -8,8 +8,8 @@
   `degradedCaptureScale` while the screenshot budget is exceeded. The ratio is never above the window's
   density (no upscaling; bounded before the degraded scale, so a degraded frame still shrinks) and at most
   4.0. A non-finite, zero or negative ratio, a non-positive limit or a scale outside (0, 1] is the default,
-  with one warning at `start`. Mask rectangles (fractions of the frame) and pointer facts (dp) do not depend
-  on it. The defaults capture exactly as 0.1.7.
+  with a warning when a session starts. Mask rectangles (fractions of the frame) and pointer facts (dp) do
+  not depend on it. The defaults capture exactly as 0.1.7. Flutter has no upper bound and checks the values only in debug builds; the defaults are the same.
 - `engine.configure` now always states `capture.degradedScale` (0.8 by default, the engine's own default).
 - The new parameters are last, so positional Java callers keep working.
 

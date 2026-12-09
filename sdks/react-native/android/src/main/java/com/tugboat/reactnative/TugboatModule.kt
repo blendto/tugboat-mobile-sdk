@@ -63,7 +63,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
             debuggable = debuggable,
         )
-        val raw = config.toHashMap()
+        // Never thrown into the host: without the raw values every option below is its default.
+        val raw: Map<String, Any?> = runCatching { config.toHashMap() }.getOrDefault(emptyMap())
         Tugboat.start(
             application,
             TugboatConfig(

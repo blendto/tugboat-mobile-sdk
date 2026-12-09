@@ -75,7 +75,8 @@ export interface TugboatConfig {
    * Flutter's `capturePixelRatio`): a 411 x 914 dp phone gives 309 x 686 px frames. Raise it (1.5, say) when
    * replay text is too small to read; frames cost more capture time, memory and upload bytes. Never above the
    * screen's own pixel ratio (frames are not upscaled) and at most 4. A value that is not a positive number
-   * is the default, with one warning. Masks and tap positions are unaffected. Android and iOS.
+   * is the default, with one warning. Masks and tap positions are unaffected. Read by the first `start` of the
+   * process: a JavaScript reload keeps it. Android and iOS.
    */
   capturePixelRatio?: number;
   /** Lowers `capturePixelRatio` so a frame is at most this many pixels wide. Default: no limit. Android and iOS. */

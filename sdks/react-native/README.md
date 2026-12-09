@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.18 (unreleased; npm has 0.0.11): Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.18 (unreleased; npm has 0.0.17): Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -605,7 +605,16 @@ Tugboat.start({
 
 Mask rectangles and tap positions do not depend on these options. Larger frames cost more main-thread
 capture time, memory and upload bytes (roughly with the pixel count: 1.5 is four times the pixels of 0.75),
-and they reach the degraded scale sooner on slow devices.
+and they reach the degraded scale sooner on slow devices. Frames waiting to upload are capped at 8 MiB (the
+oldest are dropped past it), and the durable outbox at 20 MiB, so on a slow or offline network larger frames
+mean fewer frames kept. A very small ratio (below about 0.1) gives frames of a few pixels; a
+`degradedCaptureScale` below 0.1 acts as 0.1.
+
+These options are read by the first `start` of the app process. A JavaScript reload keeps the frame size of
+that first `start` (only `maskLevel` follows the newest one): restart the app to try another value.
+
+Flutter has the same options with no upper bound: there a ratio above the screen's renders more pixels than
+the screen has, and a value that is not positive is rejected only in debug builds.
 
 ## Building against the in-repo SDKs
 

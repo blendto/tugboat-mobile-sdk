@@ -8,7 +8,8 @@
   `capturePixelRatio` (1.5, say) when replay text is too small to read. The ratio is never above the screen's own
   pixels per point and at most 4. A value that is not usable (a wrong type, not a positive number, a scale outside
   (0, 1]) is the default, with one warning; both native modules check the values again. Masks and tap positions do
-  not depend on them. See "Frame resolution" in the README.
+  not depend on them. Read by the first `start` of the process: a JavaScript reload keeps them. See
+  "Frame resolution" in the README.
 - Pins `tugboat-android` 0.1.8; iOS compiles the Swift host 0.1.5.
 
 ## 0.0.17

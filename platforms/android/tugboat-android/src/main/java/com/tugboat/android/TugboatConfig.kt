@@ -74,10 +74,11 @@ data class TugboatConfig @JvmOverloads constructor(
      * JPEG pixels per dp of a replay frame, before [degradedCaptureScale]
      * (Flutter's `TugboatReplayConfig.capturePixelRatio`). Default 0.75: a
      * 411 x 914 dp window gives 309 x 686 px frames. Higher is sharper and
-     * costs more capture time, memory and upload bytes. Never above the
+     * costs more capture time, memory and upload bytes, and fewer frames fit
+     * the engine's 8 MiB of frames waiting to upload. Never above the
      * window's own density (frames are not upscaled), and at most 4.0. A
-     * non-finite, zero or negative value is the default, with one warning at
-     * `start`. Mask rectangles and pointer positions do not depend on it.
+     * non-finite, zero or negative value is the default, with a warning when
+     * a session starts. Mask rectangles and pointer positions do not depend on it.
      */
     val capturePixelRatio: Double = 0.75,
     /**
@@ -92,7 +93,7 @@ data class TugboatConfig @JvmOverloads constructor(
      * Multiplies [capturePixelRatio] while the screenshot budget (60 ms per
      * 5 s) is exceeded: the engine's `capture.degradedScale`, Flutter's
      * `degradedCaptureScale`. Default 0.8; a value outside (0, 1] is the
-     * default, with one warning.
+     * default, with a warning when a session starts.
      */
     val degradedCaptureScale: Double = 0.8,
 )
