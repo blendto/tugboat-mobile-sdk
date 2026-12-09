@@ -18,6 +18,16 @@ export interface CaptureSizingOptions {
 
 const KEYS = ['capturePixelRatio', 'captureMaxWidth', 'captureMaxHeight', 'degradedCaptureScale'] as const;
 
+/** A value as the warning shows it: numbers as `String` (so `NaN` and `Infinity`, not `null`), else JSON. */
+function show(value: unknown): string {
+  if (typeof value === 'number') return String(value);
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -33,7 +43,7 @@ export function parseCaptureSizing(config: unknown): { options: CaptureSizingOpt
   const ratio = source.capturePixelRatio;
   if (ratio != null) {
     if (!finite(ratio) || ratio <= 0) {
-      problems.push(`capturePixelRatio ${JSON.stringify(ratio)} is not a positive number; using ${DEFAULT_CAPTURE_PIXEL_RATIO}`);
+      problems.push(`capturePixelRatio ${show(ratio)} is not a positive number; using ${DEFAULT_CAPTURE_PIXEL_RATIO}`);
     } else if (ratio > MAX_CAPTURE_PIXEL_RATIO) {
       problems.push(`capturePixelRatio ${ratio} is above ${MAX_CAPTURE_PIXEL_RATIO}; using ${MAX_CAPTURE_PIXEL_RATIO}`);
       options.capturePixelRatio = MAX_CAPTURE_PIXEL_RATIO;
@@ -47,7 +57,7 @@ export function parseCaptureSizing(config: unknown): { options: CaptureSizingOpt
     if (finite(value) && value >= 1) {
       options[key] = Math.floor(value);
     } else {
-      problems.push(`${key} ${JSON.stringify(value)} is not a positive number of pixels; no limit`);
+      problems.push(`${key} ${show(value)} is not a positive number of pixels; no limit`);
     }
   }
   const scale = source.degradedCaptureScale;
@@ -55,7 +65,7 @@ export function parseCaptureSizing(config: unknown): { options: CaptureSizingOpt
     if (finite(scale) && scale > 0 && scale <= 1) {
       options.degradedCaptureScale = scale;
     } else {
-      problems.push(`degradedCaptureScale ${JSON.stringify(scale)} is not in (0, 1]; using ${DEFAULT_DEGRADED_CAPTURE_SCALE}`);
+      problems.push(`degradedCaptureScale ${show(scale)} is not in (0, 1]; using ${DEFAULT_DEGRADED_CAPTURE_SCALE}`);
     }
   }
   return { options, warning: problems.length === 0 ? null : `[Tugboat] ${problems.join('; ')}.` };

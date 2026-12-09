@@ -34,6 +34,22 @@ test('a ratio that is not a positive number is left out, with one warning', () =
   }
 });
 
+test('the warning prints numbers as numbers (NaN, Infinity) and other values as JSON', () => {
+  assert.match(parseCaptureSizing({ capturePixelRatio: Number.NaN }).warning ?? '', /capturePixelRatio NaN is not/);
+  assert.match(
+    parseCaptureSizing({ captureMaxHeight: Number.POSITIVE_INFINITY }).warning ?? '',
+    /captureMaxHeight Infinity is not/,
+  );
+  assert.match(
+    parseCaptureSizing({ degradedCaptureScale: Number.NEGATIVE_INFINITY }).warning ?? '',
+    /degradedCaptureScale -Infinity is not/,
+  );
+  assert.match(parseCaptureSizing({ captureMaxWidth: -2 }).warning ?? '', /captureMaxWidth -2 is not/);
+  assert.match(parseCaptureSizing({ capturePixelRatio: '1.5' }).warning ?? '', /capturePixelRatio "1\.5" is not/);
+  assert.match(parseCaptureSizing({ capturePixelRatio: { a: 1 } }).warning ?? '', /capturePixelRatio \{"a":1\} is not/);
+  assert.doesNotMatch(parseCaptureSizing({ capturePixelRatio: Number.NaN }).warning ?? '', /null/);
+});
+
 test('a ratio above the bound is the bound', () => {
   const { options, warning } = parseCaptureSizing({ capturePixelRatio: 10 });
   assert.deepEqual(options, { capturePixelRatio: MAX_CAPTURE_PIXEL_RATIO });
