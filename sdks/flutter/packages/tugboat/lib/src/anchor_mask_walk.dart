@@ -103,7 +103,7 @@ class _MaskWalk {
     if (_isAllZero(transform)) return;
     final rect = MatrixUtils.transformRect(
       transform,
-      renderObject.paintBounds,
+      _paintedBounds(renderObject),
     ).intersect(rootRender.paintBounds);
     if (!rect.isFinite) {
       throw StateError(
@@ -111,6 +111,26 @@ class _MaskWalk {
       );
     }
     if (rect.width > 0 && rect.height > 0) masks.add(rect);
+  }
+
+  /// Where [box] paints, in its own coordinates. A paragraph with
+  /// `TextOverflow.visible` is not clipped to its box: its text paints past
+  /// the box (a `softWrap: false` line, lines past a fixed height), so the
+  /// rect is widened to every line of its text.
+  Rect _paintedBounds(RenderBox box) {
+    final bounds = box.paintBounds;
+    if (box is! RenderParagraph || box.overflow != TextOverflow.visible) {
+      return bounds;
+    }
+    final length = box.text.toPlainText(includeSemanticsLabels: false).length;
+    if (length == 0) return bounds;
+    var painted = bounds;
+    for (final line in box.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: length),
+    )) {
+      painted = painted.expandToInclude(line.toRect());
+    }
+    return painted;
   }
 
   bool _isAllZero(Matrix4 matrix) => matrix.storage.every((v) => v == 0);

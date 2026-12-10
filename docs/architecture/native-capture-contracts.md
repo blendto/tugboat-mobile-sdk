@@ -110,7 +110,7 @@ or cannot be read, the capture fails closed as `maskFailed`: the native
 frame is not published, and the Flutter fallback is not used either,
 because it would read the newer layers with the same rects. A frame that
 repaints nothing under the boundary does not change the signature. A
-`cancelled` or `disposed` reply stays cancelled. Up to 0.13.3 the copy was
+`cancelled` or `disposed` reply stays cancelled. Before 0.13.3 the copy was
 published (BLE-690). Content that repaints on every frame (a scroll in
 progress, a spinner) therefore yields no native frame until it settles.
 
@@ -227,7 +227,7 @@ are `sensitive` overrides and the unplaceable rules (a missing mark, an
 unverified React Native version, no root view). A level changes which
 *visible* dimensions are masked; it never turns a fail-closed rule off. The
 Flutter `explicitOnly` level is the one place a surface is not classified at
-all (Difference 2), because Flutter cannot see into one either.
+all, because that level classifies nothing.
 
 A React Native config parses its level from a string. The parse point is
 `parseMaskLevel` in `sdks/react-native/src/maskLevel.ts`, and each native
@@ -402,8 +402,8 @@ nothing the model lacks:
 | Model | Flutter | Views | Compose | SwiftUI | React Native |
 | --- | --- | --- | --- | --- | --- |
 | `MaskLevel` | `TugboatReplayConfig.screenshotMaskLevel`, all six levels | `TugboatConfig.maskLevel`: `AllTextAndMedia` (default), `AllText`, `SensitiveInputsOnly` | same config as Views (Compose hosts are fail-closed at every level) | `TugboatConfig.maskLevel`: `.allTextAndMedia` (default), `.allText`, `.sensitiveInputsOnly` | `Tugboat.start({ maskLevel })`: `'allTextAndMedia'` (default), `'allText'`, `'sensitiveInputsOnly'`; read by the native hosts on Android and iOS |
-| `text`, `media` at `allTextAndMedia` | `RenderParagraph`, `EditableText`, `RenderImage` | every text view, `ImageView`, `VideoView` | `WholeHost`: whole host. `SemanticsBestEffort`: text, editable text, `Role.Image`, content descriptions | text layers, UIKit text, images; allowlisted layers | React Native's text, input and image views by type (Android: `ReactCompoundView`, `ReactEditText`, `ReactImageView`, and the platform's `TextView` and `ImageView`; iOS: `RCTParagraphComponentView`, `RCTImageComponentView`, UIKit text) |
-| surfaces the SDK cannot see into | not classified (Difference 2) | `WebView`, `SurfaceView`, `TextureView` boxed, at every level | `AndroidView` interop bounds | web views, representables, renderers boxed | a childless view it does not know (`react-native-svg`, a map) boxed as media (not at `allText` or `sensitiveInputsOnly`); the platform's web views and surfaces boxed, at every level |
+| `text`, `media` at `allTextAndMedia` | `RenderParagraph` (over all its lines when `TextOverflow.visible`), `EditableText`, `RenderImage`, decoration images, a `CustomPaint` with no child | every text view, `ImageView`, `VideoView` | `WholeHost`: whole host. `SemanticsBestEffort`: text, editable text, `Role.Image`, content descriptions | text layers, UIKit text, images; allowlisted layers | React Native's text, input and image views by type (Android: `ReactCompoundView`, `ReactEditText`, `ReactImageView`, and the platform's `TextView` and `ImageView`; iOS: `RCTParagraphComponentView`, `RCTImageComponentView`, UIKit text) |
+| surfaces the SDK cannot see into | `TextureBox` and platform views (`AndroidView`, `UiKitView`, `PlatformViewLink`) boxed, at every level except `explicitOnly` | `WebView`, `SurfaceView`, `TextureView` boxed, at every level | `AndroidView` interop bounds | web views, representables, renderers boxed | a childless view it does not know (`react-native-svg`, a map) boxed as media (not at `allText` or `sensitiveInputsOnly`); the platform's web views and surfaces boxed, at every level |
 | `sensitive` override | `TugboatSensitive`, `.tugboatSensitive()` | `View.tugboatSensitive()` | `Modifier.tugboatSensitive()` | `.tugboatSensitive()` | `<Tugboat.Sensitive>` |
 | `sensitive` region | the subtree's render boxes | the view and every view below, each at its own bounds | the element's bounds and every semantics node inside, each at its own bounds | the view's layout frame | the view and every native view below it, each at its own bounds (children overflow) |
 | unplaceable | fails the capture (`maskFailed`) | whole frame (`noDecor`, `noWindowSize`, `walkExhausted`) | whole host (`composeVersionUnverified`); whole frame (`composeOwnerUnavailable`) | whole frame (`noWindowSize`, `unverifiedLayerAllowlist`, `walkExhausted`, `animating`) | the React root view whole (`walkExhausted`: a mark with no native view, an unverified React Native version); the whole frame (`walkExhausted`: no root view found, plus the host's reasons) |
@@ -437,17 +437,30 @@ introduced by this section.
    opaque route), and a mask that cannot be placed fails the capture
    (`maskFailed`). `TugboatInternal` still leaves its subtree out of
    identity. The Flutter contract tests for each case run unskipped.
-2. **Flutter's `allTextAndMedia` does not classify some content it should
-   mask**: `DecorationImage` and `CircleAvatar.backgroundImage`, `Texture`
-   (video), `CustomPaint` text, and text with `TextOverflow.visible` that
-   paints outside its box. Platform views (`AndroidView`, `UiKitView`,
-   `PlatformViewLink`, for example web views and maps) are not classified
-   either: no mask covers their bounds, and a platform view composited as a
-   texture (texture layer hybrid composition, the Android default) can
-   appear in the frame. Wrap them in `TugboatSensitive` until fixed.
-   Tracked as BLE-680, "Flutter's default mask level misses profile photos,
-   video and painted text". By the rule above these are violations, not
-   residuals.
+2. **Flutter's `allTextAndMedia` did not classify some content it should
+   mask (BLE-680). Fixed in 0.13.3.** `DecorationImage` (including
+   `CircleAvatar.backgroundImage` and `foregroundImage`, `Ink.image` and a
+   `ShapeDecoration` image), `Texture` (video), platform views
+   (`AndroidView`, `UiKitView`, `PlatformViewLink`: web views, maps), text
+   drawn in a `CustomPaint`, and text with `TextOverflow.visible` that paints
+   outside its box were sent unmasked in every earlier version. A platform
+   view composited as a texture (texture layer hybrid composition, the
+   Android default) appeared in the frame.
+
+   Now `media` covers `RenderImage`, a `RenderDecoratedBox` (or `Ink`) whose
+   decoration paints an image, `TextureBox`, every platform view render box,
+   and a `CustomPaint` with no child. Textures and platform views are masked
+   at every level except `explicitOnly`. A decoration image whose provider is
+   not a bundled asset is masked at `nonAssetImagesOnly`. A paragraph with
+   `TextOverflow.visible` is masked over every line of its text.
+
+   Remaining gap: a `CustomPaint` *with* a child is not classified, because
+   the framework wraps whole subtrees in one (scrollbars, overscroll glow,
+   `Material` shapes, input borders, tab bars) and masking its box would mask
+   them whole. Its child is walked and classified as usual, but what its
+   painter draws behind or over the child is not masked. A custom
+   `RenderBox` that paints text or images itself is not classified either.
+   Wrap such content in `TugboatSensitive`.
 3. **Compose `SemanticsBestEffort`** masks less than `allTextAndMedia`
    promises: drawn content with no semantics (`Canvas`, `drawBehind`,
    `Image` with a null description) is visible. It is an opt-in the host

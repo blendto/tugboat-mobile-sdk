@@ -976,6 +976,12 @@ readback.
 `generation` is the adapter's boundary transform generation (Dart
 `_boundaryTransformGeneration`). The engine's observed boundary is the
 latest `surface` rect, or the `boundaryRect` of the latest accepted frame.
+A `surface` whose generation differs from the observed one (a rotation or a
+resize) asks at once for a forced `manual` capture of the new generation
+while the app is in the foreground (change C23, BLE-625): every earlier frame
+is incompatible with it, so without that frame the first gesture after the
+change would have no before-frame and no position. A gesture that starts
+before the frame lands still has none.
 
 ## 9. Interactions (phase 3c)
 
@@ -1170,6 +1176,7 @@ behaviour, and scenarios that encode a change are `engineOnly` (section 10).
 | C20 | `scene.inventory` facts are capped at `limits.maxSceneInventoryElements` (default 500) before `inventoryHash` and `scene_inventory` are recorded. Adapters stop collecting at the same limit and send what they found as `totalElements`; when the larger of `totalElements` and the elements sent exceeds the limit, a new (not deduped) inventory first records `capture_diagnostic` `{component: scene_inventory, truncatedFrom}` | Dart has no element cap | yes: native inventory size bound | Yes (engine-only; approved by orchestrator 2026-10-22, truncation owner 2026-10-23, PR #116) |
 | C21 | Exact-content reuse requires the retained frame's `maskCoverage` (mode and reason set) to equal the answer's; otherwise the answer is accepted as a new frame and records `capture_masking`. Amended 2026-10-23 (PR #119 review 2 m1, PR #123): the candidate is the newest retained frame with the same `contentHash` and the same coverage, not only the newest with that hash, so the frame from before an overlay is reused once the overlay is gone; the rule itself is unchanged | Dart has no `maskCoverage`: reuse matches `contentHash` only | yes: native hosts get a new frame (and `capture_masking`) when masking provenance changes over unchanged pixels to provenance that no retained frame has, e.g. `overlayWindow` | Yes (engine-only; decided by the ADR 0009 orchestrator for W6a, PR #119, 2026-10-23) |
 | C22 | Per-lane `Retry-After` waits on 429/503 (section 7.4): a lane that got a parseable `Retry-After` does not send again before `now + min(parsed, collector.maxRetryAfterMs)`; lifecycle waits shrink to `maxEndingRetryAfterMs` after `session.end` | Flutter's `CollectorHttpSink` (0.12.x) reads no `Retry-After`: a retry outcome is retried on the next flush trigger | timing only: fewer requests to a collector that is rate limiting | Pending approval (BLE-670 found Flutter has no `Retry-After`; engine-only until Dart ports it or the engine drops it). BLE-754 adds the dispose attempt at a held `session_end` (`delivery-dispose-held-session-end`, engine-only until the Dart scenario runner can dispose; Flutter 0.12.16, PR #262, behaves the same). The eight `delivery-retry-after-*` fixtures that need a wait are `engineOnly`; the others still run on Dart |
+| C23 | A `surface` fact with a new boundary generation asks for a forced `manual` capture with no settle delay while the app is in the foreground (BLE-625), so the first tap after a rotation or resize has a before-frame and a position. The first report, a report that keeps the generation, and a report in the background ask for nothing (resume takes its own forced `lifecycle` capture) | Flutter takes no capture on a boundary change: a gesture before the next frame of the new generation has no `beforeFrame` and no `position` | yes: one extra `manual` frame per boundary change; the first gesture after it has `beforeFrame` and `position` | Yes (engine-only; BLE-625, milestone 2 "Native core ready for React Native") |
 
 ## 12. Open questions and decisions
 

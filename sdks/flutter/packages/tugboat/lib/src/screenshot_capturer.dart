@@ -675,41 +675,81 @@ class ScreenshotCapturer {
     return _maskPredicates[maskLevel.index](element, flags, actionable);
   }
 
-  late final _maskPredicates =
-      <
-        bool Function(
-          Element,
-          ({
-            bool isText,
-            bool isTextInput,
-            bool isMedia,
-            bool isSensitiveInput,
-          }),
-          bool,
-        )
-      >[
-        (_, _, _) => false,
-        (_, flags, _) => flags.isText || flags.isTextInput || flags.isMedia,
-        (_, flags, _) => flags.isText || flags.isTextInput,
-        (_, flags, actionable) =>
-            flags.isSensitiveInput ||
-            ((flags.isText || flags.isTextInput) && !actionable),
-        (_, flags, _) => flags.isSensitiveInput,
-        (element, flags, _) =>
-            flags.isSensitiveInput ||
-            (flags.isMedia && _isNonAssetImageWidget(element)),
-      ];
+  /// One predicate per [TugboatScreenshotMaskLevel], in enum order. A
+  /// surface (a texture or a platform view, which the SDK cannot see into) is
+  /// masked at every level except `explicitOnly`, as the privacy model's
+  /// "opaque surfaces stay masked" rule says.
+  late final _maskPredicates = <bool Function(Element, _MaskFlags, bool)>[
+    (_, _, _) => false,
+    (_, flags, _) => flags.isText || flags.isTextInput || flags.isMedia,
+    (_, flags, _) => flags.isText || flags.isTextInput || flags.isSurface,
+    (_, flags, actionable) =>
+        flags.isSensitiveInput ||
+        flags.isSurface ||
+        ((flags.isText || flags.isTextInput) && !actionable),
+    (_, flags, _) => flags.isSensitiveInput || flags.isSurface,
+    (element, flags, _) =>
+        flags.isSensitiveInput ||
+        flags.isSurface ||
+        (flags.isImage && _isNonAssetImageWidget(element)) ||
+        _isNonAssetDecorationImage(flags.decorationImage),
+  ];
 
-  ({bool isText, bool isTextInput, bool isMedia, bool isSensitiveInput})
-  _maskFlags(Widget widget, RenderBox renderObject) {
+  _MaskFlags _maskFlags(Widget widget, RenderBox renderObject) {
     final isTextInput = widget is EditableText;
+    final isImage = renderObject is RenderImage;
+    final decorationImage =
+        _decorationImageOf(widget is Ink ? widget.decoration : null) ??
+        (renderObject is RenderDecoratedBox
+            ? _decorationImageOf(renderObject.decoration)
+            : null);
+    final isSurface = _isSurface(renderObject);
     return (
       isText: renderObject is RenderParagraph,
       isTextInput: isTextInput,
-      isMedia: renderObject is RenderImage,
+      isImage: isImage,
+      decorationImage: decorationImage,
+      isSurface: isSurface,
+      isMedia:
+          isImage ||
+          decorationImage != null ||
+          isSurface ||
+          _isLeafCustomPaint(renderObject),
       isSensitiveInput: isTextInput && tugboatIsSensitiveInput(widget),
     );
   }
+
+  /// The image a [Decoration] paints: `DecorationImage` on a `BoxDecoration`
+  /// (`Container`, `DecoratedBox`, `CircleAvatar.backgroundImage` and
+  /// `foregroundImage`, `Ink.image`) or a `ShapeDecoration`.
+  static ImageProvider? _decorationImageOf(Decoration? decoration) =>
+      switch (decoration) {
+        BoxDecoration(:final image?) => image.image,
+        ShapeDecoration(:final image?) => image.image,
+        _ => null,
+      };
+
+  /// A texture (video, camera) or a platform view (web view, map): content
+  /// the SDK cannot see into, which can be composited into the frame.
+  static bool _isSurface(RenderBox renderObject) =>
+      renderObject is TextureBox ||
+      renderObject is PlatformViewRenderBox ||
+      renderObject is RenderAndroidView ||
+      renderObject is RenderUiKitView ||
+      renderObject is RenderAppKitView;
+
+  /// A `CustomPaint` with no child: drawing the SDK cannot classify (a chart,
+  /// a signature, text painted with a `TextPainter`), so it counts as media.
+  /// A `CustomPaint` with a child is not classified: the framework wraps
+  /// whole subtrees in one (scrollbars, overscroll glow, `Material` shapes,
+  /// input borders, tab bars), and its child is walked on its own.
+  static bool _isLeafCustomPaint(RenderBox renderObject) =>
+      renderObject is RenderCustomPaint &&
+      renderObject.child == null &&
+      (renderObject.painter != null || renderObject.foregroundPainter != null);
+
+  bool _isNonAssetDecorationImage(ImageProvider? provider) =>
+      provider != null && !_providerIsAsset(provider);
 
   /// Image provenance for `nonAssetImagesOnly`: whether the
   /// [RenderImage]-owning [element] renders anything other than a bundled
@@ -766,3 +806,17 @@ ScreenshotPixelSource _createPixelSource(
       ),
   };
 }
+
+/// How one render box is classified for the mask levels.
+///
+/// `isMedia` is the `media` dimension of the privacy model: rendered images,
+/// decoration images, surfaces, and a childless `CustomPaint`.
+typedef _MaskFlags = ({
+  bool isText,
+  bool isTextInput,
+  bool isImage,
+  ImageProvider? decorationImage,
+  bool isSurface,
+  bool isMedia,
+  bool isSensitiveInput,
+});

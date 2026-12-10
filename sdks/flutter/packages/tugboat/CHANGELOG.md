@@ -1,7 +1,29 @@
-## 0.13.4
+## 0.13.3
 
 ### Fixed
 
+- Privacy: the default mask level, `allTextAndMedia`, now masks content it
+  used to send unmasked (BLE-680):
+  - decoration images: `CircleAvatar.backgroundImage` and `foregroundImage`,
+    a `Container` or `DecoratedBox` with a `DecorationImage` (box or shape
+    decoration), and `Ink.image`;
+  - textures (video, camera) and platform views (`AndroidView`, `UiKitView`,
+    `PlatformViewLink`: web views, maps). On Android a platform view in the
+    default texture layer hybrid composition was visible in the frame;
+  - a `CustomPaint` with no child (charts, signatures, text drawn with a
+    `TextPainter`), as media;
+  - text with `TextOverflow.visible` where it paints past its box.
+
+  Textures and platform views are also masked at `allText`,
+  `allTextExceptActionable`, `sensitiveInputsOnly` and `nonAssetImagesOnly`,
+  as the privacy model's "opaque surfaces stay masked at every level" rule
+  says; `explicitOnly` still classifies nothing. `nonAssetImagesOnly` also
+  masks a decoration image whose provider is not a bundled asset. This is a
+  privacy contract change: apps using these widgets mask more. A
+  `CustomPaint` with a child is still not classified (the framework wraps
+  scrollbars, `Material` shapes and input borders in one); wrap custom
+  drawing behind a child in `TugboatSensitive`. No capture cadence, sink,
+  fingerprint or route key change.
 - Privacy, `nativeCpuExperimental` only: the native CPU backend could mask a
   different frame than it captured (BLE-690). Masks are computed in Dart,
   then the host copies the surface after a platform-channel round trip; a
