@@ -286,7 +286,8 @@ With the extra `tugboat_walk_pictures=1` (debug or profile builds only), the
 plugin answers a walk's
 `adb shell am broadcast -a com.tugboat.WALK_PICTURE -p <package> --es requestId <id>`
 with a picture of the app's own screen: the pixels under the capture boundary
-at the device pixel ratio, lossless PNG, no masks, and so no system bars. It
+one picture pixel per device pixel the app draws, lossless PNG, no masks, and
+so no system bars. It
 writes `<external files dir>/tugboat/walk-pictures/<id>.png` and `<id>.json`
 (`width`, `height`, `source`), or `<id>.json` with `error` alone:
 `other_window` when another window has focus over the app (a permission
