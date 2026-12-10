@@ -622,6 +622,8 @@ class ScreenshotCapturer {
         ScreenshotCaptureFailure.readbackFailed,
       ScreenshotCaptureFailureKind.cancelled =>
         ScreenshotCaptureFailure.cancelled,
+      ScreenshotCaptureFailureKind.maskStale =>
+        ScreenshotCaptureFailure.maskFailed,
       ScreenshotCaptureFailureKind.encodingFailed ||
       null => ScreenshotCaptureFailure.encodingFailed,
     };

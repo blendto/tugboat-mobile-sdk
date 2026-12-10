@@ -80,7 +80,15 @@ class ScreenshotPixelAcquisition {
   final ScreenshotBackendTrace trace;
 }
 
-enum ScreenshotCaptureFailureKind { readbackFailed, encodingFailed, cancelled }
+enum ScreenshotCaptureFailureKind {
+  readbackFailed,
+  encodingFailed,
+  cancelled,
+
+  /// The masks may not match the pixels: the boundary repainted between the
+  /// mask walk and the pixel read. Reported as `maskFailed`.
+  maskStale,
+}
 
 /// Pixel acquisition for one prepared capture. Scheduling stays in the capturer.
 abstract class ScreenshotPixelSource {
