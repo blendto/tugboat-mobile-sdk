@@ -1,10 +1,11 @@
-## 0.13.3
+## 0.13.4
 
 ### Changed
 
-- Compatibility release for `tugboat` 0.13.3 (the default mask level masks
-  decoration images, textures, platform views and painted content); its
-  `tugboat` floor is now `^0.13.3`. The HTTP adapter has no runtime behavior
+- Compatibility release for `tugboat` 0.13.4 (the default mask level masks
+  decoration images, textures, platform views and painted content; native
+  CPU capture fails closed when the boundary repaints between the mask walk
+  and the copy); its `tugboat` floor is now `^0.13.4`. The HTTP adapter has no runtime behavior
   change.
 
 ## 0.13.2

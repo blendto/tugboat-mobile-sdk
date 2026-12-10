@@ -97,6 +97,23 @@ space** (same origin as today’s mask walk) and sends normalized rects:
 `x,y ∈ [0, 1]`, `width,height ∈ (0, 1]`. Empty or non-positive sizes are
 dropped before conversion.
 
+Flutter walks for masks in Dart, before the platform-channel round trip to
+the host, so the rects describe the Flutter frame drawn when the request is
+sent. The host copies later. If the boundary repaints in between (a scroll,
+an animation, a route change), the copy can show content the rects do not
+cover. The Dart pixel source reads the boundary's paint signature
+(`tugboatSubtreePaintSignature`: the identity of every retained picture,
+and every transform, opacity and offset in the layer tree under the
+boundary) in the same synchronous turn as the mask walk and again after
+each await (the capabilities query and the capture reply). When it changed,
+or cannot be read, the capture fails closed as `maskFailed`: the native
+frame is not published, and the Flutter fallback is not used either,
+because it would read the newer layers with the same rects. A frame that
+repaints nothing under the boundary does not change the signature. A
+`cancelled` or `disposed` reply stays cancelled. Before 0.13.4 the copy was
+published (BLE-690). Content that repaints on every frame (a scroll in
+progress, a spinner) therefore yields no native frame until it settles.
+
 The runtime maps CaptureBoundary local space onto the PixelCopy bitmap
 (boundary origin in view pixels × scale to `pixelWidth`/`pixelHeight`).
 Then, privacy-expanding, same as `applyMaskRectsInPlace`:
@@ -421,7 +438,7 @@ introduced by this section.
    (`maskFailed`). `TugboatInternal` still leaves its subtree out of
    identity. The Flutter contract tests for each case run unskipped.
 2. **Flutter's `allTextAndMedia` did not classify some content it should
-   mask (BLE-680). Fixed in 0.13.3.** `DecorationImage` (including
+   mask (BLE-680). Fixed in 0.13.4.** `DecorationImage` (including
    `CircleAvatar.backgroundImage` and `foregroundImage`, `Ink.image` and a
    `ShapeDecoration` image), `Texture` (video), platform views
    (`AndroidView`, `UiKitView`, `PlatformViewLink`: web views, maps), text
@@ -560,6 +577,10 @@ with `FLAG_SECURE`. It carries no frame and no coverage. It is not a
 failure: hosts emit a `capture_diagnostic` event instead of a frame, never
 fall back to another pixel path for that window, and do not count it toward
 the consecutive failure limit below. Window capture below API 26 reports `unsupportedApi`.
+
+On Flutter, any reply that arrives after the capture boundary repainted
+since the mask walk is neither published nor sent to fallback: the capture fails as
+`maskFailed` (see [Masks](#masks)).
 
 Fallback is one-way for that `requestId`. Do not publish native and Flutter
 together. After fallback starts, a Dart failure is the outcome; do not

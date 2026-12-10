@@ -55,7 +55,7 @@ Flutter view renders:
   views. Platform views shown with texture
   layer hybrid composition (the default for `AndroidView`) do not cause this.
   On every backend, every mask level except `explicitOnly` masks a
-  platform view's bounds (from 0.13.3; see the per-adapter differences in
+  platform view's bounds (from 0.13.4; see the per-adapter differences in
   [native-capture-contracts.md](../architecture/native-capture-contracts.md)).
 - **Add-to-app** (a Flutter screen inside a native Android app): the same
   rules apply to the embedded `FlutterView`. The plugin captures the first
