@@ -5,7 +5,7 @@
   "description": "BLE-688. A trackpad pan (input.panZoom) with the mark on its end only (start and update unmarked): either end of the gesture marks it, so the pan keeps its gesture and pointerCount and drops position, endPosition and delta.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

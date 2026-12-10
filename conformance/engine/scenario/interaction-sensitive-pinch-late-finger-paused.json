@@ -5,7 +5,7 @@
   "description": "BLE-688. A marked third finger joins a classified pinch and lifts, then the app pauses with two fingers still down. The abandoned zoom publishes redacted: the mark reaches the gesture the moment it arrives, not at the lift.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

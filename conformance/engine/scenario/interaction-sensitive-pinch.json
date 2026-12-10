@@ -5,7 +5,7 @@
   "description": "BLE-688. A two-finger gesture is sensitive when any contact went down inside a sensitive region, here the second finger only. The zoom keeps its gesture and pointerCount and drops position, endPosition, delta and scale.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

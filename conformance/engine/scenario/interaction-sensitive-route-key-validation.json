@@ -5,7 +5,7 @@
   "description": "BLE-688. routeKey on a sensitive fact: allowed with sensitive:true on pointer down and up, panZoom start and end and scroll start; invalid_message at $.input.routeKey without sensitive:true, on other phases, empty, too long or not a string. null is absent.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

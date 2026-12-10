@@ -5,7 +5,7 @@
   "description": "BLE-688. A tap inside a sensitive region: redaction \"sensitive\" and routeKey travel with the gesture; the record has no targetFingerprint, targetAnchor or position. pressDurationMs, the tap's timing, stays in the payload.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"
@@ -81,7 +81,7 @@
         "platform": "ios",
         "versionName": "1.0.0",
         "buildNumber": "1",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       },
       "redaction": "sensitive",
       "routeKey": "/pin",

@@ -5,7 +5,7 @@
   "description": "BLE-688. The second finger of a classified pinch lifts with sensitive:true and the primary is still down when the app pauses. The abandoned zoom publishes redacted.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

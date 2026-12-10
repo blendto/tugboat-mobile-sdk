@@ -5,7 +5,7 @@
   "description": "BLE-688. A sensitive tap whose up alone carries the host's routeKey publishes it, with no route name and no anchor.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

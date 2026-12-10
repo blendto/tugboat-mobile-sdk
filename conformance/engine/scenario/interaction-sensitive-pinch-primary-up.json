@@ -5,7 +5,7 @@
   "description": "BLE-688. A mark on the up of the primary finger, after the pinch has classified and while another finger is still down, makes the whole gesture sensitive. The zoom keeps its gesture and pointerCount and drops position, endPosition, delta and scale.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

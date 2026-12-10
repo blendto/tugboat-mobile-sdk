@@ -5,7 +5,7 @@
   "description": "BLE-688. A cancelled gesture inside a sensitive region: redaction \"sensitive\" is a collector key, next to gesture, and there is no target fingerprint, target anchor or payload.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"
@@ -76,7 +76,7 @@
         "platform": "ios",
         "versionName": "1.0.0",
         "buildNumber": "1",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       },
       "redaction": "sensitive"
     }

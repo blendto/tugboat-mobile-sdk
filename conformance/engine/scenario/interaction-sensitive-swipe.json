@@ -5,7 +5,7 @@
   "description": "BLE-688. A swipe whose down is inside a sensitive region keeps its gesture, route and frames and drops position, endPosition and delta (a swipe's direction and length would show which key was dragged to). The up needs no mark.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

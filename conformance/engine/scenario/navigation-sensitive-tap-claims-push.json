@@ -5,7 +5,7 @@
   "description": "BLE-688. A navigation that claims a sensitive tap as its cause names the interaction (causeEventId, causedByInteractionId, causeGesture \"tap\") but carries no causeTargetFingerprint, even though the adapter sent an anchor with the tap: the anchor was discarded when the gesture was redacted. A plain tap that claims a push still carries it (the first route change below). The sensitive taps keep routeKey, which is the engine's visible route at the time of the tap (/pin, then /help).",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

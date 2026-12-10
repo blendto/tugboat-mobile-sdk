@@ -5,7 +5,7 @@
   "description": "BLE-688. The pointer goes down and up inside a sensitive region, but the scrollable it drives is not marked (a sensitive row inside an ordinary list): the scroll start carries no sensitive flag. The interaction is redacted (redaction \"sensitive\", no position, no startOffset or endOffset, no target), yet the session still records the scroll samples with their offsets and the scrollable anchor's fingerprint, because the scrollable itself is not inside a region. Contrast interaction-sensitive-pointer-plain-scroll, where the scrollable is marked and no sample is recorded.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

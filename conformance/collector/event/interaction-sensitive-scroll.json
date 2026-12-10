@@ -5,7 +5,7 @@
   "description": "BLE-688. A scroll inside a sensitive region: redaction \"sensitive\", no offsets, no position, no target fingerprint and no target anchor. overscrollCount stays.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"
@@ -80,7 +80,7 @@
         "platform": "ios",
         "versionName": "1.0.0",
         "buildNumber": "1",
-        "fingerprintSchemaVersion": 7
+        "fingerprintSchemaVersion": 8
       },
       "redaction": "sensitive",
       "payload": {

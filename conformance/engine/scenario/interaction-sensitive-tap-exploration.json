@@ -5,7 +5,7 @@
   "description": "BLE-688, exploration mode (sceneInventory). The adapter attaches the tap's evidence on the primary down; with sensitive:true the engine discards the anchor and the failure reason and keeps only what names the route: the scene_inventory the evidence carries (it describes the route, not the target). The event's routeKey is never read from the evidence (the anchor here carries a different one); it comes from the engine's visible route, and this scenario has none. A sensitive tap whose down carried no evidence publishes no targetResolutionFailureReason either.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

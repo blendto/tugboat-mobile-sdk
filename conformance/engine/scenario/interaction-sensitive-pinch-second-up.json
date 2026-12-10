@@ -5,7 +5,7 @@
   "description": "BLE-688. A mark on the up of one finger, after the pinch has classified, makes the whole gesture sensitive: the second finger lifts with sensitive:true and nothing else in the gesture was marked. The zoom keeps its gesture and pointerCount and drops position, endPosition, delta and scale.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

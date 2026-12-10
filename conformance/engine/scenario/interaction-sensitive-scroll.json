@@ -5,7 +5,7 @@
   "description": "BLE-688. A scroll inside a sensitive region, driven by a sensitive pointer: no offsets, no scroll anchor, no scroll samples, no position. A plain scroll before it keeps its offsets and its sample, so the mark is per scroll start. A programmatic sensitive scroll (no pointer) makes no interaction and records no sample either.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"

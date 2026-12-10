@@ -5,7 +5,7 @@
   "description": "BLE-688. A marked third finger joins a classified pinch and lifts, then the session ends with the fingers still down. The pinch publishes redacted before session_end.",
   "contract": {
     "sessionSchemaVersion": 10,
-    "fingerprintSchemaVersion": 7
+    "fingerprintSchemaVersion": 8
   },
   "runners": [
     "cpp"
