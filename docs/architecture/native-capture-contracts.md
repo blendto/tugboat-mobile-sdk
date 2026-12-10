@@ -110,7 +110,7 @@ or cannot be read, the capture fails closed as `maskFailed`: the native
 frame is not published, and the Flutter fallback is not used either,
 because it would read the newer layers with the same rects. A frame that
 repaints nothing under the boundary does not change the signature. A
-`cancelled` or `disposed` reply stays cancelled. Before 0.13.3 the copy was
+`cancelled` or `disposed` reply stays cancelled. Before 0.13.4 the copy was
 published (BLE-690). Content that repaints on every frame (a scroll in
 progress, a spinner) therefore yields no native frame until it settles.
 
@@ -438,7 +438,7 @@ introduced by this section.
    (`maskFailed`). `TugboatInternal` still leaves its subtree out of
    identity. The Flutter contract tests for each case run unskipped.
 2. **Flutter's `allTextAndMedia` did not classify some content it should
-   mask (BLE-680). Fixed in 0.13.3.** `DecorationImage` (including
+   mask (BLE-680). Fixed in 0.13.4.** `DecorationImage` (including
    `CircleAvatar.backgroundImage` and `foregroundImage`, `Ink.image` and a
    `ShapeDecoration` image), `Texture` (video), platform views
    (`AndroidView`, `UiKitView`, `PlatformViewLink`: web views, maps), text
