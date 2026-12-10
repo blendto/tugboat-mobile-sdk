@@ -1,3 +1,16 @@
+## 0.13.2
+
+### Fixed
+
+- Android walk pictures: a picture now has one pixel per device pixel the app
+  draws. It was taken at `FlutterView.devicePixelRatio`, so in an app whose
+  binding scales its UI through its `ViewConfiguration` (a fixed design
+  width) it came out larger or smaller than the screen: 1170 wide on a
+  1080-wide phone at ratio 3 for a 390-wide design. It is now taken at the
+  render view's own ratio. An app that does not scale its UI gets the same
+  picture as before. No capture contract, masking, cadence, sink, fingerprint
+  or route key change.
+
 ## 0.13.1
 
 ### Added

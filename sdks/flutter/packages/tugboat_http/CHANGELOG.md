@@ -1,3 +1,11 @@
+## 0.13.2
+
+### Changed
+
+- Compatibility release for `tugboat` 0.13.2 (walk pictures at the pixels the
+  app draws); its `tugboat` floor is now `^0.13.2`. The HTTP adapter has no
+  runtime behavior change.
+
 ## 0.13.1
 
 ### Changed

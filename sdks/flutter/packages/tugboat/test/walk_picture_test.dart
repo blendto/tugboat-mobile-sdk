@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tugboat/src/collector_config.dart';
@@ -119,6 +120,43 @@ void main() {
     );
     expect(calls, isEmpty);
   });
+
+  testWidgets(
+    'a host that scales its UI to a design width is pictured at the pixels it '
+    'draws, not at the view ratio',
+    (tester) async {
+      // A 1080x2340 phone at ratio 3 whose binding lays the app out 390 wide.
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const scaled = 1080 / 390;
+      final renderView = tester.binding.renderViews.single;
+      final unscaled = renderView.configuration;
+      final constraints = BoxConstraints.tight(const Size(1080, 2340));
+      renderView.configuration = ViewConfiguration(
+        physicalConstraints: constraints,
+        logicalConstraints: constraints / scaled,
+        devicePixelRatio: scaled,
+      );
+      addTearDown(() => renderView.configuration = unscaled);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: const SizedBox.expand(
+            child: ColoredBox(color: Color(0xFF00FF00)),
+          ),
+        ),
+      );
+      final picture = (await tester.runAsync(
+        () => TugboatWalkPictures.take(key),
+      ))!;
+      expect(picture['error'], isNull);
+      // At the view ratio it would be 1170x2535.
+      expect([picture['width'], picture['height']], [1080, 2340]);
+    },
+  );
 
   testWidgets(
     "a picture is the app's own pixels, lossless PNG at the device pixel ratio",

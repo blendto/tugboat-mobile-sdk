@@ -12,8 +12,9 @@ import 'package:flutter/widgets.dart';
 /// read launch inputs, so they never answer. The Android plugin then listens
 /// for the walk's `com.tugboat.WALK_PICTURE` broadcast and asks for one
 /// picture per request ([take]): the app's pixels only, under the capture
-/// boundary, at the device pixel ratio, lossless PNG, with no masks. The
-/// system bars are not in it because they are not the app's pixels.
+/// boundary, one picture pixel per device pixel the app draws, lossless PNG,
+/// with no masks. The system bars are not in it because they are not the
+/// app's pixels.
 ///
 /// A screen showing a platform view or a texture (video, maps, camera, web)
 /// is not pictured: those pixels are not in Flutter's layer tree, so the
@@ -66,9 +67,7 @@ abstract final class TugboatWalkPictures {
     }
     if (hasPlatformView(render)) return const {'error': 'platform_view'};
     try {
-      final view = View.maybeOf(boundaryKey.currentContext!);
-      final ratio = view?.devicePixelRatio ?? 1.0;
-      final image = await render.toImage(pixelRatio: ratio);
+      final image = await render.toImage(pixelRatio: _drawnRatio(render));
       try {
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
         if (bytes == null) return const {'error': 'capture_failed'};
@@ -84,6 +83,19 @@ abstract final class TugboatWalkPictures {
       debugPrint('TUGBOAT_WALK_PICTURE capture failed: $error');
       return const {'error': 'capture_failed'};
     }
+  }
+
+  /// The ratio of device pixels to the logical pixels [render] is laid out
+  /// in: its render view's own, which a host binding that scales its UI
+  /// through its `ViewConfiguration` (a fixed design width) sets apart from
+  /// [ui.FlutterView.devicePixelRatio]. A picture at the view's ratio would
+  /// be larger or smaller than the pixels the app shows.
+  static double _drawnRatio(RenderObject render) {
+    RenderObject? node = render;
+    while (node != null && node is! RenderView) {
+      node = node.parent;
+    }
+    return node is RenderView ? node.configuration.devicePixelRatio : 1.0;
   }
 
   /// Whether a platform view or a texture is under [root]. Any one counts,
