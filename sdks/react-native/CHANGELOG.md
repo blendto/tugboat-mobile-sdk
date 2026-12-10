@@ -2,6 +2,9 @@
 
 ## 0.0.18
 
+- iOS: the first tap after a rotation or a window resize has a `position` (BLE-625, Swift host 0.1.5): the session
+  engine takes a forced capture as soon as the capture boundary changes. Android gets the same with `tugboat-android`
+  0.1.9; this release still pins 0.1.8.
 - `Tugboat.start({ capturePixelRatio, captureMaxWidth, captureMaxHeight, degradedCaptureScale })` (Android and iOS),
   with Flutter's names and meaning: JPEG pixels per dp of a replay frame (default `0.75`, unchanged), pixel limits
   that lower it, and the scale applied while screenshots exceed their budget (default `0.8`). Raise

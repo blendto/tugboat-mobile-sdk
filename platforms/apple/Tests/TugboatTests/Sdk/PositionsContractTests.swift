@@ -134,19 +134,20 @@ final class PositionsContractTests: XCTestCase {
     XCTAssertEqual(y, 40.0 / 402.0, accuracy: 1e-6)
   }
 
-  /// Engine rule, pinned so a change is noticed: positions need a
-  /// before-frame of the current boundary generation, and the host cannot
-  /// ask for a capture, so the first tap after a rotation (before any
-  /// landscape frame) has no position. Its own capture gives later taps one
-  /// (`testATapAfterRotationHasALandscapePosition`). Open item: the engine
-  /// could request a capture when the generation changes.
-  func testTheFirstTapAfterRotationHasNoPositionUntilALandscapeFrame() throws {
+  /// BLE-625: a new boundary generation makes the engine ask for a forced
+  /// capture at once (answered here under the landscape boundary), so the
+  /// first tap after a rotation, before any interaction of its own, has the
+  /// rotation frame as its before-frame and a landscape position.
+  func testTheFirstTapAfterRotationHasALandscapePosition() throws {
     var surfaces: [String] = []
     let reporter = SurfaceReporter { surfaces.append($0) }
     reporter.observe(boundary)
-    reporter.observe(BoundaryRect(x: 0, y: 0, width: 874, height: 402))
-    engine.boundary = BoundaryRect(x: 0, y: 0, width: 874, height: 402)
+    let landscape = BoundaryRect(x: 0, y: 0, width: 874, height: 402)
+    reporter.observe(landscape)
+    engine.boundary = landscape
+    let framesBefore = engine.captureTriggers.count
     engine.send(SurfaceReporter.factType, try XCTUnwrap(surfaces.last))
+    XCTAssertEqual(Array(engine.captureTriggers.dropFirst(framesBefore)), ["manual"])
 
     engine.send(FactTypes.pointer, pointer("down", x: 650, y: 40))
     engine.run(forMs: 40)
@@ -154,7 +155,22 @@ final class PositionsContractTests: XCTestCase {
     engine.run(forMs: 5000)
 
     let tap = try XCTUnwrap(engine.interactions.first, "events: \(engine.eventTypes)")
-    XCTAssertNil(payload(of: tap)?["position"], "\(tap)")
+    XCTAssertNotNil(tap["beforeFrame"], "\(tap)")
+    let position = try XCTUnwrap(payload(of: tap)?["position"] as? [String: Any], "\(tap)")
+    let x = try XCTUnwrap((position["xNorm"] as? NSNumber)?.doubleValue)
+    let y = try XCTUnwrap((position["yNorm"] as? NSNumber)?.doubleValue)
+    XCTAssertEqual(x, 650.0 / 874.0, accuracy: 1e-6)
+    XCTAssertEqual(y, 40.0 / 402.0, accuracy: 1e-6)
+  }
+
+  /// A report that keeps the boundary asks for no capture.
+  func testAnUnchangedSurfaceAsksForNoCapture() throws {
+    var surfaces: [String] = []
+    let reporter = SurfaceReporter { surfaces.append($0) }
+    reporter.observe(boundary)
+    let framesBefore = engine.captureTriggers.count
+    engine.send(SurfaceReporter.factType, try XCTUnwrap(surfaces.last))
+    XCTAssertEqual(engine.captureTriggers.count, framesBefore)
   }
 
   private func scroll(_ phase: ScrollPhase, _ offset: Double) -> String {
@@ -191,6 +207,8 @@ final class SimulatedEngine {
   private var timers: [String: Int64] = [:]
   private var frameNo = 0
   private(set) var events: [[String: Any]] = []
+  /// The `trigger` of every `capture.request`, in order.
+  private(set) var captureTriggers: [String] = []
 
   init(bridge: EngineBridge, boundary: BoundaryRect) {
     self.bridge = bridge
@@ -233,6 +251,7 @@ final class SimulatedEngine {
         if let id = effect["timerId"] as? String { timers[id] = nil }
       case "capture.request":
         if let id = effect["requestId"] as? String { captures.append(id) }
+        captureTriggers.append(effect["trigger"] as? String ?? "")
       default:
         break
       }
