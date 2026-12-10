@@ -3,7 +3,7 @@
 ### Changed
 
 - Compatibility release for `tugboat` 0.13.4 (native CPU capture fails
-  closed when a frame is drawn between the mask walk and the copy); its
+  closed when the boundary repaints between the mask walk and the copy); its
   `tugboat` floor is now `^0.13.4`. The Dio adapter has no runtime behavior
   change.
 

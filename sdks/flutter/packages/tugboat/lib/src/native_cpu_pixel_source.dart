@@ -1,4 +1,6 @@
-import 'frame_counter.dart';
+import 'package:flutter/rendering.dart';
+
+import 'capture_boundary.dart';
 import 'native_capture.g.dart';
 import 'native_capture_client.dart';
 import 'screenshot_capture_backend.dart';
@@ -8,37 +10,56 @@ import 'screenshot_pixel_source.dart';
 ///
 /// The masks are computed in Dart for the frame on screen when [acquire] is
 /// called, and the host copies the surface after a platform-channel round
-/// trip. If a frame is drawn in between (a scroll, an animation, a route
-/// change), the copy can show a later frame than the masks describe, so
-/// content could land outside its mask. [acquire] reads [framesDrawn] before
-/// its first await and after each one. When it changed, the capture fails
+/// trip. If the boundary paints something new in between (a scroll, an
+/// animation, a route change), the copy can show content outside its mask.
+/// [acquire] reads the boundary's paint signature
+/// ([tugboatSubtreePaintSignature]: retained pictures, transforms, opacity
+/// and offsets of every layer under it) in the same synchronous turn as the
+/// mask walk and again after each await. When it changed, the capture fails
 /// closed with [ScreenshotCaptureFailureKind.maskStale] (`maskFailed`). The
-/// Flutter fallback is not used then either: it reads the current frame, which
-/// the masks do not describe.
+/// Flutter fallback is not used then either: it reads the current layers,
+/// which the masks do not describe. A frame that repaints nothing under the
+/// boundary leaves the signature unchanged and does not fail the capture.
 class NativeCpuExperimentalPixelSource implements ScreenshotPixelSource {
   NativeCpuExperimentalPixelSource({
     required this.client,
     required this.fallback,
-    int Function() framesDrawn = tugboatFramesDrawn,
-  }) : _framesDrawn = framesDrawn;
+    int Function(RenderRepaintBoundary boundary) paintSignature =
+        tugboatSubtreePaintSignature,
+  }) : _paintSignature = paintSignature;
 
   final NativeCaptureClient client;
   final ScreenshotPixelSource fallback;
-  final int Function() _framesDrawn;
+  final int Function(RenderRepaintBoundary boundary) _paintSignature;
+
+  /// The boundary's paint signature, or null when it cannot be read (a
+  /// detached boundary), which never matches.
+  int? _signatureOf(RenderRepaintBoundary boundary) {
+    try {
+      return _paintSignature(boundary);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _repainted(RenderRepaintBoundary boundary, int? atMasks) {
+    final now = _signatureOf(boundary);
+    return atMasks == null || now == null || now != atMasks;
+  }
 
   @override
   Future<ScreenshotPixelAcquisition> acquire(
     ScreenshotPixelRequest request,
   ) async {
     // Read in the same synchronous turn as the capturer's mask walk.
-    final maskFrame = _framesDrawn();
+    final atMasks = _signatureOf(request.boundary);
     if (client.isDisabled) {
       return fallback.acquire(
         request.withFallback(client.lastFallbackReason ?? 'processingFailed'),
       );
     }
     final caps = await client.capabilities();
-    if (_framesDrawn() != maskFrame) {
+    if (_repainted(request.boundary, atMasks)) {
       return _stale(
         request,
         ScreenshotBackendTrace(
@@ -54,7 +75,7 @@ class NativeCpuExperimentalPixelSource implements ScreenshotPixelSource {
     final reply = await client.capture(_requestFor(request));
     channelClock.stop();
     final micros = channelClock.elapsedMicroseconds;
-    if (_framesDrawn() != maskFrame && !_isCancelled(reply.status)) {
+    if (!_isCancelled(reply.status) && _repainted(request.boundary, atMasks)) {
       return _stale(request, _nativeTrace(request, reply, micros));
     }
     return _resolve(request, reply, micros);

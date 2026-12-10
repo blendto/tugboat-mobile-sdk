@@ -431,188 +431,260 @@ void main() {
     expect(api.capturedRequests, hasLength(1));
   });
 
-  group('BLE-690: a frame drawn between the mask walk and the copy', () {
-    NativeCaptureResult okReply(NativeCaptureRequest request) =>
-        nativeCaptureResult(
-          requestId: request.requestId,
-          status: NativeCaptureStatus.ok,
-          jpeg: Uint8List.fromList(const [1, 2, 3]),
-          width: 8,
-          height: 8,
-          dHash: '1' * 64,
-          contentHash: 'native',
-          coverage: NativeCaptureCoverage.engineSurface,
+  group(
+    'BLE-690: the boundary repaints between the mask walk and the copy',
+    () {
+      NativeCaptureResult okReply(NativeCaptureRequest request) =>
+          nativeCaptureResult(
+            requestId: request.requestId,
+            status: NativeCaptureStatus.ok,
+            jpeg: Uint8List.fromList(const [1, 2, 3]),
+            width: 8,
+            height: 8,
+            dHash: '1' * 64,
+            contentHash: 'native',
+            coverage: NativeCaptureCoverage.engineSurface,
+          );
+
+      test('during the native copy fails closed without fallback', () async {
+        var frames = 0;
+        final api = _FakeHostApi(
+          captureHandler: (request) async {
+            frames += 1; // the app repaints while the host copies
+            return okReply(request);
+          },
+        );
+        final fallback = _RecordingFallback();
+        final source = NativeCpuExperimentalPixelSource(
+          client: NativeCaptureClient(api: api),
+          fallback: fallback,
+          paintSignature: (_) => frames,
+        );
+        final result = await source.acquire(
+          _pixelRequest(boundary: RenderRepaintBoundary()),
         );
 
-    test('during the native copy fails closed without fallback', () async {
-      var frames = 0;
-      final api = _FakeHostApi(
-        captureHandler: (request) async {
-          frames += 1; // the app draws a frame while the host copies
-          return okReply(request);
-        },
-      );
-      final fallback = _RecordingFallback();
-      final source = NativeCpuExperimentalPixelSource(
-        client: NativeCaptureClient(api: api),
-        fallback: fallback,
-        framesDrawn: () => frames,
-      );
-      final result = await source.acquire(
-        _pixelRequest(boundary: RenderRepaintBoundary()),
-      );
+        expect(result.disposition, ScreenshotPixelDisposition.failed);
+        expect(result.failure, ScreenshotCaptureFailureKind.maskStale);
+        expect(result.bytes, isNull);
+        expect(fallback.calls, 0);
+        expect(
+          result.trace.resolved,
+          TugboatScreenshotCaptureBackend.nativeCpuExperimental,
+        );
+      });
 
-      expect(result.disposition, ScreenshotPixelDisposition.failed);
-      expect(result.failure, ScreenshotCaptureFailureKind.maskStale);
-      expect(result.bytes, isNull);
-      expect(fallback.calls, 0);
-      expect(
-        result.trace.resolved,
-        TugboatScreenshotCaptureBackend.nativeCpuExperimental,
-      );
-    });
+      test('a fallback status after a new frame does not read the Flutter '
+          'boundary with old masks', () async {
+        var frames = 0;
+        final api = _FakeHostApi(
+          captureHandler: (request) async {
+            frames += 1;
+            return nativeCaptureResult(
+              requestId: request.requestId,
+              status: NativeCaptureStatus.pixelCopyFailed,
+            );
+          },
+        );
+        final fallback = _RecordingFallback();
+        final source = NativeCpuExperimentalPixelSource(
+          client: NativeCaptureClient(api: api),
+          fallback: fallback,
+          paintSignature: (_) => frames,
+        );
+        final result = await source.acquire(
+          _pixelRequest(boundary: RenderRepaintBoundary()),
+        );
 
-    test('a fallback status after a new frame does not read the Flutter '
-        'boundary with old masks', () async {
-      var frames = 0;
-      final api = _FakeHostApi(
-        captureHandler: (request) async {
-          frames += 1;
-          return nativeCaptureResult(
-            requestId: request.requestId,
-            status: NativeCaptureStatus.pixelCopyFailed,
-          );
-        },
-      );
-      final fallback = _RecordingFallback();
-      final source = NativeCpuExperimentalPixelSource(
-        client: NativeCaptureClient(api: api),
-        fallback: fallback,
-        framesDrawn: () => frames,
-      );
-      final result = await source.acquire(
-        _pixelRequest(boundary: RenderRepaintBoundary()),
-      );
+        expect(result.failure, ScreenshotCaptureFailureKind.maskStale);
+        expect(fallback.calls, 0);
+      });
 
-      expect(result.failure, ScreenshotCaptureFailureKind.maskStale);
-      expect(fallback.calls, 0);
-    });
+      test('during the capabilities query sends nothing', () async {
+        var frames = 0;
+        final api = _StaleCapsHostApi(onCaps: () => frames += 1);
+        final fallback = _RecordingFallback();
+        final source = NativeCpuExperimentalPixelSource(
+          client: NativeCaptureClient(api: api),
+          fallback: fallback,
+          paintSignature: (_) => frames,
+        );
+        final result = await source.acquire(
+          _pixelRequest(boundary: RenderRepaintBoundary()),
+        );
 
-    test('during the capabilities query sends nothing', () async {
-      var frames = 0;
-      final api = _StaleCapsHostApi(onCaps: () => frames += 1);
-      final fallback = _RecordingFallback();
-      final source = NativeCpuExperimentalPixelSource(
-        client: NativeCaptureClient(api: api),
-        fallback: fallback,
-        framesDrawn: () => frames,
-      );
-      final result = await source.acquire(
-        _pixelRequest(boundary: RenderRepaintBoundary()),
-      );
+        expect(result.failure, ScreenshotCaptureFailureKind.maskStale);
+        expect(api.capturedRequests, isEmpty);
+        expect(fallback.calls, 0);
+      });
 
-      expect(result.failure, ScreenshotCaptureFailureKind.maskStale);
-      expect(api.capturedRequests, isEmpty);
-      expect(fallback.calls, 0);
-    });
+      test('a cancelled reply stays cancelled', () async {
+        var frames = 0;
+        final api = _FakeHostApi(
+          captureHandler: (request) async {
+            frames += 1;
+            return nativeCaptureResult(
+              requestId: request.requestId,
+              status: NativeCaptureStatus.cancelled,
+            );
+          },
+        );
+        final source = NativeCpuExperimentalPixelSource(
+          client: NativeCaptureClient(api: api),
+          fallback: _RecordingFallback(),
+          paintSignature: (_) => frames,
+        );
+        final result = await source.acquire(
+          _pixelRequest(boundary: RenderRepaintBoundary()),
+        );
 
-    test('a cancelled reply stays cancelled', () async {
-      var frames = 0;
-      final api = _FakeHostApi(
-        captureHandler: (request) async {
-          frames += 1;
-          return nativeCaptureResult(
-            requestId: request.requestId,
-            status: NativeCaptureStatus.cancelled,
-          );
-        },
-      );
-      final source = NativeCpuExperimentalPixelSource(
-        client: NativeCaptureClient(api: api),
-        fallback: _RecordingFallback(),
-        framesDrawn: () => frames,
-      );
-      final result = await source.acquire(
-        _pixelRequest(boundary: RenderRepaintBoundary()),
-      );
+        expect(result.disposition, ScreenshotPixelDisposition.cancelled);
+      });
 
-      expect(result.disposition, ScreenshotPixelDisposition.cancelled);
-    });
+      test('no frame in between publishes the native frame', () async {
+        final api = _FakeHostApi(captureHandler: (r) async => okReply(r));
+        final source = NativeCpuExperimentalPixelSource(
+          client: NativeCaptureClient(api: api),
+          fallback: _RecordingFallback(),
+          paintSignature: (_) => 0,
+        );
+        final result = await source.acquire(
+          _pixelRequest(boundary: RenderRepaintBoundary()),
+        );
 
-    test('no frame in between publishes the native frame', () async {
-      final api = _FakeHostApi(captureHandler: (r) async => okReply(r));
-      final source = NativeCpuExperimentalPixelSource(
-        client: NativeCaptureClient(api: api),
-        fallback: _RecordingFallback(),
-        framesDrawn: () => 0,
-      );
-      final result = await source.acquire(
-        _pixelRequest(boundary: RenderRepaintBoundary()),
-      );
+        expect(result.disposition, ScreenshotPixelDisposition.captured);
+      });
 
-      expect(result.disposition, ScreenshotPixelDisposition.captured);
-    });
-
-    testWidgets('the capturer reports maskFailed when the text scrolled '
-        'before the host copied', (tester) async {
-      final pending = Completer<NativeCaptureResult>();
-      final api = _FakeHostApi(captureHandler: (_) => pending.future);
-      final boundaryKey = GlobalKey();
-      final capturer = ScreenshotCapturer(
-        boundaryKey: boundaryKey,
-        maskLevel: TugboatScreenshotMaskLevel.allTextAndMedia,
-        anchorResolver: AnchorResolver(rootKey: boundaryKey),
-        pixelRatio: 1,
-        screenshotCaptureBackend:
-            TugboatScreenshotCaptureBackend.nativeCpuExperimental,
-        nativeClient: NativeCaptureClient(api: api),
-        encoder: _ThrowingEncoder(),
-        frameWaiter: () async {},
-      );
-      addTearDown(capturer.dispose);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: TugboatCaptureBoundary(
-            key: boundaryKey,
-            child: ListView(
-              controller: controller,
-              children: [
-                for (var i = 0; i < 40; i++)
-                  SizedBox(height: 40, child: Text('secret $i')),
-              ],
+      testWidgets('the capturer reports maskFailed when the text scrolled '
+          'before the host copied', (tester) async {
+        final pending = Completer<NativeCaptureResult>();
+        final api = _FakeHostApi(captureHandler: (_) => pending.future);
+        final boundaryKey = GlobalKey();
+        final capturer = ScreenshotCapturer(
+          boundaryKey: boundaryKey,
+          maskLevel: TugboatScreenshotMaskLevel.allTextAndMedia,
+          anchorResolver: AnchorResolver(rootKey: boundaryKey),
+          pixelRatio: 1,
+          screenshotCaptureBackend:
+              TugboatScreenshotCaptureBackend.nativeCpuExperimental,
+          nativeClient: NativeCaptureClient(api: api),
+          encoder: _ThrowingEncoder(),
+          frameWaiter: () async {},
+        );
+        addTearDown(capturer.dispose);
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TugboatCaptureBoundary(
+              key: boundaryKey,
+              child: ListView(
+                controller: controller,
+                children: [
+                  for (var i = 0; i < 40; i++)
+                    SizedBox(height: 40, child: Text('secret $i')),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      final attempt = capturer.captureAttempt(force: true, waitForFrame: false);
-      await tester.pump(); // the walk ran and the request reached the host
-      expect(api.capturedRequests, hasLength(1));
-      final masks = api.capturedRequests.single.masks;
-      expect(masks, isNotEmpty);
+        final attempt = capturer.captureAttempt(
+          force: true,
+          waitForFrame: false,
+        );
+        await tester.pump(); // the walk ran and the request reached the host
+        expect(api.capturedRequests, hasLength(1));
+        final masks = api.capturedRequests.single.masks;
+        expect(masks, isNotEmpty);
 
-      // The list scrolls and a frame is drawn before the host copies.
-      controller.jumpTo(100);
-      await tester.pump();
-      pending.complete(
-        nativeCaptureResult(
-          requestId: api.capturedRequests.single.requestId,
-          status: NativeCaptureStatus.ok,
-          jpeg: Uint8List.fromList(const [1, 2, 3]),
-          width: 800,
-          height: 600,
-          dHash: '0' * 64,
-          contentHash: 'scrolled',
-          coverage: NativeCaptureCoverage.engineSurface,
-        ),
-      );
-      final result = await attempt;
+        // The list scrolls and a frame is drawn before the host copies.
+        controller.jumpTo(100);
+        await tester.pump();
+        pending.complete(
+          nativeCaptureResult(
+            requestId: api.capturedRequests.single.requestId,
+            status: NativeCaptureStatus.ok,
+            jpeg: Uint8List.fromList(const [1, 2, 3]),
+            width: 800,
+            height: 600,
+            dHash: '0' * 64,
+            contentHash: 'scrolled',
+            coverage: NativeCaptureCoverage.engineSurface,
+          ),
+        );
+        final result = await attempt;
 
-      expect(result.result, isNull);
-      expect(result.failure, ScreenshotCaptureFailure.maskFailed);
-    });
-  });
+        expect(result.result, isNull);
+        expect(result.failure, ScreenshotCaptureFailure.maskFailed);
+      });
+
+      testWidgets('a frame that repaints nothing does not fail the capture', (
+        tester,
+      ) async {
+        final pending = Completer<NativeCaptureResult>();
+        final api = _FakeHostApi(captureHandler: (_) => pending.future);
+        final boundaryKey = GlobalKey();
+        final capturer = ScreenshotCapturer(
+          boundaryKey: boundaryKey,
+          maskLevel: TugboatScreenshotMaskLevel.allTextAndMedia,
+          anchorResolver: AnchorResolver(rootKey: boundaryKey),
+          pixelRatio: 1,
+          screenshotCaptureBackend:
+              TugboatScreenshotCaptureBackend.nativeCpuExperimental,
+          nativeClient: NativeCaptureClient(api: api),
+          encoder: _ThrowingEncoder(),
+          frameWaiter: () async {},
+        );
+        addTearDown(capturer.dispose);
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TugboatCaptureBoundary(
+              key: boundaryKey,
+              child: ListView(
+                controller: controller,
+                children: [
+                  for (var i = 0; i < 40; i++)
+                    SizedBox(height: 40, child: Text('secret $i')),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final attempt = capturer.captureAttempt(
+          force: true,
+          waitForFrame: false,
+        );
+        await tester.pump(); // the walk ran and the request reached the host
+        expect(api.capturedRequests, hasLength(1));
+        final masks = api.capturedRequests.single.masks;
+        expect(masks, isNotEmpty);
+
+        // A frame is drawn before the host copies, but nothing repaints.
+        tester.binding.scheduleFrame();
+        await tester.pump();
+        pending.complete(
+          nativeCaptureResult(
+            requestId: api.capturedRequests.single.requestId,
+            status: NativeCaptureStatus.ok,
+            jpeg: Uint8List.fromList(const [1, 2, 3]),
+            width: 800,
+            height: 600,
+            dHash: '0' * 64,
+            contentHash: 'scrolled',
+            coverage: NativeCaptureCoverage.engineSurface,
+          ),
+        );
+        final result = await attempt;
+
+        expect(result.failure, isNull);
+        expect(result.result!.contentHash, 'scrolled');
+      });
+    },
+  );
 }

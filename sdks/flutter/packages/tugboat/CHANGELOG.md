@@ -5,15 +5,18 @@
 - Privacy, `nativeCpuExperimental` only: the native CPU backend could mask a
   different frame than it captured (BLE-690). Masks are computed in Dart,
   then the host copies the surface after a platform-channel round trip; a
-  frame drawn in between (a scroll, an animation, a route change) could move
-  content out of its mask. The pixel source now counts the frames Flutter
-  draws and, when one was drawn between the mask walk and the reply, fails
-  the capture as `maskFailed`: the native frame is not published and the
-  Flutter fallback is not used with the old masks. While something animates
-  on every frame, the native backend therefore produces no frame until it
-  settles. The default `flutterRepaintBoundary` backend reads pixels in the
-  same turn as the mask walk and is unchanged. No capture cadence, sink,
-  fingerprint or route key change.
+  repaint in between (a scroll, an animation, a route change) could move
+  content out of its mask. The pixel source now reads the capture
+  boundary's paint signature (retained pictures, transforms, opacity and
+  offsets of every layer under it) with the mask walk and again after the
+  reply. When it changed, the capture fails as `maskFailed`: the native frame
+  is not published and the Flutter fallback is not used with the old masks.
+  A frame that repaints nothing under the boundary does not fail the capture.
+  While something under the boundary animates on every frame, the native
+  backend produces no frame until it settles. The default
+  `flutterRepaintBoundary` backend reads pixels in the same turn as the mask
+  walk and is unchanged. No capture cadence, sink, fingerprint or route key
+  change.
 
 ## 0.13.2
 

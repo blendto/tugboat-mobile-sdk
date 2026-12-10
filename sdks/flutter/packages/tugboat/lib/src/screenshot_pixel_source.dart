@@ -85,8 +85,8 @@ enum ScreenshotCaptureFailureKind {
   encodingFailed,
   cancelled,
 
-  /// The masks may not match the pixels: a frame was drawn between the mask
-  /// walk and the pixel read. Reported as `maskFailed`.
+  /// The masks may not match the pixels: the boundary repainted between the
+  /// mask walk and the pixel read. Reported as `maskFailed`.
   maskStale,
 }
 
