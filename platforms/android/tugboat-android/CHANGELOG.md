@@ -2,14 +2,11 @@
 
 ## 0.1.9
 
-Unreleased.
-
 - The first tap after a rotation or a multi-window resize has a `position` (BLE-625). The session engine now
   takes a forced capture as soon as the capture boundary changes, so the tap has a before-frame of the new
   boundary; before, it had no `beforeFrame` and no `position` until another capture landed. One extra frame
   (trigger `manual`) per boundary change, in the foreground only. No API change; the SDK already reported the
   boundary change.
-
 - A drag on a list under a view that takes no touch is a `scroll` with the list as target, not a target-less
   `swipe` (BLE-783). React Native's debug builds draw a full-screen `DebuggingOverlay` above the app, so every
   drag on a list mounted without a layout pass (a horizontal `FlatList` with `pagingEnabled` on an onboarding
