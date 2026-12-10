@@ -315,6 +315,17 @@ only; native features for those capabilities ship in later milestones. A later
 exploration tooling still filters `flutter:I` only until a follow-up adds
 `Tugboat:I`.
 
+
+### Walk pictures
+
+A debuggable build launched with `--ez tugboat_walk_pictures true` (or `1`) answers
+`adb shell am broadcast -a com.tugboat.WALK_PICTURE -p <package> --es requestId <id>` with a `PixelCopy` of the
+resumed activity's window (API 26+): the app's own pixels at full scale, lossless PNG, no masks, so no system bars. It
+writes `<external files dir>/tugboat/walk-pictures/<id>.png` and `<id>.json` (`width`, `height`, `source`), or
+`<id>.json` with `error` alone: `other_window` when the activity's window does not have focus (a dialog, a focusable
+popup, a system prompt or the notification shade is on top; the keyboard does not count); `platform_view` when a shown `SurfaceView` (video, maps, camera) is on screen, whose
+pixels the window copy leaves out; `no_activity`, `unsupported` (below API 26) or `capture_failed`. Only a sender holding
+`android.permission.DUMP` (the adb shell) may ask; a build that is not debuggable never listens.
 ## Coded events and network calls
 
 Your app's own events and its HTTP calls, as `external_event` and

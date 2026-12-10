@@ -18,6 +18,7 @@ import 'models.dart';
 import 'navigator_observer_registry.dart';
 import 'network_observer.dart';
 import 'sink_ledger.dart';
+import 'walk_picture.dart';
 
 export 'input_context_capture.dart' show TugboatFocusKind, TugboatSystemInput;
 export 'lifecycle.dart' show TugboatLifecycleState;
@@ -540,6 +541,12 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
     _launch = launch;
     _launchRead = true;
     _syncCaptureFlag();
+    // A walk's pictures of the app's own screen (never read in release builds).
+    if (launch.walkPictures) {
+      unawaited(
+        TugboatWalkPictures.listen(boundaryKey: TugboatReplay._boundaryKey),
+      );
+    }
   }
 
   @override

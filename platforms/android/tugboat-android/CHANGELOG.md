@@ -2,6 +2,14 @@
 
 ## 0.1.7
 
+- Walk pictures: a debuggable build launched with the intent extra `tugboat_walk_pictures=1` answers a walk's
+  `adb shell am broadcast -a com.tugboat.WALK_PICTURE -p <package> --es requestId <id>` with a `PixelCopy` of the
+  resumed activity's window (API 26+): the app's own pixels, full scale, lossless PNG, no masks, so no system bars. It is
+  written to `<external files dir>/tugboat/walk-pictures/<id>.png` with `<id>.json` (`width`, `height`,
+  `source: "sdk-native"`). A screen with a shown `SurfaceView` (video, maps, camera) is not pictured: `<id>.json` carries
+  `error: "platform_view"`. Neither is a screen under another window (a dialog, a focusable popup, a system prompt, the
+  notification shade): while the activity's window does not have focus, `<id>.json` carries `error: "other_window"`. Only a sender holding `android.permission.DUMP` (the adb shell) may ask; a build that is not
+  debuggable never listens. No public API, capture contract or masking change.
 - `CollectorConfig(apiKey)` delivers to Tugboat's collector, `CollectorConfig.DEFAULT_BASE_URL`
   (`https://collector.gettugboat.com`), as Flutter does. `CollectorConfig(baseUrl, apiKey)` is unchanged.
 - `TugboatConfig.captureResultFrames` (default `false`) sets the engine's `interaction.resultFrames`
