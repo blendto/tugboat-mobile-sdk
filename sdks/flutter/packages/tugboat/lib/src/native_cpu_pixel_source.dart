@@ -1,35 +1,77 @@
+import 'frame_counter.dart';
 import 'native_capture.g.dart';
 import 'native_capture_client.dart';
 import 'screenshot_capture_backend.dart';
 import 'screenshot_pixel_source.dart';
 
+/// Pixels copied by the host from the engine surface, masked natively.
+///
+/// The masks are computed in Dart for the frame on screen when [acquire] is
+/// called, and the host copies the surface after a platform-channel round
+/// trip. If a frame is drawn in between (a scroll, an animation, a route
+/// change), the copy can show a later frame than the masks describe, so
+/// content could land outside its mask. [acquire] reads [framesDrawn] before
+/// its first await and after each one. When it changed, the capture fails
+/// closed with [ScreenshotCaptureFailureKind.maskStale] (`maskFailed`). The
+/// Flutter fallback is not used then either: it reads the current frame, which
+/// the masks do not describe.
 class NativeCpuExperimentalPixelSource implements ScreenshotPixelSource {
   NativeCpuExperimentalPixelSource({
     required this.client,
     required this.fallback,
-  });
+    int Function() framesDrawn = tugboatFramesDrawn,
+  }) : _framesDrawn = framesDrawn;
 
   final NativeCaptureClient client;
   final ScreenshotPixelSource fallback;
+  final int Function() _framesDrawn;
 
   @override
   Future<ScreenshotPixelAcquisition> acquire(
     ScreenshotPixelRequest request,
   ) async {
+    // Read in the same synchronous turn as the capturer's mask walk.
+    final maskFrame = _framesDrawn();
     if (client.isDisabled) {
       return fallback.acquire(
         request.withFallback(client.lastFallbackReason ?? 'processingFailed'),
       );
     }
     final caps = await client.capabilities();
+    if (_framesDrawn() != maskFrame) {
+      return _stale(
+        request,
+        ScreenshotBackendTrace(
+          requested: request.requestedBackend,
+          resolved: TugboatScreenshotCaptureBackend.nativeCpuExperimental,
+        ),
+      );
+    }
     if (!caps.nativeCaptureSupported) {
       return fallback.acquire(request.withFallback('unsupportedApi'));
     }
     final channelClock = Stopwatch()..start();
     final reply = await client.capture(_requestFor(request));
     channelClock.stop();
-    return _resolve(request, reply, channelClock.elapsedMicroseconds);
+    final micros = channelClock.elapsedMicroseconds;
+    if (_framesDrawn() != maskFrame && !_isCancelled(reply.status)) {
+      return _stale(request, _nativeTrace(request, reply, micros));
+    }
+    return _resolve(request, reply, micros);
   }
+
+  static bool _isCancelled(NativeCaptureStatus status) =>
+      status == NativeCaptureStatus.cancelled ||
+      status == NativeCaptureStatus.disposed;
+
+  ScreenshotPixelAcquisition _stale(
+    ScreenshotPixelRequest request,
+    ScreenshotBackendTrace trace,
+  ) => ScreenshotPixelAcquisition(
+    disposition: ScreenshotPixelDisposition.failed,
+    failure: ScreenshotCaptureFailureKind.maskStale,
+    trace: trace,
+  );
 
   Future<ScreenshotPixelAcquisition> _resolve(
     ScreenshotPixelRequest request,
