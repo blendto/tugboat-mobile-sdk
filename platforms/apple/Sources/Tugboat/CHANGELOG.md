@@ -7,6 +7,10 @@ entry here must match it.
 
 Unreleased.
 
+- The first tap after a rotation or a window resize (split view, Stage Manager) has a `position` (BLE-625). The
+  session engine now takes a forced capture as soon as the capture boundary changes, so the tap has a before-frame
+  of the new boundary; before, it had no `beforeFrame` and no `position` until another capture landed. One extra
+  frame (trigger `manual`) per boundary change, in the foreground only. No API change.
 - `TugboatConfig.capturePixelRatio` (default `0.75`, unchanged), `captureMaxWidth`, `captureMaxHeight` (default `nil`)
   and `degradedCaptureScale` (default `0.8`), with Flutter's `TugboatReplayConfig` names and meaning: JPEG pixels per
   point of a replay frame, lowered so the key window (its bounds when the capture is requested) fits the width and

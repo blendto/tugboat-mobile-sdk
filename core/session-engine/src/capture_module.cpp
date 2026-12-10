@@ -1,7 +1,8 @@
 // Capture coordination (docs/stateful-engine.md section 8.2): the
 // `capture.result` and `surface` facts, the `capture.due` timer, the
 // capture-work teardown stage, and the captures the lifecycle asks for
-// (`initial` at session start, a forced `lifecycle` capture on resume).
+// (`initial` at session start, a forced `lifecycle` capture on resume, a
+// forced `manual` capture when the boundary generation changes).
 // Its state is the capture seam (`EngineState::captures`).
 #include <string>
 
@@ -23,9 +24,22 @@ void apply_capture_result(const ModuleRegistry&, EngineState* state,
   state->captures.on_result(state, at, out, result);
 }
 
+// BLE-625: a new boundary generation (a rotation or resize) makes every
+// frame incompatible, so the next gesture would have no before-frame and
+// no position. A forced capture right away gives the new generation a frame.
+// Not in the background: resume takes its own forced capture. Engine-only:
+// Flutter does not capture on a boundary change.
 void apply_surface(const ModuleRegistry&, EngineState* state,
-                   const SurfaceFact& fact, const At&, Output*) {
+                   const SurfaceFact& fact, const At& at, Output* out) {
+  const bool changed =
+      fact.generation != state->captures.boundary().generation;
   state->captures.observe_surface(fact.boundary, fact.generation);
+  if (!changed || state->lifecycle != LifecycleState::kActive) return;
+  Turn turn{state, state->live_session(), at, out};
+  CaptureAsk ask;
+  ask.trigger = FrameTrigger::kManual;
+  ask.force = true;
+  state->captures.request(turn, {}, ask);
 }
 
 void fire_capture_timer(const std::string& timer_id, const At& at,

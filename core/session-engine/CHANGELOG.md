@@ -12,6 +12,13 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- A `surface` fact with a new boundary generation (a rotation or a resize) asks for a forced
+  `manual` capture at once while the app is in the foreground (BLE-625, change C23). Before, every
+  frame was of the old generation until the next capture, so the first tap after a rotation had no
+  `beforeFrame` and no `position`. The first report, a report that keeps the generation, and a
+  report in the background ask for nothing. Hosts already send the fact; nothing changes in them.
+  Engine-only (Flutter takes no such capture). New fixture
+  `capture-surface-change-forced-capture`; `capture-surface-boundary-generation` re-pinned.
 - Result frames (BLE-782), off by default (`interaction.resultFrames`). A network call that starts
   within `resultCauseWindowMs` (1000) after a pointer release, before the next pointer-down, is
   caused by that interaction: its `network_call` waits until the caused calls have been quiet for

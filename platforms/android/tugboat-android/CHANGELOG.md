@@ -1,5 +1,15 @@
 # tugboat-android
 
+## 0.1.9
+
+Unreleased.
+
+- The first tap after a rotation or a multi-window resize has a `position` (BLE-625). The session engine now
+  takes a forced capture as soon as the capture boundary changes, so the tap has a before-frame of the new
+  boundary; before, it had no `beforeFrame` and no `position` until another capture landed. One extra frame
+  (trigger `manual`) per boundary change, in the foreground only. No API change; the SDK already reported the
+  boundary change.
+
 ## 0.1.8
 
 - `TugboatConfig.capturePixelRatio` (default `0.75`, unchanged), `captureMaxWidth`, `captureMaxHeight` (default
