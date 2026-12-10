@@ -29,9 +29,11 @@ import kotlin.math.abs
  *   `end`.
  * - A finger down ([onTouch]) registers the scrollables under it that discovery
  *   has not seen yet (a list mounted without a layout pass, as React Native does);
- *   an undiscovered `RecyclerView` there gets its listener at once. Only the views
- *   [HitTester] resolves are walked, so a list under a sibling that takes the hit
- *   (a non-actionable overlay) waits for discovery.
+ *   an undiscovered `RecyclerView` there gets its listener at once. Only the parents
+ *   of the view the touch lands on are walked ([HitTester], with scrollables taking
+ *   the touch, so a view over the list that takes none, such as React Native's
+ *   `DebuggingOverlay` in a debug build, is passed over); a list under an
+ *   actionable view waits for discovery.
  * - A finger lift ([onTouch]) also diffs the offsets at once, so a drag that
  *   moved a scrollable has its `start` before the pointer is released (the
  *   engine links a scroll to the pointer still pending; a quick flick can lift
@@ -107,7 +109,7 @@ internal class OffsetScrollTracker(
                 movedSinceDown = false
                 downX = event.x
                 downY = event.y
-                val hit = HitTester.hit(root, downX, downY)
+                val hit = touched(downX, downY)
                 trackUnder(hit)
                 endFlingsUnder(hit)
             }
@@ -187,7 +189,7 @@ internal class OffsetScrollTracker(
         if (maxOf(abs(dx), abs(dy)) <= slop) return
         val vertical = abs(dy) >= abs(dx)
         val axis = if (vertical) ScrollAxis.Vertical else ScrollAxis.Horizontal
-        var view = HitTester.hit(root, downX, downY)
+        var view = touched(downX, downY)
         while (view != null) {
             if (Scrollables.isScrollable(view) && Scrollables.metrics(view)?.axis == axis) {
                 if (isRecycler(view)) return
@@ -210,6 +212,14 @@ internal class OffsetScrollTracker(
         emit(ScrollFacts.fact(id, ScrollPhase.Overscroll, metrics, density(), at))
         emit(ScrollFacts.fact(id, ScrollPhase.End, metrics, density(), at))
     }
+
+    /**
+     * The view a touch at ([x], [y]) lands on, with scrollables taking it as actionable views do: a
+     * view over a list that takes no touch (React Native's full-screen `DebuggingOverlay` in a debug
+     * build) is passed over, so the list is in the hit's parents.
+     */
+    private fun touched(x: Float, y: Float): View? =
+        HitTester.hit(root, x, y) { ViewRules.isActionable(it) || Scrollables.isScrollable(it) }
 
     private fun canScroll(view: View, vertical: Boolean, direction: Int): Boolean =
         if (vertical) view.canScrollVertically(direction) else view.canScrollHorizontally(direction)

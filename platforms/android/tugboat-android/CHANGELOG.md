@@ -10,6 +10,14 @@ Unreleased.
   (trigger `manual`) per boundary change, in the foreground only. No API change; the SDK already reported the
   boundary change.
 
+- A drag on a list under a view that takes no touch is a `scroll` with the list as target, not a target-less
+  `swipe` (BLE-783). React Native's debug builds draw a full-screen `DebuggingOverlay` above the app, so every
+  drag on a list mounted without a layout pass (a horizontal `FlatList` with `pagingEnabled` on an onboarding
+  screen, for one) was a `swipe`; a gradient or other decoration over a list does the same in a release build.
+  The scrollables under the finger are now found as touch dispatch would find them: a view that takes no touch is
+  passed over, and a scrollable takes the drag. An actionable view over a list still takes it. The same rule picks
+  the scrollable for an edge drag's overscroll. Tap targets are unchanged. A contract change in captured evidence.
+
 ## 0.1.8
 
 - `TugboatConfig.capturePixelRatio` (default `0.75`, unchanged), `captureMaxWidth`, `captureMaxHeight` (default
