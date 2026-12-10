@@ -1,3 +1,12 @@
+## 0.13.3
+
+### Changed
+
+- Compatibility release for `tugboat` 0.13.3 (the default mask level masks
+  decoration images, textures, platform views and painted content); its
+  `tugboat` floor is now `^0.13.3`. The Dio adapter has no runtime behavior
+  change.
+
 ## 0.13.2
 
 ### Changed

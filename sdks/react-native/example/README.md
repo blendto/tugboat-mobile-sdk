@@ -11,7 +11,8 @@ Package and bundle id: `com.tugboat.rnexample`.
 Home, Catalog (tabs, search, category chips, list/grid), Browse feed, Cart,
 Shipping (form inputs), Payment (card fields wrapped in `Sensitive`), Profile
 (settings, human-verification dialog), Scroll playground (vertical list,
-horizontal carousel, static block, nested scroll), and Network (fetch and
+horizontal carousel, static block, nested scroll), Paging list (an onboarding-style full-width horizontal `FlatList` with
+`pagingEnabled`), and Network (fetch and
 XMLHttpRequest: GET, POST, 404, 500, failing host, against a configurable base
 URL, default `https://httpbin.org`). Every interactive element has a `testID`.
 

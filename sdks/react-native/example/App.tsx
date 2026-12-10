@@ -15,6 +15,7 @@ import CartScreen from './src/screens/CartScreen';
 import ShippingScreen from './src/screens/ShippingScreen';
 import PaymentScreen from './src/screens/PaymentScreen';
 import ScrollPlaygroundScreen from './src/screens/ScrollPlaygroundScreen';
+import PagerScreen from './src/screens/PagerScreen';
 import NetworkScreen from './src/screens/NetworkScreen';
 import RealisticScreen from './src/screens/RealisticScreen';
 import TextInputLabScreen from './src/screens/TextInputLabScreen';
@@ -28,6 +29,7 @@ export type RootStackParams = {
   Shipping: undefined;
   Payment: undefined;
   ScrollPlayground: undefined;
+  Pager: undefined;
   Network: undefined;
   Realistic: undefined;
   MaskLab: undefined;
@@ -105,6 +107,7 @@ export default function App() {
             <Stack.Screen name="Shipping" component={ShippingScreen} />
             <Stack.Screen name="Payment" component={PaymentScreen} />
             <Stack.Screen name="ScrollPlayground" component={ScrollPlaygroundScreen} options={{ title: 'Scroll playground' }} />
+            <Stack.Screen name="Pager" component={PagerScreen} options={{ title: 'Paging list' }} />
             <Stack.Screen name="Network" component={NetworkScreen} />
             <Stack.Screen name="Realistic" component={RealisticScreen} />
             <Stack.Screen name="MaskLab" component={MaskLabScreen} options={{ title: 'Mask lab' }} />
