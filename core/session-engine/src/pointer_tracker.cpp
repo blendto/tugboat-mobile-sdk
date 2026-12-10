@@ -37,6 +37,10 @@ void PointerTracker::down(int64_t pointer, Point position,
                           std::optional<TapEvidence> tap, bool sensitive,
                           PointerSignals* out,
                           std::optional<std::string> route_key) {
+  // A repeated down for a pointer the cluster already holds (no up between)
+  // never reaches grow_cluster: mark the gesture here, before the down signal,
+  // so a primary's down that abandons the gesture finds it already marked.
+  if (sensitive && cluster_has(pointer)) mark_cluster_sensitive(true, out);
   down_[pointer] = position;
   if (sensitive) sensitive_.insert(pointer);
   positions_[pointer] = position;

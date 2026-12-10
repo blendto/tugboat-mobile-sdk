@@ -1045,7 +1045,8 @@ a scrollable that is not marked redacts the interaction but keeps the session's
 scroll samples (offsets and `scrollableFingerprint`). A mark on either `down` or
 `up` makes the gesture sensitive. In a multi-finger gesture the mark is sticky
 per cluster: any contact's mark, on its `down` or its `up`, at any time before
-the gesture publishes (a late finger that lifts without moving included),
+the gesture publishes (a late finger that lifts without moving included, and a
+repeated `down` for a pointer the gesture already holds),
 redacts the whole gesture, so the pinch or pan publishes no position, end
 position, delta or scale. The trackpad contact of `input.panZoom` follows the
 same rule with its `start` and `end`. The mark reaches the gesture's

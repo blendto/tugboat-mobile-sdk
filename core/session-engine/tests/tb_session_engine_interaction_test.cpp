@@ -226,6 +226,21 @@ void test_tracker_cluster_mark_is_sticky() {
     CHECK(final_up_sensitive(out));
     CHECK(last_cluster_sensitive(out));
   }
+  // D: a repeated marked down for a member the classified cluster holds (no up
+  // between), for the second finger and for the primary. The mark is sent
+  // before the down signal, so a primary's down that abandons the gesture
+  // finds it marked.
+  for (int64_t repeated : {2, 1}) {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.down(1, {100, 400}, std::nullopt, false, &out);
+    tracker.down(2, {200, 400}, std::nullopt, false, &out);
+    tracker.move(config, 2, {300, 400}, &out);
+    out.clear();
+    tracker.down(repeated, {150, 400}, std::nullopt, true, &out);
+    CHECK(!out.empty() && std::holds_alternative<MarkClusterSignal>(out[0]));
+    CHECK(last_cluster_sensitive(out));
+  }
   // A mark on a down before the cluster forms carries over too.
   {
     PointerTracker tracker;

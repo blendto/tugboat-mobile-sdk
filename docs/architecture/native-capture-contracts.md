@@ -314,7 +314,8 @@ tree, ADR 0009). It sends `sensitive: true` on the pointer `down` and `up`
 `start`. A mark on any contact of a multi-finger gesture, on its `down` or its
 `up`, at any time before the gesture publishes, makes the whole gesture
 sensitive (the engine keeps the mark per gesture, so a late finger that lifts
-without moving still counts). `sensitive: null` is the same as absent. An anchor the adapter
+without moving, or a repeated `down` for a pointer the gesture already holds,
+still counts). `sensitive: null` is the same as absent. An anchor the adapter
 sends with a sensitive pointer is discarded by the engine, so an adapter that
 has already resolved one is not leaking by sending it; it should not spend the
 walk resolving it.

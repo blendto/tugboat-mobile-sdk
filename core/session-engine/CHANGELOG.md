@@ -54,7 +54,8 @@ the repository, so they get this change.
   scroll samples (a sensitive pointer over an ordinary scrollable keeps the
   samples). A navigation that claims the gesture has no `causeTargetFingerprint`.
   The mark is sticky per multi-finger gesture: any contact's mark, on `down` or
-  `up`, before the gesture publishes, redacts all of it; the mark reaches the
+  `up` (a repeated `down` for a pointer the gesture holds included), before the
+  gesture publishes, redacts all of it; the mark reaches the
   gesture at once, so a lift, cancel, pause or session end all publish it
   redacted. A redacted tap's `routeKey` is the optional host-sent `routeKey` on
   the sensitive pointer fact (a non-empty string of at most 256 UTF-16 units,
