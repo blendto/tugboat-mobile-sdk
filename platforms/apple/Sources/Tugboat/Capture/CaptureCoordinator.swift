@@ -37,6 +37,7 @@ final class CaptureCoordinator: CaptureRequestSink {
   private let answer: (CaptureAnswer) -> Void
   private let captured: ((String) -> Void)?
   private let nanoTime: () -> UInt64
+  private let sizing: CaptureSizing
   private let inFlight = Locked<[Int64: InFlightCapture]>([:])
   private let lastRuntimeId = Locked<Int64>(0)
 
@@ -58,8 +59,10 @@ final class CaptureCoordinator: CaptureRequestSink {
     mainAfter: @escaping (TimeInterval, @escaping () -> Void) -> Void = {
       DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1)
     },
-    nanoTime: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }
+    nanoTime: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds },
+    sizing: CaptureSizing = .default
   ) {
+    self.sizing = sizing
     self.window = window
     self.makeMasks = masks
     self.capturer = capturer
@@ -122,7 +125,12 @@ final class CaptureCoordinator: CaptureRequestSink {
         sceneTrigger: request.sceneTrigger
       )
     }
-    // The size follows the window at draw time; the fixed size is unused.
+    // The size follows the window at draw time; the fixed size is unused. The ratio is bounded
+    // here by the screen's scale and, when set, by the frame-size limits for the window's
+    // current bounds (a window resized before the draw keeps this ratio).
+    let pixelsPerPoint = CaptureGeometry.pixelsPerPoint(
+      scale: request.scale, sizing: sizing, size: target.bounds.size,
+      screenScale: Double(target.screen.scale))
     let runtimeRequest = CaptureRequest(
       requestId: runtimeId,
       pixelWidth: 1,
@@ -130,7 +138,7 @@ final class CaptureCoordinator: CaptureRequestSink {
       force: request.force || request.requireFreshPaint,
       lastDHash: baseline?.dHash ?? "",
       lastStructureSignature: baseline?.structureSignature ?? "",
-      pixelsPerPoint: CaptureGeometry.pixelsPerPoint(scale: request.scale)
+      pixelsPerPoint: pixelsPerPoint
     )
     capturer.capture(
       window: target,

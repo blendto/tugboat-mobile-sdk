@@ -21,6 +21,8 @@ import { NavigationReporter, routeMarker } from './navigation';
 import { unverifiedVersionWarning } from './maskVersion';
 import { maskLevelWarning, parseMaskLevel } from './maskLevel';
 import type { MaskLevel } from './maskLevel';
+import { parseCaptureSizing, withoutCaptureSizing } from './captureSizing';
+import type { CaptureSizingOptions } from './captureSizing';
 
 import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
@@ -68,6 +70,24 @@ export interface TugboatConfig {
    * fields): turn it on only once the collector accepts them. Android and iOS.
    */
   captureResultFrames?: boolean;
+  /**
+   * JPEG pixels per logical point (dp) of a replay frame, before `degradedCaptureScale`. Default 0.75 (as
+   * Flutter's `capturePixelRatio`): a 411 x 914 dp phone gives 309 x 686 px frames. Raise it (1.5, say) when
+   * replay text is too small to read; frames cost more capture time, memory and upload bytes. Never above the
+   * screen's own pixel ratio (frames are not upscaled) and at most 4. A value that is not a positive number
+   * is the default, with one warning. Masks and tap positions are unaffected. Read by the first `start` of the
+   * process: a JavaScript reload keeps it. Android and iOS.
+   */
+  capturePixelRatio?: number;
+  /** Lowers `capturePixelRatio` so a frame is at most this many pixels wide. Default: no limit. Android and iOS. */
+  captureMaxWidth?: number;
+  /** As `captureMaxWidth`, for the frame's height. Android and iOS. */
+  captureMaxHeight?: number;
+  /**
+   * Multiplies `capturePixelRatio` while screenshots exceed their time budget (60 ms per 5 s). Default 0.8;
+   * a value outside (0, 1] is the default, with one warning. Android and iOS.
+   */
+  degradedCaptureScale?: number;
   durableOutbox?: boolean;
   /**
    * Exploration mode (context-graph's walk): also send a scene inventory (the controls on screen, with
@@ -169,6 +189,7 @@ let warnedVersion = false;
 let warnedErrorBodyUrls = false;
 let warnedNetworkRoutes = false;
 let warnedMaskLevel = false;
+let warnedCaptureSizing = false;
 
 // Android or iOS, and not the legacy architecture (unsupported: nothing is started, views render plain).
 const platformSupported = Platform.OS === 'android' || Platform.OS === 'ios';
@@ -365,10 +386,23 @@ export const Tugboat = {
     } catch {
       // never throws into the app
     }
+    let sizing: CaptureSizingOptions = {};
+    try {
+      // Only usable values reach native (which checks them again); the rest are its defaults.
+      const checked = parseCaptureSizing(safe);
+      sizing = checked.options;
+      safe = withoutCaptureSizing(safe);
+      if (checked.warning != null && !warnedCaptureSizing) {
+        warnedCaptureSizing = true;
+        console.warn(checked.warning);
+      }
+    } catch {
+      // never throws into the app
+    }
     // Exactly typed (BLE-784); Android reads them, iOS ignores them.
     const exploration = explorationOptions(safe);
     call('start', () =>
-      NativeTugboat!.start({ ...safe, maskLevel, ...exploration, sdkVersion: SDK_VERSION }),
+      NativeTugboat!.start({ ...safe, maskLevel, ...sizing, ...exploration, sdkVersion: SDK_VERSION }),
     );
     // Expo's `fetch` on iOS has no native seam that leaves the request alone: wrap it here (never
     // throws; a no-op on Android, in a bare app and when the global is React Native's own `fetch`).

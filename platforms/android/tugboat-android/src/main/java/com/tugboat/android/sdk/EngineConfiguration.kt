@@ -1,6 +1,7 @@
 package com.tugboat.android.sdk
 
 import com.tugboat.android.TugboatConfig
+import com.tugboat.android.capture.CaptureSizing
 import com.tugboat.android.views.input.GestureConfig
 import org.json.JSONObject
 
@@ -14,6 +15,8 @@ import org.json.JSONObject
  * - `gesture`: the Views adapter's `ViewConfiguration` slops in dp, so the
  *   engine and the adapter's tap check agree.
  * - `capture.answerTimeoutMs`: the C18 deadline for a `capture.result`.
+ * - `capture.degradedScale`: [TugboatConfig.degradedCaptureScale], checked
+ *   ([CaptureSizing]); the default 0.8 is the engine's own.
  * - `collector.enabled`: the engine owns delivery; the host only performs
  *   `http.send`.
  * - `capabilities`: focus, system input, and capture diagnostics from
@@ -38,7 +41,12 @@ internal object EngineConfiguration {
                     .put("maxScrollSamples", MAX_SCROLL_SAMPLES),
             )
             .put("gesture", gesture.toEngineJson())
-            .put("capture", JSONObject().put("answerTimeoutMs", CAPTURE_ANSWER_TIMEOUT_MS))
+            .put(
+                "capture",
+                JSONObject()
+                    .put("answerTimeoutMs", CAPTURE_ANSWER_TIMEOUT_MS)
+                    .put("degradedScale", CaptureSizing.of(config).degradedScale),
+            )
             .put("collector", JSONObject().put("enabled", true))
             .put(
                 "capabilities",

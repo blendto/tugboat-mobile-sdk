@@ -7,6 +7,8 @@
 /// - `gesture`: the SwiftUI adapter's `GestureConfig` in points, so the
 ///   engine and the adapter's tap check agree.
 /// - `capture.answerTimeoutMs`: the C18 deadline for a `capture.result`.
+/// - `capture.degradedScale`: `TugboatConfig.degradedCaptureScale`, checked
+///   (`CaptureSizing`); the default 0.8 is the engine's own.
 /// - `collector.enabled`: the engine owns delivery; the host only performs
 ///   `http.send`.
 /// - `capabilities`: `focusChanges` and `captureDiagnostics` from
@@ -34,6 +36,7 @@ enum EngineConfiguration {
     limits.set("maxScrollSamples", maxScrollSamples)
     var capture = JSONObject()
     capture.set("answerTimeoutMs", captureAnswerTimeoutMs)
+    capture.set("degradedScale", CaptureSizing(config: config).degradedScale)
     var collector = JSONObject()
     collector.set("enabled", true)
     var capabilities = JSONObject()

@@ -1,7 +1,18 @@
 # tugboat-android
 
-## 0.1.7
+## 0.1.8
 
+- `TugboatConfig.capturePixelRatio` (default `0.75`, unchanged), `captureMaxWidth`, `captureMaxHeight` (default
+  `null`) and `degradedCaptureScale` (default `0.8`), with Flutter's `TugboatReplayConfig` names and meaning:
+  JPEG pixels per dp of a replay frame, lowered so the frame fits the width and height limits, then times
+  `degradedCaptureScale` while the screenshot budget is exceeded. The ratio is never above the window's
+  density (no upscaling; bounded before the degraded scale, so a degraded frame still shrinks) and at most
+  4.0. A non-finite, zero or negative ratio, a non-positive limit or a scale outside (0, 1] is the default,
+  with a warning when a session starts. Mask rectangles (fractions of the frame) and pointer facts (dp) do
+  not depend on it. The defaults capture exactly as 0.1.7. Flutter has no upper bound and checks the values
+  only in debug builds; the defaults are the same.
+- `engine.configure` now always states `capture.degradedScale` (0.8 by default, the engine's own default).
+- The new parameters are last, so positional Java callers keep working.
 - Walk pictures: a debuggable build launched with the intent extra `tugboat_walk_pictures=1` answers a walk's
   `adb shell am broadcast -a com.tugboat.WALK_PICTURE -p <package> --es requestId <id>` with a `PixelCopy` of the
   resumed activity's window (API 26+): the app's own pixels, full scale, lossless PNG, no masks, so no system bars. It is
@@ -10,6 +21,9 @@
   `error: "platform_view"`. Neither is a screen under another window (a dialog, a focusable popup, a system prompt, the
   notification shade): while the activity's window does not have focus, `<id>.json` carries `error: "other_window"`. Only a sender holding `android.permission.DUMP` (the adb shell) may ask; a build that is not
   debuggable never listens. No public API, capture contract or masking change.
+
+## 0.1.7
+
 - `CollectorConfig(apiKey)` delivers to Tugboat's collector, `CollectorConfig.DEFAULT_BASE_URL`
   (`https://collector.gettugboat.com`), as Flutter does. `CollectorConfig(baseUrl, apiKey)` is unchanged.
 - `TugboatConfig.captureResultFrames` (default `false`) sets the engine's `interaction.resultFrames`

@@ -94,6 +94,48 @@ final class CaptureCoordinatorTests: XCTestCase {
     XCTAssertFalse(snapshot.wholeFrame)
   }
 
+  func testAConfiguredRatioSizesTheFrameAndLeavesMasksAndBoundaryInPoints() throws {
+    let sized = CaptureCoordinator(
+      window: { [unowned self] in self.window },
+      masks: { [unowned self] in
+        FrameMasks(
+          compute: { _ in
+            MaskResult(
+              rects: [MaskRect(x: 0, y: 0, width: 0.5, height: 0.1)], fallback: nil, stats: MaskStats(webViewBoxes: 1))
+          },
+          screen: { "Home" },
+          onGeometry: { self.surfaces.append($0) })
+      },
+      capturer: capturer,
+      frames: frames,
+      answer: { [answers] answer in answers.withLock { $0.append(answer) } },
+      mainThread: { $0() },
+      mainAfter: { _, work in DispatchQueue.main.async(execute: work) },
+      sizing: CaptureSizing(pixelRatio: 1.5, maxWidth: nil, maxHeight: nil, degradedScale: 0.8)
+    )
+    // Every iOS simulator screen is at least 2x, so 1.5 is not bounded by the screen.
+    XCTAssertGreaterThanOrEqual(window.screen.scale, 2)
+    sized.onCaptureRequest(request("capture-1", scale: 0.8))
+    coordinator.onCaptureRequest(request("capture-2", scale: 0.8))
+    XCTAssertEqual(capturer.pending[0].request.pixelsPerPoint, 1.2, accuracy: 1e-9)
+    XCTAssertEqual(capturer.pending[1].request.pixelsPerPoint, 0.6, accuracy: 1e-9)
+    capturer.complete(at: 1, status: .ok)
+    capturer.complete(at: 0, status: .ok)
+
+    let frames = answers.current.compactMap { answer -> (CapturedFrame, BoundaryRect?)? in
+      guard case let .captured(_, frame, boundary, _) = answer else { return nil }
+      return (frame, boundary)
+    }
+    XCTAssertEqual(frames.map { [$0.0.width, $0.0.height] }, [[234, 507], [468, 1013]])
+    // The boundary (and so the space of masks and pointer facts) is in points at either ratio.
+    XCTAssertEqual(frames.map { $0.1 }, Array(repeating: BoundaryRect(x: 0, y: 0, width: 390, height: 844), count: 2))
+    // The masks are fractions of the frame: the same rectangle at either ratio.
+    let masks = capturer.suppliedSnapshots.map { $0.masks.map { [$0.x, $0.y, $0.width, $0.height] } }
+    XCTAssertEqual(masks.count, 2)
+    XCTAssertEqual(masks.first?.count, 1)
+    XCTAssertEqual(masks.first, masks.last)
+  }
+
   func testGeometryChangedBetweenRequestAndDrawIsTheDrawnOne() throws {
     coordinator.onCaptureRequest(request("capture-1", scale: 0.8))
     window.frame = CGRect(x: 0, y: 0, width: 844, height: 390)

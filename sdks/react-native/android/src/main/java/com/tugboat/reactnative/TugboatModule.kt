@@ -63,6 +63,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
             debuggable = debuggable,
         )
+        // Only the frame-size options read this: unreadable, they are the defaults (which change nothing).
+        val sizing: Map<String, Any?> = runCatching { config.toHashMap() }.getOrDefault(emptyMap())
         Tugboat.start(
             application,
             TugboatConfig(
@@ -87,6 +89,11 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
                 captureResultFrames = config.bool("captureResultFrames", false),
                 durableOutbox = config.bool("durableOutbox", false),
                 sdkVersion = config.string("sdkVersion"),
+                // Checked in JavaScript; the host checks the ranges again (one warning) and bounds the ratio.
+                capturePixelRatio = CaptureSizingOptions.pixelRatio(sizing["capturePixelRatio"]),
+                captureMaxWidth = CaptureSizingOptions.limit(sizing["captureMaxWidth"]),
+                captureMaxHeight = CaptureSizingOptions.limit(sizing["captureMaxHeight"]),
+                degradedCaptureScale = CaptureSizingOptions.degradedScale(sizing["degradedCaptureScale"]),
             ),
         )
         if (config.bool("captureNetwork", true)) {

@@ -111,6 +111,27 @@ public struct TugboatConfig {
   /// Native) that reports its own package version, as Flutter reports its
   /// package's. Nil or blank: this library's version.
   public var sdkVersion: String?
+  /// JPEG pixels per point of a replay frame, before `degradedCaptureScale`
+  /// (Flutter's `TugboatReplayConfig.capturePixelRatio`). Default 0.75: a
+  /// 393 x 852 pt window gives 295 x 639 px frames. Higher is sharper and
+  /// costs more capture time, memory and upload bytes, and fewer frames fit
+  /// the engine's 8 MiB of frames waiting to upload. Never above the
+  /// screen's own scale (frames are not upscaled), and at most 4.0. A
+  /// non-finite, zero or negative value is the default, with a warning when
+  /// a session starts. Mask rectangles and pointer positions do not depend on it.
+  public var capturePixelRatio: Double
+  /// Lowers `capturePixelRatio` so a frame is at most this many pixels wide
+  /// (before `degradedCaptureScale`), as Flutter's `captureMaxWidth`, for the
+  /// key window's width when the capture is requested. Nil (the default),
+  /// zero or negative: no limit.
+  public var captureMaxWidth: Int?
+  /// As `captureMaxWidth`, for the frame's height (Flutter's `captureMaxHeight`).
+  public var captureMaxHeight: Int?
+  /// Multiplies `capturePixelRatio` while the screenshot budget (60 ms per
+  /// 5 s) is exceeded: the engine's `capture.degradedScale`, Flutter's
+  /// `degradedCaptureScale`. Default 0.8; a value outside (0, 1] is the
+  /// default, with a warning when a session starts.
+  public var degradedCaptureScale: Double
 
   public init(
     collector: Collector,
@@ -128,7 +149,11 @@ public struct TugboatConfig {
     outboxMaxEntries: Int = 1000,
     outboxMaxAgeMs: Int = 72 * 60 * 60 * 1000,
     outboxMaxAttempts: Int = 8,
-    sdkVersion: String? = nil
+    sdkVersion: String? = nil,
+    capturePixelRatio: Double = 0.75,
+    captureMaxWidth: Int? = nil,
+    captureMaxHeight: Int? = nil,
+    degradedCaptureScale: Double = 0.8
   ) {
     self.collector = collector
     self.app = app
@@ -146,6 +171,10 @@ public struct TugboatConfig {
     self.outboxMaxAgeMs = outboxMaxAgeMs
     self.outboxMaxAttempts = outboxMaxAttempts
     self.sdkVersion = sdkVersion
+    self.capturePixelRatio = capturePixelRatio
+    self.captureMaxWidth = captureMaxWidth
+    self.captureMaxHeight = captureMaxHeight
+    self.degradedCaptureScale = degradedCaptureScale
   }
 
   /// The collector the SDK delivers to. `.init(apiKey:)` delivers to

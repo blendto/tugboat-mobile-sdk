@@ -115,6 +115,21 @@ class HostMetadataTest {
     }
 
     @Test
+    fun degradedCaptureScaleSetsTheEngineDegradedScaleCheckedFirst() {
+        val gesture = GestureConfig(touchSlop = 8.0, panSlop = 16.0, scaleSlop = 16.0)
+        val base = TugboatConfig(collector = CollectorConfig("http://10.0.2.2:3000", "key"), app = app)
+        fun scale(config: TugboatConfig) =
+            EngineConfiguration.build(config, HostMetadata(app, device), gesture).getJSONObject("capture").getDouble("degradedScale")
+
+        assertEquals(0.8, scale(base), 0.0)
+        assertEquals(0.5, scale(base.copy(degradedCaptureScale = 0.5)), 0.0)
+        assertEquals(1.0, scale(base.copy(degradedCaptureScale = 1.0)), 0.0)
+        assertEquals(0.8, scale(base.copy(degradedCaptureScale = 0.0)), 0.0)
+        assertEquals(0.8, scale(base.copy(degradedCaptureScale = 1.5)), 0.0)
+        assertEquals(0.8, scale(base.copy(degradedCaptureScale = Double.NaN)), 0.0)
+    }
+
+    @Test
     fun resultFramesSetTheInteractionGroupOnlyWhenOn() {
         val gesture = GestureConfig(touchSlop = 8.0, panSlop = 16.0, scaleSlop = 16.0)
         val base = TugboatConfig(collector = CollectorConfig("http://10.0.2.2:3000", "key"), app = app)

@@ -3,6 +3,21 @@
 The version is `TugboatVersion.current` in `TugboatVersion.swift`; the newest
 entry here must match it.
 
+## 0.1.5
+
+Unreleased.
+
+- `TugboatConfig.capturePixelRatio` (default `0.75`, unchanged), `captureMaxWidth`, `captureMaxHeight` (default `nil`)
+  and `degradedCaptureScale` (default `0.8`), with Flutter's `TugboatReplayConfig` names and meaning: JPEG pixels per
+  point of a replay frame, lowered so the key window (its bounds when the capture is requested) fits the width and
+  height limits, then times `degradedCaptureScale` while the screenshot budget is exceeded. The ratio is never above
+  the screen's scale (no upscaling; bounded before the degraded scale) and at most 4.0. A non-finite, zero or negative
+  ratio, a non-positive limit or a scale outside (0, 1] is the default, with a warning when a session starts. Mask rectangles and
+  pointer facts are in points and do not depend on it. The defaults capture exactly as 0.1.4.
+  Flutter has no upper bound and checks the values only in debug builds; the defaults are the same.
+- `engine.configure` now always states `capture.degradedScale` (0.8 by default, the engine's own default).
+- The new `init` parameters are last and defaulted, so existing calls compile unchanged.
+
 ## 0.1.4
 
 Released 2026-12-08 (`apple-host-v0.1.4`, main at f9d8415). The first release for Swift Package Manager, from the mirror

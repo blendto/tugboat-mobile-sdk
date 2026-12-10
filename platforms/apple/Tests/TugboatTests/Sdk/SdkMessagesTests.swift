@@ -56,8 +56,24 @@ final class SdkMessagesTests: XCTestCase {
         + "\"screenPixelDensity\":3},\"ip\":{\"ip\":\"127.0.0.1\"},\"locale\":{\"language\":\"pt\",\"country\":\"BR\","
         + "\"timezone\":\"GMT-3\"}},\"limits\":{\"maxEvents\":5000,\"maxFrames\":500,\"maxScrollSamples\":200},"
         + "\"gesture\":{\"touchSlop\":10,\"panSlop\":20,\"scaleSlop\":20,\"trackpadScaleThreshold\":1.08},"
-        + "\"capture\":{\"answerTimeoutMs\":5000},\"collector\":{\"enabled\":true},"
+        + "\"capture\":{\"answerTimeoutMs\":5000,\"degradedScale\":0.8},\"collector\":{\"enabled\":true},"
         + "\"capabilities\":{\"focusChanges\":true,\"captureDiagnostics\":false}}")
+  }
+
+  func testDegradedCaptureScaleIsTheEngineDegradedScaleCheckedFirst() throws {
+    var config = TugboatConfig(
+      collector: .init(baseURL: try XCTUnwrap(URL(string: "http://127.0.0.1:3000")), apiKey: "k"), app: app)
+    func scale() -> Double? {
+      let json = EngineConfiguration.build(config: config, host: HostMetadata(app: app, device: device), gesture: .uiKitDefault).json
+      return (jsonObject(json)["capture"] as? NSDictionary)?["degradedScale"] as? Double
+    }
+    XCTAssertEqual(scale(), 0.8)
+    config.degradedCaptureScale = 0.5
+    XCTAssertEqual(scale(), 0.5)
+    for bad in [0, -1, 1.5, Double.nan] {
+      config.degradedCaptureScale = bad
+      XCTAssertEqual(scale(), 0.8, "\(bad)")
+    }
   }
 
   func testCaptureDiagnosticsIsAnEngineCapability() throws {
