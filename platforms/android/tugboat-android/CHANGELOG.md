@@ -2,8 +2,6 @@
 
 ## 0.1.9
 
-Unreleased.
-
 - The first tap after a rotation or a multi-window resize has a `position` (BLE-625). The session engine now
   takes a forced capture as soon as the capture boundary changes, so the tap has a before-frame of the new
   boundary; before, it had no `beforeFrame` and no `position` until another capture landed. One extra frame

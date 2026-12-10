@@ -1,20 +1,20 @@
 # Artifact compatibility
 
-## At a glance (2026-11-29)
+## At a glance (2026-12-10)
 
 Each SDK's version against the engine it compiles in, the runtime it uses, the
 collector contract and the minimum OS. **Unreleased** means on `main` with no
 tag and not on its registry yet: it ships with the next tag. Registries were
-checked on 2026-11-29 (npm, Maven Central, pub.dev, git tags). The per-release
+checked on 2026-12-10 (npm, Maven Central, pub.dev, git tags). The per-release
 history is the table below.
 
 | SDK | Published | On `main` | Session engine | Capture runtime | Minimum OS and toolchain |
 | --- | --- | --- | --- | --- | --- |
-| Flutter `tugboat` (pub.dev) | 0.13.1 | 0.13.2 | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` compiled in from `platforms/apple` (vendored; no trunk pod) | Android `minSdk` 21, iOS 15; Flutter 3.41.0, Dart 3.9.2 |
-| Android `tugboat-android` (Maven Central) | 0.1.8 | 0.1.9 (**unreleased**) | Compiled in from `core/session-engine`: 0.1.2 on `main` (**unreleased**) | `capture-runtime` 0.3.1 | `minSdk` 24 |
+| Flutter `tugboat` (pub.dev) | 0.13.2 | 0.13.2 | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` compiled in from `platforms/apple` (vendored; no trunk pod) | Android `minSdk` 21, iOS 15; Flutter 3.41.0, Dart 3.9.2 |
+| Android `tugboat-android` (Maven Central) | 0.1.9 (2026-12-10) | 0.1.9 | Compiled in from `core/session-engine`: 0.1.2 on `main` (**unreleased**) | `capture-runtime` 0.3.1 | `minSdk` 24 |
 | Android `tugboat-okhttp` (Maven Central) | 0.1.2 | 0.1.2 | None | Needs `tugboat-android` | `minSdk` 24; OkHttp 3.14.9 or later |
 | Apple `Tugboat` (SwiftPM, [blendto/tugboat-ios-sdk](https://github.com/blendto/tugboat-ios-sdk); CocoaPods trunk stopped at 0.1.3) | 0.1.4 (2026-12-08) | 0.1.5 (**unreleased**) | 0.1.2 on `main` (**unreleased**); trunk `TugboatSessionEngine` 0.1.1 is the last | `TugboatCaptureRuntime` 0.2.0 | iOS 15 |
-| `@tugboat-ai/react-native` (npm) | 0.0.17 | 0.0.18 (**unreleased**) | Compiled in: see the React Native rows below | See the React Native rows below | React Native 0.81 or later, New Architecture only (0.0.11 needs 0.88); Android `minSdk` 24; iOS 15.1; Expo SDK 54 or later (0.0.11: 58) |
+| `@tugboat-ai/react-native` (npm) | 0.0.18 (2026-12-10) | 0.0.18 | Compiled in: see the React Native rows below | See the React Native rows below | React Native 0.81 or later, New Architecture only (0.0.11 needs 0.88); Android `minSdk` 24; iOS 15.1; Expo SDK 54 or later (0.0.11: 58) |
 
 **Collector.** Every SDK sends the wire contract in
 [collector.md](../integration/collector.md) (frames are schema-v10 records).
@@ -66,6 +66,7 @@ only as the rows below say, and a contract change is called out in the row.
 | Flutter `tugboat` | 0.10.0 | Android `capture-runtime` `0.1.0`; Apple `TugboatCaptureRuntime` `0.1.1`; Device Farm launch inputs owned by the SDK; `hidden` + `paused` coalesce into one `app_backgrounded`. |
 | Flutter `tugboat` | 0.9.0 | Android `capture-runtime` `0.1.0`; Apple `TugboatCaptureRuntime` `0.1.1`; mode-free capture API with additive evidence capabilities. |
 | Flutter `tugboat` | 0.8.17 | Android `capture-runtime` `0.1.0`; Apple `TugboatCaptureRuntime` `0.1.1`; blank iOS engine captures retry with explicit hierarchy coverage. |
+| Android `tugboat-android` | 0.1.9 | Published on Maven Central as `com.gettugboat.sdk:tugboat-android:0.1.9` (tag `tugboat-android-v0.1.9`), with Android `capture-runtime` `0.3.1`. The first tap after a rotation or a multi-window resize has a `position` (BLE-625): the session engine takes a forced capture as soon as the capture boundary changes, one extra frame (trigger `manual`) per change, in the foreground only. A contract change in captured evidence (capture cadence). No API, fingerprint or route key change. |
 | Android `tugboat-android` | 0.1.0 | Published on Maven Central as `com.gettugboat.sdk:tugboat-android:0.1.0`. Native Android SDK on the session engine, with Android `capture-runtime` `0.3.1`. Includes coded events (`Tugboat.eventHook`) and manual `network_call` evidence (`Tugboat.beginNetworkCall`), with the same payload as Flutter, bounded in the engine. |
 | Android `tugboat-okhttp` | 0.1.0 | Published on Maven Central as `com.gettugboat.sdk:tugboat-okhttp:0.1.0`. OkHttp interceptor for `network_call` evidence; needs `tugboat-android` 0.1.0 and OkHttp 3.14.9 or later (`compileOnly`). |
 | Apple `Tugboat` (SwiftPM) | 0.1.4 | **First SwiftPM release**, from the mirror `blendto/tugboat-ios-sdk` (tag `0.1.4`, built from `apple-host-v0.1.4`). Session engine and capture runtime compiled in from the same commit. Adds `MaskLevel.allText` and `.sensitiveInputsOnly`, and the default collector URL `https://collector.gettugboat.com` (see the CHANGELOG). |
@@ -81,7 +82,7 @@ only as the rows below say, and a contract change is called out in the row.
 | Flutter `tugboat` | 0.8.13 | Android `capture-runtime` 0.1.x compiled from monorepo sources (hosted Maven is not required). Apple `TugboatCaptureRuntime` 0.1.x compiled from monorepo sources (unpublished CocoaPod is not required). Plugin iOS floor 12; native capture still reports unsupported below iOS 15. |
 | Flutter `tugboat` | 0.8.12 | none (Flutter `flutterRepaintBoundary` only; session identity stamp patch) |
 | Apple `TugboatCaptureRuntime` | 0.1.0 | CocoaPods trunk / SwiftPM git tag; iOS 15 live Flutter-layer CPU path |
-| `@tugboat-ai/react-native` | 0.0.18 | **Unreleased** (npm has 0.0.17). Pins Android `tugboat-android` `0.1.8` (**not on Maven Central yet**: publish it before the npm release, or an app cannot resolve it) and `tugboat-okhttp` `0.1.2`; iOS compiles the Swift host `0.1.5` (**unreleased**). New: `capturePixelRatio`, `captureMaxWidth`, `captureMaxHeight` and `degradedCaptureScale` on Android and iOS (defaults unchanged: 0.75 px per dp, no limits, 0.8). |
+| `@tugboat-ai/react-native` | 0.0.18 | **Published** on npm (2026-12-10, tag `react-native-v0.0.18`). Pins Android `tugboat-android` `0.1.9` and `tugboat-okhttp` `0.1.2` (Maven Central) with Android `capture-runtime` `0.3.1`. iOS compiles the Swift host `0.1.5` and the session engine `0.1.2` from the package, and `TugboatCaptureRuntime` `0.2.0`; no CocoaPods dependency. New: `capturePixelRatio`, `captureMaxWidth`, `captureMaxHeight` and `degradedCaptureScale` on Android and iOS (defaults unchanged: 0.75 px per dp, no limits, 0.8). The first tap after a rotation or a window resize has a `position` on Android and iOS (BLE-625): one extra frame (trigger `manual`) per capture boundary change, in the foreground. A contract change in captured evidence (capture cadence). No fingerprint or route key change. |
 | `@tugboat-ai/react-native` | 0.0.17 | **Published** on npm (0.0.16 too). Pins Android `tugboat-android` `0.1.7` (on Maven Central) and `tugboat-okhttp` `0.1.2` with Android `capture-runtime` `0.3.1`. iOS compiles the Swift host `0.1.4` and the session engine `0.1.2` from the package, and `TugboatCaptureRuntime` `0.2.0` (published on CocoaPods trunk); no CocoaPods dependency. React Native 0.81 or later (Expo SDK 54 or later), Android `minSdk` 24, iOS 15.1. `networkRoutes`, error-body URL rules, `health()`, `<Tugboat.CellRenderer>`, `Tugboat.screenLayout` and native masks are new in 0.0.12 to 0.0.16; `maskLevel` (`allText`, `sensitiveInputsOnly`) is new in 0.0.15 on Android and iOS; `captureResultFrames` (off by default, BLE-782) is new in 0.0.17 on Android and iOS. |
 | `@tugboat-ai/react-native` | 0.0.11 | **Published** on npm (2026-11-29, tag `react-native-v0.0.11`). Pins Android `tugboat-android` `0.1.1` and `tugboat-okhttp` `0.1.0` (Maven Central). iOS compiles the Swift host `0.1.1`, the session engine `0.1.0` line and `TugboatCaptureRuntime` `0.2.0` from the package (no CocoaPods dependency). React Native 0.88 or later, Android `minSdk` 24, iOS 15.1. |
 | `@tugboat-ai/react-native` | 0.0.8 | Published on npm as `@tugboat-ai/react-native` 0.0.8. Pins Android `tugboat-android` and `tugboat-okhttp` `0.1.0` (Maven Central) and Apple `Tugboat` `0.1.0` (CocoaPods trunk). |
