@@ -220,6 +220,67 @@ class ScrollFactsTest {
     }
 
     @Test
+    fun aListUnderAViewThatTakesNoTouchIsTrackedFromTheFingerDown() {
+        // BLE-783: a React Native debug build adds a full-screen `DebuggingOverlay` above the app. It takes no
+        // touch, so the drag reaches the pager below it, which was never discovered.
+        val pager = HorizontalScrollView(context).apply {
+            id = android.R.id.list
+            addView(View(context).apply { minimumWidth = 4_000 })
+        }
+        val root = FrameLayout(context).apply {
+            addView(pager)
+            addView(View(context)) // the overlay, drawn last: topmost
+        }
+        layOut(root)
+        val tracker = OffsetScrollTracker(root, FactClock(clock), anchorResolver(root)::anchorFor, recorded::emit, { frameRequests++ })
+        // no onFrame(): the pager was never discovered
+
+        tracker.onTouch(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 600f, 300f, 0))
+        pager.scrollTo(250, 0)
+        tracker.onTouch(MotionEvent.obtain(0, 80, MotionEvent.ACTION_UP, 350f, 300f, 0))
+
+        assertEquals(listOf("start", "update"), phases())
+        val start = recorded.inputs("scroll")[0]
+        assertEquals("horizontal", start.getString("axis"))
+        assertEquals("HorizontalScrollView#list", start.getJSONObject("anchor").getString("canonicalPath"))
+        assertEquals(125.0, recorded.inputs("scroll")[1].getDouble("offset"), 0.0)
+    }
+
+    @Test
+    fun anEdgeDragUnderAViewThatTakesNoTouchIsAnOverscroll() {
+        val scroll = ScrollView(context).apply { addView(View(context).apply { minimumHeight = 4_000 }) }
+        val root = FrameLayout(context).apply {
+            addView(scroll)
+            addView(View(context))
+        }
+        layOut(root)
+        val tracker = OffsetScrollTracker(root, FactClock(clock), { null }, recorded::emit, { frameRequests++ })
+        tracker.onFrame()
+
+        touch(tracker, 100f, 300f, 100f, 700f) // pulled past its top
+
+        assertEquals(listOf("start", "overscroll", "end"), phases())
+    }
+
+    @Test
+    fun aDragOnAnActionableViewOverAnUndiscoveredListTracksNothing() {
+        // An actionable view takes the touch: the list below gets no drag, and waits for discovery.
+        val scroll = ScrollView(context).apply { addView(View(context).apply { minimumHeight = 4_000 }) }
+        val root = FrameLayout(context).apply {
+            addView(scroll)
+            addView(View(context).apply { setOnClickListener {} })
+        }
+        layOut(root)
+        val tracker = OffsetScrollTracker(root, FactClock(clock), { null }, recorded::emit, { frameRequests++ })
+
+        tracker.onTouch(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 100f, 700f, 0))
+        scroll.scrollTo(0, 300) // as a programmatic scroll would
+        tracker.onTouch(MotionEvent.obtain(0, 50, MotionEvent.ACTION_UP, 100f, 300f, 0))
+
+        assertEquals(emptyList<String>(), phases())
+    }
+
+    @Test
     fun aTapOnAnUndiscoveredListSendsNothing() {
         val scroll = ScrollView(context).apply { addView(View(context).apply { minimumHeight = 4_000 }) }
         val root = FrameLayout(context).apply { addView(scroll) }

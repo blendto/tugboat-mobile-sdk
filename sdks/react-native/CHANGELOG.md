@@ -2,9 +2,8 @@
 
 ## 0.0.18
 
-- iOS: the first tap after a rotation or a window resize has a `position` (BLE-625, Swift host 0.1.5): the session
-  engine takes a forced capture as soon as the capture boundary changes. Android gets the same with `tugboat-android`
-  0.1.9; this release still pins 0.1.8.
+- Android and iOS: the first tap after a rotation or a window resize has a `position` (BLE-625; `tugboat-android`
+  0.1.9, Swift host 0.1.5): the session engine takes a forced capture as soon as the capture boundary changes.
 - `Tugboat.start({ capturePixelRatio, captureMaxWidth, captureMaxHeight, degradedCaptureScale })` (Android and iOS),
   with Flutter's names and meaning: JPEG pixels per dp of a replay frame (default `0.75`, unchanged), pixel limits
   that lower it, and the scale applied while screenshots exceed their budget (default `0.8`). Raise
@@ -13,7 +12,11 @@
   (0, 1]) is the default, with one warning; both native modules check the values again. Masks and tap positions do
   not depend on them. Read by the first `start` of the process: a JavaScript reload keeps them. See
   "Frame resolution" in the README.
-- Pins `tugboat-android` 0.1.8; iOS compiles the Swift host 0.1.5.
+- Android: a swipe on a list under a view that takes no touch is a `scroll` with the list as target, not a
+  target-less `swipe` (BLE-783). In a debug build React Native's `DebuggingOverlay` covers the whole app, so
+  every drag on a list mounted after the screen's first layout (a horizontal `FlatList` with `pagingEnabled` on an
+  onboarding screen, for one) was a `swipe`. From `tugboat-android` 0.1.9.
+- Pins `tugboat-android` 0.1.9; iOS compiles the Swift host 0.1.5.
 
 ## 0.0.17
 
