@@ -46,6 +46,7 @@ conformance/
     react_native_mask/transparent.json  <Tugboat.Sensitive> is transparent to the path: the same canonical path and fingerprint with and without it (host tests only; not run by the engine)
     react_native_list_item/rows.json React Native list rows: view trees with the native index hint, and the path of a tap in each (host tests only; not run by the engine)
     react_native_route_marker/scope.json React Native screen markers scope ordinals: view trees with markers, and the path of a tap in each (host tests only; not run by the engine)
+    sensitive_hit/cases.json        whether a gesture's down point is inside a sensitive region, per host case (host tests only; not run by the engine)
   collector/
     event/<name>.json               kind collector.event
     session_lifecycle/<name>.json   kind collector.sessionLifecycle
@@ -64,7 +65,24 @@ One case per file. The file name stem equals the fixture `name`, and the
 directory is fixed by `kind`. A runner loads every `*.json` under
 `conformance/` recursively except the shared inputs `change_ids.json`,
 `retry_after_vectors.json`, `capture_id_vectors.json`,
-`interaction_payload_vectors.json`, `network/route_patterns.json`, and `engine/presets.json`.
+`interaction_payload_vectors.json`, `network/route_patterns.json`,
+`engine/presets.json`, and the host-only
+files `fingerprint/react_native_*/*.json` and `fingerprint/sensitive_hit/cases.json`.
+
+## Sensitive hit cases
+
+`fingerprint/sensitive_hit/cases.json` (kind `interaction.sensitiveHit`, not an
+envelope fixture; host tests only, the engine and the Dart runner skip it)
+pins the host side of BLE-688: when a host sends `sensitive: true` on a pointer
+`down` or `up`, a trackpad `panZoom` `start` or `end`, or a scroll `start`. Each case gives a small node tree with
+bounds and marks, the gesture's point, and the answer. The cases are: a marked
+node, a marked ancestor, padding inside the mark, a sibling outside it, an
+overlay drawn above the region (both answers are allowed: a hit test says
+outside, a geometry-only test says inside, which redacts more), and an
+undecidable point (always `true`). The engine side, which redacts what the host
+marks, is in the `interaction-sensitive-*` scenarios and collector events, run
+by the C++ runner only (`runners: ["cpp"]`) until the Dart SDK models
+`redaction` (rule: [native capture contracts](../docs/architecture/native-capture-contracts.md#gestures-inside-a-sensitive-region)).
 
 ## Interaction payload vectors
 

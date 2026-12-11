@@ -172,9 +172,12 @@ capture; an override selects them for one subtree.
 
 Other vendors' models use four dimensions (text and input, images, touch,
 hide). Mapping: text and input is `text`; images is `media`; hide is
-`region` (a `sensitive` override); touch is not modelled, see
-[Accepted residuals](#accepted-residuals). There is no separate hide
-dimension: a fill hides, and no adapter removes a view from the app.
+`region` (a `sensitive` override); touch is not a mask dimension: a mask hides
+pixels only. A `sensitive` region also redacts the gestures that start inside
+it ([Gestures inside a sensitive region](#gestures-inside-a-sensitive-region)),
+and what that leaves is under [Accepted residuals](#accepted-residuals). There
+is no separate hide dimension: a fill hides, and no adapter removes a view from
+the app.
 
 ### Levels
 
@@ -273,7 +276,127 @@ is `sensitive`, so:
   own ADR, an explicit opt-in per app, and a decision on whether it ever
   applies to secure inputs.
 - An override is not an identity input: tags, paths and fingerprints are the
-  same with or without it.
+  same with or without it. It does change what the gesture inside it records
+  ([Gestures inside a sensitive region](#gestures-inside-a-sensitive-region)):
+  the gesture's own target is then not recorded at all.
+
+### Gestures inside a sensitive region
+
+*Contract change, BLE-688. Engine and conformance fixtures first; each host
+follows in its own change, after the privacy sign-off. The engine does nothing
+different until a host sends `sensitive`.*
+
+A mask hides pixels. It does not hide what a tap on a PIN-pad key says: the
+key's identity and where it sits on the frame can reveal what was typed. So a
+gesture whose down point is inside a `sensitive` region is redacted at the
+source.
+
+**The rule.** A gesture whose down point lies inside a `sensitive` region keeps
+its `event`, time, `gesture`, `route`, `routeKey` and `beforeFrame` and
+`afterFrame`, and carries `redaction: "sensitive"`. It records no target
+fingerprint, no target anchor, no position, no end position, no delta and no
+scale. `routeKey` is the host's key for the marked region when the host sent
+one, else the visible route when the gesture began; it is never read from an
+anchor, so its presence does not tell a tap that hit a target from one that hit
+a gap ([`routeKey` of a redacted tap](#routekey-of-a-redacted-tap)). Two kinds of
+gesture need their own sentence:
+
+- A scroll whose scrollable is inside a `sensitive` region carries no offsets,
+  no scroll anchor and no scroll samples. The scroll's gesture is redacted
+  whole, even when the pointer driving it was not itself inside the region.
+  The converse is not true: when only the pointer is inside a region and the
+  scrollable is an ordinary one (a sensitive row in a plain list), the
+  interaction is redacted but the scroll samples (offsets,
+  `scrollableFingerprint`) are kept.
+- A navigation that claims such a gesture as its cause names the interaction
+  (`causeEventId`, `causedByInteractionId`, `causeGesture`) but carries no
+  `causeTargetFingerprint`.
+
+| Field | Plain gesture | Inside a `sensitive` region |
+| --- | --- | --- |
+| `gesture`, `route`, `routeKey`, `beforeFrame`, `afterFrame`, event time | kept | kept |
+| `redaction` | absent | `"sensitive"` |
+| `targetFingerprint`, `targetAnchor`, `fingerprintConfidence`, `targetResolutionFailureReason` | kept | dropped |
+| `payload.position`, `payload.endPosition`, `payload.delta`, `payload.scale` | kept | dropped |
+| `payload.startOffset`, `payload.endOffset`, scroll anchor | kept | dropped |
+| Scroll samples (offsets, `scrollableFingerprint`) | kept | dropped when the scrollable is inside a region; kept when only the pointer is |
+| `payload.pointerCount`, `payload.overscrollCount`, `payload.pressDurationMs` | kept | kept (see the residuals) |
+| `route_change.causeTargetFingerprint` of a navigation the gesture caused | kept | dropped |
+
+**Who decides.** The host adapter, with the toolkit's own view or node
+geometry, because only it sees the tree (the engine is I/O-free and sees no
+tree, ADR 0009). It sends `sensitive: true` on the pointer `down` and `up`
+([stateful design](../../core/session-engine/docs/stateful-engine.md) section
+9.1), on the `start` and `end` of a trackpad `input.panZoom`, and on a scroll
+`start`. A mark on any contact of a multi-finger gesture, on its `down` or its
+`up`, at any time before the gesture publishes, makes the whole gesture
+sensitive (the engine keeps the mark per gesture, so a late finger that lifts
+without moving, or a repeated `down` for a pointer the gesture already holds,
+still counts). `sensitive: null` is the same as absent. An anchor the adapter
+sends with a sensitive pointer is discarded by the engine, so an adapter that
+has already resolved one is not leaking by sending it; it should not spend the
+walk resolving it.
+
+#### `routeKey` of a redacted tap
+
+Only a tap publishes `routeKey`. For a redacted tap the engine takes it from
+the first of these that exists:
+
+1. The optional `routeKey` the host sent on the sensitive pointer `down` or
+   `up` (the `down`'s wins when both carry one). The host computes it the way
+   it computes the key in the anchor's `fingerprintParts.routeKey` for the
+   marked region's node (`routes.routeFor(regionView)`, `RouteKey.resolve(for:)`,
+   the focused route path, Dart's `_resolveRouteKey`), without resolving or
+   sending an anchor. It is then the same string a plain tap on that screen
+   carries. A host sends it on every sensitive gesture, so its presence does
+   not tell a target from a gap.
+2. Else the visible route name when the gesture began (the event's `route`).
+   An existing host that sends no `routeKey` keeps this behaviour.
+
+The field is a non-empty string of at most 256 UTF-16 units. It is allowed only
+with `sensitive: true`, on pointer `down` and `up`; the engine also accepts and
+validates it on trackpad `input.panZoom` `start` and `end` and on scroll `start`
+so a host can send it uniformly, but those gestures publish no `routeKey`, so it
+is not recorded. A `routeKey` without `sensitive: true`, on any other phase,
+empty, too long or not a string is `invalid_message` at `$.input.routeKey` and
+changes no state; `null` is absent.
+
+Without a host `routeKey` the fallback, the visible route name, can differ in
+format from the key neighbouring plain taps on the same screen carry:
+
+| SDK | Anchor `routeKey` of a plain tap | Visible route name | Same string? |
+| --- | --- | --- | --- |
+| React Native (Android, iOS) | focused route path, else `rn:root` | the focused path | Yes once the host has named a route; before that the anchor says `rn:root` and, on Android, no route is seeded, so the fallback is absent |
+| Swift with `.tugboatScreen` | name of the screen on top of the visible chain | the same `RouteEntry.name` | Yes |
+| Swift without `.tugboatScreen`, UIKit | `host:<hex>` of the view's nearest hosting controller, else `swiftui:window` | `host:<hex>` of the window-covering hosting controller | Same for one hosting controller; different for a nested one, and never equal to `swiftui:window` |
+| Android Views and Compose | route of the fragment the view sits in, else the activity's destination, else the activity class | `RouteEntry.routeKey` of the visible route | Same for a view in the top shown fragment or destination; different for a view outside it (toolbar, bottom bar) or in a nested or lower fragment |
+| Flutter (not on the engine yet) | `sheet:<Class>` / `dialog:<Class>` for sheet and dialog routes, the route name when it is a real name, else `struct:<signature>` | the route name | Same only for a named page route; different for an unnamed route and for every sheet and dialog |
+
+A host that sends `routeKey` closes every row. The engine does not keep "the
+last plain `routeKey` for the visible route": it is absent until a plain tap
+happens on that route, and on Android and Swift it is per view.
+
+**Inside.** The point lies in the bounds of a node the developer marked, or of
+a node below one, padding included. A point in a sibling's bounds is outside.
+When the toolkit cannot decide (no hit test for the point, no geometry for the
+node, an opaque or detached view), the answer is *inside*: this follows
+[Unplaceable masks fail closed](#unplaceable-masks-fail-closed). Where a
+control is drawn above a marked region, a toolkit that hit-tests may answer
+outside and one that compares geometry may answer inside; both are allowed, the
+second redacts more, never less. The shared cases are in
+`conformance/fingerprint/sensitive_hit/cases.json`.
+
+**Mark the keypad, not the Pay button.** A control a person needs identified
+(the Pay or Continue button below a PIN pad) belongs outside the mark, so its
+taps stay identifiable. A custom keypad that is not made of masked text needs
+the mark itself
+([tagging](../integration/tagging.md#sensitive-content-always-masked)).
+
+**Downstream.** `redaction` is a collector key on the `interaction` record,
+beside `gesture`. The `interactionSchema`, the session schema and the
+fingerprint schema do not change: an absent key means a plain gesture, so an
+older collector, context graph or dashboard that ignores unknown keys keeps
+working, and one that wants to show redacted gestures reads the key.
 
 ### Overlays and modals
 
@@ -313,10 +436,29 @@ the engine's `capture_types`). The engine only carries it
 
 Content an adapter may leave visible, with the reason and the follow-up.
 
-- **Touch.** A tap inside a `sensitive` region still records the target's
-  identity and position. Masking does not suppress it, and this model does
-  not either. Follow-up BLE-688: decide whether taps inside
-  a sensitive region drop position and label.
+- **Gestures inside a `sensitive` region** are redacted as above, and these
+  remain:
+  - *Tap count and timing.* A redacted tap still has an event time, and a
+    sequence of them shows that someone tapped six times in four seconds.
+    `pressDurationMs` (a tap's duration, when the host enables it) is kept
+    too. Count and rhythm can hint at a PIN's length.
+  - *Exploration inventories.* In exploration mode a tap inside a region
+    still records the route's `scene_inventory`, which lists the elements on
+    that route, the keypad's keys included. It describes the screen, not the
+    tap, and is the inventory any tap on the route records.
+  - *Marks the developer did not place.* Only a marked region redacts its
+    gestures. A keypad that is not marked records its taps, key identity and
+    position as any other tap.
+  - *Content masked by level only.* Text a level masks (`allTextAndMedia`
+    masks it) is not a mark: a tap on it is a plain tap with its target and
+    position, though its pixels are hidden.
+  - *React Native portals.* The mark follows the native view tree, so a
+    `Modal` or portal rendered inside `<Tugboat.Sensitive>` is not under the
+    mark and its gestures are plain ([React Native](#react-native)). The
+    wrapper goes inside the modal.
+  - *Geometric over-redaction.* A host that compares geometry rather than
+    hit-testing redacts a gesture on a control drawn above the region, and an
+    undecidable point is redacted. This loses evidence and never leaks it.
 - **Drawing outside the mark's bounds** on SwiftUI and Compose (Difference
   4). An accepted exception to the fail-closed ladder: those toolkits
   cannot see what a node draws outside its frame.
@@ -406,6 +548,7 @@ nothing the model lacks:
 | surfaces the SDK cannot see into | `TextureBox` and platform views (`AndroidView`, `UiKitView`, `PlatformViewLink`) boxed, at every level except `explicitOnly` | `WebView`, `SurfaceView`, `TextureView` boxed, at every level | `AndroidView` interop bounds | web views, representables, renderers boxed | a childless view it does not know (`react-native-svg`, a map) boxed as media (not at `allText` or `sensitiveInputsOnly`); the platform's web views and surfaces boxed, at every level |
 | `sensitive` override | `TugboatSensitive`, `.tugboatSensitive()` | `View.tugboatSensitive()` | `Modifier.tugboatSensitive()` | `.tugboatSensitive()` | `<Tugboat.Sensitive>` |
 | `sensitive` region | the subtree's render boxes | the view and every view below, each at its own bounds | the element's bounds and every semantics node inside, each at its own bounds | the view's layout frame | the view and every native view below it, each at its own bounds (children overflow) |
+| gesture sensitivity test (sends `sensitive: true`) | each toolkit's own geometry, below. None sends it yet (BLE-688 host children): the render object under the pointer hit test is inside a `TugboatSensitive` render box | the down point lies in the bounds of a marked view or a view below one, in window coordinates; no hit test, or a detached view: inside | the down point lies in the bounds of a node with the mark modifier, or one inside it; no node for the point: inside | the down point lies in the marked view's layout frame; an unresolvable point: inside | native: the point lies in a marked view or a native view below it (the same walk as the mask, since the mark is a native view); a modal or portal outside it is not under the mark |
 | unplaceable | fails the capture (`maskFailed`) | whole frame (`noDecor`, `noWindowSize`, `walkExhausted`) | whole host (`composeVersionUnverified`); whole frame (`composeOwnerUnavailable`) | whole frame (`noWindowSize`, `unverifiedLayerAllowlist`, `walkExhausted`, `animating`) | the React root view whole (`walkExhausted`: a mark with no native view, an unverified React Native version); the whole frame (`walkExhausted`: no root view found, plus the host's reasons) |
 
 `secureText` is in the engine's reason vocabulary, but no native adapter
@@ -498,6 +641,7 @@ adds and never removes.
 
 | Adapter | Where | Run |
 | --- | --- | --- |
+| Gestures in a sensitive region (engine) | `conformance/engine/scenario/interaction-sensitive-*.json` and `navigation-sensitive-tap-claims-push.json` (tap, exploration mode, a discarded anchor, swipe, pinch, cancel, a plain pointer with a sensitive scroll, a sensitive scroll, validation, a navigation that claims a sensitive tap), and `conformance/collector/event/interaction-sensitive-*.json`; run by the C++ runner. Each host child adds its own `sensitive_hit` tests from `conformance/fingerprint/sensitive_hit/cases.json` | `bash tool/ci/run-session-engine-tests.sh` |
 | Flutter | `sdks/flutter/packages/tugboat/test/replay/privacy_model_contract_test.dart`: the level names and default, a mark adds its subtree and never removes a mask at every level, inherits down. Twelve tests state the required behaviour for Difference 1 (BLE-679, fixed in 0.12.8), and a drawer test guards the overlay rule | `dart run melos run test:sdk` |
 | Views | `ViewSensitiveMasksTest` (add-only), `MaskCoverageTest`, `WindowMasksTest.anUnreadableWindowFailsClosed` in `tugboat-android` | Gradle unit tests |
 | Compose | `ComposeSensitiveMasksTest` (add-only), `ComposeWholeHostMasksTest` and `ComposeSemanticsMasksTest` (in `ComposeMasksTest.kt`), `ComposeRegionTest` (unverified version, unavailable owner) | Gradle unit tests |

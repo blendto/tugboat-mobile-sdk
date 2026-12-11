@@ -34,13 +34,21 @@ bool PointerTracker::points_of(const std::vector<int64_t>& pointers,
 }
 
 void PointerTracker::down(int64_t pointer, Point position,
-                          std::optional<TapEvidence> tap,
-                          PointerSignals* out) {
+                          std::optional<TapEvidence> tap, bool sensitive,
+                          PointerSignals* out,
+                          std::optional<std::string> route_key) {
+  // A repeated down for a pointer the cluster already holds (no up between)
+  // never reaches grow_cluster: mark the gesture here, before the down signal,
+  // so a primary's down that abandons the gesture finds it already marked.
+  if (sensitive && cluster_has(pointer)) mark_cluster_sensitive(true, out);
   down_[pointer] = position;
+  if (sensitive) sensitive_.insert(pointer);
   positions_[pointer] = position;
   order_.push_back(pointer);
   swiped_[pointer] = false;
-  out->emplace_back(PointerDownSignal{pointer, position, std::move(tap)});
+  out->emplace_back(
+      PointerDownSignal{pointer, position, std::move(tap), sensitive,
+                        std::move(route_key)});
   if (positions_.size() >= 2) {
     if (cluster_) {
       grow_cluster(pointer, out);
@@ -65,11 +73,13 @@ void PointerTracker::move(const GestureConfig& config, int64_t pointer,
 
 void PointerTracker::up(const GestureConfig& config, int64_t pointer,
                         Point position, std::optional<TapEvidence> tap,
-                        PointerSignals* out) {
+                        bool sensitive, PointerSignals* out,
+                        std::optional<std::string> route_key) {
   if (!tracking(pointer)) return;
   const Point previous = positions_[pointer];
   positions_[pointer] = position;
   if (cluster_has(pointer)) {
+    mark_cluster_sensitive(sensitive || member_marked(pointer), out);
     update_travel(pointer, position, previous);
     if (previous != position) classify_cluster_now(config, out);
     if (cluster_->classified) {
@@ -85,7 +95,9 @@ void PointerTracker::up(const GestureConfig& config, int64_t pointer,
     }
     cluster_.reset();
   }
-  out->emplace_back(PointerUpSignal{pointer, position, std::move(tap)});
+  out->emplace_back(
+      PointerUpSignal{pointer, position, std::move(tap), sensitive,
+                      std::move(route_key)});
   forget(pointer);
   ensure_cluster();
 }
@@ -108,9 +120,11 @@ void PointerTracker::cancel(int64_t pointer, Point position,
 }
 
 void PointerTracker::pan_zoom_start(int64_t pointer, Point position,
-                                    PointerSignals* out) {
-  pan_zoom_ = PanZoom{pointer, std::nullopt, position};
-  out->emplace_back(PointerDownSignal{pointer, position, std::nullopt});
+                                    bool sensitive, PointerSignals* out) {
+  pan_zoom_ = PanZoom{pointer, std::nullopt, position, sensitive};
+  out->emplace_back(
+      PointerDownSignal{pointer, position, std::nullopt, sensitive,
+                        std::nullopt});
 }
 
 void PointerTracker::pan_zoom_update(const GestureConfig& config,
@@ -122,15 +136,18 @@ void PointerTracker::pan_zoom_update(const GestureConfig& config,
   const std::optional<Gesture> gesture = classify_trackpad(config, scale, pan);
   if (!gesture) return;
   pan_zoom_->classified = gesture;
-  out->emplace_back(MarkClusterSignal{pointer, *gesture, scale, 2});
+  out->emplace_back(
+      MarkClusterSignal{pointer, *gesture, scale, 2, pan_zoom_->sensitive});
 }
 
 void PointerTracker::pan_zoom_end(int64_t pointer, Point position,
-                                  PointerSignals* out) {
+                                  bool sensitive, PointerSignals* out) {
   if (!pan_zoom_ || pan_zoom_->pointer != pointer) return;
   if (pan_zoom_->classified) {
-    out->emplace_back(
-        PointerUpSignal{pointer, pan_zoom_->end_position, std::nullopt});
+    out->emplace_back(PointerUpSignal{pointer, pan_zoom_->end_position,
+                                      std::nullopt,
+                                      sensitive || pan_zoom_->sensitive,
+                                      std::nullopt});
   } else {
     out->emplace_back(PointerCancelSignal{pointer, position});
   }
@@ -145,6 +162,7 @@ void PointerTracker::reset() {
   positions_.clear();
   order_.clear();
   swiped_.clear();
+  sensitive_.clear();
 }
 
 void PointerTracker::classify_swipe(const GestureConfig& config,
@@ -175,14 +193,30 @@ void PointerTracker::ensure_cluster() {
   cluster.start_centroid = centroid_of(points);
   cluster.start_span = max_span(points);
   cluster.initial_span = cluster.start_span;
+  for (int64_t member : cluster.pointers) {
+    if (member_marked(member)) cluster.sensitive = true;
+  }
   cluster_ = std::move(cluster);
 }
 
 void PointerTracker::grow_cluster(int64_t pointer, PointerSignals* out) {
   if (!cluster_ || cluster_->has(pointer)) return;
   cluster_->pointers.push_back(pointer);
+  mark_cluster_sensitive(member_marked(pointer), out);
   if (cluster_->classified) out->emplace_back(SuppressSignal{pointer});
   refresh_baseline();
+}
+
+void PointerTracker::mark_cluster_sensitive(bool marked, PointerSignals* out) {
+  if (!marked || cluster_->sensitive) return;
+  cluster_->sensitive = true;
+  // A classified gesture has already been marked on its transaction; tell it
+  // now, so a lift, cancel, pause or session end all publish it redacted.
+  if (cluster_->classified) {
+    out->emplace_back(MarkClusterSignal{
+        cluster_->primary, *cluster_->classified, cluster_->scale,
+        cluster_->classified_count, true});
+  }
 }
 
 void PointerTracker::update_travel(int64_t pointer, Point position,
@@ -238,7 +272,8 @@ void PointerTracker::apply_classification(PointerSignals* out) {
   const Cluster& cluster = *cluster_;
   if (!cluster.classified) return;
   out->emplace_back(MarkClusterSignal{cluster.primary, *cluster.classified,
-                                   cluster.scale, cluster.classified_count});
+                                      cluster.scale, cluster.classified_count,
+                                      cluster.sensitive});
   for (int64_t member : cluster.pointers) {
     if (member != cluster.primary) out->emplace_back(SuppressSignal{member});
   }
@@ -248,8 +283,9 @@ void PointerTracker::complete_cluster(PointerSignals* out) {
   if (!cluster_ || !cluster_->classified) return;
   apply_classification(out);
   const Cluster cluster = *cluster_;
-  out->emplace_back(
-      PointerUpSignal{cluster.primary, cluster.end_position, std::nullopt});
+  out->emplace_back(PointerUpSignal{cluster.primary, cluster.end_position,
+                                    std::nullopt, cluster.sensitive,
+                                    std::nullopt});
   cluster_.reset();
   for (int64_t member : cluster.pointers) forget(member);
 }
@@ -260,6 +296,7 @@ void PointerTracker::forget(int64_t pointer) {
   const auto it = std::find(order_.begin(), order_.end(), pointer);
   if (it != order_.end()) order_.erase(it);
   swiped_.erase(pointer);
+  sensitive_.erase(pointer);
 }
 
 }  // namespace engine

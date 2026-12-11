@@ -105,6 +105,9 @@ const conformanceReactNativeRouteMarkerFile =
 /// Host-only (React Native Android, Swift, `npm test`): the route a network call is recorded with
 /// from `networkRoutes` (BLE-671).
 const conformanceNetworkRoutePatternsFile = 'network/route_patterns.json';
+
+/// Host-only (BLE-688): whether a gesture's down point is inside a sensitive region.
+const conformanceSensitiveHitFile = 'fingerprint/sensitive_hit/cases.json';
 const conformanceInteractionPayloadVectorsFile =
     'interaction_payload_vectors.json';
 
@@ -195,6 +198,7 @@ List<File> listFixtureFiles(Directory root) {
             relative != conformanceReactNativeListItemFile &&
             relative != conformanceReactNativeRouteMarkerFile &&
             relative != conformanceNetworkRoutePatternsFile &&
+            relative != conformanceSensitiveHitFile &&
             relative != conformancePresetsFile;
       })
       .toList();

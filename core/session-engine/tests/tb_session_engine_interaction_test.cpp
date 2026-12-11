@@ -93,14 +93,14 @@ void test_tracker_single_pointer() {
   const GestureConfig config;
   PointerTracker tracker;
   PointerSignals out;
-  tracker.down(1, {0, 0}, std::nullopt, &out);
+  tracker.down(1, {0, 0}, std::nullopt, false, &out);
   tracker.move(config, 1, {0, 20}, &out);
   tracker.move(config, 1, {0, 40}, &out);  // marked once
-  tracker.up(config, 1, {0, 40}, std::nullopt, &out);
+  tracker.up(config, 1, {0, 40}, std::nullopt, false, &out);
   CHECK_EQ(kinds(out), "down swipe up");
   out.clear();
   tracker.move(config, 1, {0, 80}, &out);  // forgotten after up
-  tracker.up(config, 9, {0, 0}, std::nullopt, &out);
+  tracker.up(config, 9, {0, 0}, std::nullopt, false, &out);
   CHECK(out.empty());
 }
 
@@ -108,20 +108,20 @@ void test_tracker_cluster_pan_and_late_finger() {
   const GestureConfig config;
   PointerTracker tracker;
   PointerSignals out;
-  tracker.down(1, {100, 400}, std::nullopt, &out);
-  tracker.down(2, {200, 400}, std::nullopt, &out);
+  tracker.down(1, {100, 400}, std::nullopt, false, &out);
+  tracker.down(2, {200, 400}, std::nullopt, false, &out);
   tracker.move(config, 1, {100, 450}, &out);
   tracker.move(config, 2, {200, 450}, &out);
   CHECK_EQ(kinds(out), "down down cluster:pan suppress");
   out.clear();
   // A finger joining a classified cluster is absorbed at once.
-  tracker.down(3, {300, 450}, std::nullopt, &out);
+  tracker.down(3, {300, 450}, std::nullopt, false, &out);
   CHECK_EQ(kinds(out), "down suppress");
   out.clear();
-  tracker.up(config, 1, {100, 450}, std::nullopt, &out);
-  tracker.up(config, 2, {200, 450}, std::nullopt, &out);
+  tracker.up(config, 1, {100, 450}, std::nullopt, false, &out);
+  tracker.up(config, 2, {200, 450}, std::nullopt, false, &out);
   CHECK(out.empty());  // the gesture waits for every contact
-  tracker.up(config, 3, {300, 460}, std::nullopt, &out);
+  tracker.up(config, 3, {300, 460}, std::nullopt, false, &out);
   CHECK_EQ(kinds(out), "cluster:pan up");
   const auto& up = std::get<PointerUpSignal>(out.back());
   CHECK(up.pointer == 1);
@@ -133,23 +133,136 @@ void test_tracker_cancel_and_pan_zoom() {
   const GestureConfig config;
   PointerTracker tracker;
   PointerSignals out;
-  tracker.down(1, {0, 0}, std::nullopt, &out);
-  tracker.down(2, {50, 0}, std::nullopt, &out);
+  tracker.down(1, {0, 0}, std::nullopt, false, &out);
+  tracker.down(2, {50, 0}, std::nullopt, false, &out);
   tracker.cancel(2, {50, 0}, &out);
   CHECK_EQ(kinds(out), "down down cancel suppress");
   CHECK(std::get<PointerCancelSignal>(out[2]).pointer == 1);
   out.clear();
-  tracker.pan_zoom_start(7, {10, 10}, &out);
+  tracker.pan_zoom_start(7, {10, 10}, false, &out);
   tracker.pan_zoom_update(config, 8, {10, 10}, {0, 90}, 1, &out);  // other id
   tracker.pan_zoom_update(config, 7, {10, 10}, {0, 40}, 1, &out);
-  tracker.pan_zoom_end(7, {10, 10}, &out);
+  tracker.pan_zoom_end(7, {10, 10}, false, &out);
   CHECK_EQ(kinds(out), "down cluster:pan up");
   CHECK(std::get<PointerUpSignal>(out.back()).position == (Point{10, 50}));
   out.clear();
-  tracker.pan_zoom_start(7, {10, 10}, &out);
+  tracker.pan_zoom_start(7, {10, 10}, false, &out);
   tracker.reset();
-  tracker.pan_zoom_end(7, {10, 10}, &out);
+  tracker.pan_zoom_end(7, {10, 10}, false, &out);
   CHECK_EQ(kinds(out), "down");
+}
+
+// BLE-688: the cluster's mark is sticky, wherever it was set.
+bool final_up_sensitive(const PointerSignals& out) {
+  return std::get<PointerUpSignal>(out.back()).sensitive;
+}
+
+bool last_cluster_sensitive(const PointerSignals& out) {
+  bool sensitive = false;
+  for (const PointerSignal& signal : out) {
+    if (const auto* cluster = std::get_if<MarkClusterSignal>(&signal)) {
+      sensitive = cluster->sensitive;
+    }
+  }
+  return sensitive;
+}
+
+// Two fingers pinch (classified), then [lift] runs, then the rest lift.
+void test_tracker_cluster_mark_is_sticky() {
+  const GestureConfig config;
+  // Unmarked baseline.
+  {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.down(1, {100, 400}, std::nullopt, false, &out);
+    tracker.down(2, {200, 400}, std::nullopt, false, &out);
+    tracker.move(config, 2, {300, 400}, &out);
+    tracker.up(config, 2, {300, 400}, std::nullopt, false, &out);
+    tracker.up(config, 1, {100, 400}, std::nullopt, false, &out);
+    CHECK(!final_up_sensitive(out));
+    CHECK(!last_cluster_sensitive(out));
+  }
+  // A: only the second finger's up is marked, after classification.
+  {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.down(1, {100, 400}, std::nullopt, false, &out);
+    tracker.down(2, {200, 400}, std::nullopt, false, &out);
+    tracker.move(config, 2, {300, 400}, &out);
+    out.clear();
+    tracker.up(config, 2, {300, 400}, std::nullopt, true, &out);
+    // The mark reaches the gesture at once, before any lift, so a pause or
+    // cancel from here on still publishes it redacted.
+    CHECK(last_cluster_sensitive(out));
+    tracker.up(config, 1, {100, 400}, std::nullopt, false, &out);
+    CHECK(final_up_sensitive(out));
+    CHECK(last_cluster_sensitive(out));
+  }
+  // B: only the primary's up is marked.
+  {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.down(1, {100, 400}, std::nullopt, false, &out);
+    tracker.down(2, {200, 400}, std::nullopt, false, &out);
+    tracker.move(config, 2, {300, 400}, &out);
+    tracker.up(config, 1, {100, 400}, std::nullopt, true, &out);
+    tracker.up(config, 2, {300, 400}, std::nullopt, false, &out);
+    CHECK(final_up_sensitive(out));
+    CHECK(last_cluster_sensitive(out));
+  }
+  // C: a marked third finger joins the classified cluster and lifts at once.
+  {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.down(1, {100, 400}, std::nullopt, false, &out);
+    tracker.down(2, {200, 400}, std::nullopt, false, &out);
+    tracker.move(config, 2, {300, 400}, &out);
+    out.clear();
+    tracker.down(3, {150, 400}, std::nullopt, true, &out);
+    CHECK(last_cluster_sensitive(out));  // at once, not at the lift
+    tracker.up(config, 3, {150, 400}, std::nullopt, false, &out);
+    tracker.up(config, 2, {300, 400}, std::nullopt, false, &out);
+    tracker.up(config, 1, {100, 400}, std::nullopt, false, &out);
+    CHECK(final_up_sensitive(out));
+    CHECK(last_cluster_sensitive(out));
+  }
+  // D: a repeated marked down for a member the classified cluster holds (no up
+  // between), for the second finger and for the primary. The mark is sent
+  // before the down signal, so a primary's down that abandons the gesture
+  // finds it marked.
+  for (int64_t repeated : {2, 1}) {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.down(1, {100, 400}, std::nullopt, false, &out);
+    tracker.down(2, {200, 400}, std::nullopt, false, &out);
+    tracker.move(config, 2, {300, 400}, &out);
+    out.clear();
+    tracker.down(repeated, {150, 400}, std::nullopt, true, &out);
+    CHECK(!out.empty() && std::holds_alternative<MarkClusterSignal>(out[0]));
+    CHECK(last_cluster_sensitive(out));
+  }
+  // A mark on a down before the cluster forms carries over too.
+  {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.down(1, {100, 400}, std::nullopt, false, &out);
+    tracker.down(2, {200, 400}, std::nullopt, true, &out);
+    tracker.move(config, 1, {100, 450}, &out);
+    tracker.move(config, 2, {200, 450}, &out);
+    tracker.up(config, 2, {200, 450}, std::nullopt, false, &out);
+    tracker.up(config, 1, {100, 450}, std::nullopt, false, &out);
+    CHECK(final_up_sensitive(out));
+  }
+  // Trackpad pan/zoom: a mark on start or on end covers the whole gesture.
+  for (int variant = 0; variant < 2; ++variant) {
+    PointerTracker tracker;
+    PointerSignals out;
+    tracker.pan_zoom_start(7, {10, 10}, variant == 0, &out);
+    tracker.pan_zoom_update(config, 7, {10, 10}, {0, 40}, 1, &out);
+    tracker.pan_zoom_end(7, {10, 10}, variant == 1, &out);
+    CHECK(final_up_sensitive(out));
+    CHECK(variant == 1 || last_cluster_sensitive(out));
+  }
 }
 
 // ---------------------------------------------------------------- registry
@@ -234,7 +347,7 @@ void test_coordinate_and_payload() {
   origin.interaction_id = "event-4";
   origin.coordinate = sample_coordinate({200, 500}, &frame, context);
   Transaction zoom(origin, 1);
-  zoom.mark_cluster(Gesture::kZoomIn, 1.5, 2);
+  zoom.mark_cluster(Gesture::kZoomIn, 1.5, 2, false);
   zoom.end_position = Point{200, 1000};
   CHECK_EQ(to_json(interaction_data(zoom)),
            "{\"interactionSchema\":2,\"gesture\":\"zoom_in\",\"payload\":{"
@@ -441,6 +554,7 @@ int main() {
   test_tracker_single_pointer();
   test_tracker_cluster_pan_and_late_finger();
   test_tracker_cancel_and_pan_zoom();
+  test_tracker_cluster_mark_is_sticky();
   test_registry_claimable_and_sweep();
   test_coordinate_and_payload();
   test_interaction_payload_vectors();

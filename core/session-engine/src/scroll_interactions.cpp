@@ -57,13 +57,17 @@ void start_scroll(Turn& turn, const ScrollFact& fact) {
     if (before != nullptr) tracker.before_frame = before->frame_id;
     tracker.start_id = state.ids.next_event();
     tracker.route_epoch = state.navigation.route_epoch;
-    tracker.start_offset = fact.offset;
-    tracker.anchor = fact.anchor;
-    if (state.config.interaction.capture_scroll_samples) {
+    // BLE-688: inside a sensitive region the scroll keeps no offset, anchor
+    // or sample.
+    tracker.sensitive = fact.sensitive;
+    tracker.start_offset = fact.sensitive ? 0 : fact.offset;
+    if (!fact.sensitive) tracker.anchor = fact.anchor;
+    if (state.config.interaction.capture_scroll_samples && !fact.sensitive) {
       // The start sample does not start the update cadence, as in Dart.
       append_sample(turn, make_sample(turn, fact, tracker));
     }
-    tracker.pointer_linked = link_scroll_start(&state, tracker.start_id);
+    tracker.pointer_linked =
+        link_scroll_start(&state, tracker.start_id, tracker.sensitive);
     scrolls.trackers[fact.scrollable_id] = std::move(tracker);
   }
   publish_all(turn, stale);
@@ -82,7 +86,7 @@ void update_scroll(Turn& turn, const ScrollFact& fact) {
   if (it == state.interactions.scrolls.trackers.end()) return;
   ScrollTracker& tracker = it->second;
   const InteractionConfig& config = state.config.interaction;
-  if (config.capture_scroll_samples &&
+  if (config.capture_scroll_samples && !tracker.sensitive &&
       interval_elapsed(turn, tracker.last_sample_mono_us)) {
     tracker.last_sample_mono_us = turn.at.mono_us;
     append_sample(turn, make_sample(turn, fact, tracker));
@@ -122,8 +126,9 @@ void end_scroll(Turn& turn, const ScrollFact& fact) {
   // A programmatic scroll keeps its samples but makes no interaction.
   if (!tracker.pointer_linked) return;
   ScrollCompletion completion;
+  completion.facts.sensitive = tracker.sensitive;
   completion.facts.start_offset = tracker.start_offset;
-  completion.facts.end_offset = fact.offset;
+  completion.facts.end_offset = tracker.sensitive ? 0 : fact.offset;
   completion.facts.overscroll_count = tracker.overscroll_count;
   completion.facts.anchor = tracker.anchor;
   completion.route_epoch = tracker.route_epoch;
@@ -160,11 +165,15 @@ void record_scroll(Turn& turn, const ScrollFact& fact) {
   }
 }
 
-bool link_scroll_start(EngineState* state, const std::string& start_id) {
+bool link_scroll_start(EngineState* state, const std::string& start_id,
+                       bool sensitive) {
   // A scroll notification names no pointer: give it one stable owner. The
   // owner may still be a tap (change C12 publishes it as a scroll).
   const TransactionPtr owner = state->interactions.registry.first_pending();
   if (owner == nullptr) return false;
+  // A scrollable inside a sensitive region makes its whole gesture sensitive,
+  // even when the pointer itself was not marked.
+  if (sensitive) owner->sensitive = true;
   std::vector<std::string>& ids = owner->scroll_start_ids;
   if (std::find(ids.begin(), ids.end(), start_id) == ids.end()) {
     ids.push_back(start_id);
@@ -269,7 +278,7 @@ void finish_scroll_end(Turn& turn, const std::string& start_id,
   ScrollCompletion* completion = scrolls.completions.find(start_id);
   if (completion == nullptr) return;
   if (state.config.interaction.capture_scroll_samples &&
-      !completion->superseded) {
+      !completion->superseded && !completion->facts.sensitive) {
     if (ScrollSample* last = turn.session->last_scroll_sample()) {
       last->offset = completion->facts.end_offset;
       last->after_frame = resolution.outcome == CaptureOutcome::kFreshAccepted

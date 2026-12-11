@@ -1,0 +1,92 @@
+{
+  "fixtureFormat": 1,
+  "kind": "collector.event",
+  "name": "interaction-sensitive-scroll",
+  "description": "BLE-688. A scroll inside a sensitive region: redaction \"sensitive\", no offsets, no position, no target fingerprint and no target anchor. overscrollCount stays.",
+  "contract": {
+    "sessionSchemaVersion": 10,
+    "fingerprintSchemaVersion": 8
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "host": {
+      "app": {
+        "name": "Example App",
+        "version": "1.0.0",
+        "buildNumber": "1",
+        "installationId": "inst-0002",
+        "appId": "com.example.app"
+      },
+      "device": {
+        "id": "device-0002",
+        "platform": "ios",
+        "screenSize": {
+          "width": 390,
+          "height": 844
+        },
+        "screenDensity": 3,
+        "screenDpi": 460,
+        "screenPixelDensity": 3
+      },
+      "ip": {
+        "ip": "198.51.100.2"
+      },
+      "locale": {},
+      "configuredUserId": null
+    },
+    "session": {
+      "sessionId": "collector-session-9",
+      "startedAtEpochMs": 1781827200000,
+      "userId": "user-runtime",
+      "traitsId": "traits-123"
+    },
+    "event": {
+      "id": "event-70",
+      "atMs": 80000,
+      "type": "interaction",
+      "stream": "semantic",
+      "beforeFrame": "frame-60",
+      "afterFrame": "frame-62",
+      "data": {
+        "interactionSchema": 2,
+        "gesture": "scroll",
+        "route": "/pin",
+        "redaction": "sensitive",
+        "payload": {
+          "overscrollCount": 1
+        }
+      }
+    }
+  },
+  "expected": {
+    "record": {
+      "id": "event-70",
+      "atMs": 80000,
+      "triggeredAt": "2026-06-19T00:01:20.000Z",
+      "sessionId": "collector-session-9",
+      "userId": "user-runtime",
+      "eventType": "interaction",
+      "stream": "semantic",
+      "enrichmentCandidate": true,
+      "interactionSchema": 2,
+      "route": "/pin",
+      "gesture": "scroll",
+      "beforeFrame": "frame-60",
+      "traitsId": "traits-123",
+      "build": {
+        "appId": "com.example.app",
+        "platform": "ios",
+        "versionName": "1.0.0",
+        "buildNumber": "1",
+        "fingerprintSchemaVersion": 8
+      },
+      "redaction": "sensitive",
+      "payload": {
+        "overscrollCount": 1
+      },
+      "afterFrame": "frame-62"
+    }
+  }
+}
