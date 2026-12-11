@@ -5,7 +5,9 @@ entry here must match it.
 
 ## 0.1.5
 
-Unreleased.
+Released 2026-12-11 (`apple-host-v0.1.5`, main at 0910b57), from the mirror
+[blendto/tugboat-ios-sdk](https://github.com/blendto/tugboat-ios-sdk) (tag `0.1.5`). It also ships vendored in the React
+Native package.
 
 - The first tap after a rotation or a window resize (split view, Stage Manager) has a `position` (BLE-625). The
   session engine now takes a forced capture as soon as the capture boundary changes, so the tap has a before-frame
