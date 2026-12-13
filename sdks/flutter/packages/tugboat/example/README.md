@@ -13,6 +13,22 @@ The example is a Dart workspace member (`resolution: workspace` in
 includes this folder with the hosted package for illustration; unpacking that
 archive is not a standalone app.
 
+## Nested navigators (go_router)
+
+`lib/nested_nav_main.dart` is a second entry point: a go_router app with a
+tab `ShellRoute`, one nested `ShellRoute` per tab, and a route pushed on the
+root navigator, each navigator with its own Tugboat observer.
+`lib/nested_nav_stateful_main.dart` is the same app on
+`StatefulShellRoute.indexedStack`, with one observer per branch. They are
+the Flutter samples of the nested navigator walk
+([`tool/dev/nested-nav-walk`](../../../../../tool/dev/nested-nav-walk/README.md)):
+
+```sh
+flutter run -t lib/nested_nav_main.dart --dart-define=TUGBOAT_COLLECTOR_URL=http://localhost:3000
+```
+
+Both stay out of the published package (`lib/.pubignore`).
+
 ## SDK integration smoke test
 
 Boot an Android emulator or iOS simulator, then run these commands from the

@@ -1,0 +1,5 @@
+# The nested navigator walk samples (tool/dev/nested-nav-walk) stay out of
+# the published package archive.
+nested_nav_main.dart
+nested_nav_stateful_main.dart
+nested_nav/
