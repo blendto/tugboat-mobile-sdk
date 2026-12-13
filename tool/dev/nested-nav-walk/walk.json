@@ -1,0 +1,155 @@
+{
+  "description": "Nested navigator walk (BLE-926). One tap per step, in this order, on all three samples. tapScreen is the route the tapped button is drawn in; the tab bar belongs to the `tabs` route on the root navigator. navigators gives each sample's navigator tree (parent) and the routes each navigator holds: the collector wire format carries the engine navigator id only inside routeStack and no parentNavigatorId, so relations come from here.",
+  "steps": [
+    {
+      "step": 1,
+      "tap": "home_open_item",
+      "tapScreen": "home_list",
+      "case": "same navigator",
+      "expect": "push home_detail on the home stack"
+    },
+    {
+      "step": 2,
+      "tap": "home_detail_back",
+      "tapScreen": "home_detail",
+      "case": "same navigator",
+      "expect": "pop to home_list on the home stack"
+    },
+    {
+      "step": 3,
+      "tap": "home_open_paywall",
+      "tapScreen": "home_list",
+      "case": "child to parent",
+      "expect": "paywall on the root navigator"
+    },
+    {
+      "step": 4,
+      "tap": "paywall_close",
+      "tapScreen": "paywall",
+      "case": "same navigator",
+      "expect": "pop to tabs on the root navigator"
+    },
+    {
+      "step": 5,
+      "tap": "tab_bar_profile",
+      "tapScreen": "tabs",
+      "case": "tab tap after returning from a root-level screen",
+      "expect": "the profile tab (and its stack's first screen)"
+    },
+    {
+      "step": 6,
+      "tap": "profile_go_home",
+      "tapScreen": "profile_main",
+      "case": "tab switch from inside a tab",
+      "expect": "the home tab (and its stack's first screen)"
+    },
+    {
+      "step": 7,
+      "tap": "home_show_in_profile",
+      "tapScreen": "home_list",
+      "case": "sibling (tap in the home stack, change in the profile stack)",
+      "expect": "the profile tab, then profile_detail on the profile stack: the profile stack's changes must stay unlinked"
+    },
+    {
+      "step": 8,
+      "tap": "profile_detail_back",
+      "tapScreen": "profile_detail",
+      "case": "same navigator",
+      "expect": "pop to profile_main on the profile stack"
+    }
+  ],
+  "navigators": {
+    "android-views": {
+      "activity": {
+        "parent": null,
+        "routes": [
+          "com.tugboat.sample.NestedNavActivity"
+        ]
+      },
+      "root": {
+        "parent": "activity",
+        "routes": [
+          "tabs",
+          "paywall"
+        ]
+      },
+      "tabs": {
+        "parent": "root",
+        "routes": [
+          "tab_home",
+          "tab_profile"
+        ]
+      },
+      "home": {
+        "parent": "tabs",
+        "routes": [
+          "home_list",
+          "home_detail"
+        ]
+      },
+      "profile": {
+        "parent": "tabs",
+        "routes": [
+          "profile_main",
+          "profile_detail"
+        ]
+      }
+    },
+    "flutter": {
+      "root": {
+        "parent": null,
+        "routes": [
+          "tabs",
+          "paywall"
+        ]
+      },
+      "tabs": {
+        "parent": "root",
+        "routes": [
+          "tab_home",
+          "tab_profile"
+        ]
+      },
+      "home": {
+        "parent": "tabs",
+        "routes": [
+          "home_list",
+          "home_detail"
+        ]
+      },
+      "profile": {
+        "parent": "tabs",
+        "routes": [
+          "profile_main",
+          "profile_detail"
+        ]
+      }
+    },
+    "swiftui": {
+      "root": {
+        "parent": null,
+        "routes": [
+          "tabs",
+          "paywall"
+        ]
+      },
+      "home": {
+        "parent": "root",
+        "routes": [
+          "home_list",
+          "home_detail"
+        ]
+      },
+      "profile": {
+        "parent": "root",
+        "routes": [
+          "profile_main",
+          "profile_detail"
+        ]
+      }
+    }
+  },
+  "navigatorNotes": {
+    "swiftui": "A SwiftUI TabView is not a navigator: a tab switch sends no fact, and each tab's NavigationStack (.tugboatNavigator) is nested directly in the root, hosted by the `tabs` screen."
+  }
+}

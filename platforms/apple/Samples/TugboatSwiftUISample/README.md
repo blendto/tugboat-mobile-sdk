@@ -30,6 +30,13 @@ made by `Tugboat.instrumentedSession` with a route resolver that returns the
 URL's path. The collector does not serve that path, so the call records a
 404 with its text error body.
 
+`-TugboatNestedNav YES` (iOS 16+) shows `NestedNavScreens.swift` instead:
+a `TabView` of two `NavigationStack`s, each its own `.tugboatNavigator`,
+inside the root navigator's `tabs` screen, with a `paywall` full-screen
+cover. `NestedNavWalkUITests` drives it for the nested navigator walk
+(skipped unless `TEST_RUNNER_TUGBOAT_NESTED_NAV_WALK=1`); see
+[`tool/dev/nested-nav-walk`](../../../../tool/dev/nested-nav-walk/README.md).
+
 ## Collector
 
 The collector URL and key come from launch arguments, read through the
