@@ -49,7 +49,8 @@ struct RouteIdentity {
 
 RouteIdentity route_identity(const std::optional<FactRoute>& route);
 
-// `navigation {kind, navigatorId, parentNavigatorId?, route?, departing?}`.
+// `navigation {kind, navigatorId, parentNavigatorId?, hostRouteInstanceId?,
+// route?, departing?}`.
 // `route` is the destination: the pushed route, the replacement, or the
 // route a pop or removal reveals (absent when none is). `departing
 // {instanceId, name?, type?}` names the route leaving or covered; only its
@@ -58,6 +59,11 @@ struct NavigationFact {
   NavigationKind kind = NavigationKind::kPush;
   std::string navigator_id;
   OptString parent_navigator_id;
+  // The adapter instance id of the route on the parent navigator that hosts
+  // this navigator (a tab's stack is hosted by the tab route). Optional, and
+  // only with `parentNavigatorId`; it lets the engine find the deepest
+  // visible navigator a tap lands in (section 8.3).
+  OptString host_route_instance_id;
   std::optional<FactRoute> route;
   OptString departing_instance_id;
   // `pop` only: the routes between the target and `departing`, which leave

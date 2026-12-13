@@ -41,11 +41,31 @@ class NavigatorRegistry {
   // it is numbered first and then its parent, when the adapter names one
   // the engine has not seen. A parent learned later fills in a navigator
   // registered without one; a known parent never changes.
+  // [adapter_host_id], when given, is the adapter instance id of the route
+  // on the parent that hosts the navigator; the latest one given is kept.
   std::string navigator(const std::string& adapter_id,
-                        const OptString& adapter_parent_id);
+                        const OptString& adapter_parent_id,
+                        const OptString& adapter_host_id = std::nullopt);
   // The id of an already-seen adapter navigator; never numbers a new one.
   OptString peek_navigator(const std::string& adapter_id) const;
   OptString parent_of(const std::string& navigator_id) const;
+  // Whether [ancestor] is [navigator_id] or one of its ancestors.
+  bool is_self_or_ancestor(const std::string& ancestor,
+                           const std::string& navigator_id) const;
+
+  // Marks activity on [navigator_id] and its ancestors: a stack edit, or a
+  // seed for a navigator that already has a stack (it is shown again).
+  void touch(const std::string& navigator_id);
+
+  // The deepest visible navigator a tap now lands in (the claim navigator,
+  // docs/stateful-engine.md section 8.3), given the visible route's
+  // navigator. From the root above [visible], each step goes to the child
+  // whose host route is the current navigator's top and that has a stack,
+  // the most recently active one where several share that host. When the
+  // walk stops above [visible] because the next navigator toward it names
+  // no host, the walk starts again from [visible] (an adapter that sends no
+  // hosts keeps the visible navigator). Without [visible], nothing.
+  OptString claim_navigator(const OptString& visible) const;
 
   // Dart `idForRoute`: `route-N` for the adapter route instance.
   std::string route_instance(const std::string& adapter_instance_id);
@@ -90,9 +110,16 @@ class NavigatorRegistry {
   const RouteSurfaceRecord* page_on_stack(const std::string& navigator_id,
                                           bool skip_top) const;
   const RouteSurfaceRecord* host_page(const std::string& navigator_id) const;
+  std::string deepest_from(const std::string& navigator_id) const;
+  int64_t activity(const std::string& navigator_id) const;
 
   std::map<std::string, std::string> navigator_ids_;  // adapter id -> nav-N
   std::map<std::string, OptString> parents_;          // nav-N -> parent
+  // nav-N -> the adapter instance id of its host route; resolved when read,
+  // so naming a host never numbers a route.
+  std::map<std::string, std::string> hosts_;
+  std::map<std::string, int64_t> activity_;  // nav-N -> last touch
+  int64_t activity_seq_ = 0;
   std::map<std::string, std::vector<std::string>> stacks_;
   std::map<std::string, std::string> route_ids_;      // adapter id -> route-N
   std::map<std::string, RouteSurfaceRecord> records_;

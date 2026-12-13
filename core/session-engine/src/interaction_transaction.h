@@ -45,6 +45,10 @@ struct CaptureCoordinate {
 struct InteractionOrigin {
   std::string interaction_id;  // `event-<UUIDv4>`, minted at pointer-down
   RouteStamp route;
+  // The deepest visible navigator at pointer-down (`NavigatorRegistry::
+  // claim_navigator`). Only claims read it: `route` stays the visible route,
+  // the tap's capture context.
+  OptString claim_navigator_id;
   CaptureCoordinate coordinate;
   OptString before_frame;
   int64_t at_ms = 0;

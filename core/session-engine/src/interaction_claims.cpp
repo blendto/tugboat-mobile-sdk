@@ -57,8 +57,13 @@ InteractionClaim claim_interaction_cause(EngineState* state, const At& at,
     return claim;
   }
   Transaction& tx = *eligible.front();
-  const OptString& origin_navigator = tx.origin.route.navigator_id;
-  if (navigator_id && origin_navigator && *origin_navigator != *navigator_id) {
+  // The navigator that changed must be the tap's claim navigator or one of
+  // its ancestors: a tap inside a tab's stack causes a push on the root
+  // stack, never a change in a child or a sibling of where it landed.
+  const OptString& claim_navigator = tx.origin.claim_navigator_id;
+  if (navigator_id && claim_navigator &&
+      !state->navigation.registry.is_self_or_ancestor(*navigator_id,
+                                                      *claim_navigator)) {
     claim.outcome = ClaimOutcome::kNavigatorMismatch;
     return claim;
   }
