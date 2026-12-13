@@ -4,7 +4,7 @@
   "name": "navigation-nested-navigator",
   "description": "A nested navigator (the adapter names its parent) gets its own nav-N, stack, and route-capture work; route_change carries parentNavigatorId. A navigator first named as a parent is numbered right after its child, as Dart's idForNavigator does. Work on one navigator does not supersede another's: both route changes are recorded, each with its own barrier and epoch.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -280,6 +280,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -399,6 +400,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-1",
@@ -429,7 +431,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-b6f7f424-2115-462f-b2a2-0b8508224f45",
         "captureSessionId": "session-b6f7f424-2115-462f-b2a2-0b8508224f45",
@@ -507,6 +509,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -544,6 +547,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 2,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-1",

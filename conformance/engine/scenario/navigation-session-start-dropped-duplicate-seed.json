@@ -3,7 +3,7 @@
   "kind": "engine.scenario",
   "name": "navigation-session-start-dropped-duplicate-seed",
   "description": "A second session_start with the same navigator in one session is accepted and dropped with no record.",
-  "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8},
+  "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8},
   "runners": ["cpp"],
   "input": {
     "configure": {
@@ -27,7 +27,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {"id": "session-cfbe0453-a4d0-45eb-9803-c3cd0a6b8c3c", "captureSessionId": "session-cfbe0453-a4d0-45eb-9803-c3cd0a6b8c3c", "startedAt": "2026-06-19T00:00:00.000Z", "platform": "android", "viewport": {"x": 0.0, "y": 0.0, "width": 412.0, "height": 915.0}, "truncated": false, "appInfo": {"name": "Example App", "version": "2.4.0", "buildNumber": "240", "installationId": "inst-0001", "appId": "com.example.app", "packageName": "com.example.app"}},
       "frames": [],
       "events": [

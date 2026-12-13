@@ -4,7 +4,7 @@
   "name": "empty-value",
   "description": "An empty value still contributes 'key=' and hashes normally.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

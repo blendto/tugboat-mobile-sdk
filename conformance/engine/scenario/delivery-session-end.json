@@ -4,7 +4,7 @@
   "name": "delivery-session-end",
   "description": "session.end first posts a debounced identity change, then drains pending events, then posts session_end with the collector session id; once everything is accepted the periodic timer stops.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -354,7 +354,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-18ae5b33-79e4-40f2-a058-89a48e311b08",
         "captureSessionId": "session-18ae5b33-79e4-40f2-a058-89a48e311b08",

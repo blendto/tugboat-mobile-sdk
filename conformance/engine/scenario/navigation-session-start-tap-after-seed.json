@@ -3,7 +3,7 @@
   "kind": "engine.scenario",
   "name": "navigation-session-start-tap-after-seed",
   "description": "session_start re-stamps the initial capture; after the initial frame lands, a tap gets beforeFrame (the initial frame) and position on the seeded route. A later push claiming the tap is navigation-session-start-tap-claims-push.",
-  "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8},
+  "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8},
   "runners": ["cpp"],
   "input": {
     "configure": {
@@ -36,7 +36,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {"id": "session-644665a9-2ba3-4978-a91d-4190a3226692", "captureSessionId": "session-644665a9-2ba3-4978-a91d-4190a3226692", "startedAt": "2026-06-19T00:00:00.000Z", "platform": "android", "viewport": {"x": 0.0, "y": 0.0, "width": 412.0, "height": 915.0}, "truncated": false, "appInfo": {"name": "Example App", "version": "2.4.0", "buildNumber": "240", "installationId": "inst-0001", "appId": "com.example.app", "packageName": "com.example.app"}},
       "frames": [
         {"id": "frame-1", "atMs": 60, "width": 1080, "height": 2400, "contentHash": "hash-initial", "masked": true, "trigger": "initial", "byteLength": 48000, "captureMicros": 12000, "captureSessionId": "session-644665a9-2ba3-4978-a91d-4190a3226692"},

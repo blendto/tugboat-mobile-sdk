@@ -4,7 +4,7 @@
   "name": "event-record-fact-time",
   "description": "atMonoUs, when given, is the fact time and sets atMs (a network_call keeps the time it is stamped with); otherwise at.monoUs does. Append order is record order, not atMs order.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -149,7 +149,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-c4360269-3163-4dae-94a8-55047de76e4f",
         "captureSessionId": "session-c4360269-3163-4dae-94a8-55047de76e4f",

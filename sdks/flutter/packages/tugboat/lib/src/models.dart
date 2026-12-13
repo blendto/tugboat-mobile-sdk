@@ -11,7 +11,7 @@ import 'screenshot_capture_backend.dart';
 ///
 /// Schema 10 removes serialized state identity, removes `state_change`, and
 /// adds the `interaction` frame trigger.
-const int tugboatSessionSchemaVersion = 10;
+const int tugboatSessionSchemaVersion = 11;
 
 /// Event selection channel for enrichment / insight / replay consumers.
 enum TugboatEventStream {

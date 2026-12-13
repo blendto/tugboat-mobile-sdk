@@ -4,7 +4,7 @@
   "name": "navigation-remove-bottom-then-push",
   "description": "Removing the bottom route A while C is visible is invisible but still leaves the stack: after a push of D the route_change carries routeStack [B,C,D] and stackRevision 3.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -352,6 +352,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 4,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-1",
@@ -396,7 +397,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-50acf443-cd0d-443c-8458-3da68128c408",
         "captureSessionId": "session-50acf443-cd0d-443c-8458-3da68128c408",
@@ -511,6 +512,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 4,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-1",

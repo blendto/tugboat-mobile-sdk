@@ -4,7 +4,7 @@
   "name": "event-record-enrichment",
   "description": "event.record mints the id, computes atMs, and enriches like _addEvent: the current locale is stamped, and the capture session, activation, and exploration ids are stamped with attachActionContext true or false. stream, data, and targetAnchor pass through; empty data is omitted. scene_inventory is engine-owned and cannot be forged through event.record.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -260,7 +260,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-876cbd6c-fea6-424d-9853-3d4183ad68ce",
         "captureSessionId": "session-876cbd6c-fea6-424d-9853-3d4183ad68ce",

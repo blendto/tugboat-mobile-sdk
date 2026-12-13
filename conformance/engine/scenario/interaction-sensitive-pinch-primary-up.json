@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pinch-primary-up",
   "description": "BLE-688. A mark on the up of the primary finger, after the pinch has classified and while another finger is still down, makes the whole gesture sensitive. The zoom keeps its gesture and pointerCount and drops position, endPosition, delta and scale.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -442,7 +442,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",

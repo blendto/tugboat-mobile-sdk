@@ -4,7 +4,7 @@
   "name": "scene-inventory-native-limits",
   "description": "Native scene.inventory limits (C20) with maxSceneInventoryElements 2 standing in for the default 500: totalElements reports adapter-side truncation, the capture_diagnostic is recorded only for a new dedupe key, scrollKey dedupe, an empty canonicalPath, the bounds epsilon, and string, alias, and action bounds.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": ["cpp"],
@@ -776,7 +776,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-5de6f279-df40-430a-86d2-3543138278b7",
         "captureSessionId": "session-5de6f279-df40-430a-86d2-3543138278b7",

@@ -64,6 +64,8 @@ void main() {
     expect(sessionStartRoutes, hasLength(1));
     expect(sessionStartRoutes.single.data['route'], '/home');
     expect(sessionStartRoutes.single.data.containsKey('fromRoute'), isFalse);
+    // A seed runs no claim, so it has no causeOutcome.
+    expect(sessionStartRoutes.single.data.containsKey('causeOutcome'), isFalse);
 
     expect(controller.session!.frames, isNotEmpty);
     final initialFrame = controller.session!.frames.first;
@@ -90,6 +92,7 @@ void main() {
         .last;
     expect(pushChange.data['fromRoute'], '/home');
     expect(pushChange.data['route'], '/next');
+    expect(pushChange.data['causeOutcome'], isA<String>());
   });
 
   testWidgets('session replacement re-seeds the visible route', (tester) async {

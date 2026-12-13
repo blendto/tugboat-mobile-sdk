@@ -4,7 +4,7 @@
   "name": "fail-with-error-status-keeps-body",
   "description": "The body rule depends on statusCode only: a failure with status 503 keeps its body.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

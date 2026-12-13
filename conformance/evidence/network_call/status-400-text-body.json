@@ -4,7 +4,7 @@
   "name": "status-400-text-body",
   "description": "Status 400 keeps a text body (format text, representation native).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

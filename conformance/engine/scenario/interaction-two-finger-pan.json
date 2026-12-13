@@ -4,7 +4,7 @@
   "name": "interaction-two-finger-pan",
   "description": "Two pointers that travel together past panSlop (36) without their span changing by scaleSlop (18) are a pan. The secondary pointer is absorbed into the primary's transaction (no event of its own). The pan completes when the last contact lifts; after the primary lifts, the end position continues by active-centroid travel.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -450,7 +450,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d55bee58-74a7-4418-a265-bcf11fa96df4",
         "captureSessionId": "session-d55bee58-74a7-4418-a265-bcf11fa96df4",

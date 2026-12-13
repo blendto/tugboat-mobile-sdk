@@ -4,7 +4,7 @@
   "name": "scroll-end-before-pointer-up",
   "description": "Scroll end can arrive before the pointer-up. The scroll-end capture is requested at once; the scroll publishes when both the pointer-up and the capture have arrived. The after-frame is temporal: a capture that completes after release is attached, one that completed before the pointer lifted is not (and no later frame exists).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -719,7 +719,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-da6a41d0-c837-4de2-80c6-0149f5ad2e2a",
         "captureSessionId": "session-da6a41d0-c837-4de2-80c6-0149f5ad2e2a",

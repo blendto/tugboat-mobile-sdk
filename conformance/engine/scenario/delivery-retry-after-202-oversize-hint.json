@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-202-oversize-hint",
   "description": "202 with a 200-byte Retry-After hint is accepted; the hint is ignored. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -299,7 +299,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-876b9229-74aa-4bf3-942d-c076680f4dfd",
         "captureSessionId": "session-876b9229-74aa-4bf3-942d-c076680f4dfd",

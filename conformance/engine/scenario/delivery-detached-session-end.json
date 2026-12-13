@@ -4,7 +4,7 @@
   "name": "delivery-detached-session-end",
   "description": "app.lifecycle detached ends the session with only a monotonic time stamp. The collector session_end then has no wall time of its own, so its triggeredAt is the session start wall time plus atMs (2.5 s after start), as for events, never the epoch.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -266,7 +266,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-2d7a221c-a34c-496a-923a-3409592a8a51",
         "captureSessionId": "session-2d7a221c-a34c-496a-923a-3409592a8a51",

@@ -4,7 +4,7 @@
   "name": "three_elements_in_order",
   "description": "inventoryHash keeps fingerprints that already arrive in UTF-16 order in that order: the sort is a strict ordering, not a swap of any two different fingerprints.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

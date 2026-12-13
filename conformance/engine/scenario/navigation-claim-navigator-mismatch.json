@@ -4,7 +4,7 @@
   "name": "navigation-claim-navigator-mismatch",
   "description": "A transaction that began on another navigator is not claimed: the pointer went down on the root navigator's route, and a nested navigator navigates. route_change has no cause.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -229,6 +229,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -449,6 +450,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "navigator_mismatch",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-1",
@@ -539,7 +541,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-4eb33e78-8105-4ed8-95c3-c4b2ef325307",
         "captureSessionId": "session-4eb33e78-8105-4ed8-95c3-c4b2ef325307",
@@ -616,6 +618,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -654,6 +657,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 2,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "navigator_mismatch",
             "routeStack": [
               {
                 "routeInstanceId": "route-1",

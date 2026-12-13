@@ -4,7 +4,7 @@
   "name": "session-start-end",
   "description": "A session starts and ends. session_start and session_end are enriched with the capture session id, activation and exploration ids, and the active locale; the session id and startedAt both come from session.start at.wallUs. atMs is the monotonic elapsed time floored to milliseconds (1234.999 ms -> 1234). The snapshot is schema 10 with appInfo from engine.configure host.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -122,7 +122,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f66cdcdc-0a05-4a6f-bb19-f2e14db03ba2",
         "captureSessionId": "session-f66cdcdc-0a05-4a6f-bb19-f2e14db03ba2",

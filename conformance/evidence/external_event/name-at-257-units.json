@@ -4,7 +4,7 @@
   "name": "name-at-257-units",
   "description": "A name of 257 units is cut to its first 256 (after trimming).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

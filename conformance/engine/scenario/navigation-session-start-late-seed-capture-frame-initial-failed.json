@@ -4,7 +4,7 @@
   "name": "navigation-session-start-late-seed-capture-frame-initial-failed",
   "description": "The initial capture failed, so the session has no frame yet; a session_start seed with captureFrame still takes a route frame of the seeded screen (without it the launch screen would have none).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -236,7 +236,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc",
         "captureSessionId": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc",

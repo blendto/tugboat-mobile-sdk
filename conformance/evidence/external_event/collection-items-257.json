@@ -4,7 +4,7 @@
   "name": "collection-items-257",
   "description": "The 257th item ends the list: droppedCount 1, truncated. A host may stop sending after the 257th item.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

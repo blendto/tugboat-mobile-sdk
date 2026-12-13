@@ -25,7 +25,7 @@ required** — either alone gives incomplete capture.
 session; hosts three sub-systems: viewport semantic session, masked screenshot
 capturer, structural anchor resolver.
 
-**Session JSON schema 10** — the current wire schema version of the emitted
+**Session JSON schema 11** — the current wire schema version of the emitted
 session evidence (see `docs/README.md` "Current compatibility").
 
 **Sink hub** — the failure-isolated dispatch point for evidence; consumers are

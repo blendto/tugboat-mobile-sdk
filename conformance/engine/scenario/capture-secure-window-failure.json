@@ -4,7 +4,7 @@
   "name": "capture-secure-window-failure",
   "description": "capture.result.failure secureWindow: a native host never copies a window flagged secure (Android FLAG_SECURE). It resolves like the other non-retryable failures (readbackFailed, maskFailed, encodingFailed) as capture_processing_failed, and its capture_diagnostic carries failure secure_window and is recorded even without the captureDiagnostics capability (for the first secure window of each route instance; capture-secure-window-throttle covers repeats), so a secure screen can be told from a broken capture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -354,6 +354,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -384,7 +385,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-672f7624-2f13-46ba-af31-eda42404b12f",
         "captureSessionId": "session-672f7624-2f13-46ba-af31-eda42404b12f",
@@ -497,6 +498,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

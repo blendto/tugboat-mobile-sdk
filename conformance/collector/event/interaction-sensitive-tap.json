@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-tap",
   "description": "BLE-688. A tap inside a sensitive region: redaction \"sensitive\" and routeKey travel with the gesture; the record has no targetFingerprint, targetAnchor or position. pressDurationMs, the tap's timing, stays in the payload.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

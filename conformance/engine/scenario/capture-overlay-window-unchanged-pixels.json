@@ -4,7 +4,7 @@
   "name": "capture-overlay-window-unchanged-pixels",
   "description": "A dialog opens over an unchanged activity (change C21). The initial frame is accepted with reasons []. The next reusable capture has the same dHash and contentHash; the host folds the overlay into its structure signature and reports overlayWindow. The structure differs, so it does not coalesce, and its mask coverage differs from the retained frame with that content, so it is not exact-content reused either: it is accepted as a new frame and records capture_masking with overlayWindow. When the dialog is dismissed over the same screen, the next reusable capture (reasons [], the structure without the overlay token) is exact-content reused from the frame from before the overlay, though the overlay frame has the same content and is newer, so dismissing the dialog adds no frame.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -487,7 +487,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-29590052-e1de-45dd-85bb-a4f022e03684",
         "captureSessionId": "session-29590052-e1de-45dd-85bb-a4f022e03684",

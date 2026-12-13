@@ -4,7 +4,7 @@
   "name": "capture-mask-coverage-not-accepted",
   "description": "Only a frame the engine accepts records capture_masking. Answers that carry maskCoverage but are coalesced (the offered dHash baseline matched under the same structure), exact-content reused (a compatible retained frame has the same content hash and, change C21, the same mask coverage), or stale (a navigation superseded the capture in flight) release their frame and record no capture_masking diagnostic; with the captureDiagnostics capability each resolution's own capture_diagnostic names its outcome (perceptual_hash_coalesced, exact_content_reused, superseded_route_epoch). The route capture after the navigation is accepted and records one.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -741,6 +741,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -786,7 +787,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-2172102d-b2f6-43e2-8904-d2372ec0e397",
         "captureSessionId": "session-2172102d-b2f6-43e2-8904-d2372ec0e397",
@@ -1028,6 +1029,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

@@ -4,7 +4,7 @@
   "name": "frames-evict-by-bytes",
   "description": "maxPendingFrameBytes bounds the encoded bytes of the frames waiting for upload as maxPendingFrames bounds their count: over either bound the oldest unreferenced frame is evicted.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

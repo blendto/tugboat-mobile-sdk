@@ -4,7 +4,7 @@
   "name": "events-evicted-when-pending-and-retry-bounds-are-full",
   "description": "Retry batches beyond maxPendingBatches and pending events beyond maxPendingEvents evict the oldest, and every evicted event counts as dropped in health.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

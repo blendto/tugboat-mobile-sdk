@@ -329,7 +329,7 @@ class _PendingPop {
   _PendingPop(this.owner, this.departing, this.destination, this.cause);
 
   final TugboatNavigatorObserver owner;
-  final ({InteractionTransaction? tx})? cause;
+  final RouteCauseClaim? cause;
 
   final Route<dynamic> departing;
   final List<Route<dynamic>> skipped = <Route<dynamic>>[];
@@ -426,7 +426,7 @@ class TugboatNavigatorObserver extends NavigatorObserver
     Route<dynamic>? destination, {
     Route<dynamic>? departing,
     List<Route<dynamic>> skipped = const [],
-    ({InteractionTransaction? tx})? preClaimedCause,
+    RouteCauseClaim? preClaimedCause,
   }) {
     if (TugboatReplay.disabled) return;
     if (type != 'route_pop') _flushPendingPop();

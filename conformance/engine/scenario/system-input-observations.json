@@ -4,7 +4,7 @@
   "name": "system-input-observations",
   "description": "systemInput accepts only the closed allowlist (back, volume_up, volume_down, volume_mute, power, media_play_pause); anything else is invalid_message. Each input records system_input (evidence) once its manual capture resolves. When that capture fails, the latest frame is attached only if it completed at or after the input. Two inputs waiting at once publish in the order their captures resolve.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -364,7 +364,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-111bed91-7537-45d6-b9f2-07df630ad9c8",
         "captureSessionId": "session-111bed91-7537-45d6-b9f2-07df630ad9c8",

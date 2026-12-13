@@ -4,7 +4,7 @@
   "name": "scene-inventory-gate-off",
   "description": "Without capabilities.nativeSceneInventory, scene.inventory is accepted and dropped.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": ["cpp"],
@@ -127,7 +127,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-621a63fb-afb4-403d-a246-be85c389cdf6",
         "captureSessionId": "session-621a63fb-afb4-403d-a246-be85c389cdf6",

@@ -4,7 +4,7 @@
   "name": "capture-pressure-drop",
   "description": "With captureScrollScreenshots, a scroll update past scrollCaptureIntervalMs asks for a low-priority scroll capture (dropWhenBusy): while a capture is in flight or queued it resolves at once as capture_pressure_drop (cancellation capture_pressure), charged to the screenshot budget. When the scheduler is idle it queues with the settle delay, and the scroll's own interaction capture waits behind it (one capture at a time, FIFO).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -516,7 +516,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-65e3b7c0-ae0b-4751-b1f0-87f86aec6502",
         "captureSessionId": "session-65e3b7c0-ae0b-4751-b1f0-87f86aec6502",

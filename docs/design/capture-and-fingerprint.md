@@ -169,7 +169,7 @@ Deliberate differences:
   and Compose navigation transitions, React Native Reanimated) are not seen:
   they run the engine's due time only.
 
-Identity fields (session schema **v10** only):
+Identity fields (session schema **v10** and later):
 
 - `activationRequestId` — host request correlation
 - `captureSessionId` — SDK-emitted session (`session.id`)
@@ -259,6 +259,17 @@ after-frame is a temporal observation captured after the interaction. A route
 frame can satisfy this reference even when the route is not causally attributed
 to the interaction. Causal route ownership remains on `route_change`. A capture
 that is unavailable, cancelled, or timed out remains absent.
+
+Every live navigation (`route_push`, `route_pop`, `route_replace`, or a visible
+`route_remove`) tries to claim one tap as its cause, and its `route_change`
+publishes the claim's outcome as `causeOutcome` (session schema 11, BLE-927):
+`claimed`, `competing` (more than one tap eligible), `navigator_mismatch` (the
+one eligible tap began on another navigator), `window_expired` (no tap
+eligible, but a released tap's claim deadline passed no more than one claim
+window before the navigation) or `none`. A `session_start` route_change runs
+no claim and has no `causeOutcome`. The rules are in the engine contract
+(`core/session-engine/docs/stateful-engine.md`, section 8.1); Flutter and the
+engine publish the same values.
 
 Frame requests are serialized and use fresh-paint/readback checks before
 publishing. Non-interaction requests can coalesce and reuse exact-content or

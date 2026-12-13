@@ -4,7 +4,7 @@
   "name": "scroll-pointer-up-before-scroll-end",
   "description": "A swipe that started a scroll completes as a scroll. When the pointer-up arrives first, the interaction waits for the scroll end: the scroll end takes the one interaction capture (no swipe capture is made) and the scroll publishes with the start and end offsets, the scrollable's anchor and fingerprint, and the capture as afterFrame.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -475,7 +475,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f33ed7b7-871b-4a3e-83b5-31da5b44ed1f",
         "captureSessionId": "session-f33ed7b7-871b-4a3e-83b5-31da5b44ed1f",

@@ -4,7 +4,7 @@
   "name": "capture-initial-and-lifecycle",
   "description": "session.start asks for an initial capture (forced, fresh paint) after session_start; resumed asks for a forced lifecycle capture before app_foregrounded is recorded, also when the state is a duplicate. Going to the background cancels every request (lifecycle_deactivate) and, change C16, stops waiting for the capture in flight (Dart awaits it): its late answer is released like any unknown id, and the next request is issued without waiting for it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -410,7 +410,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f3c5a810-02a8-4c0c-aef8-558b03c538a9",
         "captureSessionId": "session-f3c5a810-02a8-4c0c-aef8-558b03c538a9",

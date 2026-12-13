@@ -4,7 +4,7 @@
   "name": "navigation-session-start-stack",
   "description": "session_start replays a two-route stack without route capture or navigation timers, then records one route_change with navigation session_start, result unknown, fromRouteInstanceId for the route below the top, and visualObservationGeneration 2.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -169,7 +169,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-50acf443-cd0d-443c-8458-3da68128c408",
         "captureSessionId": "session-50acf443-cd0d-443c-8458-3da68128c408",

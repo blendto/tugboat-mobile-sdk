@@ -4,7 +4,7 @@
   "name": "lone-surrogate-values",
   "description": "Lone surrogates in values and keys are kept and written as escapes.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

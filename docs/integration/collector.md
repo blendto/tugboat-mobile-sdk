@@ -291,6 +291,13 @@ route's runtime type. Exploration taps (scene inventory emission on) also carry
 resolved) and `surface` (`kind`, optional `widgetClass`). These three are
 exploration-only.
 
+A `route_change` record of a live navigation carries `causeOutcome`, the
+outcome of the claim that looked for its cause: `claimed` (with
+`causeEventId`), `competing`, `navigator_mismatch`, `window_expired` or
+`none`. A `session_start` record has none. Session schema 11: Flutter `tugboat`
+0.13.5 and the session engine 0.1.2 (every SDK that compiles it in) send it;
+older SDKs never do.
+
 The collector must accept all SDK schema-v2 gesture names: `tap`, `swipe`,
 `scroll`, `pan`, `zoom_in`, `zoom_out`, and `cancelled`. The mapper preserves
 these names. It does not rename zoom to swipe or scroll.

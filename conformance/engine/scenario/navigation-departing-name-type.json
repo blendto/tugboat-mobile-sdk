@@ -4,7 +4,7 @@
   "name": "navigation-departing-name-type",
   "description": "departing carries the adapter's {instanceId, name?, type?} (as the Android and SwiftUI adapters send it). Only the id is read, to find the stack entry; name and type are validated (strings) but not used: route_change's from* fields come from the visible route, as in Dart, so the session's first navigation has none even though its departing route is named.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -234,6 +234,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -427,7 +428,8 @@
                   "stackRevision": 0,
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
-                  "navigationOrigin": "automatic_or_unknown"
+                  "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none"
                 }
               },
               "userId": null
@@ -449,7 +451,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e93fe839-c76a-4fc6-b886-f065aeb8b3c2",
         "captureSessionId": "session-e93fe839-c76a-4fc6-b886-f065aeb8b3c2",
@@ -526,6 +528,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -562,7 +565,8 @@
             "stackRevision": 0,
             "overlayKind": "page",
             "visualObservationGeneration": 2,
-            "navigationOrigin": "automatic_or_unknown"
+            "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none"
           }
         }
       ]

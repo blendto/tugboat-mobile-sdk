@@ -4,7 +4,7 @@
   "name": "delivery-retry-eviction",
   "description": "The retry queue holds at most maxPendingBatches batches; a new retry evicts the oldest batch (silently while reportEventLaneGaps is off). Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a step may answer a batch of reports; the step notes name the request each step answers or sends, and the scenario ends with no request in flight.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -624,7 +624,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-7387aee9-731e-4ed1-ac1e-9893e08e02c8",
         "captureSessionId": "session-7387aee9-731e-4ed1-ac1e-9893e08e02c8",

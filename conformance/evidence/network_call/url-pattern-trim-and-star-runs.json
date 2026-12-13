@@ -4,7 +4,7 @@
   "name": "url-pattern-trim-and-star-runs",
   "description": "Surrounding whitespace is trimmed and runs of stars collapse to one. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

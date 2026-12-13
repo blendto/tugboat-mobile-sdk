@@ -4,7 +4,7 @@
   "name": "scene-inventory-trigger-tap-capture",
   "description": "With nativeSceneInventory the capture.request of a tap's settle carries inventoryTrigger tap, so the adapter labels the inventory of that frame.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -336,7 +336,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0b2acd16-da7d-4c54-9a50-3d4eefc360c4",
         "captureSessionId": "session-0b2acd16-da7d-4c54-9a50-3d4eefc360c4",

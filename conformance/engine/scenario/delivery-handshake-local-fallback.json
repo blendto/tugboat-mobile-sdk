@@ -4,7 +4,7 @@
   "name": "delivery-handshake-local-fallback",
   "description": "An accepted session_start whose body is empty, not JSON, not an object, or carries a missing, empty, or non-string sessionId falls back to the local session id (Dart _applyLifecycleResponse).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -1657,7 +1657,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e3f6ce97-55dc-4b03-8fff-c7ab3e3debb1",
         "captureSessionId": "session-e3f6ce97-55dc-4b03-8fff-c7ab3e3debb1",

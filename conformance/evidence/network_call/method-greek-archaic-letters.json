@@ -4,7 +4,7 @@
   "name": "method-greek-archaic-letters",
   "description": "Greek letters outside the basic block (archaic koppa, heta, lunate sigma) are upper-cased like Dart.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

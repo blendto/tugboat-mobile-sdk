@@ -53,6 +53,9 @@ struct VisibleRouteChange {
   int64_t transition_ms = 0;
   int64_t visual_generation = 0;
   std::optional<RouteCause> cause;
+  // The outcome of the claim a live navigation ran (`causeOutcome`); none
+  // for a session_start seed, which runs no claim.
+  std::optional<ClaimOutcome> cause_outcome;
   std::optional<RoutePresentation> presentation;
   std::vector<RouteSurfaceRecord> route_stack;
   bool route_stack_truncated = false;

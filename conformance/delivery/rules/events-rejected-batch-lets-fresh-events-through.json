@@ -4,7 +4,7 @@
   "name": "events-rejected-batch-lets-fresh-events-through",
   "description": "A retry head that got a status back (here 503) does not park fresh events: the endpoint answers, so fresh events still go out behind it. The pass drains the events queued when it reached them, those that arrived during it included, in batches of batchSize.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

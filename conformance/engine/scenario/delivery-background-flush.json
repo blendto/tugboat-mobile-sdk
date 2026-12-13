@@ -4,7 +4,7 @@
   "name": "delivery-background-flush",
   "description": "paused or hidden arms a background flush backgroundFlushDelayMs (500 ms) later; resumed cancels it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -470,7 +470,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-a4a16e20-01a4-47be-b455-c432f906c4b6",
         "captureSessionId": "session-a4a16e20-01a4-47be-b455-c432f906c4b6",

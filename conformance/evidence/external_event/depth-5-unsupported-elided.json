@@ -4,7 +4,7 @@
   "name": "depth-5-unsupported-elided",
   "description": "A host sends any value at depth 5 as unsupported: the result equals sending it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

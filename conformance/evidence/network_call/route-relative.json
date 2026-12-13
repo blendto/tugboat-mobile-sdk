@@ -4,7 +4,7 @@
   "name": "route-relative",
   "description": "A route with not an absolute path records nothing.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

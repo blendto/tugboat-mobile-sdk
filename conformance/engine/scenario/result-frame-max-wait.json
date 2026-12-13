@@ -4,7 +4,7 @@
   "name": "result-frame-max-wait",
   "description": "BLE-782: a caused call that finishes more than resultMaxWaitMs (here 2000) after the release is not held: it is recorded at once with relatedEventId and no afterFrame, and no result capture is asked for.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -387,7 +387,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-644665a9-2ba3-4978-a91d-4190a3226692",
         "captureSessionId": "session-644665a9-2ba3-4978-a91d-4190a3226692",

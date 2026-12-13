@@ -4,7 +4,7 @@
   "name": "delivery-frame-upload",
   "description": "Every frame the engine accepts (capture.result) is queued for /v1/frames and triggers a pass. Frames go out before events, sorted by frameNo, as one multipart request: ordered fields sessionId, frameNos (comma-joined), and frameMetadata (TugboatFrame.toJson in file order), and one <frameNo>.jpg file per frame, named by its handle.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "dartParity": "delivery",
@@ -833,7 +833,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e58d2a43-892b-4e47-ac7c-4fd519d4b3b3",
         "captureSessionId": "session-e58d2a43-892b-4e47-ac7c-4fd519d4b3b3",

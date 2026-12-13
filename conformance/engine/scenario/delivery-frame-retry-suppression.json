@@ -4,7 +4,7 @@
   "name": "delivery-frame-retry-suppression",
   "description": "A frame upload that gets a retry outcome requeues its frames and reports failed (latched); while frames need retry, an accepted frame does not trigger a pass. The next flush that uploads every frame without a drop reports recovered. Change C6: the gap diagnostics are event records (Dart enqueues them for the collector only).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -703,7 +703,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d47862cf-ac11-4840-9178-eef5b322963d",
         "captureSessionId": "session-d47862cf-ac11-4840-9178-eef5b322963d",

@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-http-date",
   "description": "IMF-fixdate Retry-After is parsed relative to at.wallUs. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -297,7 +297,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-89e06dbc-3fd9-4cc4-af5a-2efbf9f9ca78",
         "captureSessionId": "session-89e06dbc-3fd9-4cc4-af5a-2efbf9f9ca78",

@@ -4,7 +4,7 @@
   "name": "network-call-invalid-values",
   "description": "Edge: values outside the closed vocabulary are dropped field by field: unknown outcome, statusCode without outcome response, non-int durationMs, attemptCount 0, non-string method, and the error body (not an API error).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

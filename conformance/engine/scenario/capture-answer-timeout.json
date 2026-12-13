@@ -4,7 +4,7 @@
   "name": "capture-answer-timeout",
   "description": "Change C18: a capture the host never answers resolves capture.answerTimeoutMs (here 2000) after it was requested (timer capture.answer.<requestId>) as paint_readiness_timeout with failure answer_timeout, and records a capture_diagnostic even without the captureDiagnostics capability, so hosts can count it. The queue then runs on. Here the host drops the route capture a navigation in the background asked for; the lifecycle capture of the resume waits behind it and is issued at the deadline. A late answer to the timed-out id is ignored and its frame released; later captures work normally. Dart has no answer deadline.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -291,6 +291,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -612,7 +613,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-92cd943a-8ad8-4ba4-8452-de8ac63a8a9a",
         "captureSessionId": "session-92cd943a-8ad8-4ba4-8452-de8ac63a8a9a",
@@ -731,6 +732,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

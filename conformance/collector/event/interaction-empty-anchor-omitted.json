@@ -4,7 +4,7 @@
   "name": "interaction-empty-anchor-omitted",
   "description": "Edge: an anchor whose fingerprint, canonicalPath, fingerprintConfidence and tagFingerprint are empty strings and with no other field reduces to nothing, so targetAnchor is omitted.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

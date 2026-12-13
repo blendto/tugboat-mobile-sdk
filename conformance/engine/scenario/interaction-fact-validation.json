@@ -4,7 +4,7 @@
   "name": "interaction-fact-validation",
   "description": "Interaction facts are validated strictly: tap evidence only on down or up, closed device, phase, failure-reason, axis, and focus-kind vocabularies, an integer pointerId, an inventory with its dedupe key, pan/zoom deltas only on update (and all of them there), anchor only on scroll start, offset and axis required except on overscroll (which carries only the id), a non-empty scrollableId, and a required at.monoUs. A batch with one invalid fact applies nothing.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -463,7 +463,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-9b4b6625-d37c-4cbc-9d5d-968282506aad",
         "captureSessionId": "session-9b4b6625-d37c-4cbc-9d5d-968282506aad",

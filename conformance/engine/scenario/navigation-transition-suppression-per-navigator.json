@@ -4,7 +4,7 @@
   "name": "navigation-transition-suppression-per-navigator",
   "description": "Change C11: transition suppression is per navigator. A capture is suppressed (cancelled, route_transition) while the navigator of its context, the visible navigator, is in a transition, until that navigator's route deadline. Another navigator's navigation or deadline does not end it. Here the root navigator pushes /a with a 300 ms transition; a nested navigator then pops to no route, which keeps /a visible. Dart's one _skipCapture flag would be cleared by that zero-transition pop and the swipe captured in the middle of /a's transition; the engine suppresses it. The nested pop's own route capture is made in /a's context too and is suppressed, so its route_change records the failure; the swipe walks to that barrier, which has no frame. /a's capture is made at its deadline.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -335,7 +335,8 @@
                   "stackRevision": 0,
                   "overlayKind": "unknown",
                   "visualObservationGeneration": 2,
-                  "navigationOrigin": "automatic_or_unknown"
+                  "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none"
                 }
               },
               "userId": null
@@ -494,6 +495,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -524,7 +526,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fc2ec5e-eeea-41f7-8286-d7791b1501d3",
         "captureSessionId": "session-0fc2ec5e-eeea-41f7-8286-d7791b1501d3",
@@ -655,7 +657,8 @@
             "stackRevision": 0,
             "overlayKind": "unknown",
             "visualObservationGeneration": 2,
-            "navigationOrigin": "automatic_or_unknown"
+            "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none"
           }
         },
         {
@@ -712,6 +715,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

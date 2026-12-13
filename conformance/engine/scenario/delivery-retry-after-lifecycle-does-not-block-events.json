@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-lifecycle-does-not-block-events",
   "description": "A lifecycle post (user_changed) answered 429 with Retry-After 60 waits 60 s on the lifecycle lane only: events and a tap's frame still go out while it waits, a flush just before the deadline sends no /v1/sessions, and the lane timer sends user_changed. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a step may answer a batch of reports; the step notes name the request each step answers or sends, and the scenario ends with no request in flight.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -836,7 +836,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-48c2aa71-99f9-46ce-8467-f8338dbf5fc7",
         "captureSessionId": "session-48c2aa71-99f9-46ce-8467-f8338dbf5fc7",

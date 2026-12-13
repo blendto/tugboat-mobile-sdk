@@ -4,7 +4,7 @@
   "name": "string-1024-and-1025",
   "description": "A string of 1024 UTF-16 units is kept; 1025 is dropped (droppedCount, truncated). An emoji counts 2 units.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

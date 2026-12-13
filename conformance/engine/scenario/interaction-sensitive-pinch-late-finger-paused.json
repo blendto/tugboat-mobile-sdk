@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pinch-late-finger-paused",
   "description": "BLE-688. A marked third finger joins a classified pinch and lifts, then the app pauses with two fingers still down. The abandoned zoom publishes redacted: the mark reaches the gesture the moment it arrives, not at the lift.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -406,7 +406,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",

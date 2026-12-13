@@ -4,7 +4,7 @@
   "name": "interaction-tap-exploration-evidence",
   "description": "With the sceneInventory capability (Dart exploration mode) the adapter attaches tap evidence on the primary down instead of up, and up evidence is ignored. A tap publishes its pre-tap anchor with fingerprintConfidence and records the evidence inventory as scene_inventory, once per route key and inventory hash per session. A gesture that becomes a swipe discards the evidence. A tap whose down carried no evidence publishes targetResolutionFailureReason no_target_at_point.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -770,7 +770,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-6b163a54-e182-4ff4-981f-557439500f6b",
         "captureSessionId": "session-6b163a54-e182-4ff4-981f-557439500f6b",

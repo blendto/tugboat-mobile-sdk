@@ -4,7 +4,7 @@
   "name": "url-empty-path-is-slash",
   "description": "An empty request path is compared as /. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

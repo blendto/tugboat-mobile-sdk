@@ -4,7 +4,7 @@
   "name": "interaction-tap-resolution-failure",
   "description": "Tap with no resolvable target: no targetFingerprint, a targetResolutionFailureReason, and no anchor.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

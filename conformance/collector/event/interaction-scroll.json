@@ -4,7 +4,7 @@
   "name": "interaction-scroll",
   "description": "Scroll. payload carries startOffset, endOffset (logical pixels) and overscrollCount; targetFingerprint is the scrollable's.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

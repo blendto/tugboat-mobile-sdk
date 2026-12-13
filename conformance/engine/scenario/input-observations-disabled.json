@@ -4,7 +4,7 @@
   "name": "input-observations-disabled",
   "description": "Without the focusChanges and systemInput capabilities, focus and system-input facts record nothing and request no capture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -155,7 +155,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-77a9d9eb-7837-4966-b62f-11a106d3abd0",
         "captureSessionId": "session-77a9d9eb-7837-4966-b62f-11a106d3abd0",

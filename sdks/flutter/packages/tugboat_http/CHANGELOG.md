@@ -1,3 +1,11 @@
+## 0.13.5
+
+### Changed
+
+- Compatibility release for `tugboat` 0.13.5 (`route_change` carries
+  `causeOutcome`, session schema 11); its `tugboat` floor is now `^0.13.5`.
+  The HTTP adapter has no runtime behavior change.
+
 ## 0.13.4
 
 ### Changed

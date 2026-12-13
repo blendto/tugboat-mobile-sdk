@@ -4,7 +4,7 @@
   "name": "delivery-flush-interval-bounds",
   "description": "collector.flushIntervalMs is a period: 0 is rejected (it would re-arm the periodic flush at the same instant forever) and 1 is the smallest. A periodic flush fired late re-arms at the first tick after the fire, computed in one step, skipping the ticks the host missed.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -245,7 +245,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-3d6afbff-7ae8-4327-88c4-cba9246c51ec",
         "captureSessionId": "session-3d6afbff-7ae8-4327-88c4-cba9246c51ec",

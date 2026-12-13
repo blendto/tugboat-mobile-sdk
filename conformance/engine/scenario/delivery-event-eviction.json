@@ -4,7 +4,7 @@
   "name": "delivery-event-eviction",
   "description": "Pending events are bounded by maxPendingEvents; the oldest are evicted (silently while reportEventLaneGaps is off).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -345,7 +345,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-fb9900e7-c84e-47b5-a335-36839bfb5c51",
         "captureSessionId": "session-fb9900e7-c84e-47b5-a335-36839bfb5c51",

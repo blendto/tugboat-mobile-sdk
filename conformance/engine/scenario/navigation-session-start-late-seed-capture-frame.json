@@ -4,7 +4,7 @@
   "name": "navigation-session-start-late-seed-capture-frame",
   "description": "A session_start seed with captureFrame arriving after the initial frame was accepted (a host that names its first screen late) takes a route frame of the seeded screen; the route_change keeps no afterFrame and no fromRoute, as in Flutter. The same seed without captureFrame is pinned by navigation-session-start-initial-answered-before-seed.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -268,7 +268,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc",
         "captureSessionId": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc",

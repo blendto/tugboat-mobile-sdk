@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-cancelled",
   "description": "BLE-688. A cancelled gesture whose down was sensitive publishes gesture cancelled with redaction: \"sensitive\" and no payload. A cancel itself carries no mark; the down's mark is remembered.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -290,7 +290,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d5d19689-da04-4af7-8c22-571253b9903a",
         "captureSessionId": "session-d5d19689-da04-4af7-8c22-571253b9903a",

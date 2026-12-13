@@ -4,7 +4,7 @@
   "name": "batch-late-fact-after-end",
   "description": "A late fact batched after session.end does not reject the batch: session_end is recorded and the late event.record is dropped, like one sent on its own afterwards.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -140,7 +140,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-c9b6bc1e-b09b-40e9-96ad-9d4657d2c789",
         "captureSessionId": "session-c9b6bc1e-b09b-40e9-96ad-9d4657d2c789",

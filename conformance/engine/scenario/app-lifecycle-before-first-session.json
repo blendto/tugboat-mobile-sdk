@@ -4,7 +4,7 @@
   "name": "app-lifecycle-before-first-session",
   "description": "Before the first session.start, app.lifecycle facts are accepted and dropped: no record and no id (design section 4.2). C++ only: Dart's recordAppLifecycleState mints the event's id before _addEvent drops it for want of a session, so a dropped lifecycle event consumes event-N there and every later Dart id is one higher (ids are not contiguous either way, change C7).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -103,7 +103,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-c91191c6-d9ff-4d09-b4ea-32c3c78647ac",
         "captureSessionId": "session-c91191c6-d9ff-4d09-b4ea-32c3c78647ac",

@@ -4,7 +4,7 @@
   "name": "url-host-star-does-not-span-path",
   "description": "A star in the host glob never reaches into the path: host evil.com with path /example.com/orders does not match *example.com/orders. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

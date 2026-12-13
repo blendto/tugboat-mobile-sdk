@@ -4,7 +4,7 @@
   "name": "delivery-transport-result-ids",
   "description": "transport.result answers the request in flight by its string requestId; unknown and repeated ids are ignored. Malformed results are rejected.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -372,7 +372,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-2f9f8e6d-ab50-490c-801a-d55ab25e9f05",
         "captureSessionId": "session-2f9f8e6d-ab50-490c-801a-d55ab25e9f05",

@@ -4,7 +4,7 @@
   "name": "json-text-duplicate-keys",
   "description": "jsonDecode keeps a repeated key at its first position with the last value.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

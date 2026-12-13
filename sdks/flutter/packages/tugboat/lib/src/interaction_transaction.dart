@@ -150,6 +150,39 @@ enum InteractionAttribution {
   };
 }
 
+/// The outcome of the claim a live navigation runs for its cause, published
+/// as route_change `causeOutcome` (engine `ClaimOutcome`).
+enum RouteCauseOutcome {
+  /// Exactly one eligible tap began on this navigator: it is the cause.
+  claimed('claimed'),
+
+  /// No tap was eligible, and none missed its claim window by less than one
+  /// more window. Also when claiming is unavailable (in the background or
+  /// while the session ends).
+  none('none'),
+
+  /// More than one tap was eligible, so none is the cause.
+  competing('competing'),
+
+  /// The one eligible tap began on another navigator.
+  navigatorMismatch('navigator_mismatch'),
+
+  /// No tap was eligible, but a released tap of this session missed its
+  /// claim window: its deadline passed no more than one window before the
+  /// navigation.
+  windowExpired('window_expired');
+
+  const RouteCauseOutcome(this.wireName);
+
+  final String wireName;
+}
+
+/// A navigation's claim: the tap it claimed, if any, and the outcome.
+typedef RouteCauseClaim = ({
+  InteractionTransaction? tx,
+  RouteCauseOutcome outcome,
+});
+
 enum InteractionRejectionReason {
   expired,
   competingPointer,
@@ -574,6 +607,56 @@ class InteractionRegistry {
     _pending.clear();
     _released.clear();
     _byId.clear();
+    _lapsedDeadlineMs = null;
+    _lapsedSessionId = null;
+  }
+
+  // The latest claim deadline of an unclaimed tap expired after its deadline,
+  // and the tap's session (for [missedClaimWindow]).
+  int? _lapsedDeadlineMs;
+  String? _lapsedSessionId;
+
+  /// Notes that the sweep expired [tx] at [nowMs] (engine
+  /// `InteractionRegistry::sweep`): an unclaimed tap whose deadline has passed
+  /// becomes the latest lapsed one when its deadline is the latest.
+  void noteExpired(InteractionTransaction tx, int nowMs) {
+    final deadline = tx.reconciliationDeadlineMs;
+    if (tx.claimed || deadline == null || deadline > nowMs) return;
+    final lapsed = _lapsedDeadlineMs;
+    if (lapsed != null && deadline < lapsed) return;
+    _lapsedDeadlineMs = deadline;
+    _lapsedSessionId = tx.origin.captureSessionId;
+  }
+
+  /// Whether a navigation at fact time [nowMs] that [eligibleForClaim] found
+  /// no tap for missed a tap of session [sessionId] by its claim window only:
+  /// an unclaimed released tap whose deadline passed no more than [windowMs]
+  /// before [nowMs], still released or already swept. Never with a zero
+  /// window. Engine `InteractionRegistry::missed_claim_window`.
+  bool missedClaimWindow({
+    required int nowMs,
+    required String? sessionId,
+    required int windowMs,
+  }) {
+    if (windowMs <= 0) return false;
+    bool lapsedRecently(int deadline) =>
+        deadline <= nowMs && nowMs - deadline <= windowMs;
+    final lapsed = _lapsedDeadlineMs;
+    if (lapsed != null &&
+        _lapsedSessionId == sessionId &&
+        lapsedRecently(lapsed)) {
+      return true;
+    }
+    for (final tx in _released.values) {
+      final deadline = tx.reconciliationDeadlineMs;
+      if (!tx.claimed &&
+          deadline != null &&
+          tx.origin.captureSessionId == sessionId &&
+          lapsedRecently(deadline)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   List<InteractionTransaction> takeAllReleased() {

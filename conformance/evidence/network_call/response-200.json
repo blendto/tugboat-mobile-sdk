@@ -4,7 +4,7 @@
   "name": "response-200",
   "description": "A 200 response: method, route, statusCode, outcome, durationMs. A body sent with a status below 400 is ignored.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

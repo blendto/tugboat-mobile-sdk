@@ -4,7 +4,7 @@
   "name": "json-body-many-values-prefix",
   "description": "A body over 4 KiB made of many small values: the engine stops normalizing once the encoding passes 4096 bytes and keeps the prefix.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "duration-floors-like-dart",
   "description": "durationMs is the difference of two floored millisecond readings: start 1.999 ms, end 3.000 ms gives 2, not 1.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

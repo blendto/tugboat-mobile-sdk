@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pointer-plain-scroll",
   "description": "BLE-688. The pointer that drives a scroll carries no mark, but the scrollable is inside a sensitive region (sensitive:true on the scroll start). The whole gesture is sensitive: the scroll interaction has redaction \"sensitive\", no position, no startOffset or endOffset, no targetFingerprint and no targetAnchor (the scroll anchor the adapter sent is discarded), and the session records no scroll sample for it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -447,7 +447,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-da0f0bad-0f46-46f7-96ea-0eeb2494a357",
         "captureSessionId": "session-da0f0bad-0f46-46f7-96ea-0eeb2494a357",

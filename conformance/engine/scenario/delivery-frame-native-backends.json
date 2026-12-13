@@ -4,7 +4,7 @@
   "name": "delivery-frame-native-backends",
   "description": "The native SDKs' backend names are in the closed frameMetadata vocabulary: capture.result accepts androidPixelCopy and iosViewHierarchy as requestedBackend and resolvedBackend and forwards them verbatim to the frame record and the frame upload's frameMetadata; a name outside the vocabulary (iosPixelCopy, androidViewHierarchy) is still invalid_message, changing nothing.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -711,7 +711,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-76ad909b-7d50-4720-992c-302b4d2890ed",
         "captureSessionId": "session-76ad909b-7d50-4720-992c-302b4d2890ed",

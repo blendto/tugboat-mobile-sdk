@@ -4,7 +4,7 @@
   "name": "json-body-unsupported-items",
   "description": "Non-finite doubles, unsupported values, and iterables are left out with truncated; -0.0 and big integers are kept.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

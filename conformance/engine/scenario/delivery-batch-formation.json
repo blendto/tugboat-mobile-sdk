@@ -4,7 +4,7 @@
   "name": "delivery-batch-formation",
   "description": "Fresh events go out in batches of at most batchSize (10) until none is pending; events that arrive during a pass join it. The 10th pending event triggers a pass.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -1477,7 +1477,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-46c5ec23-293c-400f-9026-547bae095b22",
         "captureSessionId": "session-46c5ec23-293c-400f-9026-547bae095b22",

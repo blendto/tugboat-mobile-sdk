@@ -4,7 +4,7 @@
   "name": "text-body-multibyte-boundary",
   "description": "The prefix keeps whole code points: 4095 bytes then a 2-byte U+00E9 does not fit.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

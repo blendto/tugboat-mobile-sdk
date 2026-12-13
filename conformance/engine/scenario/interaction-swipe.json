@@ -4,7 +4,7 @@
   "name": "interaction-swipe",
   "description": "A single pointer that travels past touchSlop is a swipe. Its pointer-up asks for a fresh forced interaction capture and the swipe publishes with that frame (fresh and temporal) as afterFrame, position and endPosition normalised against the before-frame boundary, and their delta. Tap evidence on the up is discarded.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -420,7 +420,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-90f92297-570c-4cbb-b03d-ac53c2267208",
         "captureSessionId": "session-90f92297-570c-4cbb-b03d-ac53c2267208",

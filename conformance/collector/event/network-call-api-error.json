@@ -4,7 +4,7 @@
   "name": "network-call-api-error",
   "description": "network_call 404 with a JSON error body. The capture-metadata sidecar is dropped; relatedEventId is not carried; the payload repeats the stream.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

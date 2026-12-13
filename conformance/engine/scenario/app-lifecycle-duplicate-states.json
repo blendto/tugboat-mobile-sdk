@@ -4,7 +4,7 @@
   "name": "app-lifecycle-duplicate-states",
   "description": "Consecutive duplicates are dropped by state and by event type: a repeated state, and a different state mapping to the same event type (paused after hidden). A new event appears only on an effective transition, so backgrounded -> foregrounded -> backgrounded emits twice.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -310,7 +310,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-38460c11-6dca-4391-a391-d11acee3da0c",
         "captureSessionId": "session-38460c11-6dca-4391-a391-d11acee3da0c",

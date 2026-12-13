@@ -4,7 +4,7 @@
   "name": "interaction-route-settle-window-tap",
   "description": "BLE-743. A tap right after a navigation, before the route's capture lands, has no frame of the new route surface. Its position still comes from the engine's capture boundary rect: payload.position is present, beforeFrame is absent, and the afterFrame, route and publication are unchanged. Once the route frame has landed, the next tap has both position and beforeFrame.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -428,6 +428,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -616,7 +617,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-b5034116-a461-4e34-bac8-8384b365683e",
         "captureSessionId": "session-b5034116-a461-4e34-bac8-8384b365683e",
@@ -736,6 +737,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

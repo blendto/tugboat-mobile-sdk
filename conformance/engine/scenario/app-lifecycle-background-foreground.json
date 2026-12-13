@@ -4,7 +4,7 @@
   "name": "app-lifecycle-background-foreground",
   "description": "A background and foreground cycle in Flutter's order: inactive, hidden, paused, inactive, resumed. hidden and paused both map to app_backgrounded, so paused is a consecutive duplicate and emits nothing. Each event carries data.state.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -230,7 +230,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-ead87a23-a586-49e4-9651-cab49861d780",
         "captureSessionId": "session-ead87a23-a586-49e4-9651-cab49861d780",

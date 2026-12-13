@@ -4,7 +4,7 @@
   "name": "capture-mask-coverage-delivery",
   "description": "A native frame with maskCoverage on the collector wire: the frame upload's frameMetadata is exactly what it is without coverage, and the capture_masking capture_diagnostic is posted with the other events. With the captureDiagnostics capability the request's own capture_diagnostic (fresh_accepted) is recorded after it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -343,7 +343,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-7ce945b6-1931-476b-86a5-dc80ecd89456",
         "captureSessionId": "session-7ce945b6-1931-476b-86a5-dc80ecd89456",

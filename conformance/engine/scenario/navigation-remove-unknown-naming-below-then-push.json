@@ -4,7 +4,7 @@
   "name": "navigation-remove-unknown-naming-below-then-push",
   "description": "For [A,B,C], remove a route the engine never saw, naming the route below the visible one, A. A route never seen is not the visible instance, so the removal is invisible and must not fall back to the visible route: nothing leaves the stack. D's route_change carries routeStack [A,B,C,D] and stackRevision 4.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -352,6 +352,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 4,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -403,7 +404,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-50acf443-cd0d-443c-8458-3da68128c408",
         "captureSessionId": "session-50acf443-cd0d-443c-8458-3da68128c408",
@@ -518,6 +519,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 4,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

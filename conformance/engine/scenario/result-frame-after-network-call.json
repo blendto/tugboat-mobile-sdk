@@ -4,7 +4,7 @@
   "name": "result-frame-after-network-call",
   "description": "BLE-782: with interaction.resultFrames, a network call that starts within resultCauseWindowMs (1000) after a tap's release is caused by the tap. When it finishes, its network_call is held and result.quiet is armed resultQuietMs (300) after the finish. When it fires the engine asks for one capture with trigger `result` (not forced, so an unchanged paint may reuse a frame), related to the tap. The answer records the frame and then the held network_call with relatedEventId (the tap) and afterFrame (the result frame); its atMs stays the finish.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -484,7 +484,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-644665a9-2ba3-4978-a91d-4190a3226692",
         "captureSessionId": "session-644665a9-2ba3-4978-a91d-4190a3226692",

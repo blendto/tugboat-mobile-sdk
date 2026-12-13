@@ -4,7 +4,7 @@
   "name": "navigation-session-start-before-session",
   "description": "session_start before the first session.start is accepted and dropped like other event-producing facts.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": ["cpp"],
@@ -40,7 +40,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {"id": "session-60413ed0-01bb-43f4-837d-69038cb2f11b", "captureSessionId": "session-60413ed0-01bb-43f4-837d-69038cb2f11b", "startedAt": "2026-06-19T00:00:00.000Z", "platform": "android", "viewport": {"x": 0.0, "y": 0.0, "width": 412.0, "height": 915.0}, "truncated": false, "appInfo": {"name": "Example App", "version": "2.4.0", "buildNumber": "240", "installationId": "inst-0001", "appId": "com.example.app", "packageName": "com.example.app"}},
       "frames": [],
       "events": [{"id": "event-8fb9f32d-8083-42ef-b509-4f0e3d8edca6", "atMs": 0, "type": "session_start", "stream": "semantic", "captureSessionId": "session-60413ed0-01bb-43f4-837d-69038cb2f11b"}]

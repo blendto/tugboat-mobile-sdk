@@ -4,7 +4,7 @@
   "name": "session-end",
   "description": "session_end carries no host metadata. A null userId stays null (no configured fallback after start). The active locale is ignored. traitsId passes through when no traits bag is set.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "capture-overlay-window-reason",
   "description": "A native frame whose maskCoverage.reasons include overlayWindow is accepted and records capture_masking with the reason.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -156,7 +156,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-2e6a6e04-55a1-43aa-90c7-2ebc851893ec",
         "captureSessionId": "session-2e6a6e04-55a1-43aa-90c7-2ebc851893ec",

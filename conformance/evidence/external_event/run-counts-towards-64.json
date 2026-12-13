@@ -4,7 +4,7 @@
   "name": "run-counts-towards-64",
   "description": "Entries in a nonStringKeys run use up the first 64: a run of 70 leaves no room for later keys, which are counted as dropped.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

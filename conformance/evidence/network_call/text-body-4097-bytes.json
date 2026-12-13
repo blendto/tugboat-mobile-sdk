@@ -4,7 +4,7 @@
   "name": "text-body-4097-bytes",
   "description": "One byte over: the longest prefix within 4096 bytes, truncated.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

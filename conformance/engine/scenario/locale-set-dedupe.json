@@ -4,7 +4,7 @@
   "name": "locale-set-dedupe",
   "description": "locale.set dedupes against the current locale (field by field), updates it, and emits locale_changed on the evidence stream with previousLocale and locale while a session is live. Later events carry the new locale and the snapshot reports it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -255,7 +255,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-124b433f-2ccb-41bf-b0c9-7264ee03d438",
         "captureSessionId": "session-124b433f-2ccb-41bf-b0c9-7264ee03d438",

@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-swipe",
   "description": "BLE-688. A swipe whose down is inside a sensitive region keeps its gesture, route and frames and drops position, endPosition and delta (a swipe's direction and length would show which key was dragged to). The up needs no mark.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -382,7 +382,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-32b884e3-9744-4613-b2fc-102da6cdeeb0",
         "captureSessionId": "session-32b884e3-9744-4613-b2fc-102da6cdeeb0",

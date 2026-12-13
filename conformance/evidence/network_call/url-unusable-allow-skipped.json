@@ -4,7 +4,7 @@
   "name": "url-unusable-allow-skipped",
   "description": "An unusable allow pattern is skipped when a usable one remains. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

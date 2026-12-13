@@ -4,7 +4,7 @@
   "name": "batch-ordering",
   "description": "A batch applies its messages in order in one call and returns their records concatenated in order.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -244,7 +244,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-c5c6ef60-4302-4427-ac87-416a703375ab",
         "captureSessionId": "session-c5c6ef60-4302-4427-ac87-416a703375ab",

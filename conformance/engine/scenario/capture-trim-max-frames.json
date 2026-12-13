@@ -4,7 +4,7 @@
   "name": "capture-trim-max-frames",
   "description": "Beyond limits.maxFrames the oldest frame leaves the session (truncated). Its provenance stays only as a tombstone while an event names it, so it is never attached or reused again: a later capture with the same content is a new frame, not exact_content_reused. The session's reference to the trimmed frame's handle goes with it; without collector delivery that was the last one, so frame.release follows.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -422,7 +422,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-c8ca9fbe-ab7f-4cab-b29b-b87c8c92a984",
         "captureSessionId": "session-c8ca9fbe-ab7f-4cab-b29b-b87c8c92a984",

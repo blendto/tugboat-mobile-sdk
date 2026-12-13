@@ -4,7 +4,7 @@
   "name": "delivery-frame-chunks",
   "description": "Frame uploads hold at most frameChunk (20) frames, taken from the pending frames sorted by frameNo.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "dartParity": "delivery",
@@ -3466,7 +3466,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-667f2318-1ae2-4aa9-bdca-8a700940de9c",
         "captureSessionId": "session-667f2318-1ae2-4aa9-bdca-8a700940de9c",

@@ -4,7 +4,7 @@
   "name": "json-body-129-items",
   "description": "129 items: the first 128 are kept, truncated. A host may send 128 and omitted.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

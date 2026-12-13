@@ -12,6 +12,17 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- Every `route_change` of a live navigation carries `causeOutcome`, the outcome of the claim that
+  looked for its cause (BLE-927): `claimed`, `competing`, `navigator_mismatch`, `window_expired` or
+  `none`. `window_expired` is new: no tap was eligible, but an unclaimed released tap of the session
+  missed its claim window by no more than one more window (`claimWindowMs`), whether the sweep has
+  expired it yet or not; it used to read as `none`. A `session_start` seed runs no claim and has no
+  `causeOutcome`. The collector record copies it. Contract change:
+  `TB_SESSION_ENGINE_SESSION_SCHEMA_VERSION` and `tb_session_engine_session_schema_version()` report
+  `11`, and a contract that pins `sessionSchemaVersion` 10 is rejected with `contract_mismatch`. Every
+  conformance fixture now pins 11, fixtures with a live `route_change` carry the field, and six new
+  `navigation-cause-outcome-*` fixtures pin each value. Hosts change nothing. Flutter's `tugboat`
+  makes the same change (0.13.5).
 - A `surface` fact with a new boundary generation (a rotation or a resize) asks for a forced
   `manual` capture at once while the app is in the foreground (BLE-625, change C23). Before, every
   frame was of the old generation until the next capture, so the first tap after a rotation had no

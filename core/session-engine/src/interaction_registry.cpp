@@ -80,6 +80,8 @@ void InteractionRegistry::clear() {
   pending_.clear();
   released_.clear();
   by_id_.clear();
+  lapsed_deadline_ms_.reset();
+  lapsed_session_id_.clear();
 }
 
 std::vector<TransactionPtr> InteractionRegistry::claimable(
@@ -122,6 +124,28 @@ void InteractionRegistry::expire(TransactionPtr tx,
   out->push_back(std::move(tx));
 }
 
+bool InteractionRegistry::missed_claim_window(int64_t now_ms,
+                                              const std::string& session_id,
+                                              int64_t window_ms) const {
+  if (window_ms <= 0) return false;
+  const auto lapsed_recently = [&](int64_t deadline_ms) {
+    return deadline_ms <= now_ms && now_ms - deadline_ms <= window_ms;
+  };
+  if (lapsed_deadline_ms_ && lapsed_session_id_ == session_id &&
+      lapsed_recently(*lapsed_deadline_ms_)) {
+    return true;
+  }
+  for (const auto& entry : released_.entries()) {
+    const Transaction& tx = *entry.second;
+    if (!tx.claimed && tx.claim_deadline_ms &&
+        tx.origin.session_id == session_id &&
+        lapsed_recently(*tx.claim_deadline_ms)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 std::vector<TransactionPtr> InteractionRegistry::sweep(int64_t now_ms,
                                                        int64_t grace_ms,
                                                        int64_t max_released) {
@@ -131,7 +155,14 @@ std::vector<TransactionPtr> InteractionRegistry::sweep(int64_t now_ms,
     const std::optional<int64_t>& deadline = entry.second->claim_deadline_ms;
     if (deadline && now_ms >= *deadline + grace_ms) due.push_back(entry.second);
   }
-  for (const TransactionPtr& tx : due) expire(tx, &expired);
+  for (const TransactionPtr& tx : due) {
+    if (!tx->claimed && (!lapsed_deadline_ms_ ||
+                         *tx->claim_deadline_ms >= *lapsed_deadline_ms_)) {
+      lapsed_deadline_ms_ = tx->claim_deadline_ms;
+      lapsed_session_id_ = tx->origin.session_id;
+    }
+    expire(tx, &expired);
+  }
   while (static_cast<int64_t>(released_.size()) > max_released) {
     expire(released_.entries().front().second, &expired);
   }

@@ -4,7 +4,7 @@
   "name": "capture-surface-boundary-generation",
   "description": "surface reports the capture boundary and the adapter's boundary transform generation. Frames are compatible only within one boundary generation: after a change, the old frame is no before-frame, and a pointer cannot be placed on it (no position). A new generation makes the engine ask for a forced manual capture (BLE-625). A capture whose boundary generation changed before its answer is stale (superseded_route_epoch, frame released). Frames accepted afterwards belong to the new generation.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": ["C23"],
@@ -844,7 +844,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-01e37695-3ded-40d6-aa50-47a329332836",
         "captureSessionId": "session-01e37695-3ded-40d6-aa50-47a329332836",

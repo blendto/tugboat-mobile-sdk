@@ -4,7 +4,7 @@
   "name": "interaction-pinch-zoom-in",
   "description": "Two pointers whose span changes by at least scaleSlop (18) zoom: zoom_in when the span grows. Zoom wins over pan. The payload carries the cluster scale (current span over start span) and pointerCount.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -451,7 +451,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-cedfd27e-ef49-4f4d-a87a-7850501cf986",
         "captureSessionId": "session-cedfd27e-ef49-4f4d-a87a-7850501cf986",

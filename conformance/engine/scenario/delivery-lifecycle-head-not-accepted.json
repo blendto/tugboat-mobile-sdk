@@ -4,7 +4,7 @@
   "name": "delivery-lifecycle-head-not-accepted",
   "description": "The lifecycle head leaves the lane only when accepted: a dropped or retried session_start is posted again on every pass, and events never go out before the collector session id exists. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -348,7 +348,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-2b3e25e4-ebc1-4af8-98f1-50c48769ca21",
         "captureSessionId": "session-2b3e25e4-ebc1-4af8-98f1-50c48769ca21",

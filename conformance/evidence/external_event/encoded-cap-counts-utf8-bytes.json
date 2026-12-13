@@ -4,7 +4,7 @@
   "name": "encoded-cap-counts-utf8-bytes",
   "description": "The 16 KiB cap counts UTF-8 bytes of the encoding, not units: eight 1024-unit strings of U+00E9 (2 bytes each) exceed it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

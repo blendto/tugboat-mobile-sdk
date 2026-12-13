@@ -4,7 +4,7 @@
   "name": "delivery-frame-handle-release-failures",
   "description": "Handles are released exactly once across drops, evictions, an unclaimed capture, and a reset: a new session.start discards the ended session's undelivered work, reports it once as a collector_delivery health record, and releases the frames its orphaned upload was reading when that upload resolves (changes C5 and C6).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -1110,7 +1110,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f820b12a-2b97-4598-8588-6eab07cc853f",
         "captureSessionId": "session-f820b12a-2b97-4598-8588-6eab07cc853f",

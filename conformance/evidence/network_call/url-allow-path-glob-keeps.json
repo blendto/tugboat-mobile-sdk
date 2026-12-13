@@ -4,7 +4,7 @@
   "name": "url-allow-path-glob-keeps",
   "description": "An allow pattern with a path glob that matches keeps the body. Run by the engine and by tugboat_dio's Dart error-body URL policy.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

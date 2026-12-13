@@ -4,7 +4,7 @@
   "name": "delivery-frame-400-isolation",
   "description": "A chunk of several frames rejected with 400 is re-sent one frame at a time, so one invalid capture cannot discard its neighbours. A single frame that gets a retry outcome requeues from its own index; earlier frames of the chunk stay delivered or dropped. Change C6: gap records.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -1317,7 +1317,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d4916f00-f522-4003-a7c8-035f1d51c4a6",
         "captureSessionId": "session-d4916f00-f522-4003-a7c8-035f1d51c4a6",

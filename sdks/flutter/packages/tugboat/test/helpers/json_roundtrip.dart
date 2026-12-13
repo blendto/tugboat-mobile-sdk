@@ -108,7 +108,7 @@ extension TugboatEventTestJson on TugboatEvent {
 extension TugboatSessionTestJson on TugboatSession {
   static TugboatSession fromJson(Map<String, dynamic> json) {
     final version = json['schemaVersion'] as int?;
-    if (version != 10) {
+    if (version != tugboatSessionSchemaVersion) {
       throw const FormatException(
         'Unsupported Tugboat session schema version.',
       );

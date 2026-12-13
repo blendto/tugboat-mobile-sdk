@@ -4,7 +4,7 @@
   "name": "scroll-programmatic",
   "description": "A scroll that starts while no pointer is down (an animateTo) is programmatic: it records scroll samples but no interaction and no interaction capture. With captureScrollSamples, scroll start records a sample and the first update is always due; later updates wait for scrollCaptureIntervalMs (2000).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -174,7 +174,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-05d0f885-5833-464b-864b-0fdc7561fb50",
         "captureSessionId": "session-05d0f885-5833-464b-864b-0fdc7561fb50",

@@ -4,7 +4,7 @@
   "name": "delivery-frame-handle-release",
   "description": "A frame handle is referenced by the in-memory session and by delivery; frame.release is emitted once, when both are done: when an uploaded frame is trimmed from the session (limits.maxFrames), when the session ends, or when an upload in flight at the end resolves. A captured frame nobody accepts (no live session) is released at once.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "dartParity": "delivery",
@@ -1018,7 +1018,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-8771e4b9-e0d3-4b77-8eff-b89018105b0d",
         "captureSessionId": "session-8771e4b9-e0d3-4b77-8eff-b89018105b0d",

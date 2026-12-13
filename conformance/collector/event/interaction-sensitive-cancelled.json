@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-cancelled",
   "description": "BLE-688. A cancelled gesture inside a sensitive region: redaction \"sensitive\" is a collector key, next to gesture, and there is no target fingerprint, target anchor or payload.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

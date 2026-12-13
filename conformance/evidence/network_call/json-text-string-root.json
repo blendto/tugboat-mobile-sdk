@@ -4,7 +4,7 @@
   "name": "json-text-string-root",
   "description": "A JSON string root decodes to a Dart String: a text body.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

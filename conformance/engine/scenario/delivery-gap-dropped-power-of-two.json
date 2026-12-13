@@ -4,7 +4,7 @@
   "name": "delivery-gap-dropped-power-of-two",
   "description": "Frame evictions are reported as dropped when the cumulative count is 1 or a power of two, with droppedFrameCount (change C6: gap records). Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -1110,7 +1110,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-b4f595f2-39a7-4c5e-a25a-d31eef10f020",
         "captureSessionId": "session-b4f595f2-39a7-4c5e-a25a-d31eef10f020",

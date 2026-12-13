@@ -4,7 +4,7 @@
   "name": "delivery-traits-id-cache",
   "description": "Any accepted lifecycle response caches a non-empty traitsId. Events are stamped with the traits id current when their batch is sent; lifecycle posts carry it while no traits bag is set, and a traits bag replaces it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -612,7 +612,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-42bea15d-5314-4acc-a61b-978571390438",
         "captureSessionId": "session-42bea15d-5314-4acc-a61b-978571390438",

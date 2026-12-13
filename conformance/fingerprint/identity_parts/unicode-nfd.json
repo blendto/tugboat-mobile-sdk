@@ -4,7 +4,7 @@
   "name": "unicode-nfd",
   "description": "Decomposed e + U+0301 in a value. No Unicode normalization: this differs from unicode-nfc.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

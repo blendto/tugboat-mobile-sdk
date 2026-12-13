@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pinch-primary-repeat-down",
   "description": "BLE-688. A second down with sensitive:true arrives for the primary finger of a classified pinch, with no up between. The repeated down abandons the zoom, which publishes redacted: the mark reaches the gesture before the down abandons it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -404,7 +404,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",

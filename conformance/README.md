@@ -121,7 +121,7 @@ unit test.
   "kind": "collector.event",
   "name": "interaction-tap-full",
   "description": "What this case pins and why.",
-  "contract": { "sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8 },
+  "contract": { "sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8 },
   "input": { },
   "expected": { }
 }
@@ -414,7 +414,7 @@ fact a step sends carries `at`, so a scenario is fully deterministic.
 
 | Expected | Meaning |
 | --- | --- |
-| `finalSnapshot` | `session.snapshot` after the last step: the session JSON (schema 10), or `null` when no session was ever started. |
+| `finalSnapshot` | `session.snapshot` after the last step: the session JSON (schema 11), or `null` when no session was ever started. |
 
 #### Presets
 
@@ -530,7 +530,7 @@ integer/double distinction) is not pinned yet.
 
 ## Versioning
 
-Every fixture pins `contract.sessionSchemaVersion` (`10`) and
+Every fixture pins `contract.sessionSchemaVersion` (`11`) and
 `contract.fingerprintSchemaVersion` (`8`). The Dart runner fails every fixture
 when `tugboatSessionSchemaVersion` or `tugboatFingerprintSchemaVersion`
 changes. Bumping either one therefore forces each fixture to be re-reviewed and

@@ -4,7 +4,7 @@
   "name": "generic-diagnostic-default-anchor-version",
   "description": "Edge: a diagnostic event whose anchor has the default schemaVersion 1, which the anchor JSON omits. enrichmentCandidate is false for non-interaction types.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "method-latin-extended-b",
   "description": "Latin Extended-B letters (dz digraph with caron, b with stroke) are upper-cased like Dart.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

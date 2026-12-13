@@ -4,7 +4,7 @@
   "name": "interaction-route-settle-window-scroll",
   "description": "BLE-743. A drag that becomes a scroll inside the route-settle window keeps payload.position from the capture boundary rect and has no beforeFrame; the scroll offsets are unchanged.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -474,6 +474,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -504,7 +505,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
         "captureSessionId": "session-057ebb62-046e-4e3d-8e87-f7843a11d85b",
@@ -621,6 +622,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
