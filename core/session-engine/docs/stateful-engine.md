@@ -801,8 +801,12 @@ no claim, records nothing, starts no route epoch, and requests no capture.
 When the waiting change's route is the visible route, the visible route
 becomes the folded screen. A fold renames the change again when a navigator
 the folded screen hosts shows its first screens too, so a change is
-recorded as the deepest screen it showed. The work keeps its key (the
-parent navigator): a later change on the parent still supersedes it.
+recorded as the deepest screen it showed. A navigator folded so keeps
+folding: its next `push` while the change still waits and still names that
+navigator renames the change again (a stack that opens with a screen on
+top, as a go_router deep link into a tab does), and the stack holds both.
+The work keeps its key (the parent navigator): a later change on the parent
+still supersedes it.
 
 So a tap that opens a screen hosting a new nested navigator records one
 `route_change`, named by the deepest screen it showed and caused by the

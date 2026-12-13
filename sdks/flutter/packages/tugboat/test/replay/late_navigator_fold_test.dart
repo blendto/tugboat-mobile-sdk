@@ -174,7 +174,11 @@ class _Walk {
   /// A tap whose press causes [navigate]: down, the navigation and its
   /// facts, up, then the rebuild and its facts. With [settleFirst], the
   /// change is recorded before the rebuild is reported.
-  Future<void> tap(void Function() navigate, {bool settleFirst = false}) async {
+  Future<void> tap(
+    void Function() navigate, {
+    bool settleFirst = false,
+    void Function()? afterRebuild,
+  }) async {
     _mark = controller.session!.events.length;
     final pointer = ++_pointer;
     controller.recordPointerDown(const Offset(100, 200), pointer: pointer);
@@ -186,6 +190,11 @@ class _Walk {
     if (settleFirst) await settle();
     await tester.pump();
     await tester.pump();
+    if (afterRebuild != null) {
+      afterRebuild();
+      await tester.pump();
+      await tester.pump();
+    }
     await report();
     await settle();
   }
@@ -294,5 +303,30 @@ void main() {
     expect(detail['fromRoute'], 'profile_main');
     expect(detail['navigatorId'], change['navigatorId']);
     _expectClaimed(detail);
+  });
+
+  // navigation-late-navigator-fold-deep-link.json
+  testWidgets('a new stack that opens with a screen on top records one route '
+      'change, named by that screen', (tester) async {
+    final tree = _Tree(initial: 'tabs');
+    final walk = _Walk(tester, tree.log);
+    await walk.start(tree.app());
+    await walk.tap(
+      () => tree.tabs.currentState!.pushReplacement(tree.tab('tab_profile')),
+      // go_router's /profile/detail: the stack mounts, then pushes detail.
+      afterRebuild: () =>
+          tree.profile.currentState!.pushNamed('profile_detail'),
+    );
+    expect(walk.changes, hasLength(1));
+    final change = walk.change('profile_detail');
+    expect(change['navigation'], 'route_replace');
+    expect(change['fromRoute'], 'home_list');
+    expect(_stackRoutes(change), ['profile_main', 'profile_detail']);
+    _expectClaimed(change);
+    // Once it is recorded, a pop on the profile stack is a change of its own.
+    await walk.tap(() => tree.profile.currentState!.pop());
+    final pop = walk.change('profile_main');
+    expect(pop['navigation'], 'route_pop');
+    _expectClaimed(pop);
   });
 }

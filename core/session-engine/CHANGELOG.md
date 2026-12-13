@@ -20,10 +20,12 @@ the repository, so they get this change.
   navigation, `from*`, cause, route epoch and visual observation generation. The fact records nothing, runs no
   claim and starts no route epoch. A tap that opens a screen with a new nested navigator then records one
   `route_change`, named by the deepest screen it showed, instead of a second, uncaused first-screen `route_push`.
-  A change already recorded, another host route, or a navigator with a stack folds nothing. Route work keeps the
+  A navigator so folded keeps folding its pushes while the change waits and names it (a stack that opens with a
+  screen on top). A change already recorded, another host route, or any other navigator with a stack folds
+  nothing. Route work keeps the
   navigator that started it as its key. Fixture `navigation-claim-tab-after-parent-screen` now folds its late
-  profile seed; new fixtures `navigation-late-navigator-fold-waiting-change`, `-after-commit`, `-other-host` and
-  `-tab-switch`. `stateful-engine.md` section 8.1.
+  profile seed; new fixtures `navigation-late-navigator-fold-waiting-change`, `-after-commit`, `-other-host`,
+  `-tab-switch` and `-fold-deep-link`. `stateful-engine.md` section 8.1.
 - Taps claim route changes across nested navigators (BLE-929, BLE-930). A navigation fact may carry
   `hostRouteInstanceId`, the route on the parent navigator that hosts its navigator (only with
   `parentNavigatorId`; `invalid_message` when empty or without a parent). A pointer-down stamps

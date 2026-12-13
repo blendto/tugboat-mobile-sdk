@@ -11,6 +11,8 @@
   `fromRoute` and its cause. Before, the parent's change was followed by a
   separate `route_push` of the first screen with `causeOutcome: none` (a
   go_router `ShellRoute` tab switch, a page with its own `Navigator`). A
+  stack that opens with a screen on top (`/profile/detail`) is named by that
+  screen. A
   first screen that comes after the change was recorded is still a
   `route_push`, and a navigator hosted by another route is not folded. A
   contract change in captured evidence; no schema, API, fingerprint or route

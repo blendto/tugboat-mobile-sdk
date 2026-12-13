@@ -72,6 +72,9 @@ struct RouteWork {
   // nested navigator's first screens rename `change` to the child (section
   // 8.1, BLE-934).
   std::string key;
+  // Navigators whose first screens were folded into `change` while it
+  // waits: their further pushes fold too, until it is recorded.
+  std::vector<std::string> folded;
 
   bool done() const { return result.has_value(); }
   // The navigator whose work this is (Dart `_routeCaptureKey`).

@@ -1124,6 +1124,10 @@ class _RouteCaptureWork {
   /// change started the work.
   _VisibleRouteChange change;
   final String key;
+
+  /// Navigators whose first screens were folded into [change] while it
+  /// waits: their further pushes fold too, until it is recorded.
+  final Set<String> folded = <String>{};
   final Duration deadline;
 
   /// Animations of the routes this change moves (the pushed route, the
@@ -5386,7 +5390,8 @@ class TugboatReplayController extends ChangeNotifier {
   /// the screen, with no route_change of its own (the engine's
   /// `fold_into_waiting_route`, stateful-engine.md 8.1, BLE-934). The waiting
   /// change must be on the navigator's parent, and its route the navigator's
-  /// host. Returns the work it folded into, or null when there is none (the
+  /// host. A navigator folded so keeps folding its pushes into the change
+  /// while it waits and still names that navigator. Returns the work it folded into, or null when there is none (the
   /// change is already recorded, or none shows the host): the push then
   /// applies as usual.
   _RouteCaptureWork? _foldIntoWaitingRoute(
@@ -5400,23 +5405,36 @@ class TugboatReplayController extends ChangeNotifier {
       return null;
     }
     final navigatorId = _surfaces.idForNavigator(navigatorState);
-    if (_surfaces.stackFor(navigatorId).isNotEmpty) return null;
-    final parentId = _surfaces.parentOf(navigatorId);
-    if (parentId == null) return null;
-    final host = _surfaces._hostOf(navigatorId);
-    if (host == null) return null;
     _RouteCaptureWork? waiting;
-    for (final work in _activeRouteCaptures.values) {
-      if (work.cancelled ||
-          work.completer.isCompleted ||
-          work.change.navigatorId != parentId ||
-          work.change.routeInstanceId != host) {
-        continue;
+    if (_surfaces.stackFor(navigatorId).isNotEmpty) {
+      // A navigator already folded into a waiting change: its next push (a
+      // deep link that opens a stack with a screen on top) folds too, while
+      // the change still names that navigator's top.
+      for (final work in _activeRouteCaptures.values) {
+        if (!work.cancelled &&
+            !work.completer.isCompleted &&
+            work.change.navigatorId == navigatorId &&
+            work.folded.contains(navigatorId)) {
+          waiting = work;
+        }
       }
-      waiting = work;
+    } else {
+      final parentId = _surfaces.parentOf(navigatorId);
+      if (parentId == null) return null;
+      final host = _surfaces._hostOf(navigatorId);
+      if (host == null) return null;
+      for (final work in _activeRouteCaptures.values) {
+        if (work.cancelled ||
+            work.completer.isCompleted ||
+            work.change.navigatorId != parentId ||
+            work.change.routeInstanceId != host) {
+          continue;
+        }
+        waiting = work;
+      }
     }
     if (waiting == null) return null;
-    final shown = _currentRouteInstanceId == host;
+    final shown = _currentRouteInstanceId == waiting.change.routeInstanceId;
     final surface = _resolveRouteSurface(
       transition,
       route,
@@ -5431,6 +5449,7 @@ class TugboatReplayController extends ChangeNotifier {
       claim: (tx: null, outcome: RouteCauseOutcome.none),
     );
     waiting.change = waiting.change.foldedInto(screen);
+    waiting.folded.add(navigatorId);
     if (shown) _applyVisibleRouteChange(waiting.change);
     return waiting;
   }
