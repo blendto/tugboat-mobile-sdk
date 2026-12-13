@@ -380,6 +380,32 @@ std::optional<VisibleRouteChange> resolve_session_start_route_change(
   return change;
 }
 
+void fold_first_screens(VisibleRouteChange* change, NavigatorRegistry* registry,
+                        const NavigationFact& fact, int64_t route_stack_limit) {
+  const std::string navigator_id = registry->navigator(
+      fact.navigator_id, fact.parent_navigator_id, fact.host_route_instance_id);
+  std::vector<FactRoute> routes = fact.routes;
+  if (fact.kind != NavigationKind::kSessionStart && fact.route) {
+    routes = {*fact.route};
+  }
+  for (const FactRoute& route : routes) {
+    const RouteIdentity identity = route_identity(route);
+    const std::string instance = registry->route_instance(route.instance_id);
+    change->stack_revision = registry->push(navigator_id, instance);
+    registry->remember(instance, navigator_id, identity, route.overlay_kind);
+    change->identity = identity;
+    change->destination_route = identity.route;
+    change->route_instance_id = instance;
+    change->overlay_kind = route.overlay_kind;
+  }
+  change->updates_route = true;
+  change->navigator_id = navigator_id;
+  change->parent_navigator_id = registry->parent_of(navigator_id);
+  change->presentation.reset();
+  fill_route_envelope(change, registry, change->route_instance_id, true,
+                      route_stack_limit);
+}
+
 void apply_visible_route(const VisibleRouteChange& change,
                          VisibleRoute* visible) {
   if (!change.updates_route) return;

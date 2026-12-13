@@ -4,6 +4,11 @@
 
 Unreleased.
 
+- A navigator that appears late folds into the route change that showed it (BLE-934). Its silent seed arrives
+  while its host route's change still waits for its route capture, so the session engine names that change by the
+  navigator's top screen: `navigatorId`, `routeInstanceId` and `routeStack` are the nested navigator's. The route
+  name is unchanged (the parent's fact already named the host route by its focused leaf). A contract change in
+  captured evidence.
 - A tap is linked to a screen change on a parent navigator (BLE-929, BLE-930). Each nested navigator sends the key
   of the route that hosts it, and the session engine claims a tap for a change on the navigator it landed in or any
   ancestor: a tap in a tab's stack that opens a root screen (a paywall), a tab tap right after that screen closes, and

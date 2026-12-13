@@ -68,10 +68,17 @@ struct RouteWork {
   OptString capture_request_id;
   // Waiters to resume when the barrier is done.
   std::vector<BarrierWaiter> waiters;
+  // The navigator whose fact started the work. It stays the key when a late
+  // nested navigator's first screens rename `change` to the child (section
+  // 8.1, BLE-934).
+  std::string key;
+  // Navigators whose first screens were folded into `change` while it
+  // waits: their further pushes fold too, until it is recorded.
+  std::vector<std::string> folded;
 
   bool done() const { return result.has_value(); }
   // The navigator whose work this is (Dart `_routeCaptureKey`).
-  const std::string& navigator_key() const { return change.navigator_id; }
+  const std::string& navigator_key() const { return key; }
 };
 
 using RouteWorkPtr = std::shared_ptr<RouteWork>;

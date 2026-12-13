@@ -139,6 +139,7 @@ void start_route_capture(Turn& turn, VisibleRouteChange change) {
 
   auto work = std::make_shared<RouteWork>();
   work->epoch = ++navigation.route_epoch;
+  work->key = key;
   // The re-sample watch ends on any visible route change.
   stop_resample_watch(state, turn.out);
   work->deadline_ms =
@@ -172,6 +173,54 @@ void start_route_capture(Turn& turn, VisibleRouteChange change) {
                            turn.at.mono_us + work->deadline_ms * 1000,
                            turn.out);
   }
+}
+
+bool fold_into_waiting_route(Turn& turn, const NavigationFact& fact) {
+  EngineState* state = turn.state;
+  NavigationState& navigation = state->navigation;
+  NavigatorRegistry& registry = navigation.registry;
+  const bool seed = fact.kind == NavigationKind::kSessionStart;
+  const bool push = fact.kind == NavigationKind::kPush && fact.route;
+  if ((!seed && !push) || (seed && fact.routes.empty())) return false;
+  if (!fact.parent_navigator_id || !fact.host_route_instance_id) return false;
+  const OptString known = registry.peek_navigator(fact.navigator_id);
+  RouteWorkPtr waiting;
+  if (known && registry.has_stack(*known)) {
+    // A navigator already folded into a waiting change: its next push (a
+    // deep link that opens a stack with a screen on top) folds too, while
+    // the change still names that navigator's top.
+    if (!push) return false;
+    for (const auto& entry : navigation.routes.active.entries()) {
+      const RouteWorkPtr& work = entry.second;
+      if (work->done() || work->change.navigator_id != *known) continue;
+      for (const std::string& id : work->folded) {
+        if (id == *known) waiting = work;
+      }
+    }
+  } else {
+    // A navigator's first screens (a seed, or a push onto a stack the
+    // engine has not seen), hosted by the waiting change's route.
+    const OptString parent = registry.peek_navigator(*fact.parent_navigator_id);
+    const OptString host =
+        registry.peek_route_instance(fact.host_route_instance_id);
+    if (!parent || !host) return false;
+    for (const auto& entry : navigation.routes.active.entries()) {
+      const RouteWorkPtr& work = entry.second;
+      if (work->done() || work->change.navigator_id != *parent ||
+          work->change.route_instance_id != host) {
+        continue;
+      }
+      waiting = work;
+    }
+  }
+  if (waiting == nullptr) return false;
+  const bool shown =
+      navigation.visible.route_instance_id == waiting->change.route_instance_id;
+  fold_first_screens(&waiting->change, &registry, fact,
+                     state->config.navigation.route_stack_limit);
+  waiting->folded.push_back(waiting->change.navigator_id);
+  if (shown) apply_visible_route(waiting->change, &navigation.visible);
+  return true;
 }
 
 void route_deadline_reached(Turn& turn, const std::string& epoch) {

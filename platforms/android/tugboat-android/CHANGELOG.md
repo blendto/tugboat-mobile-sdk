@@ -4,6 +4,12 @@
 
 Unreleased.
 
+- A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
+  navigator's first push (a tab's stack mounted by a tab switch, a stack inside a pushed fragment) arrives while the
+  change that showed its host still waits for its route capture, so the session engine folds it in: that change is
+  named by the first screen (`route`, `navigatorId`, `routeInstanceId`, `routeStack`) and keeps its cause. Before,
+  the first screen was a separate `route_push` with `causeOutcome: none`. A first screen that comes after the change
+  was recorded is still a `route_push`. A contract change in captured evidence. No API change.
 - A tap is linked to a screen change on a parent navigator (BLE-929, BLE-930). Nested fragment and `NavController`
   navigators send their host route (the hosting fragment or activity) on every fact and seed, and the session engine
   claims a tap for a change on the navigator it landed in or any ancestor: a tap in a tab's stack that opens a screen

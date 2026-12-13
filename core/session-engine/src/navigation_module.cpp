@@ -21,6 +21,7 @@ namespace {
 void apply_navigation(const ModuleRegistry&, EngineState* state,
                       const NavigationFact& fact, const At& at, Output* out) {
   Turn turn{state, state->live_session(), at, out};
+  if (fold_into_waiting_route(turn, fact)) return;
   if (fact.kind == NavigationKind::kSessionStart) {
     std::optional<VisibleRouteChange> change =
         resolve_session_start_route_change(turn, fact);

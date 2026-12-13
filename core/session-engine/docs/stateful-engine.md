@@ -778,7 +778,44 @@ the visible route unchanged. Two cases use it:
   Native does this, because its parent's fact names the host route by its
   focused leaf. Android Views, SwiftUI and Flutter name a host route by its
   own name, so a navigator of theirs that appears later still sends its
-  first screen as a `push`: a silent seed would leave that screen unnamed.
+  first screen as a `push`: a silent seed would leave that screen unnamed
+  if no change waits for it (below).
+
+**A late navigator's first screens fold into the change that showed them**
+(BLE-934). A navigation fact that brings a navigator's first screens, a
+`session_start` seed (silent or not) or a `push` onto a stack the engine
+has not seen, with `parentNavigatorId` and `hostRouteInstanceId`, is folded
+when a live change still waits for its route capture (it is transitioning,
+queued, or capturing, and not yet recorded) on the fact's parent navigator
+with the fact's host route as its route instance: the tap opened a screen,
+and the screen's own navigator then showed its first screen. The engine
+registers the navigator's stack (as a silent seed would; a `push` puts its
+one route on it) and renames the waiting change to the navigator's top
+route: its `route` and route identity, `navigatorId`, `parentNavigatorId`,
+`routeInstanceId`, `stackRevision`, `overlayKind`, presentation and
+`routeStack` become the navigator's, as a push would have recorded them.
+Its `navigation` kind, `fromRoute` and `from*` identity,
+`fromRouteInstanceId`, cause (`causeEventId`, `causeOutcome`), route epoch,
+transition deadline and visual observation generation stay. The fact runs
+no claim, records nothing, starts no route epoch, and requests no capture.
+When the waiting change's route is the visible route, the visible route
+becomes the folded screen. A fold renames the change again when a navigator
+the folded screen hosts shows its first screens too, so a change is
+recorded as the deepest screen it showed. A navigator folded so keeps
+folding: its next `push` while the change still waits and still names that
+navigator renames the change again (a stack that opens with a screen on
+top, as a go_router deep link into a tab does), and the stack holds both.
+The work keeps its key (the parent navigator): a later change on the parent
+still supersedes it.
+
+So a tap that opens a screen hosting a new nested navigator records one
+`route_change`, named by the deepest screen it showed and caused by the
+tap, instead of the parent's change and a separate first-screen
+`route_push` with `causeOutcome: none`. Nothing folds when the change is
+already recorded (the first screens come late: a `push` is recorded as
+before, a seed registers silently), when the navigator is hosted by another
+route than the waiting change's (a covered route, a sibling tab), or when
+the navigator already has a stack (a known tab shown again).
 
 `silent` is `session_start` only (default `false`); it is rejected on any
 other kind, and together with `captureFrame` (`invalid_message`).

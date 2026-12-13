@@ -1,3 +1,23 @@
+## 0.13.7
+
+### Changed
+
+- A tap that opens a screen hosting a new nested navigator records one
+  `route_change`, named by the screen the user sees (BLE-934). While the
+  route change that shows the host route still waits for its route capture,
+  the nested navigator's first push records nothing: the waiting change is
+  renamed to that screen (its `route`, `navigatorId`, `routeInstanceId` and
+  `routeStack` are the nested navigator's), and keeps its navigation, its
+  `fromRoute` and its cause. Before, the parent's change was followed by a
+  separate `route_push` of the first screen with `causeOutcome: none` (a
+  go_router `ShellRoute` tab switch, a page with its own `Navigator`). A
+  stack that opens with a screen on top (`/profile/detail`) is named by that
+  screen. A
+  first screen that comes after the change was recorded is still a
+  `route_push`, and a navigator hosted by another route is not folded. A
+  contract change in captured evidence; no schema, API, fingerprint or route
+  key change.
+
 ## 0.13.6
 
 ### Changed
