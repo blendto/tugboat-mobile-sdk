@@ -4,7 +4,7 @@
   "name": "method-non-ascii-upper-cased",
   "description": "A non-ASCII method is upper-cased like Dart's toUpperCase (g\u00e9t -> G\u00c9T), not dropped.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

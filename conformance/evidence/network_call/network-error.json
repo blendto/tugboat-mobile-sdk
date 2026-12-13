@@ -4,7 +4,7 @@
   "name": "network-error",
   "description": "A transport failure: outcome network_error, no statusCode. attemptCount 0 is omitted.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

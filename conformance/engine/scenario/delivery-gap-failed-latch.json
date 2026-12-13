@@ -4,7 +4,7 @@
   "name": "delivery-gap-failed-latch",
   "description": "failed is reported for the first upload failure and then latched: later failures are silent until a flush uploads every frame without a drop, which reports recovered and clears the latch. A flush with a dropped chunk does not recover (change C6: gap records).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -1164,7 +1164,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-65771872-3976-4d5c-9c19-6c6dfce0fc63",
         "captureSessionId": "session-65771872-3976-4d5c-9c19-6c6dfce0fc63",

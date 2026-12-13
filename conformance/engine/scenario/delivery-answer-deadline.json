@@ -4,7 +4,7 @@
   "name": "delivery-answer-deadline",
   "description": "Change C15: every http.send arms delivery.answer.<requestId> at timeoutMs + answerGraceMs. Without a transport.result by then the engine treats the request as timed out (retry rules apply) and ignores a late answer, so a host bug cannot stall delivery.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -364,7 +364,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-3290730f-cb0a-4078-b4d9-bab201187e5c",
         "captureSessionId": "session-3290730f-cb0a-4078-b4d9-bab201187e5c",

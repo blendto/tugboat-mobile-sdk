@@ -3,7 +3,7 @@
   "kind": "engine.scenario",
   "name": "navigation-session-start-invalid",
   "description": "Invalid session_start shapes are invalid_message: route with session_start, routes with push, empty routes, non-zero transitionMs.",
-  "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8},
+  "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8},
   "runners": ["cpp"],
   "input": {
     "configure": {
@@ -46,7 +46,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {"id": "session-e348abec-6c1a-410b-88d1-4eb41b41d681", "captureSessionId": "session-e348abec-6c1a-410b-88d1-4eb41b41d681", "startedAt": "2026-06-19T00:00:00.000Z", "platform": "android", "viewport": {"x": 0.0, "y": 0.0, "width": 412.0, "height": 915.0}, "truncated": false, "appInfo": {"name": "Example App", "version": "2.4.0", "buildNumber": "240", "installationId": "inst-0001", "appId": "com.example.app", "packageName": "com.example.app"}},
       "frames": [],
       "events": [{"id": "event-9576969f-1639-4a5b-bb46-8cdecf9a488f", "atMs": 0, "type": "session_start", "stream": "semantic", "captureSessionId": "session-e348abec-6c1a-410b-88d1-4eb41b41d681"}]

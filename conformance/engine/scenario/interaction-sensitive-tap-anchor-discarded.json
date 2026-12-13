@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-tap-anchor-discarded",
   "description": "BLE-688. An anchor (or a failure reason) the adapter sends with a sensitive pointer is discarded: the event has no targetAnchor, no targetFingerprint, no fingerprintConfidence and no targetResolutionFailureReason. The routeKey in the anchor's fingerprintParts (here the deliberately different \"/anchor-key\") is never used: a sensitive tap's routeKey comes from the engine's visible route, and this scenario has none, so the event has no routeKey either way (a tap that hit a target and one that hit a gap look the same). The mark may be on the down only, or on the up only: either makes the gesture sensitive.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -648,7 +648,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-225a58f7-5954-43b2-bf9a-5037e7595164",
         "captureSessionId": "session-225a58f7-5954-43b2-bf9a-5037e7595164",

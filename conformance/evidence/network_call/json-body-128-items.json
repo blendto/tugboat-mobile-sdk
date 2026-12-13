@@ -4,7 +4,7 @@
   "name": "json-body-128-items",
   "description": "Lists and maps with 128 items are not truncated.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

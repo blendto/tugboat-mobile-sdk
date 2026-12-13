@@ -4,7 +4,7 @@
   "name": "url-raw-escaped-letter-denied",
   "description": "The host sends the raw path /%61dmin/users; the engine decodes the escaped unreserved letter (/admin/users) so a deny pattern for /admin/* drops the body, as in Flutter. Run by the engine and by tugboat_dio's Dart error-body URL policy (which parses https://host + path).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

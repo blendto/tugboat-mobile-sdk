@@ -4,7 +4,7 @@
   "name": "json-body-cycle-unrolled",
   "description": "Dart has no cycle check for bodies: a self-containing list is followed until the depth limit.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

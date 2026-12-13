@@ -4,7 +4,7 @@
   "name": "app-lifecycle-detached-ends-session",
   "description": "detached emits app_detached and then ends the session (session_end at the same atMs), as the Flutter widget calls endSession on detached. A later session.end is idempotent and emits nothing.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -160,7 +160,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d6ba1664-997d-4261-b20f-18edb99e41f4",
         "captureSessionId": "session-d6ba1664-997d-4261-b20f-18edb99e41f4",

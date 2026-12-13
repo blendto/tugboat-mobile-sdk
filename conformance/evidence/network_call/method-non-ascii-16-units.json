@@ -4,7 +4,7 @@
   "name": "method-non-ascii-16-units",
   "description": "16 UTF-16 units of non-ASCII letters are kept.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

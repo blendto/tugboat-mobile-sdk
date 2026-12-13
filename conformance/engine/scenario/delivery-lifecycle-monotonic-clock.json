@@ -4,7 +4,7 @@
   "name": "delivery-lifecycle-monotonic-clock",
   "description": "atMs of every lifecycle post is the monotonic time since the session started, so a wall-clock change (NTP, the user setting the clock) cannot make a post go backwards; only triggeredAt, an absolute timestamp, follows the wall clock (Dart 0.11.2). The wall clock jumps back an hour before the identity change and forward a day before the session ends.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -281,7 +281,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-47e86325-31f8-473c-b6af-bf9eb782e5fc",
         "captureSessionId": "session-47e86325-31f8-473c-b6af-bf9eb782e5fc",

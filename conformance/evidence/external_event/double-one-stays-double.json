@@ -4,7 +4,7 @@
   "name": "double-one-stays-double",
   "description": "An analytics parameter 1.0 (a floating NSNumber in Swift, a Double in Kotlin) is tagged {\"double\": 1}, whatever the JSON writer prints, and stays the double 1.0.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

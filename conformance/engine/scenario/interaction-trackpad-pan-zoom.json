@@ -4,7 +4,7 @@
   "name": "interaction-trackpad-pan-zoom",
   "description": "Trackpad pan/zoom contacts (input.panZoom) classify on each update: a cumulative scale at least trackpadScaleThreshold (1.08) zooms in, at most its reciprocal zooms out, otherwise a pan of at least panSlop pans. The end position is the contact position plus the last pan. A contact that ends unclassified is cancelled.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -814,7 +814,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-bc3622fc-706a-48b5-94d7-dfc463a9ffbb",
         "captureSessionId": "session-bc3622fc-706a-48b5-94d7-dfc463a9ffbb",

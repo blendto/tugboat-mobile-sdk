@@ -4,7 +4,7 @@
   "name": "session-end-idempotent",
   "description": "session.end ends the session once; repeating it emits nothing. A session.end before any session.start is a no-op too.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -131,7 +131,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-5edb9b5f-ab5f-4b99-8f4e-d97fc9cf6ef6",
         "captureSessionId": "session-5edb9b5f-ab5f-4b99-8f4e-d97fc9cf6ef6",

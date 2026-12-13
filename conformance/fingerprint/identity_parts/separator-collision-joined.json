@@ -4,7 +4,7 @@
   "name": "separator-collision-joined",
   "description": "One part whose value contains the '|' and '=' separators. Collides with separator-collision-split (current behavior, not a goal).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -556,6 +556,7 @@ class _VisibleRouteChange {
     this.causeTargetFingerprint,
     this.causeGesture,
     this.interactionAttribution,
+    this.causeOutcome,
     this.presentedOverRoute,
     this.presentedOverRouteInstanceId,
     this.presentedOverOverlayKind,
@@ -593,6 +594,10 @@ class _VisibleRouteChange {
   /// Wire form is [InteractionAttribution.claimWireName] (`same_turn` /
   /// `delayed_likely`) when a claim succeeds.
   final InteractionAttribution? interactionAttribution;
+
+  /// The outcome of the claim a live navigation ran; null for a session_start
+  /// seed, which runs none.
+  final RouteCauseOutcome? causeOutcome;
   final String? presentedOverRoute;
   final String? presentedOverRouteInstanceId;
   final String? presentedOverOverlayKind;
@@ -655,6 +660,7 @@ class _VisibleRouteChange {
   };
 
   Map<String, Object?> _routeCauseData() => {
+    if (causeOutcome != null) 'causeOutcome': causeOutcome!.wireName,
     if (causeEventId != null) 'causeEventId': causeEventId,
     if (causeEventId != null) 'causedByInteractionId': causeEventId,
     if (interactionAttribution != null)
@@ -1914,10 +1920,13 @@ class TugboatReplayController extends ChangeNotifier {
     _VisibleRouteChange? last;
     for (final route in stack) {
       final transition = _parseRouteTransition('route_push', route);
+      // A seed runs no claim, as in the engine: it neither takes a tap as
+      // its cause nor consumes one a later navigation could claim.
       final change = _resolveVisibleRouteChange(
         transition,
         destinationRoute: route,
         navigatorState: navigator,
+        preClaimedCause: (tx: null, outcome: RouteCauseOutcome.none),
       );
       if (change == null) continue;
       _applyVisibleRouteChange(change);
@@ -3766,6 +3775,7 @@ class TugboatReplayController extends ChangeNotifier {
       expired.add(tx);
     }
     for (final tx in expired) {
+      _interactions.noteExpired(tx, now);
       _expireReleasedInteraction(tx);
     }
     // Enforce cap by flushing oldest safely.
@@ -5132,7 +5142,7 @@ class TugboatReplayController extends ChangeNotifier {
     NavigatorState? navigatorState,
     Route<dynamic>? departingRoute,
     List<Route<dynamic>> skippedRoutes = const [],
-    ({InteractionTransaction? tx})? preClaimedCause,
+    RouteCauseClaim? preClaimedCause,
   }) {
     if (_routeCaptureIsUnavailable) {
       return Future<void>.value();
@@ -5990,7 +6000,7 @@ class TugboatReplayController extends ChangeNotifier {
     Route<dynamic>? departingRoute,
     NavigatorState? navigatorState,
     List<Route<dynamic>> skippedRoutes = const [],
-    ({InteractionTransaction? tx})? preClaimedCause,
+    RouteCauseClaim? preClaimedCause,
   }) {
     if (_isInvisibleRouteRemoval(
       transition,
@@ -6016,11 +6026,11 @@ class TugboatReplayController extends ChangeNotifier {
     return _visibleRouteChangeFor(
       transition,
       surface,
-      claimed: preClaimedCause != null
-          ? preClaimedCause.tx
-          : _tryClaimInteractionCause(
-              navigatorId: surface.navigatorId ?? _currentNavigatorId,
-            ),
+      claim:
+          preClaimedCause ??
+          _tryClaimInteractionCause(
+            navigatorId: surface.navigatorId ?? _currentNavigatorId,
+          ),
     );
   }
 
@@ -6059,8 +6069,9 @@ class TugboatReplayController extends ChangeNotifier {
       int stackRevision,
     })
     surface, {
-    required InteractionTransaction? claimed,
+    required RouteCauseClaim claim,
   }) {
+    final claimed = claim.tx;
     final updatesRoute = _updatesVisibleRoute(transition);
     final identity = transition.identity;
     final from = _currentRouteIdentity;
@@ -6093,6 +6104,7 @@ class TugboatReplayController extends ChangeNotifier {
       causeTargetFingerprint: cause.fingerprint,
       causeGesture: cause.gesture,
       interactionAttribution: claimed?.attribution,
+      causeOutcome: claim.outcome,
       presentedOverRoute: presentation?.presentedOverRoute,
       presentedOverRouteInstanceId: presentation?.presentedOverRouteInstanceId,
       presentedOverOverlayKind: presentation?.presentedOverOverlayKind,
@@ -6380,53 +6392,69 @@ class TugboatReplayController extends ChangeNotifier {
   /// result to [route] as `preClaimedCause`, so the claim is made while the
   /// pointer is still pending (`same_turn`), whatever the delay.
   @internal
-  ({InteractionTransaction? tx}) claimRouteCause(
-    NavigatorState? navigatorState,
-  ) => (
-    tx: _routeCaptureIsUnavailable
-        ? null
-        : _tryClaimInteractionCause(
-            navigatorId: navigatorState == null
-                ? _currentNavigatorId
-                : _surfaces.idForNavigator(navigatorState),
-          ),
-  );
+  RouteCauseClaim claimRouteCause(NavigatorState? navigatorState) =>
+      _routeCaptureIsUnavailable
+      ? (tx: null, outcome: RouteCauseOutcome.none)
+      : _tryClaimInteractionCause(
+          navigatorId: navigatorState == null
+              ? _currentNavigatorId
+              : _surfaces.idForNavigator(navigatorState),
+        );
 
-  /// Observer-time single-use claim. Returns the transaction only when exactly
-  /// one unambiguous active pointer is eligible for this navigator/session.
+  /// Observer-time single-use claim. Claims the transaction only when exactly
+  /// one unambiguous active pointer is eligible for this navigator/session;
+  /// the outcome is route_change `causeOutcome` either way.
   ///
   /// The route writer retains the claim until terminal publication, so a
   /// causeEventId remains stable across route and gesture settlement.
-  InteractionTransaction? _tryClaimInteractionCause({String? navigatorId}) {
-    if (!_claimingIsAvailable) return null;
+  RouteCauseClaim _tryClaimInteractionCause({String? navigatorId}) {
+    if (!_claimingIsAvailable) {
+      return (tx: null, outcome: RouteCauseOutcome.none);
+    }
+    final nowMs = atMs;
     final eligible = _interactions.eligibleForClaim(
-      nowMs: atMs,
+      nowMs: nowMs,
       sessionId: _session?.id,
     );
-    if (eligible.length != 1) return _rejectAmbiguousClaim(eligible);
+    if (eligible.length > 1) {
+      return (tx: null, outcome: _rejectCompetingClaim(eligible));
+    }
+    if (eligible.isEmpty) {
+      final missed = _interactions.missedClaimWindow(
+        nowMs: nowMs,
+        sessionId: _session?.id,
+        windowMs: config.interactionClaimWindow.inMilliseconds,
+      );
+      return (
+        tx: null,
+        outcome: missed
+            ? RouteCauseOutcome.windowExpired
+            : RouteCauseOutcome.none,
+      );
+    }
     final tx = eligible.single;
-    if (_navigatorDoesNotMatchClaim(tx, navigatorId)) return null;
+    if (_navigatorDoesNotMatchClaim(tx, navigatorId)) {
+      return (tx: null, outcome: RouteCauseOutcome.navigatorMismatch);
+    }
     tx.claimed = true;
     final windowActive = config.interactionClaimWindow > Duration.zero;
     final isPending = _interactions.pendingAt(tx.pointerId) != null;
     tx.attribution = (isPending || !windowActive)
         ? InteractionAttribution.direct
         : InteractionAttribution.delayedLikely;
-    return tx;
+    return (tx: tx, outcome: RouteCauseOutcome.claimed);
   }
 
   bool get _claimingIsAvailable =>
       _captureLifecycleActive && _endSessionFuture == null;
 
-  InteractionTransaction? _rejectAmbiguousClaim(
+  RouteCauseOutcome _rejectCompetingClaim(
     List<InteractionTransaction> eligible,
   ) {
-    if (eligible.length > 1) {
-      for (final tx in eligible) {
-        tx.rejectionReason ??= InteractionRejectionReason.competingPointer;
-      }
+    for (final tx in eligible) {
+      tx.rejectionReason ??= InteractionRejectionReason.competingPointer;
     }
-    return null;
+    return RouteCauseOutcome.competing;
   }
 
   bool _navigatorDoesNotMatchClaim(

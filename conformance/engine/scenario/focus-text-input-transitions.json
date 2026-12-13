@@ -4,7 +4,7 @@
   "name": "focus-text-input-transitions",
   "description": "Focus facts carry only the kind of the node holding primary focus. The engine keeps the previous kind (also without a session: here the text field was focused before the session started) and records focus_changed only for transitions into, out of, or between text inputs; churn between other nodes is ignored. Each event waits for one manual capture after the settle delay and publishes once: with the frame the capture produced or reused, else the latest frame when it completed after the input, else without a frame. The screenshot budget is unbounded here, so each observation takes its own capture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -555,7 +555,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-244401cf-e580-4108-b2b4-f7183f150786",
         "captureSessionId": "session-244401cf-e580-4108-b2b4-f7183f150786",

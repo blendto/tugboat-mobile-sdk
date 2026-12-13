@@ -4,7 +4,7 @@
   "name": "navigation-pop-skipped-invalid",
   "description": "Invalid skippedInstanceIds on a pop are invalid_message: not an array, an empty or non-string id, a repeated id, the departing route or the destination route named as skipped, skipped without departing, and the key on a non-pop fact (even empty).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -336,7 +336,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e348abec-6c1a-410b-88d1-4eb41b41d681",
         "captureSessionId": "session-e348abec-6c1a-410b-88d1-4eb41b41d681",

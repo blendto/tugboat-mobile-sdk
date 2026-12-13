@@ -4,7 +4,7 @@
   "name": "navigation-sensitive-tap-host-route-key",
   "description": "BLE-688. A sensitive tap whose down carries the host's routeKey publishes that key, not the visible route name (/help). A routeKey on the up is ignored once the down set one. The plain first tap keeps its anchor's routeKey.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -386,6 +386,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "interaction",
+                  "causeOutcome": "claimed",
                   "causeEventId": "event-a6df4f66-1e8e-4a26-83df-5faf458647d3",
                   "causedByInteractionId": "event-a6df4f66-1e8e-4a26-83df-5faf458647d3",
                   "interactionAttribution": "delayed_likely",
@@ -703,6 +704,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 3,
                   "navigationOrigin": "interaction",
+                  "causeOutcome": "claimed",
                   "causeEventId": "event-2dee4593-8e35-4b24-b148-100b1f886ab1",
                   "causedByInteractionId": "event-2dee4593-8e35-4b24-b148-100b1f886ab1",
                   "interactionAttribution": "delayed_likely",
@@ -786,7 +788,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-c9f3fa6f-727a-462a-b76c-5e2aac7f4c80",
         "captureSessionId": "session-c9f3fa6f-727a-462a-b76c-5e2aac7f4c80",
@@ -898,6 +900,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 2,
             "navigationOrigin": "interaction",
+            "causeOutcome": "claimed",
             "causeEventId": "event-a6df4f66-1e8e-4a26-83df-5faf458647d3",
             "causedByInteractionId": "event-a6df4f66-1e8e-4a26-83df-5faf458647d3",
             "interactionAttribution": "delayed_likely",
@@ -972,6 +975,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 3,
             "navigationOrigin": "interaction",
+            "causeOutcome": "claimed",
             "causeEventId": "event-2dee4593-8e35-4b24-b148-100b1f886ab1",
             "causedByInteractionId": "event-2dee4593-8e35-4b24-b148-100b1f886ab1",
             "interactionAttribution": "delayed_likely",

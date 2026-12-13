@@ -163,6 +163,10 @@ void put_surface(Value* data, const VisibleRouteChange& change) {
 }
 
 void put_cause(Value* data, const VisibleRouteChange& change) {
+  if (change.cause_outcome) {
+    data->set("causeOutcome",
+              Value::string(claim_outcome_name(*change.cause_outcome)));
+  }
   if (!change.cause) return;
   data->set("causeEventId", Value::string(change.cause->event_id));
   data->set("causedByInteractionId", Value::string(change.cause->event_id));
@@ -296,6 +300,7 @@ std::optional<VisibleRouteChange> resolve_route_change(
   change.transition_ms = fact.route ? fact.route->transition_ms : 0;
   change.visual_generation = navigation.visual_generation;
   change.cause = cause_from_claim(state, claim);
+  change.cause_outcome = claim.outcome;
   fill_route_envelope(&change, &navigation.registry, surface.route_instance_id,
                       fact.kind == NavigationKind::kPush,
                       state.config.navigation.route_stack_limit);

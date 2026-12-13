@@ -4,7 +4,7 @@
   "name": "interaction-tap-evidence",
   "description": "Tap evidence travels on the up fact (principle 2). A tap whose up carries an anchor publishes it as targetAnchor and targetFingerprint; fingerprintConfidence is written only for pre-tap (exploration) evidence. A tap without evidence has neither. With a before-frame (the first tap's capture, which reported its boundary) the down point is normalised against that frame's boundary into payload.position.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -516,7 +516,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-8d58aa26-b53f-4dbc-bc36-862bac005df9",
         "captureSessionId": "session-8d58aa26-b53f-4dbc-bc36-862bac005df9",

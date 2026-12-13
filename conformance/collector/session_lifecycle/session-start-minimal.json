@@ -4,7 +4,7 @@
   "name": "session-start-minimal",
   "description": "session_start with only required host fields, no active locale, no traits bag, and a cached traitsId. An explicit runtime userId wins over the configured one. Integral screen metrics are emitted as doubles.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

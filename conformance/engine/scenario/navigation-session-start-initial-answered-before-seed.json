@@ -3,7 +3,7 @@
   "kind": "engine.scenario",
   "name": "navigation-session-start-initial-answered-before-seed",
   "description": "The initial capture is accepted before session_start; the seed re-stamps that frame's route context, then a tap gets beforeFrame and position on the seeded route.",
-  "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8},
+  "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8},
   "runners": ["cpp"],
   "input": {
     "configure": {
@@ -36,7 +36,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {"id": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc", "captureSessionId": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc", "startedAt": "2026-06-19T00:00:00.000Z", "platform": "android", "viewport": {"x": 0.0, "y": 0.0, "width": 412.0, "height": 915.0}, "truncated": false, "appInfo": {"name": "Example App", "version": "2.4.0", "buildNumber": "240", "installationId": "inst-0001", "appId": "com.example.app", "packageName": "com.example.app"}},
       "frames": [
         {"id": "frame-1", "atMs": 20, "width": 1080, "height": 2400, "contentHash": "hash-initial", "masked": true, "trigger": "initial", "byteLength": 48000, "captureMicros": 12000, "captureSessionId": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc"},

@@ -4,7 +4,7 @@
   "name": "duration-clamped-to-a-day",
   "description": "Durations are clamped to 86400000 ms.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "method-trimmed-upper-cased",
   "description": "The method is trimmed (Dart whitespace) and upper-cased.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

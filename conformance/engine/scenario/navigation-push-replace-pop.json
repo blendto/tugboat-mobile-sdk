@@ -4,7 +4,7 @@
   "name": "navigation-push-replace-pop",
   "description": "Visible navigation on one navigator. Each fact claims no cause (no pointer), updates the visible route, advances the route epoch and the visual observation generation, and arms the barrier timeout (transition + settle delay + routeBarrierTimeoutMs) and the deadline (transition + settle delay). At the deadline the route capture is requested (forced) and its answer records route_change with the frame as afterFrame. Adapter route ids map onto route-N and the navigator onto nav-0; the stack keeps route instances bottom to top (stackRevision is its length). A replace swaps the top; a pop removes the departing route and reveals the one below, whose own transition delays the capture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -229,6 +229,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -398,6 +399,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -576,6 +578,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 3,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -755,6 +758,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 4,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -828,7 +832,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-68feeb6c-fef2-42bc-8a1e-4fb2b9e18609",
         "captureSessionId": "session-68feeb6c-fef2-42bc-8a1e-4fb2b9e18609",
@@ -929,6 +933,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -966,6 +971,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 2,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -1009,6 +1015,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 3,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -1052,6 +1059,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 4,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

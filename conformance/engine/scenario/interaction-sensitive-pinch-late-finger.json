@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pinch-late-finger",
   "description": "BLE-688. A third finger that goes down inside a region and joins an already classified pinch marks the gesture, even when it lifts without moving. The zoom keeps its gesture and pointerCount and drops position, endPosition, delta and scale.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -482,7 +482,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",

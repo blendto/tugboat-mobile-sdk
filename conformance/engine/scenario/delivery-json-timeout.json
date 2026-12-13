@@ -4,7 +4,7 @@
   "name": "delivery-json-timeout",
   "description": "Change C3: JSON posts carry timeoutMs (jsonTimeoutMs, 15000 by default) like frame uploads (frameTimeoutMs); the host enforces it and a timeout outcome is retried. Dart puts no timeout on JSON posts. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a step may answer a batch of reports; the step notes name the request each step answers or sends, and the scenario ends with no request in flight.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -532,7 +532,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-a96b89da-bfd1-42f5-a145-d0bcf960ad30",
         "captureSessionId": "session-a96b89da-bfd1-42f5-a145-d0bcf960ad30",

@@ -1,3 +1,21 @@
+## 0.13.5
+
+### Added
+
+- Every `route_change` of a live navigation (`route_push`, `route_pop`,
+  `route_replace`, or a visible `route_remove`) carries `causeOutcome`, the
+  outcome of the claim that looked for the tap that caused it (BLE-927):
+  `claimed` (the tap is `causeEventId`), `competing` (more than one tap was
+  eligible), `navigator_mismatch` (the one eligible tap began on another
+  navigator), `window_expired` (no tap was eligible, but a released tap's
+  claim deadline passed no more than one claim window before the navigation)
+  or `none`. A `session_start` `route_change` runs no claim and has none; the
+  session start seed no longer takes or uses up a tap as its cause, as in the
+  engine. The collector record copies it. The values and rules match the session engine.
+  Contract change: the session schema is `11` (`tugboatSessionSchemaVersion`),
+  for one new optional field; nothing else in the session JSON changes. No
+  fingerprint or route key change.
+
 ## 0.13.4
 
 ### Fixed

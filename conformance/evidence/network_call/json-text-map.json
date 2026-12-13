@@ -4,7 +4,7 @@
   "name": "json-text-map",
   "description": "jsonText is decoded as Dart's jsonDecode would: objects are maps in source order, 1.0 is a double.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

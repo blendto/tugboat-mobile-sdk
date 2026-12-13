@@ -4,7 +4,7 @@
   "name": "delivery-engine-dispose",
   "description": "engine.dispose, sent before tb_session_engine_destroy and only between sessions, reports the work the collector never confirmed once as a collector_delivery health record (undelivered: queued; inFlight: the request whose answer is pending), releases every frame delivery still references, and leaves the engine inert (change C6: the report is a record).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -507,7 +507,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-99585793-8397-4f23-bc5e-3edd280c9042",
         "captureSessionId": "session-99585793-8397-4f23-bc5e-3edd280c9042",

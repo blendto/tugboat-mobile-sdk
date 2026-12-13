@@ -4,7 +4,7 @@
   "name": "interaction-tap-full",
   "description": "Tap with every optional field. The flat interaction record keeps a reduced targetAnchor (no schemaVersion, no fingerprintParts) and drops result.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

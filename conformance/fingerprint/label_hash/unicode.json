@@ -4,7 +4,7 @@
   "name": "unicode",
   "description": "Non-ASCII input is hashed over its UTF-8 bytes.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "interaction-route-settle-window-swipe",
   "description": "BLE-743. A swipe inside the route-settle window has payload.position, endPosition and delta from the capture boundary rect, and no beforeFrame.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -429,6 +429,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -459,7 +460,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-01e1475b-a9f6-49ab-996a-c9f93ba11c4b",
         "captureSessionId": "session-01e1475b-a9f6-49ab-996a-c9f93ba11c4b",
@@ -575,6 +576,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

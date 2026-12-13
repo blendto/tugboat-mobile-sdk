@@ -4,7 +4,7 @@
   "name": "interaction-cancel-pending-swipe",
   "description": "A pointer cancel marks the pending transaction cancelled even when it already classified as a swipe (abandonment would keep the swipe), and a cancelled interaction has no payload. Cancelling one pointer of an unclassified cluster cancels the primary and absorbs the rest.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -245,7 +245,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-ab22a202-6f61-427e-92e4-14afd160fb49",
         "captureSessionId": "session-ab22a202-6f61-427e-92e4-14afd160fb49",

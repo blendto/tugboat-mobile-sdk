@@ -4,7 +4,7 @@
   "name": "allow-all-values",
   "description": "allow_all keeps every JSON-safe value in host order: integers, doubles in Dart's format, booleans, null, lists, nested maps. capture is {values, truncated, droppedCount}.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

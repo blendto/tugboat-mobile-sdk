@@ -4,7 +4,7 @@
   "name": "collection-items-256",
   "description": "One list of 256 items is within the item budget.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

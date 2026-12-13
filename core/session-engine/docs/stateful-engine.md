@@ -812,7 +812,8 @@ The route-capture work state machine moves as it is:
 
 1. **Ignore invisible removals.**
 2. **Claim the cause** before the epoch bump. The claim needs exactly one
-   eligible transaction, and the navigator must match.
+   eligible transaction, and the navigator must match. Its outcome is
+   published as `causeOutcome` (below).
 3. **Replace prior work on the same navigator.** Cancel it, cancel the
    waiting captures, and advance the capture generation.
 4. **Start the new barrier.** Create the barrier with `++routeEpoch` and link
@@ -822,6 +823,24 @@ The route-capture work state machine moves as it is:
    capture and emit `route_change`.
 7. **Timeout.** After 5 s, emit `route_change` with
    `captureOutcome: timed_out`.
+
+**`causeOutcome`** (session schema 11). Every `route_change` of a live
+navigation (`push`, `pop`, `replace`, or a visible `remove`) carries
+`causeOutcome`, the outcome of the claim in step 2. A `session_start` seed
+runs no claim and has no `causeOutcome`. The value is one of a closed set:
+
+| Value | When |
+| --- | --- |
+| `claimed` | Exactly one tap was eligible and it began on this navigator (or either navigator is unknown). It is the cause: `navigationOrigin: interaction`, `causeEventId`. |
+| `competing` | More than one tap was eligible, so none is the cause. |
+| `navigator_mismatch` | The one eligible tap began on another navigator (its origin navigator differs from the one that changed). |
+| `window_expired` | No tap was eligible, but an unclaimed released tap of this session missed its claim window: its claim deadline passed no more than one claim window (`claimWindowMs`) before the fact time, whether the sweep has expired it yet or not. Never with a zero window. |
+| `none` | No tap was eligible and none missed its window that recently. Also when claiming is unavailable: in the background, or after the session ended. |
+
+Every value but `claimed` has no cause (`navigationOrigin:
+automatic_or_unknown`). The field names no id. The collector copies it to the
+flat `route_change` record (Dart `_routeChangeCollectorKeys`). Flutter
+publishes the same values under the same rules (`RouteCauseOutcome`).
 
 Today's `_skipCapture` is one global flag. It becomes per navigator, so
 overlapping navigators no longer clear each other's suppression early
@@ -1154,14 +1173,14 @@ A new fixture kind, `engine.scenario`, under `conformance/engine/scenario/`:
 
 ```json
 {"fixtureFormat": 1, "kind": "engine.scenario", "name": "…", "description": "…",
- "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8},
+ "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8},
  "input": {"configure": { }, "steps": [{"send": { }, "expect": {"records": [ ], "effects": [ ]}}]},
  "expected": {"finalSnapshot": { }}}
 ```
 
 - Every step's `send` carries `at`, so a scenario is fully deterministic.
 - `expect` is compared type-strictly, as in slice 1. Effect order matters.
-- `session.snapshot` returns the in-memory session JSON (schema 10) for
+- `session.snapshot` returns the in-memory session JSON (schema 11) for
   `finalSnapshot`.
 - A scenario that encodes a section 11 change carries
   `"engineOnly": ["C5"]`, listing the change ids. The Dart runner skips it;

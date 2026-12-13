@@ -4,7 +4,7 @@
   "name": "interaction-facts-without-session",
   "description": "Interaction facts and capture answers without a live session are accepted and dropped: before the first session and after session_end.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -401,7 +401,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0d6d6f91-3837-47da-8b72-ce1f6eeeb740",
         "captureSessionId": "session-0d6d6f91-3837-47da-8b72-ce1f6eeeb740",

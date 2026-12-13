@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-tap-route-key-on-up",
   "description": "BLE-688. A sensitive tap whose up alone carries the host's routeKey publishes it, with no route name and no anchor.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -646,7 +646,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e11710cb-4863-4f87-906f-cee3fdfb1bd0",
         "captureSessionId": "session-e11710cb-4863-4f87-906f-cee3fdfb1bd0",

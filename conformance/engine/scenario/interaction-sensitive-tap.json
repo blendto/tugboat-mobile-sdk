@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-tap",
   "description": "BLE-688. A tap whose down and up carry sensitive:true keeps its event, time, gesture, route and frames and adds redaction: \"sensitive\". It has no position, and it carries no target fingerprint or target anchor (the host sends none: it need not resolve the target). pressDurationMs, a tap's timing, is kept. The tap before it is plain and keeps its position; the tap after it is plain again, so the mark is per gesture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -643,7 +643,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e11710cb-4863-4f87-906f-cee3fdfb1bd0",
         "captureSessionId": "session-e11710cb-4863-4f87-906f-cee3fdfb1bd0",

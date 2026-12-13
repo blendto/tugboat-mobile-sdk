@@ -4,7 +4,7 @@
   "name": "navigation-claim-competing-pointers",
   "description": "A claim needs exactly one eligible transaction. Two taps still in their claim windows compete, so the navigation claims neither: route_change has no cause (navigationOrigin automatic_or_unknown) and each tap later settles on its own capture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -365,6 +365,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "competing",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -575,7 +576,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-52cddf61-a9fa-4038-91f6-a6ab401dda54",
         "captureSessionId": "session-52cddf61-a9fa-4038-91f6-a6ab401dda54",
@@ -664,6 +665,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "competing",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

@@ -4,7 +4,7 @@
   "name": "scroll-fling-overscroll",
   "description": "A fling keeps scrolling after the pointer lifts; the scroll ends later. Overscroll notifications while the scrollable is tracked count into payload.overscrollCount. Overscroll for an untracked scrollable is ignored.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -425,7 +425,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-4b325f93-dd82-4eab-87f1-0f9b8eb4d53d",
         "captureSessionId": "session-4b325f93-dd82-4eab-87f1-0f9b8eb4d53d",

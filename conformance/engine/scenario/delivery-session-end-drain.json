@@ -4,7 +4,7 @@
   "name": "delivery-session-end-drain",
   "description": "Change C5: session.end holds session_end back until frames and events drain or endDrainTimeoutMs passes, then queues it; the periodic timer keeps retrying session_end until it is accepted. Dart posts session_end first in its pass and never retries it. The collector_request reports (Dart 0.11.1) are events too, so the failures here produce report batches that are answered along the way.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -765,7 +765,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f3819e75-4a04-4836-9e80-cbc02f76bd92",
         "captureSessionId": "session-f3819e75-4a04-4836-9e80-cbc02f76bd92",

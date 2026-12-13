@@ -19,16 +19,41 @@ Session* claiming_session(EngineState* state) {
 
 }  // namespace
 
+const char* claim_outcome_name(ClaimOutcome outcome) {
+  switch (outcome) {
+    case ClaimOutcome::kClaimed:
+      return "claimed";
+    case ClaimOutcome::kNone:
+      return "none";
+    case ClaimOutcome::kCompeting:
+      return "competing";
+    case ClaimOutcome::kNavigatorMismatch:
+      return "navigator_mismatch";
+    case ClaimOutcome::kWindowExpired:
+      return "window_expired";
+  }
+  return "none";
+}
+
 InteractionClaim claim_interaction_cause(EngineState* state, const At& at,
                                          const OptString& navigator_id) {
   InteractionClaim claim;
   Session* session = claiming_session(state);
   if (session == nullptr) return claim;
   const InteractionRegistry& registry = state->interactions.registry;
+  const int64_t now_ms = session->at_ms(at.mono_us);
   const std::vector<TransactionPtr> eligible =
-      registry.claimable(session->at_ms(at.mono_us), session->id());
-  if (eligible.size() != 1) {
-    if (eligible.size() > 1) claim.outcome = ClaimOutcome::kCompeting;
+      registry.claimable(now_ms, session->id());
+  if (eligible.size() > 1) {
+    claim.outcome = ClaimOutcome::kCompeting;
+    return claim;
+  }
+  if (eligible.empty()) {
+    if (registry.missed_claim_window(
+            now_ms, session->id(),
+            state->config.interaction.claim_window_ms)) {
+      claim.outcome = ClaimOutcome::kWindowExpired;
+    }
     return claim;
   }
   Transaction& tx = *eligible.front();

@@ -24,6 +24,7 @@ void main() {
     expect(pop['causeEventId'], isNotNull);
     expect(pop['causeGesture'], 'tap');
     expect(pop['navigationOrigin'], 'interaction');
+    expect(pop['causeOutcome'], 'claimed');
     expect(pop['interactionAttribution'], 'same_turn');
     expect(_routes(pop), ['/home']);
 
@@ -46,6 +47,7 @@ void main() {
     expect(pop['route'], '/shipping');
     expect(pop['fromRoute'], '/payment');
     expect(pop['causeEventId'], isNotNull);
+    expect(pop['causeOutcome'], 'claimed');
     expect(pop['interactionAttribution'], 'same_turn');
     expect(_routes(pop), ['/home', '/cart', '/shipping']);
   });
@@ -102,6 +104,16 @@ void main() {
         if (e.type == 'route_change') e.data['navigation'],
     ];
     expect(kinds, ['route_pop', 'route_push']);
+    // A programmatic pop with no tap claims nothing.
+    final pop = controller.session!.events
+        .skip(cursor)
+        .firstWhere(
+          (e) =>
+              e.type == 'route_change' && e.data['navigation'] == 'route_pop',
+        )
+        .data;
+    expect(pop['causeOutcome'], 'none');
+    expect(pop['navigationOrigin'], 'automatic_or_unknown');
   });
 }
 

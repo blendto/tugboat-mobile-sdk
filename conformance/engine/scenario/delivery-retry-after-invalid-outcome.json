@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-invalid-outcome",
   "description": "retryAfter on transport.result is only allowed with outcome http; the engine rejects the message. C++ only: the Dart runners skip error steps, and a Dart HTTP client cannot report a Retry-After header without an HTTP response.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -137,7 +137,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-3df3e627-a369-404c-9336-d1d5b367517f",
         "captureSessionId": "session-3df3e627-a369-404c-9336-d1d5b367517f",

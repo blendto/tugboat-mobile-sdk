@@ -4,7 +4,7 @@
   "name": "interaction-positions-outside-boundary",
   "description": "Positions are normalised against the before-frame's capture boundary. A down point outside the boundary is unavailable, never clamped: the swipe has no position, endPosition, or delta. For a down inside the boundary, the end point is clamped onto the boundary (Dart interactionNormalizedPoint).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -539,7 +539,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-b5950150-a664-4f0b-a84f-d40e65b026af",
         "captureSessionId": "session-b5950150-a664-4f0b-a84f-d40e65b026af",

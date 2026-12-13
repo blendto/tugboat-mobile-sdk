@@ -4,7 +4,7 @@
   "name": "result-frame-coalesced-calls",
   "description": "BLE-782: every caused call that finishes before result.quiet fires re-arms it, and all of them get the same result frame, in finish order. A call that starts after resultCauseWindowMs is not caused and is recorded at once, as before.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -568,7 +568,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-644665a9-2ba3-4978-a91d-4190a3226692",
         "captureSessionId": "session-644665a9-2ba3-4978-a91d-4190a3226692",

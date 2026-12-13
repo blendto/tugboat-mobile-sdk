@@ -4,7 +4,7 @@
   "name": "interaction-two-finger-tap-unclassified",
   "description": "Two pointers that lift without travelling or changing their span never classify as a cluster, so each lift is its own pointer-up and the gesture publishes as two taps, each with its own settle capture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -357,7 +357,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d3cf9cc2-15dc-4f7a-98c5-f83a69f5346f",
         "captureSessionId": "session-d3cf9cc2-15dc-4f7a-98c5-f83a69f5346f",

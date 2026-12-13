@@ -4,7 +4,7 @@
   "name": "status-404-json-body",
   "description": "A 404 with a decoded JSON body keeps it as json/native, in host order. attemptCount > 0 is recorded.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

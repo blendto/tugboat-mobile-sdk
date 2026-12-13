@@ -4,7 +4,7 @@
   "name": "json-body-root-iterable",
   "description": "An iterable root (Dart's `value is List` is false) means no body.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

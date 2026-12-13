@@ -4,7 +4,7 @@
   "name": "interaction-three-finger-swipe",
   "description": "Three or more pointers travelling together past panSlop are a swipe with pointerCount 3; the other two pointers are absorbed. A pointer joining a cluster resets the baseline before classification.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -507,7 +507,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-8b95f8c6-8784-4fcc-bf57-ec0300d140bb",
         "captureSessionId": "session-8b95f8c6-8784-4fcc-bf57-ec0300d140bb",

@@ -9,9 +9,10 @@ import 'screenshot_capture_backend.dart';
 
 /// Current session JSON schema.
 ///
-/// Schema 10 removes serialized state identity, removes `state_change`, and
-/// adds the `interaction` frame trigger.
-const int tugboatSessionSchemaVersion = 10;
+/// Schema 11 adds `causeOutcome` to every `route_change` of a live navigation
+/// (BLE-927). Schema 10 removed serialized state identity, removed
+/// `state_change`, and added the `interaction` frame trigger.
+const int tugboatSessionSchemaVersion = 11;
 
 /// Event selection channel for enrichment / insight / replay consumers.
 enum TugboatEventStream {

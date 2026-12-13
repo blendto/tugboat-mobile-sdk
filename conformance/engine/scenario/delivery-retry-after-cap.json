@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-cap",
   "description": "Parsed Retry-After delay is capped by collector.maxRetryAfterMs. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -298,7 +298,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-1f09269b-0fb0-4853-8add-b5a373f8fa02",
         "captureSessionId": "session-1f09269b-0fb0-4853-8add-b5a373f8fa02",

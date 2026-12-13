@@ -4,7 +4,7 @@
   "name": "delivery-frame-metadata-validation",
   "description": "frameMetadata backends are a closed vocabulary (flutterRepaintBoundary, nativeCpuExperimental): capture.result rejects a frame with any other requestedBackend or resolvedBackend, changing nothing; valid backends reach the wire.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "dartParity": "delivery",
@@ -453,7 +453,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-9e4013a0-91b9-4005-8eaa-40ff9cb04cec",
         "captureSessionId": "session-9e4013a0-91b9-4005-8eaa-40ff9cb04cec",

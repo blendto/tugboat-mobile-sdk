@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-past-date",
   "description": "A Retry-After HTTP-date in the past is treated as zero delay. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -273,7 +273,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-cbf25ab1-bba8-4ae3-90c8-11a2c8f92e23",
         "captureSessionId": "session-cbf25ab1-bba8-4ae3-90c8-11a2c8f92e23",

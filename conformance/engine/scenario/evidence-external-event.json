@@ -4,7 +4,7 @@
   "name": "evidence-external-event",
   "description": "evidence.externalEvent records external_event on the evidence stream with the session's capture id and no action context; atMonoUs (default at.monoUs) is the fact time. Before the first session it is dropped with no id; an empty name records nothing and mints no id.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -237,7 +237,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-8ee2cb25-f110-4b47-90e7-4258cdbfb775",
         "captureSessionId": "session-8ee2cb25-f110-4b47-90e7-4258cdbfb775",

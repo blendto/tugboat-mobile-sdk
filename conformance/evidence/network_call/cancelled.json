@@ -4,7 +4,7 @@
   "name": "cancelled",
   "description": "A cancelled call.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

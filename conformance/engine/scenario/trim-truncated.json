@@ -4,7 +4,7 @@
   "name": "trim-truncated",
   "description": "With limits.maxEvents 3 the oldest events are dropped after each append and truncated becomes true and stays true. Records are emitted for every event even when it is trimmed later.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -244,7 +244,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-7c6c2178-d647-4fc4-b230-db3e44becf03",
         "captureSessionId": "session-7c6c2178-d647-4fc4-b230-db3e44becf03",

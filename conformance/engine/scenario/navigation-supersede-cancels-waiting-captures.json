@@ -4,7 +4,7 @@
   "name": "navigation-supersede-cancels-waiting-captures",
   "description": "Design section 9.3 #4: replacing route work on a navigator cancels every waiting capture (superseded_route), the swipe's and the scroll end's included, and the capture in flight becomes stale (its late answer is released). The swipe and the scroll then walk the route barriers and take the replacement route's frame.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -554,6 +554,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -629,7 +630,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-5760aa0b-d75c-4ee6-92b3-48bb528fd0e4",
         "captureSessionId": "session-5760aa0b-d75c-4ee6-92b3-48bb528fd0e4",
@@ -783,6 +784,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 2,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

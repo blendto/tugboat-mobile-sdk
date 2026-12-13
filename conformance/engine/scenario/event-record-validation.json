@@ -4,7 +4,7 @@
   "name": "event-record-validation",
   "description": "Invalid event.record inputs are invalid_message with a JSON path and change nothing: an unknown stream (session schema 10 has semantic, evidence, and diagnostic; legacy_projection was removed), a missing stream or attachActionContext, an empty or engine-owned eventType, a non-finite number in data, a negative atMonoUs, and an unknown key. The next valid event still gets the next id.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -301,7 +301,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-907ae014-3a02-4ed4-8f6c-3dd9d997e9d1",
         "captureSessionId": "session-907ae014-3a02-4ed4-8f6c-3dd9d997e9d1",

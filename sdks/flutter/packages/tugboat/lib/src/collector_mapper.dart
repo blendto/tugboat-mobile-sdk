@@ -317,6 +317,7 @@ const _routeChangeCollectorKeys = <String>[
   'routeStack',
   'causeTargetFingerprint',
   'causeGesture',
+  'causeOutcome',
 ];
 
 Map<String, Object?> _routeChangeCollectorExtra(Map<String, Object?> data) {

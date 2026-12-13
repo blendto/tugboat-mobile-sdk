@@ -4,7 +4,7 @@
   "name": "interaction-cancel-released-tap",
   "description": "A pointer cancel that arrives for a tap already released into its claim window finalizes it as cancelled. Its settle keeps running and still takes its capture, but cannot publish the tap twice.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -288,7 +288,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d04a82fa-b4a5-4d20-a988-3b0289a80784",
         "captureSessionId": "session-d04a82fa-b4a5-4d20-a988-3b0289a80784",

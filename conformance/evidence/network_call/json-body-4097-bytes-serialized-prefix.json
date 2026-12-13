@@ -4,7 +4,7 @@
   "name": "json-body-4097-bytes-serialized-prefix",
   "description": "One byte over: format json, representation serialized_prefix, the first 4096 bytes of the encoding, truncated.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

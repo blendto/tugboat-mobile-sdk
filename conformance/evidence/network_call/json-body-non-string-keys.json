@@ -4,7 +4,7 @@
   "name": "json-body-non-string-keys",
   "description": "A non-string key uses up one of the 128 visits and sets truncated; an empty or long string key is fine in bodies.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

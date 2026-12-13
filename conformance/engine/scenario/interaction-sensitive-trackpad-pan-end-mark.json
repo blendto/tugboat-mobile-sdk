@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-trackpad-pan-end-mark",
   "description": "BLE-688. A trackpad pan (input.panZoom) with the mark on its end only (start and update unmarked): either end of the gesture marks it, so the pan keeps its gesture and pointerCount and drops position, endPosition and delta.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -385,7 +385,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",

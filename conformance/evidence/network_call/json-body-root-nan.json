@@ -4,7 +4,7 @@
   "name": "json-body-root-nan",
   "description": "A non-finite root means no body.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

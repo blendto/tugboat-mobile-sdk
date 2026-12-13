@@ -4,7 +4,7 @@
   "name": "scene-inventory-resample-stale-answer-and-scroll-key",
   "description": "A scene.sample answer that reaches a later watch is dropped; the exact-repeat key of a re-sample has no scrollKey, so content sent earlier under a scrollKey is held back when a later visit finds it again.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -571,7 +571,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e1aad3c5-9bb1-4629-a57f-e3c184617d07",
         "captureSessionId": "session-e1aad3c5-9bb1-4629-a57f-e3c184617d07",

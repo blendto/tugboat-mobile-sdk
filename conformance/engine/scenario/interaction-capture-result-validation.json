@@ -4,7 +4,7 @@
   "name": "interaction-capture-result-validation",
   "description": "capture.result is validated strictly: a frame is required with captured and not allowed otherwise (nor is boundaryRect), the outcome vocabulary is closed, frame sizes are non-negative, masked is required, and requestId is non-empty. An answer for an unknown request id, or a second answer for the same request, is ignored (principle 4): no frame is accepted.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -461,7 +461,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f797dc9f-4689-4a60-997b-c8709d0df48c",
         "captureSessionId": "session-f797dc9f-4689-4a60-997b-c8709d0df48c",

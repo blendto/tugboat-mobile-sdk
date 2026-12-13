@@ -4,7 +4,7 @@
   "name": "navigation-route-ids-per-session",
   "description": "Change C17: navigator and route-instance ids (nav-N, route-N) are per session. A route seen in an earlier session gets a fresh id in the next one. Dart keeps a route's id across sessions (an Expando on the route object) while its counter restarts, so the revealed /home would reuse route-0, already the id of /detail in the new session.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -232,6 +232,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -502,6 +503,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -674,7 +676,8 @@
                   "stackRevision": 0,
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
-                  "navigationOrigin": "automatic_or_unknown"
+                  "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none"
                 }
               },
               "userId": null
@@ -696,7 +699,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-1f4de9ec-3aab-437c-bc44-f8708202c38f",
         "captureSessionId": "session-1f4de9ec-3aab-437c-bc44-f8708202c38f",
@@ -773,6 +776,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -809,7 +813,8 @@
             "stackRevision": 0,
             "overlayKind": "page",
             "visualObservationGeneration": 2,
-            "navigationOrigin": "automatic_or_unknown"
+            "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none"
           }
         }
       ]

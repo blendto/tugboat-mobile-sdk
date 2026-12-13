@@ -4,7 +4,7 @@
   "name": "interaction-position-boundary-without-frame",
   "description": "BLE-743. The engine knows the capture boundary rect from a surface signal, but no frame has ever landed (the first capture failed). A tap still has payload.position from that rect, and no beforeFrame: the position needs the rect, not a frame.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -275,7 +275,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-bb9b19ed-bd4e-4156-a0aa-b9ade97b675a",
         "captureSessionId": "session-bb9b19ed-bd4e-4156-a0aa-b9ade97b675a",

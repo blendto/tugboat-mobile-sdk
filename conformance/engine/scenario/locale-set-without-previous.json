@@ -4,7 +4,7 @@
   "name": "locale-set-without-previous",
   "description": "The first locale.set in a session started without any locale emits locale_changed without previousLocale; empty country and script are dropped from locale JSON.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -111,7 +111,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-91ca98e0-d800-40c8-bf19-4a7a5dec08fa",
         "captureSessionId": "session-91ca98e0-d800-40c8-bf19-4a7a5dec08fa",

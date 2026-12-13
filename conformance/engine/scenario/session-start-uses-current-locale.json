@@ -4,7 +4,7 @@
   "name": "session-start-uses-current-locale",
   "description": "locale.set before the first session emits nothing but becomes the current locale; a session.start without a locale stamps it on the session and on session_start. Without explorationRunId or activationRequestId the session and events omit them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -94,7 +94,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-b42532af-36e2-4dd9-8d7a-06e3a6774ed5",
         "captureSessionId": "session-b42532af-36e2-4dd9-8d7a-06e3a6774ed5",

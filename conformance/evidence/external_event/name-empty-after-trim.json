@@ -4,7 +4,7 @@
   "name": "name-empty-after-trim",
   "description": "A name that is empty after trimming records nothing (Dart invalid_name).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

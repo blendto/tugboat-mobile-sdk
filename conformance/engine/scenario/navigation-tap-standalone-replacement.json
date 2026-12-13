@@ -4,7 +4,7 @@
   "name": "navigation-tap-standalone-replacement",
   "description": "A tap's standalone capture is in flight when an automatic navigation starts (the claim window is closed). The first route work advances the capture generation, so the tap's answer is stale: superseded_route_epoch, frame released. With a later route active, the tap waits for that route's barrier and takes its frame as a temporal observation, published after the route_change through the publication queue. The route capture waited behind the tap's (one capture in flight).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -390,6 +390,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -436,7 +437,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-fcfc8ef0-792a-4bf9-8c34-b03373a5e654",
         "captureSessionId": "session-fcfc8ef0-792a-4bf9-8c34-b03373a5e654",
@@ -559,6 +560,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

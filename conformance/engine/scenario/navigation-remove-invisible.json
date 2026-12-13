@@ -4,7 +4,7 @@
   "name": "navigation-remove-invisible",
   "description": "A removal that reveals nothing new is invisible (Dart _isInvisibleRouteRemoval): no route epoch, no route_change, and the pending route capture of the push before it survives. That is a removal revealing no route, or the visible route itself (pushNamedAndRemoveUntil clearing the routes below). A removal that reveals another route is a visible route_remove. The route a removal names as departing still leaves the navigator stack (BLE-739): the first removal drops /home, so the later route_change carries routeStack [/pay] and stackRevision 1; an unknown departing route changes nothing.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -229,6 +229,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -446,6 +447,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -669,6 +671,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 4,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-1",
@@ -699,7 +702,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-53fee75d-8e4d-4965-839a-b9ba5c034fe2",
         "captureSessionId": "session-53fee75d-8e4d-4965-839a-b9ba5c034fe2",
@@ -788,6 +791,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -825,6 +829,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 2,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -869,6 +874,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 4,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-1",

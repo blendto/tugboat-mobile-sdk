@@ -4,7 +4,7 @@
   "name": "delivery-handshake-session-id",
   "description": "session_start posts with the local session id; the accepted response's sessionId becomes the collector session id, which events are stamped with when sent. Until then events and frames wait.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -307,7 +307,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-1212eb4a-ba12-4345-b829-5a21bb72624e",
         "captureSessionId": "session-1212eb4a-ba12-4345-b829-5a21bb72624e",

@@ -4,7 +4,7 @@
   "name": "session-end-wall-clock-before-start",
   "description": "session_end atMs comes from the monotonic clock even when the wall clock went backwards between start and end (compare the stateless fixture session-end-clock-before-start, which keeps the wall-clock difference for the collector record).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -101,7 +101,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-6db1abca-a016-49ed-b9fe-7d7e7dd5c699",
         "captureSessionId": "session-6db1abca-a016-49ed-b9fe-7d7e7dd5c699",

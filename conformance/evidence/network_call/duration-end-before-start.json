@@ -4,7 +4,7 @@
   "name": "duration-end-before-start",
   "description": "An end before the start clamps to 0.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

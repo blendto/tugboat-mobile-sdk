@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-scroll",
   "description": "BLE-688. A scroll inside a sensitive region, driven by a sensitive pointer: no offsets, no scroll anchor, no scroll samples, no position. A plain scroll before it keeps its offsets and its sample, so the mark is per scroll start. A programmatic sensitive scroll (no pointer) makes no interaction and records no sample either.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -732,7 +732,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",
         "captureSessionId": "session-bda26f9e-3d79-4f35-b5ca-89adf59ce5b7",

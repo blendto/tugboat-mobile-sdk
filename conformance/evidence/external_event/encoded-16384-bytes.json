@@ -4,7 +4,7 @@
   "name": "encoded-16384-bytes",
   "description": "Kept values whose jsonEncode is exactly 16384 UTF-8 bytes are kept.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "identity-set-record-time",
   "description": "Each event record carries the runtime user id at record time. It starts as host.configuredUserId, identity.set replaces it (also before a session), and null clears it. Records already emitted keep their user id.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -203,7 +203,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-06b58685-e325-4f53-a7a9-a6d9123cd6d8",
         "captureSessionId": "session-06b58685-e325-4f53-a7a9-a6d9123cd6d8",

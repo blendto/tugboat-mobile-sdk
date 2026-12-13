@@ -4,7 +4,7 @@
   "name": "navigation-dialog-sheet-overlay",
   "description": "overlayKind comes from the adapter (page, sheet, dialog, popup, unknown). A non-page push records what it is presented over (the route below it on its navigator) and its host page (the nearest page below it, else the nearest page up the parent navigators). A sheet over a dialog is presented over the dialog and hosted by the page; a dialog on a nested navigator is hosted by the parent's page.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -229,6 +229,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -396,6 +397,7 @@
                   "overlayKind": "dialog",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "presentedOverRoute": "/home",
                   "presentedOverRouteInstanceId": "route-0",
                   "presentedOverOverlayKind": "page",
@@ -576,6 +578,7 @@
                   "overlayKind": "sheet",
                   "visualObservationGeneration": 3,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "presentedOverRoute": "DialogRoute<void>",
                   "presentedOverRouteInstanceId": "route-1",
                   "presentedOverOverlayKind": "dialog",
@@ -766,6 +769,7 @@
                   "overlayKind": "popup",
                   "visualObservationGeneration": 4,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "hostPageRoute": "/home",
                   "hostPageRouteInstanceId": "route-0",
                   "routeStack": [
@@ -798,7 +802,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-30cc4c1a-6568-415a-9941-33b8ca4d5ebc",
         "captureSessionId": "session-30cc4c1a-6568-415a-9941-33b8ca4d5ebc",
@@ -899,6 +903,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",
@@ -935,6 +940,7 @@
             "overlayKind": "dialog",
             "visualObservationGeneration": 2,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "presentedOverRoute": "/home",
             "presentedOverRouteInstanceId": "route-0",
             "presentedOverOverlayKind": "page",
@@ -983,6 +989,7 @@
             "overlayKind": "sheet",
             "visualObservationGeneration": 3,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "presentedOverRoute": "DialogRoute<void>",
             "presentedOverRouteInstanceId": "route-1",
             "presentedOverOverlayKind": "dialog",
@@ -1040,6 +1047,7 @@
             "overlayKind": "popup",
             "visualObservationGeneration": 4,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "hostPageRoute": "/home",
             "hostPageRouteInstanceId": "route-0",
             "routeStack": [

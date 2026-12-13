@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-events-mid-pass",
   "description": "An events batch answered 429 with Retry-After in the middle of a pass stops the events lane for that pass: the answered batch becomes a retry batch, and the pass parks the fresh events it had not sent into retry batches behind it (Dart 0.11.1), so nothing outside the retry queue waits and maxPendingBatches (3 here) evicts nothing. When the lane timer fires, the retry batches go out in order, in batchSize batches. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -580,7 +580,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-60ce6c75-d8b8-4129-92c2-f403845e94f6",
         "captureSessionId": "session-60ce6c75-d8b8-4129-92c2-f403845e94f6",

@@ -4,7 +4,7 @@
   "name": "text-body-lone-surrogate-fits",
   "description": "1365 lone surrogates are 4095 bytes in Dart's measure: kept whole.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "delivery-request-gaps",
   "description": "The first failed /v1/sessions or /v1/events/batch post of an outage is reported as collector_request failed (statusCode, or error timeout | transport), once per path, and the path's next accepted post as recovered. A flush pass that lasts 10 s or more is reported once as collector_flush slow (duration, slowest step) until a fast pass finds nothing waiting for a retry. The reports are ordinary events of the semantic stream with ids from one sequence.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -510,7 +510,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-6e8c994f-7704-4b9f-9f0c-9567b9a96bf0",
         "captureSessionId": "session-6e8c994f-7704-4b9f-9f0c-9567b9a96bf0",

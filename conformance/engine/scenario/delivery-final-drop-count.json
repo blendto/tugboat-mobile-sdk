@@ -4,7 +4,7 @@
   "name": "delivery-final-drop-count",
   "description": "Frame drops are reported when the cumulative count first reaches 1, 2, 4, 8, ...; the session's final count is reported once more when the session ends, after the lanes drained and before session_end (Dart 0.11.1 _flushFinalDropCount).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -1169,7 +1169,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-3dc48982-070c-4b36-98ce-29e07c71bdf4",
         "captureSessionId": "session-3dc48982-070c-4b36-98ce-29e07c71bdf4",

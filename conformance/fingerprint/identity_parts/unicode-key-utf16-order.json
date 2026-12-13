@@ -4,7 +4,7 @@
   "name": "unicode-key-utf16-order",
   "description": "Keys are compared by UTF-16 code unit (Dart String.compareTo). U+1F600 (surrogate D83D) sorts before U+FF5A; a UTF-8 byte comparison would order them the other way.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "text-body-surrogate-pair-boundary",
   "description": "A 4-byte emoji that would cross 4096 bytes is left out whole.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

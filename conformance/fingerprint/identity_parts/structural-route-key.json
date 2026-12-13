@@ -4,7 +4,7 @@
   "name": "structural-route-key",
   "description": "Anonymous route: the adapter supplies a struct:<signature> route key. The hash treats it as an opaque string.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

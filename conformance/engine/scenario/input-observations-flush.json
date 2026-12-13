@@ -4,7 +4,7 @@
   "name": "input-observations-flush",
   "description": "A waiting observation publishes without a frame when the app goes to the background (before app_backgrounded) or the session ends (before session_end), and its late capture answer is ignored. Input facts in the background are not recorded.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -410,7 +410,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-ea8c7fc5-7b7d-4818-8aef-2fd90581d793",
         "captureSessionId": "session-ea8c7fc5-7b7d-4818-8aef-2fd90581d793",

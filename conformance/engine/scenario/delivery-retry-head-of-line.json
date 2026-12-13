@@ -4,7 +4,7 @@
   "name": "delivery-retry-head-of-line",
   "description": "A batch that gets a retry outcome waits in the retry queue. Each pass retries the head first and stops retrying at the first retry outcome, but still sends fresh events. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -518,7 +518,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-7ba74a33-38a5-4040-bf74-1d3718efded5",
         "captureSessionId": "session-7ba74a33-38a5-4040-bf74-1d3718efded5",

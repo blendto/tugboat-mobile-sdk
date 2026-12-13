@@ -4,7 +4,7 @@
   "name": "delivery-lifecycle-rejected-not-held",
   "description": "A lifecycle post other than session_start that the collector rejects for good (4xx other than 408 and 429) leaves the lane instead of being retried: at the head it would hold every later post, session_end included. session_start stays until accepted, since events and frames wait for the collector session id it returns (Dart 0.11.1).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -428,7 +428,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-583e6021-1ba8-421a-ae27-df4e8f189d1c",
         "captureSessionId": "session-583e6021-1ba8-421a-ae27-df4e8f189d1c",

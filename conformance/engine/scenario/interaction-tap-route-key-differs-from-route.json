@@ -4,7 +4,7 @@
   "name": "interaction-tap-route-key-differs-from-route",
   "description": "A synthetic case: a tap on a seeded screen whose anchor was fingerprinted under a route key other than the route_change route publishes the anchor's routeKey (fingerprintParts.routeKey), not the route.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -352,7 +352,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc",
         "captureSessionId": "session-861c38c8-f8b9-4aab-8217-f88553b89dfc",

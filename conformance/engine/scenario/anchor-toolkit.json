@@ -4,7 +4,7 @@
   "name": "anchor-toolkit",
   "description": "An anchor's toolkit (view, compose, swiftui, uikit, react-native; closed set) travels from tap evidence and event.record into event records and the collector wire, in both the interaction's reduced targetAnchor and the generic envelope's full one. Any other value is invalid_message at its path. C++ only: the Dart controller cannot be driven by interaction facts, and Flutter anchors have no toolkit.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -528,7 +528,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f60b2a17-bfca-43ff-bfae-7346887f78e4",
         "captureSessionId": "session-f60b2a17-bfca-43ff-bfae-7346887f78e4",

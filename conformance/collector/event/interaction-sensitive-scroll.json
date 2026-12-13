@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-scroll",
   "description": "BLE-688. A scroll inside a sensitive region: redaction \"sensitive\", no offsets, no position, no target fingerprint and no target anchor. overscrollCount stays.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [

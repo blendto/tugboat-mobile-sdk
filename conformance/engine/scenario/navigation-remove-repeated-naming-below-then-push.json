@@ -4,7 +4,7 @@
   "name": "navigation-remove-repeated-naming-below-then-push",
   "description": "For [A,B,C], remove B naming A, then report the same removal of B again. The second removal is invisible too and changes nothing: B is already gone and the visible route C stays. D's route_change carries routeStack [A,C,D] and stackRevision 3.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -380,6 +380,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 4,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -424,7 +425,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-50acf443-cd0d-443c-8458-3da68128c408",
         "captureSessionId": "session-50acf443-cd0d-443c-8458-3da68128c408",
@@ -539,6 +540,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 4,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

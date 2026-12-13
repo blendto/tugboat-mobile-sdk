@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-fact-validation",
   "description": "BLE-688. `sensitive` is a boolean, allowed on input.pointer down and up, on input.panZoom start and end, and on a scroll start, nowhere else (a null is treated as absent, on any phase). On a pointer move or cancel, on a panZoom update, on a scroll update, end or overscroll, or with any value that is not a boolean, the message is invalid_message and the engine state does not change. Plain true and false are accepted.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -517,7 +517,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-d4d2e153-aea0-4a02-bc5d-f85ffec55bc7",
         "captureSessionId": "session-d4d2e153-aea0-4a02-bc5d-f85ffec55bc7",

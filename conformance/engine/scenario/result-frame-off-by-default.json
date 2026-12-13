@@ -4,7 +4,7 @@
   "name": "result-frame-off-by-default",
   "description": "BLE-782: interaction.resultFrames is off by default. A call a tap would cause is recorded at its finish exactly as before: no relatedEventId, no afterFrame, no result capture.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -383,7 +383,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-644665a9-2ba3-4978-a91d-4190a3226692",
         "captureSessionId": "session-644665a9-2ba3-4978-a91d-4190a3226692",

@@ -4,7 +4,7 @@
   "name": "name-cut-after-surrogate-pair",
   "description": "A pair ending exactly at unit 256 is kept whole.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "interaction-touch-slop-boundary",
   "description": "Single-pointer classification uses gesture.touchSlop (18): travel of 17.9 from the down point stays a tap; travel of exactly 18 marks a swipe (Dart: delta.distance >= kTouchSlop). Returning inside the slop later does not undo a swipe.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -430,7 +430,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-767ea89d-375b-439d-b3c7-5eaa5171c3a7",
         "captureSessionId": "session-767ea89d-375b-439d-b3c7-5eaa5171c3a7",

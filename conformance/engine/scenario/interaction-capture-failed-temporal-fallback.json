@@ -4,7 +4,7 @@
   "name": "interaction-capture-failed-temporal-fallback",
   "description": "When an interaction capture fails, the after-frame falls back to the session's latest frame only when it is a temporal observation: same session, completed no earlier than release, and newer than the frame sequence at release. A swipe whose capture failed and whose latest frame predates its release has none; a tap released while an earlier tap's capture was in flight (one capture runs at a time) falls back to the frame that capture produced, which completed after its release.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -596,7 +596,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-a583c5b8-c4cb-4cd1-9c67-46579698a03b",
         "captureSessionId": "session-a583c5b8-c4cb-4cd1-9c67-46579698a03b",

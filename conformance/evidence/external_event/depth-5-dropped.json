@@ -4,7 +4,7 @@
   "name": "depth-5-dropped",
   "description": "A value at depth 5 is dropped (droppedCount 1, truncated); its enclosing list stays, empty.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

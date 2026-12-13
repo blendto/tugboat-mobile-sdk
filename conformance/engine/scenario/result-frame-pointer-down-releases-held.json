@@ -4,7 +4,7 @@
   "name": "result-frame-pointer-down-releases-held",
   "description": "BLE-782: a pointer-down before result.quiet fires records the held calls at once, with relatedEventId but no afterFrame (the next tap's beforeFrame shows the screen), cancels result.quiet, and closes the cause window.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -416,7 +416,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-644665a9-2ba3-4978-a91d-4190a3226692",
         "captureSessionId": "session-644665a9-2ba3-4978-a91d-4190a3226692",

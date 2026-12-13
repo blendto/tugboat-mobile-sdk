@@ -4,7 +4,7 @@
   "name": "json-text-deep-invalid-is-text",
   "description": "Invalid JSON deep inside a 600-level nesting fails jsonDecode, so the body is text.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -2,9 +2,9 @@
   "fixtureFormat": 1,
   "kind": "collector.event",
   "name": "route-change-push",
-  "description": "route_change as the Flutter controller emits it. Allow-listed keys are copied to the top level; navigator/instance bookkeeping (navigatorId, routeInstanceId, stackRevision, visualObservationGeneration, navigationOrigin, interactionAttribution) is dropped; result is dropped; routeStackTruncated true is kept.",
+  "description": "route_change as the Flutter controller emits it. Allow-listed keys are copied to the top level; navigator/instance bookkeeping (navigatorId, routeInstanceId, stackRevision, visualObservationGeneration, navigationOrigin, interactionAttribution) is dropped; result is dropped; routeStackTruncated true is kept. causeOutcome (the outcome of the navigation's claim) is copied.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -91,7 +91,8 @@
         ],
         "routeStackTruncated": true,
         "causeTargetFingerprint": "bef605389f2f5207",
-        "causeGesture": "tap"
+        "causeGesture": "tap",
+        "causeOutcome": "claimed"
       },
       "locale": {
         "language": "pt",
@@ -132,6 +133,7 @@
       ],
       "causeTargetFingerprint": "bef605389f2f5207",
       "causeGesture": "tap",
+      "causeOutcome": "claimed",
       "routeStackTruncated": true,
       "relatedEventId": "event-41",
       "afterFrame": "frame-36",

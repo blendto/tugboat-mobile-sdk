@@ -4,7 +4,7 @@
   "name": "navigation-session-start-dropped-seed-takes-no-frame",
   "description": "A session_start seed with captureFrame that arrives after a live push is accepted and dropped like any late seed: no record and no capture request.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -200,6 +200,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -256,7 +257,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-b756d433-278d-4650-a2aa-51f87cd5be8e",
         "captureSessionId": "session-b756d433-278d-4650-a2aa-51f87cd5be8e",
@@ -309,6 +310,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

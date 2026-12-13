@@ -4,7 +4,7 @@
   "name": "navigation-route-stack-truncated",
   "description": "routeStack lists the top navigation.routeStackLimit routes of the navigator, bottom to top; a deeper stack also sets routeStackTruncated. Superseded work on the same navigator records no route_change: only the last push before the deadline does.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -321,6 +321,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 3,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-1",
@@ -359,7 +360,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-332eb689-a5be-4439-a1ca-abdad50853f8",
         "captureSessionId": "session-332eb689-a5be-4439-a1ca-abdad50853f8",
@@ -429,6 +430,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 3,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-1",

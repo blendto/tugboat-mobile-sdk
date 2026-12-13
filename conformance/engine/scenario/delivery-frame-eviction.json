@@ -4,7 +4,7 @@
   "name": "delivery-frame-eviction",
   "description": "Pending frames are bounded by maxPendingFrames. Frames requeued after a retry outcome go back to the front, so they are evicted first; an evicted frame's delivery reference ends and dropped is reported (change C6: gap records).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -1017,7 +1017,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-7d7a811f-e2fc-4015-82a0-f19575cc9141",
         "captureSessionId": "session-7d7a811f-e2fc-4015-82a0-f19575cc9141",

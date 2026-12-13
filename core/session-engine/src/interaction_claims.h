@@ -26,7 +26,12 @@ enum class ClaimOutcome {
   kNone,               // nothing eligible
   kCompeting,          // more than one eligible transaction
   kNavigatorMismatch,  // the one eligible transaction began elsewhere
+  kWindowExpired,      // nothing eligible, but a tap missed its claim window
 };
+
+// The route_change `causeOutcome` wire value: `claimed`, `none`,
+// `competing`, `navigator_mismatch` or `window_expired`.
+const char* claim_outcome_name(ClaimOutcome outcome);
 
 struct InteractionClaim {
   ClaimOutcome outcome = ClaimOutcome::kNone;

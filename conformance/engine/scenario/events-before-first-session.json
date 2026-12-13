@@ -4,7 +4,7 @@
   "name": "events-before-first-session",
   "description": "Before the first session.start, event-producing facts (here event.record) are accepted and dropped: no record and no id. locale.set records nothing but sets the locale the session starts with. app-lifecycle-before-first-session covers app.lifecycle, where Dart's ids differ.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -112,7 +112,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-6da7033e-b110-4bc4-93fe-ff4916dcb962",
         "captureSessionId": "session-6da7033e-b110-4bc4-93fe-ff4916dcb962",

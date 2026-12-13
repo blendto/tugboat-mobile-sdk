@@ -4,7 +4,7 @@
   "name": "scroll-tap-owned-scroll-published",
   "description": "Change C12. A scroll start links to the first pending pointer even while it is still a tap. Dart publishes that pointer as a tap and never publishes the scroll. The engine instead completes the pointer as the scroll when it goes up, so the scroll is not lost.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -300,7 +300,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e146d7cb-5914-4714-b285-ff22f44d5d0a",
         "captureSessionId": "session-e146d7cb-5914-4714-b285-ff22f44d5d0a",

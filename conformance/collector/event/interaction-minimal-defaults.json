@@ -4,7 +4,7 @@
   "name": "interaction-minimal-defaults",
   "description": "Edge: empty data. interactionSchema defaults to 2; no sessionId (before the start handshake) omits sessionId; null userId is sent as null; no traitsId omits it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

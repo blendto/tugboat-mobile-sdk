@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-lifecycle-seconds",
   "description": "Delta-seconds Retry-After on lifecycle 429 delays that lane until the timer fires. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -298,7 +298,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-34aebae6-03fa-4e7a-919f-d43c75547e1b",
         "captureSessionId": "session-34aebae6-03fa-4e7a-919f-d43c75547e1b",

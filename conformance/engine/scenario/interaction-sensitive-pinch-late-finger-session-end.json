@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pinch-late-finger-session-end",
   "description": "BLE-688. A marked third finger joins a classified pinch and lifts, then the session ends with the fingers still down. The pinch publishes redacted before session_end.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -406,7 +406,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",

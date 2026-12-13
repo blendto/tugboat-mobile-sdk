@@ -4,7 +4,7 @@
   "name": "iterable-copied-as-list",
   "description": "A non-List iterable (a set) is copied as a list, and its items count against the budget.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

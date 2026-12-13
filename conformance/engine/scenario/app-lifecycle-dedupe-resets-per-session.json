@@ -4,7 +4,7 @@
   "name": "app-lifecycle-dedupe-resets-per-session",
   "description": "Lifecycle dedupe is reset by session.start: the second session emits app_backgrounded again even though the last state of the first session was hidden. The id counter is per engine and keeps counting across sessions (change C7 is kept as Dart has it).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -220,7 +220,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-bb42fb06-de2e-4158-bec2-32d8f0176378",
         "captureSessionId": "session-bb42fb06-de2e-4158-bec2-32d8f0176378",

@@ -4,7 +4,7 @@
   "name": "name-trim-dart-whitespace",
   "description": "The name and source are trimmed with Dart's whitespace set (here U+00A0, U+FEFF, U+3000, U+0085, tabs, newlines) on both ends; inner whitespace stays.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "delivery-final-drop-count-drain-timeout",
   "description": "The session's final frame drop count is always queued when the session ends (Dart 0.11.1 _flushFinalDropCount), also when the drain times out before the lanes emptied.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -947,7 +947,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f74d9ac8-7937-48d5-846f-2f2bae046351",
         "captureSessionId": "session-f74d9ac8-7937-48d5-846f-2f2bae046351",

@@ -62,6 +62,14 @@ class InteractionRegistry {
   // The earliest claim deadline among released taps.
   std::optional<int64_t> earliest_claim_deadline() const;
 
+  // Whether a navigation at fact time `now_ms` that `claimable` found no
+  // transaction for missed a tap of session `session_id` by its claim window
+  // only: an unclaimed released tap whose claim deadline passed no more than
+  // `window_ms` before `now_ms`, still indexed or already swept. Never with
+  // a zero window. Dart `InteractionRegistry.missedClaimWindow`.
+  bool missed_claim_window(int64_t now_ms, const std::string& session_id,
+                           int64_t window_ms) const;
+
   // Dart `_sweepReleasedInteractions`: expires released taps whose claim
   // deadline plus `grace_ms` has passed at `now_ms` (design section 5), then
   // the oldest beyond `max_released`. Expired taps leave the index and move
@@ -76,6 +84,10 @@ class InteractionRegistry {
   OrderedMap<int64_t, TransactionPtr> pending_;
   OrderedMap<int64_t, TransactionPtr> released_;
   std::map<std::string, TransactionPtr> by_id_;
+  // The latest claim deadline of an unclaimed tap the sweep expired after
+  // its deadline, and the tap's session (for `missed_claim_window`).
+  std::optional<int64_t> lapsed_deadline_ms_;
+  std::string lapsed_session_id_;
 };
 
 }  // namespace engine

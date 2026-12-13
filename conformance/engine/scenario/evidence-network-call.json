@@ -7,7 +7,7 @@
     "cpp"
   ],
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -241,7 +241,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-5c8b4472-7d27-46c8-9f81-259e87c174d7",
         "captureSessionId": "session-5c8b4472-7d27-46c8-9f81-259e87c174d7",

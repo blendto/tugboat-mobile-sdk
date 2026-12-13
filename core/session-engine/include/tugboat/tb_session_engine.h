@@ -43,7 +43,7 @@ extern "C" {
 
 /* Contract versions this engine produces. They match the Dart SDK constants
  * `tugboatSessionSchemaVersion` and `tugboatFingerprintSchemaVersion`. */
-#define TB_SESSION_ENGINE_SESSION_SCHEMA_VERSION 10
+#define TB_SESSION_ENGINE_SESSION_SCHEMA_VERSION 11
 #define TB_SESSION_ENGINE_FINGERPRINT_SCHEMA_VERSION 8
 
 /* Limits applied when the matching config field is 0. */

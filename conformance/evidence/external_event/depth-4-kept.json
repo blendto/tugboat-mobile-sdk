@@ -4,7 +4,7 @@
   "name": "depth-4-kept",
   "description": "Top-level values are depth 1. A value at depth 4 is kept.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

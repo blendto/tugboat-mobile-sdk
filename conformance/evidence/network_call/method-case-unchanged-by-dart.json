@@ -4,7 +4,7 @@
   "name": "method-case-unchanged-by-dart",
   "description": "Characters Dart leaves unchanged stay: n with a preceding apostrophe, CJK, sharp s.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

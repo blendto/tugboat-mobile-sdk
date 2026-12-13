@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pinch-second-up-cancelled",
   "description": "BLE-688. The second finger of a classified pinch lifts with sensitive:true, then the primary is cancelled. The cancelled gesture carries redaction:sensitive and no position.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -368,7 +368,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",

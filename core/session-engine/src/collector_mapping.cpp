@@ -188,6 +188,7 @@ const char* const kRouteChangeKeys[] = {
     "routeStack",
     "causeTargetFingerprint",
     "causeGesture",
+    "causeOutcome",
 };
 
 Value route_change_extra(const Value& data) {

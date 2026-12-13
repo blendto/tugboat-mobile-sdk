@@ -4,7 +4,7 @@
   "name": "method-deseret-astral",
   "description": "An astral letter upper-cases to an astral letter (two UTF-16 units either way).",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

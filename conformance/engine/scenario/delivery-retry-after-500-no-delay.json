@@ -4,7 +4,7 @@
   "name": "delivery-retry-after-500-no-delay",
   "description": "HTTP 500 with Retry-After does not arm a lane wait (only 429 and 503). Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -273,7 +273,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-44ccc5b9-ccc6-4f49-ad84-d7c7626c9481",
         "captureSessionId": "session-44ccc5b9-ccc6-4f49-ad84-d7c7626c9481",

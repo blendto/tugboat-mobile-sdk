@@ -4,7 +4,7 @@
   "name": "capture-surface-change-forced-capture",
   "description": "BLE-625: a surface fact with a new boundary generation (a rotation or resize) asks for a forced manual capture at once, so the first tap after the change has a before-frame and a position in the new boundary. The first report and a report that keeps the generation ask for nothing. In the background a new generation asks for nothing: resuming takes its own forced lifecycle capture, which carries the new generation. Engine-only: Flutter does not capture on a boundary change.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": ["C23"],
@@ -664,7 +664,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-f51102d8-36de-4fa4-ad69-ed6404f79b2a",
         "captureSessionId": "session-f51102d8-36de-4fa4-ad69-ed6404f79b2a",

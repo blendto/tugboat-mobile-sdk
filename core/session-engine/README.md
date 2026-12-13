@@ -87,7 +87,7 @@ core/session-engine/
 | `lifecycle` | The lifecycle state machine, app-lifecycle mapping and dedupe, admission. |
 | `clock` | `at`, `atMs` derivation, host timer deadlines, the one timer-prefix test, and the one-day bound on every duration (`kOneDayMs`). |
 | `teardown` | The ordered teardown stages. |
-| `session` | The in-memory session (events, frames, scroll samples), the id counter, and the schema 10 snapshot. |
+| `session` | The in-memory session (events, frames, scroll samples), the id counter, and the schema 11 snapshot. |
 | `recorder` | Enrichment and append (Dart `_addEvent`). |
 | `output` | Typed records and effects and their JSON. |
 | `models` / `host` | Shared typed models (locale, anchor, event, host metadata). |
@@ -99,7 +99,7 @@ core/session-engine/
 | --- | --- |
 | `tb_session_engine_version()` | Library semantic version (`"0.2.0"`). |
 | `tb_session_engine_abi_version()` | `TB_SESSION_ENGINE_ABI_VERSION` of the linked library (`1`). |
-| `tb_session_engine_session_schema_version()` / `..._fingerprint_schema_version()` | Contract versions the engine produces (`10` / `8`). |
+| `tb_session_engine_session_schema_version()` / `..._fingerprint_schema_version()` | Contract versions the engine produces (`11` / `8`). |
 | `tb_session_status_name(status)` | Stable lowercase name (`"invalid_message"`), static string. |
 | `tb_session_engine_create_v1(config, &engine)` | Allocates a handle. `config->abi_version` must equal the header's ABI version. Zero limits use defaults. |
 | `tb_session_engine_destroy(engine)` | Frees the handle and every buffer it owns. `NULL` is a no-op. |
@@ -200,7 +200,7 @@ by `type`:
 ### Envelope
 
 ```json
-{"type": "event.record", "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8}, "at": {"monoUs": 81234567, "wallUs": 1791712345678901}, "input": { }}
+{"type": "event.record", "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8}, "at": {"monoUs": 81234567, "wallUs": 1791712345678901}, "input": { }}
 ```
 
 | Key | Required | Meaning |

@@ -4,7 +4,7 @@
   "name": "two_elements",
   "description": "inventoryHash sorts element fingerprints and joins them with | before labelHash, matching TugboatSceneInventory.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

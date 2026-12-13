@@ -4,7 +4,7 @@
   "name": "navigation-route-capture-failed",
   "description": "A route capture that fails records route_change with captureOutcome failed, the capture outcome as captureFailure (a paint timeout maps to paint_readiness_timeout), and captureRequestId. The navigation still counts as navigated.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -200,6 +200,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -230,7 +231,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-4a8e04db-f11f-4082-b34d-0b7678ecbd08",
         "captureSessionId": "session-4a8e04db-f11f-4082-b34d-0b7678ecbd08",
@@ -283,6 +284,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

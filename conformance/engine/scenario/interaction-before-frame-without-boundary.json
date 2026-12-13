@@ -4,7 +4,7 @@
   "name": "interaction-before-frame-without-boundary",
   "description": "A before-frame whose capture reported no boundaryRect cannot place the pointer: the interaction keeps its beforeFrame but has no positions.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -353,7 +353,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-9007c0a4-76f0-406c-8d2b-8fb46a32cc61",
         "captureSessionId": "session-9007c0a4-76f0-406c-8d2b-8fb46a32cc61",

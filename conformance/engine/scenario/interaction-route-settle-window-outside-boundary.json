@@ -4,7 +4,7 @@
   "name": "interaction-route-settle-window-outside-boundary",
   "description": "BLE-743. A tap inside the route-settle window but outside the capture boundary has no position: outside_boundary is never clamped. It has no beforeFrame either.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -422,6 +422,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -452,7 +453,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-8c5caa65-8956-4058-8f02-9fe40ba03252",
         "captureSessionId": "session-8c5caa65-8956-4058-8f02-9fe40ba03252",
@@ -554,6 +555,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

@@ -492,10 +492,17 @@ void test_claim_api() {
   CHECK(claim.outcome == ClaimOutcome::kClaimed);
   CHECK(claim.attribution == ClaimAttribution::kDelayedLikely);
   CHECK_EQ(claim.interaction_id, "event-d334c9d8-6307-404f-8841-d777c7614a76");
-  // Past the window (fact time) nothing is eligible.
+  // Past the window (fact time) nothing is eligible: within one more window
+  // of the deadline (51 ms + 1250 ms) the tap missed it, later there is none.
   CHECK(send(&engine, pointer("down", 4, 50000)));
   CHECK(send(&engine, pointer("up", 4, 51000)));
   CHECK(claim_interaction_cause(&state, At{2000000, std::nullopt},
+                                std::nullopt)
+            .outcome == ClaimOutcome::kWindowExpired);
+  CHECK(claim_interaction_cause(&state, At{2551000, std::nullopt},
+                                std::nullopt)
+            .outcome == ClaimOutcome::kWindowExpired);
+  CHECK(claim_interaction_cause(&state, At{2552000, std::nullopt},
                                 std::nullopt)
             .outcome == ClaimOutcome::kNone);
   // A navigator mismatch leaves the transaction unclaimed.

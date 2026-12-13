@@ -1,0 +1,383 @@
+{
+  "fixtureFormat": 1,
+  "kind": "engine.scenario",
+  "name": "navigation-cause-outcome-none",
+  "description": "A navigation with no tap in the session claims nothing: route_change has causeOutcome none and navigationOrigin automatic_or_unknown.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "configure": {
+      "host": {
+        "$preset": "default-host"
+      }
+    },
+    "steps": [
+      {
+        "send": {
+          "type": "session.start",
+          "at": {
+            "monoUs": 5000000,
+            "wallUs": 1781827200000000
+          },
+          "input": {
+            "viewport": {
+              "width": 412.0,
+              "height": 915.0
+            },
+            "platform": "android",
+            "sessionEpoch": 0,
+            "idSeed": "f33a83fd3b3ddc562b960c0faa22fee6ae73e28ecc09472f04c557a5726c94b6"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-5b86e92e-16c4-4fe8-b2a7-a14e0883cd58",
+                "atMs": 0,
+                "type": "session_start",
+                "stream": "semantic",
+                "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43"
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-0",
+              "trigger": "initial",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5000000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-0",
+              "atMonoUs": 10000000
+            }
+          ]
+        }
+      },
+      {
+        "note": "The initial capture fails: no frame yet.",
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5000000
+          },
+          "input": {
+            "requestId": "capture-0",
+            "outcome": "failed"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-0"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "navigation",
+          "at": {
+            "monoUs": 5100000
+          },
+          "input": {
+            "kind": "push",
+            "navigatorId": "root",
+            "route": {
+              "instanceId": "a-next",
+              "name": "/next",
+              "type": "MaterialPageRoute<dynamic>",
+              "overlayKind": "page",
+              "transitionMs": 0
+            }
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.schedule",
+              "timerId": "navigation.timeout.1",
+              "atMonoUs": 11100000
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "navigation.deadline.1",
+              "atMonoUs": 6100000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "timer.fired",
+          "at": {
+            "monoUs": 6100000
+          },
+          "input": {
+            "timerId": "navigation.deadline.1"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-1",
+              "trigger": "route",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 6100000,
+              "context": {
+                "routeEpoch": 1,
+                "navigatorId": "nav-0",
+                "routeInstanceId": "route-0",
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-1",
+              "atMonoUs": 11100000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 6110000
+          },
+          "input": {
+            "requestId": "capture-1",
+            "outcome": "captured",
+            "frame": {
+              "handle": "h-next",
+              "width": 1080,
+              "height": 2400,
+              "contentHash": "hash-h-next",
+              "masked": true,
+              "byteLength": 48000,
+              "captureMicros": 12000
+            },
+            "boundaryRect": {
+              "x": 0.0,
+              "y": 0.0,
+              "width": 412.0,
+              "height": 915.0
+            }
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "frame",
+              "handle": "h-next",
+              "frame": {
+                "id": "frame-3",
+                "atMs": 1110,
+                "width": 1080,
+                "height": 2400,
+                "contentHash": "hash-h-next",
+                "masked": true,
+                "trigger": "route",
+                "byteLength": 48000,
+                "captureMicros": 12000,
+                "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43"
+              }
+            },
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-95d750cb-34a1-4e16-88f4-7c38ff6937f3",
+                "atMs": 1110,
+                "type": "route_change",
+                "stream": "evidence",
+                "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43",
+                "afterFrame": "frame-3",
+                "result": "navigated",
+                "data": {
+                  "route": "/next",
+                  "navigation": "route_push",
+                  "captureRequestId": "capture_request-2",
+                  "routeName": "/next",
+                  "routeType": "MaterialPageRoute<dynamic>",
+                  "routeNamed": true,
+                  "navigatorId": "nav-0",
+                  "routeInstanceId": "route-0",
+                  "stackRevision": 1,
+                  "overlayKind": "page",
+                  "visualObservationGeneration": 1,
+                  "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
+                  "routeStack": [
+                    {
+                      "routeInstanceId": "route-0",
+                      "route": "/next",
+                      "routeNamed": true,
+                      "overlayKind": "page",
+                      "navigatorId": "nav-0"
+                    }
+                  ]
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-1"
+            },
+            {
+              "type": "timer.cancel",
+              "timerId": "navigation.timeout.1"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "session.end",
+          "at": {
+            "monoUs": 6500000,
+            "wallUs": 1781827201500000
+          },
+          "input": {}
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-4b62ebe6-09ce-45ce-9c07-788d4771b2de",
+                "atMs": 1500,
+                "type": "session_end",
+                "stream": "semantic",
+                "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43"
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "frame.release",
+              "handle": "h-next"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "finalSnapshot": {
+      "schemaVersion": 11,
+      "session": {
+        "id": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43",
+        "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43",
+        "startedAt": "2026-06-19T00:00:00.000Z",
+        "platform": "android",
+        "viewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "width": 412.0,
+          "height": 915.0
+        },
+        "truncated": false,
+        "appInfo": {
+          "name": "Example App",
+          "version": "2.4.0",
+          "buildNumber": "240",
+          "installationId": "inst-0001",
+          "appId": "com.example.app",
+          "packageName": "com.example.app"
+        }
+      },
+      "frames": [
+        {
+          "id": "frame-3",
+          "atMs": 1110,
+          "width": 1080,
+          "height": 2400,
+          "contentHash": "hash-h-next",
+          "masked": true,
+          "trigger": "route",
+          "byteLength": 48000,
+          "captureMicros": 12000,
+          "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43"
+        }
+      ],
+      "events": [
+        {
+          "id": "event-5b86e92e-16c4-4fe8-b2a7-a14e0883cd58",
+          "atMs": 0,
+          "type": "session_start",
+          "stream": "semantic",
+          "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43"
+        },
+        {
+          "id": "event-95d750cb-34a1-4e16-88f4-7c38ff6937f3",
+          "atMs": 1110,
+          "type": "route_change",
+          "stream": "evidence",
+          "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43",
+          "afterFrame": "frame-3",
+          "result": "navigated",
+          "data": {
+            "route": "/next",
+            "navigation": "route_push",
+            "captureRequestId": "capture_request-2",
+            "routeName": "/next",
+            "routeType": "MaterialPageRoute<dynamic>",
+            "routeNamed": true,
+            "navigatorId": "nav-0",
+            "routeInstanceId": "route-0",
+            "stackRevision": 1,
+            "overlayKind": "page",
+            "visualObservationGeneration": 1,
+            "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
+            "routeStack": [
+              {
+                "routeInstanceId": "route-0",
+                "route": "/next",
+                "routeNamed": true,
+                "overlayKind": "page",
+                "navigatorId": "nav-0"
+              }
+            ]
+          }
+        },
+        {
+          "id": "event-4b62ebe6-09ce-45ce-9c07-788d4771b2de",
+          "atMs": 1500,
+          "type": "session_end",
+          "stream": "semantic",
+          "captureSessionId": "session-6a189f1c-0be8-4d37-8c7a-525fd8490e43"
+        }
+      ]
+    }
+  }
+}

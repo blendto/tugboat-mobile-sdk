@@ -4,7 +4,7 @@
   "name": "interaction-route-settle-window-transition",
   "description": "BLE-743. Flutter's navigation reports a 300 ms transition. A tap 250 ms after the push, while the page is still animating in, has payload.position, and no beforeFrame and no afterFrame (a transition suppresses the tap's own capture). The route capture is still scheduled after the transition plus the settle delay.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -353,6 +353,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 1,
                   "navigationOrigin": "automatic_or_unknown",
+                  "causeOutcome": "none",
                   "routeStack": [
                     {
                       "routeInstanceId": "route-0",
@@ -383,7 +384,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-930aaf47-b72e-4dcf-9f93-a4f4536032e3",
         "captureSessionId": "session-930aaf47-b72e-4dcf-9f93-a4f4536032e3",
@@ -478,6 +479,7 @@
             "overlayKind": "page",
             "visualObservationGeneration": 1,
             "navigationOrigin": "automatic_or_unknown",
+            "causeOutcome": "none",
             "routeStack": [
               {
                 "routeInstanceId": "route-0",

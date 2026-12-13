@@ -4,7 +4,7 @@
   "name": "empty-key",
   "description": "An empty key is accepted and sorts first, contributing '=value'.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

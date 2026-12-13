@@ -4,7 +4,7 @@
   "name": "delivery-follow-up-pass",
   "description": "Change C2: a flush trigger during a pass (here a frame accepted while an event batch is in flight) is not dropped. The pass uploads frames between event batches (Dart 0.11.1), so the frame goes out before the next batch, which holds the interaction event that references it. Dart 0.11.1 also queues one follow-up pass for a flush() during a pass.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "engineOnly": [
@@ -486,7 +486,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-34a82a08-78f5-4e06-85e0-d1749dbbf2f6",
         "captureSessionId": "session-34a82a08-78f5-4e06-85e0-d1749dbbf2f6",

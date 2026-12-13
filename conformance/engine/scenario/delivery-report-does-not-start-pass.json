@@ -4,7 +4,7 @@
   "name": "delivery-report-does-not-start-pass",
   "description": "Delivery's own reports are queued like events but never trigger a flush (Dart _recordDiagnostic does not flush): with batchSize 1 the collector_request failed report fills a batch, and still no pass starts until the next trigger.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -252,7 +252,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-ac8b9edf-084d-4244-b563-864e01d416ad",
         "captureSessionId": "session-ac8b9edf-084d-4244-b563-864e01d416ad",

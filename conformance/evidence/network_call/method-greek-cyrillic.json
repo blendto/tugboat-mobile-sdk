@@ -4,7 +4,7 @@
   "name": "method-greek-cyrillic",
   "description": "Greek and Cyrillic letters are upper-cased.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "delivery-status-classification",
   "description": "Only HTTP 202 is acceptance (C8 kept): 200, 201, 204, and every other 4xx drop the batch for good; 408, 429, 5xx, a transport error, and a timeout queue it for retry. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a step may answer a batch of reports; the step notes name the request each step answers or sends, and the scenario ends with no request in flight.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -2045,7 +2045,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-a0ef62c6-794b-4a68-84dc-a6711e6a22e2",
         "captureSessionId": "session-a0ef62c6-794b-4a68-84dc-a6711e6a22e2",

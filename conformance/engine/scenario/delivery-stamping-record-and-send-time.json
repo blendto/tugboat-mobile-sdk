@@ -4,7 +4,7 @@
   "name": "delivery-stamping-record-and-send-time",
   "description": "userId is stamped when an event is recorded; sessionId and traitsId when its batch is sent. Events recorded before the handshake are sent in the same pass that accepts session_start.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -253,7 +253,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-24fa183f-dfa3-4ef9-8186-71add287723c",
         "captureSessionId": "session-24fa183f-dfa3-4ef9-8186-71add287723c",

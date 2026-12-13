@@ -4,7 +4,7 @@
   "name": "delivery-identity-folds-into-start",
   "description": "While session_start is still queued, identity changes are not posted: lifecycle bodies are built when sent, so the retried session_start carries the new user id and traits. Delivery's own collector_request reports (Dart 0.11.1) are events like any other: they join batches and take request ids, so a request a step answers may be a batch of reports, and step notes describe the state without them.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {
@@ -289,7 +289,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-361513af-0805-4668-813d-e6093f7a022a",
         "captureSessionId": "session-361513af-0805-4668-813d-e6093f7a022a",

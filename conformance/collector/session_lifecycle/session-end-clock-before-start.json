@@ -4,7 +4,7 @@
   "name": "session-end-clock-before-start",
   "description": "Edge: triggeredAt earlier than startedAt (wall clock moved back). atMs is negative; nothing clamps it.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

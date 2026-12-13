@@ -4,7 +4,7 @@
   "name": "scene-inventory-native",
   "description": "Native scene.inventory is gated on capabilities.nativeSceneInventory, dedupes per routeKey|inventoryHash|, truncates to limits.maxSceneInventoryElements (C20), and rejects event.record forgery of scene_inventory.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": ["cpp"],
@@ -219,7 +219,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e1aad3c5-9bb1-4629-a57f-e3c184617d07",
         "captureSessionId": "session-e1aad3c5-9bb1-4629-a57f-e3c184617d07",

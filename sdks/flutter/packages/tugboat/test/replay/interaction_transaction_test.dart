@@ -501,6 +501,7 @@ void main() {
             .ofType('route_change')
             .lastWhere((e) => e.data['route'] == '/delayed');
         expect(change.data['navigationOrigin'], 'interaction');
+        expect(change.data['causeOutcome'], 'claimed');
         expect(change.data['interactionAttribution'], 'delayed_likely');
         expect(change.data['causedByInteractionId'], isNotNull);
         expect(
@@ -558,6 +559,7 @@ void main() {
           .ofType('route_change')
           .lastWhere((e) => e.data['route'] == '/only-one');
       expect(change.data['navigationOrigin'], 'automatic_or_unknown');
+      expect(change.data['causeOutcome'], 'competing');
       expect(change.data['causeEventId'], isNull);
     });
   });

@@ -4,7 +4,7 @@
   "name": "scene-inventory-resample-empty-first",
   "description": "A native inventory with no elements still arms the re-sample watch, so content that loads later is sampled; a scroll inventory that repeats the last one sent is held back.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -353,7 +353,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-e1aad3c5-9bb1-4629-a57f-e3c184617d07",
         "captureSessionId": "session-e1aad3c5-9bb1-4629-a57f-e3c184617d07",

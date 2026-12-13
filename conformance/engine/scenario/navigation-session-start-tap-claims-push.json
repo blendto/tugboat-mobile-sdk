@@ -3,7 +3,7 @@
   "kind": "engine.scenario",
   "name": "navigation-session-start-tap-claims-push",
   "description": "After session_start seeds the visible route, a tap that causes the next push claims that navigation (the seed does not consume the interaction claim).",
-  "contract": {"sessionSchemaVersion": 10, "fingerprintSchemaVersion": 8},
+  "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8},
   "runners": ["cpp"],
   "input": {
     "configure": {
@@ -65,6 +65,7 @@
                   "overlayKind": "page",
                   "visualObservationGeneration": 2,
                   "navigationOrigin": "interaction",
+                  "causeOutcome": "claimed",
                   "causeEventId": "event-ff52a5e4-ba4a-4fa2-8e7c-4beda6910a71",
                   "causedByInteractionId": "event-ff52a5e4-ba4a-4fa2-8e7c-4beda6910a71",
                   "interactionAttribution": "same_turn",
@@ -97,13 +98,13 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {"id": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb", "captureSessionId": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb", "startedAt": "2026-06-19T00:00:00.000Z", "platform": "android", "viewport": {"x": 0.0, "y": 0.0, "width": 412.0, "height": 915.0}, "truncated": false, "appInfo": {"name": "Example App", "version": "2.4.0", "buildNumber": "240", "installationId": "inst-0001", "appId": "com.example.app", "packageName": "com.example.app"}},
       "frames": [{"id": "frame-3", "atMs": 1450, "width": 1080, "height": 2400, "contentHash": "hash-h-checkout", "masked": true, "trigger": "route", "byteLength": 48000, "captureMicros": 12000, "captureSessionId": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb"}],
       "events": [
         {"id": "event-64e5a997-89a9-4091-a4ed-8f79b2483c7f", "atMs": 0, "type": "session_start", "stream": "semantic", "captureSessionId": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb"},
         {"id": "event-89a10ffc-7387-43c0-88f4-8dbdbe2cc253", "atMs": 50, "type": "route_change", "stream": "evidence", "captureSessionId": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb", "result": "unknown", "data": {"route": "/home", "navigation": "session_start", "routeName": "/home", "routeType": "Page", "routeNamed": true, "navigatorId": "nav-0", "routeInstanceId": "route-0", "stackRevision": 1, "overlayKind": "page", "visualObservationGeneration": 1, "navigationOrigin": "automatic_or_unknown", "routeStack": [{"routeInstanceId": "route-0", "route": "/home", "routeNamed": true, "overlayKind": "page", "navigatorId": "nav-0"}]}},
-        {"id": "event-5db1e428-126f-4f64-bc5e-9fe1152ae226", "atMs": 1450, "type": "route_change", "stream": "evidence", "captureSessionId": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb", "afterFrame": "frame-3", "result": "navigated", "data": {"fromRoute": "/home", "route": "/checkout", "navigation": "route_push", "captureRequestId": "capture_request-2", "routeName": "/checkout", "routeType": "MaterialPageRoute<dynamic>", "routeNamed": true, "fromRouteName": "/home", "fromRouteType": "Page", "fromRouteNamed": true, "navigatorId": "nav-0", "routeInstanceId": "route-1", "fromRouteInstanceId": "route-0", "stackRevision": 2, "overlayKind": "page", "visualObservationGeneration": 2, "navigationOrigin": "interaction", "causeEventId": "event-ff52a5e4-ba4a-4fa2-8e7c-4beda6910a71", "causedByInteractionId": "event-ff52a5e4-ba4a-4fa2-8e7c-4beda6910a71", "interactionAttribution": "same_turn", "causeTargetFingerprint": "fp-buy", "causeGesture": "tap", "routeStack": [{"routeInstanceId": "route-0", "route": "/home", "routeNamed": true, "overlayKind": "page", "navigatorId": "nav-0"}, {"routeInstanceId": "route-1", "route": "/checkout", "routeNamed": true, "overlayKind": "page", "navigatorId": "nav-0"}]}},
+        {"id": "event-5db1e428-126f-4f64-bc5e-9fe1152ae226", "atMs": 1450, "type": "route_change", "stream": "evidence", "captureSessionId": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb", "afterFrame": "frame-3", "result": "navigated", "data": {"fromRoute": "/home", "route": "/checkout", "navigation": "route_push", "captureRequestId": "capture_request-2", "routeName": "/checkout", "routeType": "MaterialPageRoute<dynamic>", "routeNamed": true, "fromRouteName": "/home", "fromRouteType": "Page", "fromRouteNamed": true, "navigatorId": "nav-0", "routeInstanceId": "route-1", "fromRouteInstanceId": "route-0", "stackRevision": 2, "overlayKind": "page", "visualObservationGeneration": 2, "navigationOrigin": "interaction", "causeOutcome": "claimed", "causeEventId": "event-ff52a5e4-ba4a-4fa2-8e7c-4beda6910a71", "causedByInteractionId": "event-ff52a5e4-ba4a-4fa2-8e7c-4beda6910a71", "interactionAttribution": "same_turn", "causeTargetFingerprint": "fp-buy", "causeGesture": "tap", "routeStack": [{"routeInstanceId": "route-0", "route": "/home", "routeNamed": true, "overlayKind": "page", "navigatorId": "nav-0"}, {"routeInstanceId": "route-1", "route": "/checkout", "routeNamed": true, "overlayKind": "page", "navigatorId": "nav-0"}]}},
         {"id": "event-ff52a5e4-ba4a-4fa2-8e7c-4beda6910a71", "atMs": 100, "type": "interaction", "stream": "semantic", "captureSessionId": "session-f7a0a6c5-8da5-42e7-938a-2c9dc5f1f9fb", "targetAnchor": {"role": "button", "fingerprint": "fp-buy"}, "afterFrame": "frame-3", "data": {"interactionSchema": 2, "gesture": "tap", "route": "/home", "targetFingerprint": "fp-buy"}}
       ]
     }

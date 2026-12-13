@@ -4,7 +4,7 @@
   "name": "method-non-ascii-17-units",
   "description": "17 units of non-ASCII letters: nothing is recorded.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

@@ -4,7 +4,7 @@
   "name": "source-at-128-and-cut",
   "description": "source is cut to 128 units.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "input": {

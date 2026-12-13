@@ -4,7 +4,7 @@
   "name": "interaction-sensitive-pinch-member-repeat-down-paused",
   "description": "BLE-688. A second down with sensitive:true arrives for the second finger of a classified pinch, with no up between, then the app pauses with both fingers still down. The abandoned zoom publishes redacted: a repeated down for a pointer the gesture already holds marks the gesture too.",
   "contract": {
-    "sessionSchemaVersion": 10,
+    "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8
   },
   "runners": [
@@ -403,7 +403,7 @@
   },
   "expected": {
     "finalSnapshot": {
-      "schemaVersion": 10,
+      "schemaVersion": 11,
       "session": {
         "id": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
         "captureSessionId": "session-0fd8fbb2-6eaa-4ad8-84cc-60755c7de8d8",
