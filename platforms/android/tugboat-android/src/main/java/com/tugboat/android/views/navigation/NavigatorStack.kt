@@ -106,7 +106,7 @@ internal class NavigatorStack(
         route: RouteEntry,
         departing: RouteEntry?,
         skipped: List<RouteEntry> = emptyList(),
-    ) = NavigationChange(kind, navigatorId, parentNavigatorId, route, departing, skipped)
+    ) = NavigationChange(kind, navigatorId, parentNavigatorId, route, departing, skipped, hostRouteInstanceId)
 
     private companion object {
         const val MAX_ENTRIES = 64

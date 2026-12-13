@@ -67,7 +67,9 @@ struct NavigatorTree {
     var lastAppearance: Int64 = 0
 
     init(navigatorId: String, parentKey: String?, parentNavigatorId: String?, hostRouteInstanceId: String?) {
-      stack = ScreenStack(navigatorId: navigatorId, parentNavigatorId: parentNavigatorId)
+      stack = ScreenStack(
+        navigatorId: navigatorId, parentNavigatorId: parentNavigatorId, hostRouteInstanceId: hostRouteInstanceId
+      )
       self.parentKey = parentKey
       self.hostRouteInstanceId = hostRouteInstanceId
     }

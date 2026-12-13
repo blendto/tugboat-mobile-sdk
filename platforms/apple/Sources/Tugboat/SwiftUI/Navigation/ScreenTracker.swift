@@ -194,10 +194,7 @@ final class ScreenTracker {
   func sessionStartFacts(at: HostTime) -> [AdapterFact] {
     settle()
     if !chain.isEmpty { navigationRecorded = true }
-    return chain.map { stack in
-      NavigationChange(sessionStart: stack.navigatorId, parentNavigatorId: stack.parentNavigatorId, routes: stack.entries)
-        .fact(at: at)
-    }
+    return chain.map { $0.seed().fact(at: at) }
   }
 
   /// Applies queued callbacks: appearances first, then disappearances
@@ -207,6 +204,8 @@ final class ScreenTracker {
     guard !queued.isEmpty else { return }
     let events = queued
     queued.removeAll()
+    let shownBefore = chain.last?.navigatorId
+    let factsBefore = facts.count
     for case let .appeared(entry, scope, at) in events {
       tree.register(scope)
       record(tree.appeared(entry, on: scope.navigatorId), at: at)
@@ -217,6 +216,25 @@ final class ScreenTracker {
     tree.prune()
     chain = tree.visibleChain()
     if firstScreensHeld { seedFirstScreens(at: clock.now()) }
+    if facts.count == factsBefore { reseedShownNavigator(previous: shownBefore) }
+  }
+
+  /// A `TabView` switch shows another tab's navigator with no stack change,
+  /// so no fact names it. When a settle that recorded nothing leaves the
+  /// visible chain ending on another hosted navigator than before, that
+  /// navigator is seeded again, `silent`: the engine drops the seed (the
+  /// navigator has a stack) and records nothing, but takes it as the most
+  /// recently active of the navigators that share its host, the one a tap
+  /// lands in (stateful-engine.md 8.3). A navigator with no host screen is
+  /// never reached through hosts, so it is not seeded again.
+  private func reseedShownNavigator(previous: String?) {
+    guard isRecording, navigationRecorded, !holdsFirstScreens, let previous = previous,
+          let shown = chain.last, shown.navigatorId != previous,
+          shown.parentNavigatorId != nil, shown.hostRouteInstanceId != nil
+    else { return }
+    var input = shown.seed().fact(at: clock.now()).input
+    input.set("silent", true)
+    facts.append(AdapterFact(type: FactTypes.navigation, input: input, at: clock.now()))
   }
 
   /// The held first screens as seeds: every non-empty stack, the visible
@@ -228,10 +246,7 @@ final class ScreenTracker {
     holdsFirstScreens = false
     navigationRecorded = true
     let seeds = chain.enumerated().map { index, stack in
-      NavigationChange(
-        sessionStart: stack.navigatorId, parentNavigatorId: stack.parentNavigatorId, routes: stack.entries,
-        captureFrame: index == chain.count - 1
-      ).fact(at: at)
+      stack.seed(captureFrame: index == chain.count - 1).fact(at: at)
     }
     facts += seeds.silencingAllButLast()
   }

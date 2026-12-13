@@ -1,3 +1,26 @@
+## 0.13.6
+
+### Changed
+
+- A tap is linked to a screen change on another navigator (BLE-929,
+  BLE-930). A route change claims the tap when its navigator is the one the
+  tap landed in or an ancestor of it: a tap in a tab's stack that opens a
+  screen on the root navigator, a tab tap right after a root-level screen
+  closed, or a tab switch from a button inside a tab now has the tap as
+  `causeEventId`. Before, the navigator had to be the one of the last route
+  change, so these had no cause (`causeOutcome: navigator_mismatch`). A change
+  in a sibling navigator (one go_router branch while the tap was in another)
+  or in a navigator nested below where the tap landed is still refused. Where
+  the tap landed is the deepest visible navigator at pointer-down: from the
+  root through the route that hosts each nested navigator, skipping a
+  navigator whose subtree has tickers off (a covered route, an inactive
+  `StatefulShellRoute` branch). So after `goBranch`, which records no route
+  change, a tap in the shown branch no longer claims a change in the branch
+  shown before. The tap's `route` and before-frame are unchanged. A contract
+  change in captured evidence; no schema, API, fingerprint or route key
+  change. Each nested navigator still needs its own
+  `TugboatNavigatorObserver`.
+
 ## 0.13.5
 
 ### Added

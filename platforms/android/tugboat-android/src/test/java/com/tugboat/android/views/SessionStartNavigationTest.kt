@@ -110,6 +110,10 @@ class SessionStartNavigationTest {
         assertEquals(navSeed.getString("navigatorId"), seeds.last().getString("navigatorId"))
         assertFalse(navSeed.has("silent"))
         assertTrue(seeds.dropLast(1).all { it.optBoolean("silent") && !it.has("captureFrame") })
+        // The controller's seed names its host, the activity route the task's seed holds (BLE-929).
+        val activityRoutes = seeds.first { it.getString("navigatorId").startsWith("activities:") }.getJSONArray("routes")
+        val activityRouteIds = (0 until activityRoutes.length()).map { activityRoutes.getJSONObject(it).getString("instanceId") }
+        assertTrue(navSeed.getString("hostRouteInstanceId") in activityRouteIds)
         val routes = navSeed.getJSONArray("routes")
         val top = routes.getJSONObject(routes.length() - 1)
         assertEquals("row", top.getString("name"))

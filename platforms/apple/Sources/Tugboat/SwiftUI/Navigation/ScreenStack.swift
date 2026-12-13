@@ -15,11 +15,23 @@ struct ScreenStack {
   let navigatorId: String
   /// Sent on every change of a nested navigator; nil on a root navigator.
   let parentNavigatorId: String?
+  /// The screen on the parent that hosts this navigator; sent with
+  /// `parentNavigatorId`.
+  let hostRouteInstanceId: String?
   private(set) var entries: [RouteEntry] = []
 
-  init(navigatorId: String, parentNavigatorId: String? = nil) {
+  init(navigatorId: String, parentNavigatorId: String? = nil, hostRouteInstanceId: String? = nil) {
     self.navigatorId = navigatorId
     self.parentNavigatorId = parentNavigatorId
+    self.hostRouteInstanceId = hostRouteInstanceId
+  }
+
+  /// This stack as a `session_start` seed.
+  func seed(captureFrame: Bool = false) -> NavigationChange {
+    NavigationChange(
+      sessionStart: navigatorId, parentNavigatorId: parentNavigatorId, hostRouteInstanceId: hostRouteInstanceId,
+      routes: entries, captureFrame: captureFrame
+    )
   }
 
   var top: RouteEntry? {
@@ -32,7 +44,10 @@ struct ScreenStack {
       let departing = top
       let skipped = Array(entries[(index + 1)..<(entries.count - 1)].reversed())
       entries.removeSubrange((index + 1)...)
-      return NavigationChange(kind: .pop, navigatorId: navigatorId, parentNavigatorId: parentNavigatorId, route: entry, departing: departing, skipped: skipped)
+      return NavigationChange(
+        kind: .pop, navigatorId: navigatorId, parentNavigatorId: parentNavigatorId,
+        hostRouteInstanceId: hostRouteInstanceId, route: entry, departing: departing, skipped: skipped
+      )
     }
     let departing = top
     entries.append(entry)
@@ -58,6 +73,9 @@ struct ScreenStack {
   }
 
   private func change(_ kind: NavigationKind, route: RouteEntry, departing: RouteEntry?) -> NavigationChange {
-    NavigationChange(kind: kind, navigatorId: navigatorId, parentNavigatorId: parentNavigatorId, route: route, departing: departing)
+    NavigationChange(
+      kind: kind, navigatorId: navigatorId, parentNavigatorId: parentNavigatorId,
+      hostRouteInstanceId: hostRouteInstanceId, route: route, departing: departing
+    )
   }
 }

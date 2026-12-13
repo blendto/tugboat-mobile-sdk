@@ -17,6 +17,8 @@ export interface NavigationFact {
   kind: 'push' | 'pop' | 'replace' | 'remove' | 'session_start';
   navigatorId: string;
   parentNavigatorId?: string;
+  /** The key of the route on the parent navigator whose `state` is this navigator (stateful-engine.md 8.3). */
+  hostRouteInstanceId?: string;
   route?: FactRoute;
   departing?: { instanceId: string; name: string; type: string };
   skippedInstanceIds?: string[];
@@ -31,6 +33,8 @@ export interface NavigationFact {
 export interface NavigatorModel {
   navigatorId: string;
   parentNavigatorId?: string;
+  /** The key of the parent's route that hosts this navigator; absent on the root. */
+  hostRouteInstanceId?: string;
   /** Visible routes, bottom to top: a stack's routes, or a tab/drawer navigator's focused route only. */
   routes: FactRoute[];
   /** On the chain of focused routes from the root. */
@@ -100,13 +104,20 @@ export function modelOf(rootState: any): NavigationModel {
   let focusedPath: string | null = null;
   const routePaths: Record<string, string> = {};
 
-  const walk = (state: any, hostPath: string, parentId: string | undefined, visible: boolean): void => {
+  const walk = (
+    state: any,
+    hostPath: string,
+    parentId: string | undefined,
+    hostKey: string | undefined,
+    visible: boolean,
+  ): void => {
     if (state == null || !Array.isArray(state.routes) || state.routes.length === 0) return;
     const navigatorId = String(state.key ?? `nav:${hostPath}`);
     const focusedIndex = Math.min(Math.max(Number(state.index ?? 0), 0), state.routes.length - 1);
     const shown: any[] = SINGLE_VISIBLE.has(state.type) ? [state.routes[focusedIndex]] : state.routes;
     const model: NavigatorModel = { navigatorId, routes: [], visible };
     if (parentId !== undefined) model.parentNavigatorId = parentId;
+    if (parentId !== undefined && hostKey !== undefined) model.hostRouteInstanceId = hostKey;
     navigators.push(model);
     for (const route of state.routes) {
       if (route?.key != null) routePaths[String(route.key)] = routePath(hostPath, String(route.name));
@@ -132,11 +143,11 @@ export function modelOf(rootState: any): NavigationModel {
       const path = routePath(hostPath, String(route.name));
       const isFocused = i === focusedIndex;
       if (isFocused && visible) focusedPath = path;
-      walk(route.state, path, navigatorId, visible && isFocused);
+      walk(route.state, path, navigatorId, String(route.key ?? route.name), visible && isFocused);
     }
   };
 
-  walk(rootState, '', undefined, true);
+  walk(rootState, '', undefined, undefined, true);
   return { navigators, focusedPath, routePaths };
 }
 
@@ -148,7 +159,7 @@ function departingOf(route: FactRoute): NavigationFact['departing'] {
 function diffStack(nav: NavigatorModel, from: FactRoute[], to: FactRoute[]): NavigationFact[] {
   const base = (kind: NavigationFact['kind']): NavigationFact => {
     const fact: NavigationFact = { kind, navigatorId: nav.navigatorId };
-    if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
+    nestingOf(nav, fact);
     return fact;
   };
   const sameKeys = from.length === to.length && from.every((r, i) => r.instanceId === to[i].instanceId);
@@ -213,10 +224,18 @@ function isSubsequence(from: FactRoute[], to: FactRoute[]): boolean {
   return j === to.length;
 }
 
+/** A nested navigator's parent and host route, on every fact and seed it sends. */
+function nestingOf(nav: NavigatorModel, fact: NavigationFact): void {
+  if (nav.parentNavigatorId === undefined) return;
+  fact.parentNavigatorId = nav.parentNavigatorId;
+  if (nav.hostRouteInstanceId !== undefined) fact.hostRouteInstanceId = nav.hostRouteInstanceId;
+}
+
 /** The `session_start` seed of one navigator's stack. */
 function seedOf(nav: NavigatorModel): NavigationFact {
-  const fact: NavigationFact = { kind: 'session_start', navigatorId: nav.navigatorId, routes: nav.routes };
-  if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
+  const fact: NavigationFact = { kind: 'session_start', navigatorId: nav.navigatorId };
+  nestingOf(nav, fact);
+  fact.routes = nav.routes;
   return fact;
 }
 

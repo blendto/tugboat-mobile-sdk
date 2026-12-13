@@ -16,7 +16,10 @@ enum NavigationKind: String {
 /// after the change (for `pop`, the one revealed) and `departing` the one
 /// leaving or covered. `parentNavigatorId` is sent only by a nested
 /// navigator (`.tugboatNavigator`), on transitions and seeds alike; the root
-/// navigator's facts are unchanged. `overlayKind` is the route's
+/// navigator's facts are unchanged. With it goes `hostRouteInstanceId`, the
+/// `.tugboatScreen` around the `.tugboatNavigator` on the parent, when there
+/// is one: the engine walks the hosts down to the navigator a tap lands in
+/// (stateful-engine.md 8.3). `overlayKind` is the route's
 /// (`.tugboatScreen(_:presentation:)`, `page` by default). `transitionMs` is
 /// UIKit's 350 ms navigation transition when a route is covered or
 /// revealed, 0 for the first route and for every seeded route, so the
@@ -35,21 +38,32 @@ struct NavigationChange: Equatable {
   let navigatorId: String
   /// The enclosing navigator of a nested one; nil on a root navigator.
   let parentNavigatorId: String?
+  /// The screen on the parent that hosts a nested navigator; sent only with
+  /// `parentNavigatorId`.
+  let hostRouteInstanceId: String?
   let payload: Payload
   /// `pop` only: the screens between the revealed route and `departing`, top
   /// first; they leave with it (one pop back several screens).
   let skipped: [RouteEntry]
 
-  init(kind: NavigationKind, navigatorId: String, parentNavigatorId: String? = nil, route: RouteEntry, departing: RouteEntry?, skipped: [RouteEntry] = []) {
+  init(
+    kind: NavigationKind, navigatorId: String, parentNavigatorId: String? = nil, hostRouteInstanceId: String? = nil,
+    route: RouteEntry, departing: RouteEntry?, skipped: [RouteEntry] = []
+  ) {
     self.navigatorId = navigatorId
     self.parentNavigatorId = parentNavigatorId
+    self.hostRouteInstanceId = hostRouteInstanceId
     self.skipped = skipped
     self.payload = .transition(kind, route: route, departing: departing)
   }
 
-  init(sessionStart navigatorId: String, parentNavigatorId: String? = nil, routes: [RouteEntry], captureFrame: Bool = false) {
+  init(
+    sessionStart navigatorId: String, parentNavigatorId: String? = nil, hostRouteInstanceId: String? = nil,
+    routes: [RouteEntry], captureFrame: Bool = false
+  ) {
     self.navigatorId = navigatorId
     self.parentNavigatorId = parentNavigatorId
+    self.hostRouteInstanceId = hostRouteInstanceId
     self.skipped = []
     self.payload = .sessionStart(routes: routes, captureFrame: captureFrame)
   }
@@ -59,7 +73,10 @@ struct NavigationChange: Equatable {
   /// for any other change.
   func asInitialRouteSeed() -> NavigationChange? {
     guard case let .transition(.push, route, departing) = payload, departing == nil else { return nil }
-    return NavigationChange(sessionStart: navigatorId, parentNavigatorId: parentNavigatorId, routes: [route], captureFrame: true)
+    return NavigationChange(
+      sessionStart: navigatorId, parentNavigatorId: parentNavigatorId, hostRouteInstanceId: hostRouteInstanceId,
+      routes: [route], captureFrame: true
+    )
   }
 
   func fact(at: HostTime) -> AdapterFact {
@@ -90,6 +107,9 @@ struct NavigationChange: Equatable {
     input.set("navigatorId", navigatorId)
     if let parent = parentNavigatorId {
       input.set("parentNavigatorId", parent)
+      if let host = hostRouteInstanceId {
+        input.set("hostRouteInstanceId", host)
+      }
     }
   }
 

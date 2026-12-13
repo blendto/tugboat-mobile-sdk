@@ -76,6 +76,27 @@ test('route names are the path of names, ids are route keys', () => {
   assert.deepEqual(tabNav.routes.map((r) => [r.instanceId, r.name]), [['Home-key', 'Tabs/Home']]);
 });
 
+test('a nested navigator names the key of the route that hosts it; the root names none', () => {
+  const model = modelOf(exampleState({ tab: 1 }));
+  const host = (id: string) => model.navigators.find((n) => n.navigatorId === id)!.hostRouteInstanceId;
+  assert.equal(host('root'), undefined);
+  assert.equal(host('tabs'), 'tabs-route');
+  assert.equal(host('profile-nav'), 'profile');
+  // On every fact and seed of the navigator, with its parent.
+  const seeds = seedsOf(model);
+  assert.deepEqual(
+    seeds.map((s) => [s.navigatorId, s.parentNavigatorId, s.hostRouteInstanceId]),
+    [
+      ['root', undefined, undefined],
+      ['tabs', 'root', 'tabs-route'],
+      ['profile-nav', 'tabs', 'profile'],
+    ],
+  );
+  const facts = diff(exampleState({ tab: 1 }), exampleState({ tab: 1, profile: [route('ProfileHome'), route('Edit')] }));
+  assert.deepEqual(brief(facts), ['push profile-nav Tabs/Profile/Edit <- Tabs/Profile/ProfileHome']);
+  assert.equal(facts[0].hostRouteInstanceId, 'profile');
+});
+
 test('seeds: every navigator once, the visible chain last, only the last recorded and asking for a frame', () => {
   const state = stack('root', [
     route('A', 'a', { state: stack('a-nav', [route('A1')]) }),
@@ -184,6 +205,7 @@ test('a tab switch is a replace on the tab navigator, departing the old tab', ()
   const facts = diff(appState(0), appState(1));
   assert.deepEqual(brief(facts), ['replace tabs Tabs/Feed <- Tabs/Home']);
   assert.equal(facts[0].parentNavigatorId, 'root');
+  assert.equal(facts[0].hostRouteInstanceId, 'tabs-route');
 });
 
 test('a navigator that mounts late sends a silent seed of its routes, after its parent', () => {

@@ -110,6 +110,8 @@ class NavigationFactsTest {
         assertEquals("push", home.getString("kind"))
         assertEquals("${activityRoute.getString("instanceId")}/fragments", home.getString("navigatorId"))
         assertEquals("activities:${host.get().taskId}", home.getString("parentNavigatorId"))
+        // The hosting activity's route (BLE-929): the engine walks from it to the deepest visible navigator.
+        assertEquals(activityRoute.getString("instanceId"), home.getString("hostRouteInstanceId"))
         assertEquals("home", home.getJSONObject("route").getString("name"))
         assertEquals("Fragment", home.getJSONObject("route").getString("type"))
 
@@ -218,6 +220,7 @@ class NavigationFactsTest {
         val child = facts.single { it.routeName() == "child" }
         assertEquals("$parentId/fragments", child.getString("navigatorId"))
         assertEquals("$activityId/fragments", child.getString("parentNavigatorId"))
+        assertEquals(parentId, child.getString("hostRouteInstanceId"))
         assertEquals(setOf("$activityId/fragments", "$parentId/fragments"), NavigationObservation.fragmentNavigatorIds)
 
         host.get().supportFragmentManager.beginTransaction().remove(parent).commitNow()

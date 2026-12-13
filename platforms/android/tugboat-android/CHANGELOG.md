@@ -4,6 +4,11 @@
 
 Unreleased.
 
+- A tap is linked to a screen change on a parent navigator (BLE-929, BLE-930). Nested fragment and `NavController`
+  navigators send their host route (the hosting fragment or activity) on every fact and seed, and the session engine
+  claims a tap for a change on the navigator it landed in or any ancestor: a tap in a tab's stack that opens a screen
+  on the activity's root stack, or switches tabs, now has the tap as `causeEventId`. A sibling navigator's change
+  is still refused. A contract change in captured evidence. No API change.
 - A session start records one `session_start`, however many navigators are on screen (BLE-928). Every seed but
   the one the visible chain ends on (an activity task under its fragments or `NavController`, say) is sent
   `silent`: the engine registers its stack with no `route_change`. Before, each navigator with a stack recorded its

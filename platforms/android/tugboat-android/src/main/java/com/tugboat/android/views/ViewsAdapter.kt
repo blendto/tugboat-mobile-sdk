@@ -336,7 +336,15 @@ internal class ViewsAdapter(
             if (!ControllerNavigation.isControllerNavigator(change.navigatorId)) return
             if (!navigationPosted && change.kind == NavigationKind.Push && change.departing == null) {
                 navigationPosted = true
-                emit(SessionStartSnapshot(change.navigatorId, change.parentNavigatorId, listOf(change.route), captureFrame = true).toFact(clock.now()))
+                emit(
+                    SessionStartSnapshot(
+                        change.navigatorId,
+                        change.parentNavigatorId,
+                        listOf(change.route),
+                        captureFrame = true,
+                        hostRouteInstanceId = change.hostRouteInstanceId,
+                    ).toFact(clock.now()),
+                )
                 return
             }
         }

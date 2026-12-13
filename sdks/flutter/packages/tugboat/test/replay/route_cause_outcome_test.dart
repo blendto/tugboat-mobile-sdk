@@ -1,7 +1,8 @@
 // route_change `causeOutcome` (BLE-927): the outcome of the claim every live
 // navigation runs. These are the Dart twins of
 // conformance/engine/scenario/navigation-cause-outcome-*.json and
-// navigation-claim-navigator-mismatch.json, which only the C++ runner runs (the scenario runner does not model navigation steps).
+// navigation-claim-descendant-refused.json, which only the C++ runner runs (the scenario runner does not model navigation steps).
+// The other navigation-claim-* twins are in nested_navigator_claim_test.dart.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tugboat/tugboat.dart';
@@ -108,9 +109,9 @@ void main() {
     expect(data['causeOutcome'], 'none');
   });
 
-  // navigation-claim-navigator-mismatch.json
+  // navigation-claim-descendant-refused.json
   testWidgets('a tap on the root navigator does not claim a nested '
-      'navigator\'s push: navigator_mismatch', (tester) async {
+      'navigator\'s push (a descendant): navigator_mismatch', (tester) async {
     final rootKey = GlobalKey();
     final rootNavigator = GlobalKey<NavigatorState>();
     final innerNavigator = GlobalKey<NavigatorState>();

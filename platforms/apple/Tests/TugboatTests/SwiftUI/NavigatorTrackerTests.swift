@@ -108,7 +108,7 @@ final class NavigatorTrackerTests: XCTestCase {
     let first = tracker.takeFacts().map { $0.input.json }
     XCTAssertEqual(first, [
       "{\"kind\":\"push\",\"navigatorId\":\"swiftui-screens\",\"route\":{\"instanceId\":\"shell\",\"name\":\"Shell\",\"type\":\"TugboatScreen\",\"overlayKind\":\"page\",\"transitionMs\":0}}",
-      "{\"kind\":\"push\",\"navigatorId\":\"swiftui-screens/inner\",\"parentNavigatorId\":\"swiftui-screens\",\"route\":{\"instanceId\":\"a\",\"name\":\"A\",\"type\":\"TugboatScreen\",\"overlayKind\":\"page\",\"transitionMs\":0}}",
+      "{\"kind\":\"push\",\"navigatorId\":\"swiftui-screens/inner\",\"parentNavigatorId\":\"swiftui-screens\",\"hostRouteInstanceId\":\"shell\",\"route\":{\"instanceId\":\"a\",\"name\":\"A\",\"type\":\"TugboatScreen\",\"overlayKind\":\"page\",\"transitionMs\":0}}",
     ])
 
     tracker.appeared(instanceId: "b", name: "B", scope: inner)
@@ -117,6 +117,7 @@ final class NavigatorTrackerTests: XCTestCase {
     XCTAssertEqual(later.map { $0["kind"] as? String }, ["push", "pop"])
     XCTAssertEqual(later.map { $0["navigatorId"] as? String }, ["swiftui-screens/inner", "swiftui-screens/inner"])
     XCTAssertEqual(later.map { $0["parentNavigatorId"] as? String }, [root, root])
+    XCTAssertEqual(later.map { $0["hostRouteInstanceId"] as? String }, ["shell", "shell"], "the screen around the navigator (BLE-929)")
     XCTAssertEqual(tracker.entries(of: root)?.map { $0.name }, ["Shell"], "the inner screens are not on the root")
   }
 
@@ -340,17 +341,32 @@ final class NavigatorTrackerTests: XCTestCase {
     XCTAssertEqual(tracker.entries(of: "swiftui-screens/tabA")?.map { $0.name }, ["Home", "Details"], "the hidden tab keeps its stack")
     XCTAssertEqual(tracker.visibleTop?.name, "Inbox")
 
+    // No pop or push on a switch: only a silent seed of the shown tab, which the engine drops
+    // but takes as the most recently active of the tabs that share Shell (BLE-929).
     let back = switchTab(tracker, show: "Details", in: tabs.tabA, hide: "Inbox")
-    XCTAssertTrue(back.isEmpty, "no pop or push on the switch: \(back)")
+    assertSilentReseed(back, of: "swiftui-screens/tabA", names: ["Home", "Details"])
     XCTAssertEqual(tracker.visibleTop?.name, "Details")
     let again = switchTab(tracker, show: "Inbox", in: tabs.tabB, hide: "Details")
-    XCTAssertTrue(again.isEmpty, "no pop or push on the switch: \(again)")
+    assertSilentReseed(again, of: "swiftui-screens/tabB", names: ["Inbox"])
     XCTAssertEqual(tracker.visibleTop?.name, "Inbox")
     XCTAssertEqual(tracker.entries(of: "swiftui-screens/tabA")?.map { $0.name }, ["Home", "Details"])
     XCTAssertEqual(tracker.entries(of: "swiftui-screens/tabB")?.map { $0.name }, ["Inbox"])
     XCTAssertEqual(seeds(tracker).last?["navigatorId"] as? String, "swiftui-screens/tabB", "the shown tab is seeded last")
   }
 
+  private func assertSilentReseed(_ facts: [[String: Any]], of navigator: String, names expected: [String], line: UInt = #line) {
+    XCTAssertEqual(facts.count, 1, "one fact: \(facts)", line: line)
+    guard let seed = facts.first else { return }
+    XCTAssertEqual(seed["kind"] as? String, "session_start", line: line)
+    XCTAssertEqual(seed["silent"] as? Bool, true, line: line)
+    XCTAssertNil(seed["captureFrame"], line: line)
+    XCTAssertEqual(seed["navigatorId"] as? String, navigator, line: line)
+    XCTAssertEqual(seed["parentNavigatorId"] as? String, root, line: line)
+    XCTAssertEqual(seed["hostRouteInstanceId"] as? String, "shell", line: line)
+    XCTAssertEqual(names(seed), expected, line: line)
+  }
+
+  /// Before the session's first navigation fact nothing is seeded again.
   func testASingleScreenTabRoundTripAddsNothing() {
     let tracker = ScreenTracker(clock: ManualClock())
     let tabs = shellWithTwoTabs(tracker, aScreens: ["Home"])
@@ -385,9 +401,10 @@ final class NavigatorTrackerTests: XCTestCase {
     XCTAssertEqual(facts.map { $0["kind"] as? String }, ["pop"])
     XCTAssertEqual(facts.first?["navigatorId"] as? String, "swiftui-screens/left")
     XCTAssertEqual(tracker.visibleTop?.name, "R1")
-    // The revealed screen's own appearance makes its navigator the shown one.
+    // The revealed screen's own appearance makes its navigator the shown one: L1 is already
+    // the top, so no stack changes, and left is only seeded again (silent, BLE-929).
     tracker.appeared(instanceId: "l1", name: "L1", scope: left)
-    XCTAssertTrue(tracker.takeFacts().isEmpty, "L1 is already the top")
+    assertSilentReseed(tracker.takeFacts().map { $0.decodedInput }, of: "swiftui-screens/left", names: ["L1"])
     XCTAssertEqual(tracker.visibleTop?.name, "L1")
   }
 
@@ -438,7 +455,7 @@ final class NavigatorTrackerTests: XCTestCase {
     let opened = try XCTUnwrap(tracker.takeFacts().first, "the sheet root is pushed")
     XCTAssertEqual(
       opened.input.json,
-      "{\"kind\":\"push\",\"navigatorId\":\"swiftui-screens/sheet\",\"parentNavigatorId\":\"swiftui-screens\",\"route\":{\"instanceId\":\"sheetRoot\",\"name\":\"SheetRoot\",\"type\":\"TugboatScreen\",\"overlayKind\":\"sheet\",\"transitionMs\":0}}",
+      "{\"kind\":\"push\",\"navigatorId\":\"swiftui-screens/sheet\",\"parentNavigatorId\":\"swiftui-screens\",\"hostRouteInstanceId\":\"details\",\"route\":{\"instanceId\":\"sheetRoot\",\"name\":\"SheetRoot\",\"type\":\"TugboatScreen\",\"overlayKind\":\"sheet\",\"transitionMs\":0}}",
       "the first route on the child navigator is the sheet root"
     )
     XCTAssertEqual(tracker.visibleTop?.name, "SheetRoot")
