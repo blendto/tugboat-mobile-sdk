@@ -5,7 +5,6 @@
 // which only the C++ runner runs. The navigators here are real: a nested
 // navigator's host is the route whose subtree holds it, and an offstage
 // branch (ticker mode off) is never where a tap lands.
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,7 +144,9 @@ class _Walk {
   final _boundary = GlobalKey();
   var _pointer = 0;
 
-  Future<void> start(Widget app) async {
+  /// Starts recording over [app]. With [only], just the first screens it
+  /// keeps are reported, as when the others came before recording.
+  Future<void> start(Widget app, {bool Function(_Fact)? only}) async {
     await tester.pumpWidget(RepaintBoundary(key: _boundary, child: app));
     controller = TugboatReplayController(
       config: const TugboatReplayConfig(
@@ -163,6 +164,7 @@ class _Walk {
     controller.start(const Size(390, 844), 'test');
     addTearDown(controller.dispose);
     // The first screens, parent first, as the observers saw them.
+    if (only != null) log.retainWhere(only);
     await report();
   }
 
@@ -248,6 +250,27 @@ void main() {
     await walk.tap(
       () => tree.tabs.currentState!.pushReplacement(tree.tab('tab_profile')),
     );
+    _expectClaimed(walk.change('tab_profile'));
+  });
+
+  // The Flutter ShellRoute walk (tool/dev/nested-nav-walk), step 5: only
+  // the visible stack's first screen was reported, so the root and tab
+  // stacks are unseen until the paywall push.
+  testWidgets('a tab tap after a root-level screen closed claims the tab '
+      'switch when the root and tab stacks were never reported', (
+    tester,
+  ) async {
+    final tree = _TabTree();
+    final walk = _Walk(tester, tree.log);
+    await walk.start(
+      tree.app(),
+      only: (fact) => identical(fact.navigator, tree.home.currentState),
+    );
+    await walk.tap(() => tree.root.currentState!.pushNamed('paywall'));
+    _expectClaimed(walk.change('paywall'));
+    await walk.tap(() => tree.root.currentState!.pop());
+    _expectClaimed(walk.change('tabs'));
+    await walk.tap(() => tree.tabs.currentState!.push(tree.tab('tab_profile')));
     _expectClaimed(walk.change('tab_profile'));
   });
 

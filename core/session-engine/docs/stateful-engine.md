@@ -1095,7 +1095,9 @@ applies the same rule, with two Flutter specifics (`capture-and-fingerprint.md`,
 Capture lifecycle and attribution): the host of a nested `Navigator` is the
 route whose subtree holds it, and a navigator in an offstage subtree (ticker
 mode off: a covered route, an inactive `StatefulShellRoute` branch) is never
-the claim navigator.
+the claim navigator. Dart also steps into a mounted child navigator whose own
+stack it never saw, and takes the route a pop lands on as the top of a stack
+it never saw: its first routes can predate recording, with no seed.
 
 ## 9. Interactions (phase 3c)
 

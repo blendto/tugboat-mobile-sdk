@@ -14,7 +14,9 @@
   the tap landed is the deepest visible navigator at pointer-down: from the
   root through the route that hosts each nested navigator, skipping a
   navigator whose subtree has tickers off (a covered route, an inactive
-  `StatefulShellRoute` branch). So after `goBranch`, which records no route
+  `StatefulShellRoute` branch), and through navigators whose first routes
+  came before recording. A pop's `routeStack` now names the route it lands
+  on when the navigator's stack was never seen. So after `goBranch`, which records no route
   change, a tap in the shown branch no longer claims a change in the branch
   shown before. The tap's `route` and before-frame are unchanged. A contract
   change in captured evidence; no schema, API, fingerprint or route key

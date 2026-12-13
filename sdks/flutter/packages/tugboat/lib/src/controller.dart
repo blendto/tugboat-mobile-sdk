@@ -760,8 +760,8 @@ class _NavigatorSurfaceRegistry {
   /// The deepest visible navigator a tap now lands in, given the visible
   /// route's navigator (the engine's `NavigatorRegistry::claim_navigator`,
   /// stateful-engine.md 8.3). From the root above [visible], each step goes
-  /// to the child whose host route is the current navigator's top, that has
-  /// a stack and whose subtree is onstage (ticker mode on: not under a
+  /// to the child whose host route is the current navigator's top (mounted,
+  /// its own stack possibly unseen) and whose subtree is onstage (ticker mode on: not under a
   /// covering route, not an inactive `StatefulShellRoute` branch), the most
   /// recently active where several qualify. When the walk stops above
   /// [visible] because the next navigator toward it has no host route,
@@ -796,7 +796,6 @@ class _NavigatorSurfaceRegistry {
         final child = entry.value;
         final state = entry.key;
         if (_parentByNavigator[child] != current ||
-            stackFor(child).isEmpty ||
             !state.mounted ||
             !TickerMode.getValuesNotifier(state.context).value.enabled ||
             _hostOf(child) != top) {
@@ -911,6 +910,13 @@ class _NavigatorSurfaceRegistry {
     }
     if (stack.isNotEmpty) stack.removeLast();
     return stack.length;
+  }
+
+  /// Records [routeInstanceId] as [navigatorId]'s top after a pop when the
+  /// stack is empty: the route the pop landed on, its routes below unknown.
+  void adoptTop(String navigatorId, String routeInstanceId) {
+    final stack = stackFor(navigatorId);
+    if (stack.isEmpty) stack.add(routeInstanceId);
   }
 
   /// Drops each of [instanceIds] from the stack, wherever it sits. An id not
@@ -6520,6 +6526,10 @@ class TugboatReplayController extends ChangeNotifier {
     final id = route == null
         ? _surfaces.top(navigatorId)
         : _surfaces.idForRoute(route);
+    // The route a pop lands on is the navigator's top: keep it when the
+    // stack was never seen (its routes came before recording), so a later
+    // tap's claim navigator can still step down through it.
+    if (route != null && id != null) _surfaces.adoptTop(navigatorId, id);
     return (
       navigatorId: navigatorId,
       parentNavigatorId: parentNavigatorId,

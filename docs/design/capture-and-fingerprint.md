@@ -281,7 +281,11 @@ finds a nested `Navigator`'s host as the route of its parent whose subtree
 holds it (`ModalRoute.subtreeContext`, read without adding a dependency), and
 skips a navigator whose subtree has tickers off (`TickerMode`): a route
 covered by another, or an inactive go_router `StatefulShellRoute` branch,
-whose `goBranch` records no route change. React Native sends each nested
+whose `goBranch` records no route change. A Flutter navigator whose first
+routes came before recording still counts once mounted, and the route a pop
+lands on becomes its navigator's top when that stack was never seen, so the
+walk passes through the root and shell navigators of an app whose session
+seeded only the visible stack. React Native sends each nested
 navigator's host route key, Android Views the hosting fragment or activity,
 and SwiftUI the `.tugboatScreen` around a `.tugboatNavigator`; SwiftUI also
 seeds a tab's navigator again when a `TabView` switch shows it with no stack
