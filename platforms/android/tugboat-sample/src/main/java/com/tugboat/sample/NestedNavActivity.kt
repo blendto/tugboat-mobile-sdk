@@ -16,7 +16,7 @@ import com.tugboat.android.tugboatTag
 
 /**
  * Nested fragment navigators, for the cross-navigator claim walk
- * (`tool/dev/nested-nav-walk`, BLE-926). Every navigator is a
+ * (`tool/dev/nested-nav-walk`). Every navigator is a
  * `FragmentManager`, so `FragmentNavigation` reports each with its
  * `parentNavigatorId`:
  *

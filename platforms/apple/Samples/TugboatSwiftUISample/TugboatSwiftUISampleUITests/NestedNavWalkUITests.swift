@@ -1,8 +1,8 @@
 import XCTest
 
-/// The cross-navigator claim walk (`tool/dev/nested-nav-walk`, BLE-926) on
+/// The cross-navigator claim walk (`tool/dev/nested-nav-walk`) on
 /// the nested navigator screens (`-TugboatNestedNav YES`). One tap per step,
-/// in the order of `tool/dev/nested-nav-walk/swiftui.json`, two seconds
+/// in the order of `tool/dev/nested-nav-walk/walk.json`, two seconds
 /// apart, then the app goes to the background so the session is uploaded.
 ///
 /// The collector comes from the test runner's environment
@@ -21,14 +21,6 @@ final class NestedNavWalkUITests: XCTestCase {
     app.launchArguments += ["-TugboatNestedNav", "YES"]
     if let url = env["TUGBOAT_COLLECTOR_URL"] {
       app.launchArguments += ["-TugboatCollectorURL", url]
-    }
-    // iOS asks once for local-network access when the collector is on the LAN.
-    addUIInterruptionMonitor(withDescription: "Local network") { alert in
-      for title in ["Allow", "OK"] where alert.buttons[title].exists {
-        alert.buttons[title].tap()
-        return true
-      }
-      return false
     }
     app.launch()
     XCTAssertTrue(app.buttons["home_open_item"].waitForExistence(timeout: 30), "home_list is shown")
@@ -62,7 +54,8 @@ final class NestedNavWalkUITests: XCTestCase {
     Thread.sleep(forTimeInterval: pause)
   }
 
-  /// Taps "Allow" on the local-network alert if SpringBoard shows it.
+  /// iOS asks once for local-network access when the collector is on the
+  /// LAN: taps "Allow" if SpringBoard shows the alert.
   private func allowLocalNetworkIfAsked() {
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let allow = springboard.alerts.buttons["Allow"]

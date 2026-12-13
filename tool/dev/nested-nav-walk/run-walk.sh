@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs one nested navigator walk (BLE-926) and measures it.
 #
-#   tool/dev/nested-nav-walk/run-walk.sh <android-views|flutter|swiftui> <out-dir>
+#   tool/dev/nested-nav-walk/run-walk.sh <android-views|flutter|flutter-stateful|swiftui> <out-dir>
 #
 # Starts the local capture collector (tool/dev/capture-collector) on
 # $PORT (default 3917) writing to <out-dir>, builds and installs the sample,
@@ -17,7 +17,7 @@
 #   SKIP_BUILD=1    reuse the installed app (Android) or the last build (iOS)
 set -euo pipefail
 
-sample=${1:?sample: android-views, flutter or swiftui}
+sample=${1:?sample: android-views, flutter, flutter-stateful or swiftui}
 out=$(mkdir -p "${2:?out dir}" && cd "$2" && pwd)
 port=${PORT:-3917}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -30,6 +30,7 @@ for _ in $(seq 1 50); do curl -sf "http://127.0.0.1:$port/health" >/dev/null && 
 
 case "$sample" in
   android-views)
+    adb reverse --remove "tcp:$port" 2>/dev/null || true  # a stale tunnel can refuse connections
     adb reverse "tcp:$port" "tcp:$port"
     if [[ -z "${SKIP_BUILD:-}" ]]; then
       (cd "$repo/platforms/android" && ./gradlew -q :tugboat-sample:installDebug \
@@ -39,16 +40,19 @@ case "$sample" in
     adb shell am start -W -n com.tugboat.sample/.NestedNavActivity >/dev/null
     maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$here/android-views.yaml"
     ;;
-  flutter)
+  flutter|flutter-stateful)
+    adb reverse --remove "tcp:$port" 2>/dev/null || true  # a stale tunnel can refuse connections
     adb reverse "tcp:$port" "tcp:$port"
     example="$repo/sdks/flutter/packages/tugboat/example"
+    entry=lib/nested_nav_main.dart
+    [[ "$sample" == flutter-stateful ]] && entry=lib/nested_nav_stateful_main.dart
     if [[ -z "${SKIP_BUILD:-}" ]]; then
-      (cd "$example" && flutter build apk --debug -t lib/nested_nav_main.dart \
+      (cd "$example" && flutter build apk --debug -t "$entry" \
         "--dart-define=TUGBOAT_COLLECTOR_URL=http://localhost:$port")
       adb install -r "$example/build/app/outputs/flutter-apk/app-debug.apk" >/dev/null
     fi
     adb shell pm clear com.example.example >/dev/null
-    maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$here/flutter.yaml"
+    maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test "$here/$sample.yaml"
     ;;
   swiftui)
     device=${IOS_DEVICE:?IOS_DEVICE: a simulator id or a phone UDID}
@@ -76,4 +80,6 @@ esac
 
 sleep 5
 kill $collector 2>/dev/null || true
+# Exits non-zero when the walk is invalid (a tap missing, extra, or on the wrong button).
 python3 "$here/analyze_walk.py" "$sample" "$out" | tee "$out/baseline.md"
+exit "${PIPESTATUS[0]}"

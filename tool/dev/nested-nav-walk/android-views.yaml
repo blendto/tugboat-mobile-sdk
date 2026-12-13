@@ -1,6 +1,6 @@
 # Nested navigator walk, Android Views (tugboat-sample NestedNavActivity).
 # run-walk.sh android-views starts NestedNavActivity first; one tap per step
-# of android-views.json, 2 s apart.
+# of walk.json, 2 s apart.
 appId: com.tugboat.sample
 ---
 - extendedWaitUntil:

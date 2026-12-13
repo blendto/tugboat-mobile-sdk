@@ -1,5 +1,5 @@
 # Nested navigator walk, Flutter go_router (example lib/nested_nav_main.dart).
-# One tap per step of flutter.json, 2 s apart.
+# One tap per step of walk.json, 2 s apart.
 appId: com.example.example
 ---
 - launchApp:

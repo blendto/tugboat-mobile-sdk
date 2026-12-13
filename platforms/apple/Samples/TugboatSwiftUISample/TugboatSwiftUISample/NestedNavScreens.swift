@@ -2,7 +2,7 @@ import SwiftUI
 import Tugboat
 
 /// Nested navigators for the cross-navigator claim walk
-/// (`tool/dev/nested-nav-walk`, BLE-926), shown in place of Home with
+/// (`tool/dev/nested-nav-walk`), shown in place of Home with
 /// `-TugboatNestedNav YES` (iOS 16+):
 ///
 /// - the root navigator `swiftui-screens`: the `tabs` screen and the
@@ -32,7 +32,7 @@ struct NestedNavRoot: View {
           .init(title: "Open paywall", id: "home_open_paywall") { paywall = true },
           .init(title: "Show in Profile", id: "home_show_in_profile") {
             tab = .profile
-            profilePath.append("profile_detail")
+            profilePath = ["profile_detail"]
           },
         ])
         .navigationDestination(for: String.self) { name in

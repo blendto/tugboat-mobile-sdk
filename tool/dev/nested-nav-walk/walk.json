@@ -147,9 +147,34 @@
           "profile_detail"
         ]
       }
+    },
+    "flutter-stateful": {
+      "root": {
+        "parent": null,
+        "routes": [
+          "tabs",
+          "paywall"
+        ]
+      },
+      "home": {
+        "parent": "root",
+        "routes": [
+          "home_list",
+          "home_detail"
+        ]
+      },
+      "profile": {
+        "parent": "root",
+        "routes": [
+          "profile_main",
+          "profile_detail"
+        ]
+      }
     }
   },
   "navigatorNotes": {
-    "swiftui": "A SwiftUI TabView is not a navigator: a tab switch sends no fact, and each tab's NavigationStack (.tugboatNavigator) is nested directly in the root, hosted by the `tabs` screen."
+    "swiftui": "A SwiftUI TabView is not a navigator: a tab switch sends no fact, and each tab's NavigationStack (.tugboatNavigator) is nested directly in the root, hosted by the `tabs` screen.",
+    "flutter-stateful": "StatefulShellRoute.indexedStack has no tab navigator: each branch's navigator is nested in the root (the shell page `tabs` is a root route), and a branch switch (goBranch) changes no navigator's stack.",
+    "tags": "Every button carries a Tugboat tag equal to its step's `tap`, except the SwiftUI tab bar (a UIKit tab bar item): analyze_walk.py checks each recorded tap's tagFingerprint, sha256(\"routeKey=<key>|tag=<tap>\") truncated to 16 hex, against its step."
   }
 }
