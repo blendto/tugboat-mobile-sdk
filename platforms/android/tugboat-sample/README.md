@@ -36,6 +36,11 @@ display cutout, as targetSdk 35 requires on API 35+):
   and a material3 `ModalBottomSheet` (`bottom_sheet_ok`). Taps, BACK, and
   focus in each are recorded (the `DialogFragment` on every API level, the
   others on API 29+); none is in the frames.
+- `NestedNavActivity` (Views fragments, launched with `am start`): a root
+  fragment navigator (`tabs`, and a `paywall` added over it), a tab
+  container whose two tabs each host their own fragment stack. Used by the
+  nested navigator walk: see
+  [`tool/dev/nested-nav-walk`](../../../tool/dev/nested-nav-walk/README.md).
 
 `SampleApplication` starts Tugboat with `enabled = true` (the SDK default is
 dormant until `Tugboat.activate`; `-Ptugboat.enabled=false` builds a

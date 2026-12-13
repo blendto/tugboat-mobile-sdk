@@ -8,15 +8,24 @@ struct SampleApp: App {
 
   var body: some Scene {
     WindowGroup {
-      NavigationContainer {
-        if UserDefaults.standard.bool(forKey: "TugboatAccessibilityFixture") {
-          AccessibilityFixtureScreen()
-        } else {
-          HomeScreen()
-        }
+      if #available(iOS 16.0, *), UserDefaults.standard.bool(forKey: "TugboatNestedNav") {
+        NestedNavRoot()
+          .onOpenURL { SampleConfiguration.handle($0) }
+      } else {
+        sampleHome
       }
-      .onOpenURL { SampleConfiguration.handle($0) }
     }
+  }
+
+  private var sampleHome: some View {
+    NavigationContainer {
+      if UserDefaults.standard.bool(forKey: "TugboatAccessibilityFixture") {
+        AccessibilityFixtureScreen()
+      } else {
+        HomeScreen()
+      }
+    }
+    .onOpenURL { SampleConfiguration.handle($0) }
   }
 }
 

@@ -2,4 +2,8 @@
 <resources>
     <!-- FragmentsActivity's container: a resource id, so recreated fragments find it. -->
     <item name="fragment_container" type="id" />
+    <!-- NestedNavActivity's containers (root, tab, and each tab's stack). -->
+    <item name="nested_root_container" type="id" />
+    <item name="nested_tab_container" type="id" />
+    <item name="nested_stack_container" type="id" />
 </resources>

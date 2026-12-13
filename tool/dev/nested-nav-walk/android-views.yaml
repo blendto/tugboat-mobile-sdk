@@ -1,0 +1,66 @@
+# Nested navigator walk, Android Views (tugboat-sample NestedNavActivity).
+# run-walk.sh android-views starts NestedNavActivity first; one tap per step
+# of walk.json, 2 s apart.
+appId: com.tugboat.sample
+---
+- extendedWaitUntil:
+    visible: "Open item"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 3000
+    optional: true
+- tapOn:
+    text: "Open item"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: "Back from home_detail"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: "Open paywall"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: "Close paywall"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: "Profile tab"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: "Go to Home tab"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: "Show in Profile"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: "Back from profile_detail"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+# Background, so the session is uploaded.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 10000
+    optional: true

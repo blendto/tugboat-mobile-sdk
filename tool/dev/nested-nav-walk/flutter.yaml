@@ -1,0 +1,68 @@
+# Nested navigator walk, Flutter go_router (example lib/nested_nav_main.dart).
+# One tap per step of walk.json, 2 s apart.
+appId: com.example.example
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "home_open_item"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 3000
+    optional: true
+- tapOn:
+    id: "home_open_item"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "home_detail_back"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "home_open_paywall"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "paywall_close"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "tab_bar_profile"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "profile_go_home"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "home_show_in_profile"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "profile_detail_back"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+# Background, so the session is uploaded.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 10000
+    optional: true
