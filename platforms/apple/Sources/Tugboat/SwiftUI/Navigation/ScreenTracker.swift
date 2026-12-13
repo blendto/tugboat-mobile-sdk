@@ -60,6 +60,13 @@ final class ScreenTracker {
   var seedsFirstScreen = false
   /// True once this session recorded a navigation fact.
   private var navigationRecorded = false
+  /// Set by the adapter when a session start seeded nothing (it began before
+  /// any screen): changes are held, and the first settle that shows a screen
+  /// sends the stacks as seeds instead, one `session_start` for the visible
+  /// chain's end (stateful-engine.md 8.1).
+  var holdsFirstScreens = false
+  /// True when a change was held since the last settle.
+  private var firstScreensHeld = false
   /// True once any screen appeared in this process; hosting-controller
   /// navigation then stays silent so routes are not reported twice.
   private(set) var hasSeenScreen = false
@@ -118,6 +125,8 @@ final class ScreenTracker {
   /// (the seeds use them), and only those ids stay issued.
   func beginSession() {
     navigationRecorded = false
+    holdsFirstScreens = false
+    firstScreensHeld = false
     tree.resetIncarnations()
   }
 
@@ -168,6 +177,8 @@ final class ScreenTracker {
   /// Forgets every screen, navigator and queued callback (tests only: the
   /// stacks deliberately survive adapter stop and start).
   func reset() {
+    holdsFirstScreens = false
+    firstScreensHeld = false
     queued.removeAll()
     facts.removeAll()
     tree = NavigatorTree()
@@ -178,7 +189,8 @@ final class ScreenTracker {
 
   /// One `session_start` per navigator with a non-empty stack, in the
   /// visible chain's seed order (the engine takes the last seed's top as
-  /// the visible route).
+  /// the visible route; `SwiftUIAdapter` marks the others `silent`, so a
+  /// session records one `session_start`).
   func sessionStartFacts(at: HostTime) -> [AdapterFact] {
     settle()
     if !chain.isEmpty { navigationRecorded = true }
@@ -204,10 +216,33 @@ final class ScreenTracker {
     }
     tree.prune()
     chain = tree.visibleChain()
+    if firstScreensHeld { seedFirstScreens(at: clock.now()) }
+  }
+
+  /// The held first screens as seeds: every non-empty stack, the visible
+  /// chain last, which alone is recorded and asks for a frame of its own
+  /// (the session's `initial` frame was taken before any screen showed).
+  private func seedFirstScreens(at: HostTime) {
+    firstScreensHeld = false
+    guard isRecording, !chain.isEmpty else { return }
+    holdsFirstScreens = false
+    navigationRecorded = true
+    let seeds = chain.enumerated().map { index, stack in
+      NavigationChange(
+        sessionStart: stack.navigatorId, parentNavigatorId: stack.parentNavigatorId, routes: stack.entries,
+        captureFrame: index == chain.count - 1
+      ).fact(at: at)
+    }
+    facts += seeds.silencingAllButLast()
   }
 
   private func record(_ change: NavigationChange?, at: HostTime) {
     guard isRecording, var change = change else { return }
+    if holdsFirstScreens {
+      // The tree keeps the change; the end of this settle seeds it.
+      firstScreensHeld = true
+      return
+    }
     if seedsFirstScreen, !navigationRecorded, let seed = change.asInitialRouteSeed() {
       change = seed
     }

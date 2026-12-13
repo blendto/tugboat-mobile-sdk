@@ -732,7 +732,7 @@ navigation {kind: push|pop|replace|remove|session_start, navigatorId,
             departing?: {instanceId, name?, type?},
             skippedInstanceIds?: [instanceId, …],
             routes?: [{instanceId, name?, type, overlayKind, transitionMs}, …],
-            captureFrame?: bool}
+            captureFrame?: bool, silent?: bool}
 ```
 
 `session_start` seeds the visible stack at session start (Flutter
@@ -746,20 +746,47 @@ session_start`, `result: unknown`, no `fromRoute` / `fromRouteName` /
 `previous_route` or `from`), `fromRouteInstanceId` when the seeded stack has
 a route below the top (same as Flutter `asSessionStartWireChange`), and
 `navigationOrigin: automatic_or_unknown`. Outside a live session the fact is
-dropped like every event-producing fact. A seed is accepted and dropped
-with no record (it does not poison a batch, and the visible route is
-unchanged) when either:
+dropped like every event-producing fact. A seed whose navigator already has
+a stack in the current session is accepted and dropped with no record (it
+does not poison a batch, mints nothing, and the visible route is unchanged).
 
-- the session has already had a live navigation (any `push`, `pop`,
-  `replace`, or `remove` that is not an invisible removal), whatever the
-  seed's navigator; the seed then mints no navigator; or
-- its navigator already has a stack in the current session.
+A seed registers silently when it carries `silent: true`, or when the
+session has already had a live navigation (any `push`, `pop`, `replace`, or
+`remove` that is not an invisible removal), whatever the seed's navigator.
+A silent seed numbers its navigator (and parent) and replays its stack like
+a recorded one, so later facts on that navigator stack on it, but it records
+no `route_change`, does not advance the route epoch or the visual
+observation generation, requests no capture, re-stamps nothing, and leaves
+the visible route unchanged. Two cases use it:
+
+- **One `session_start` per session.** An adapter with several navigators
+  sends every seed but the one the visible chain ends on with `silent:
+  true`; only that last seed is recorded, so a session start with nested
+  navigators records one `session_start`. A session that starts before any
+  screen (Android `Application.onCreate`, SwiftUI `didFinishLaunching`)
+  seeds nothing at start; the Android Views and SwiftUI adapters then hold
+  the first navigation changes to the first frame that shows a screen and
+  send the stacks as seeds instead, all silent but the deepest, which asks
+  for a frame of its own (`captureFrame`). The launch records one
+  `session_start` and no first-screen `route_push`.
+- **A navigator that appears late.** A navigator first seen after the
+  session's first live navigation (a lazy tab, an auth switch, a stack
+  inside a screen just shown) is seeded, not pushed: its parent's own fact
+  already showed the change, so its first screens record nothing. React
+  Native does this, because its parent's fact names the host route by its
+  focused leaf. Android Views, SwiftUI and Flutter name a host route by its
+  own name, so a navigator of theirs that appears later still sends its
+  first screen as a `push`: a silent seed would leave that screen unnamed.
+
+`silent` is `session_start` only (default `false`); it is rejected on any
+other kind, and together with `captureFrame` (`invalid_message`).
 
 Adapters may send seeds in any order; a child seed may precede its parent
 (`NavigatorRegistry::navigator` mints the parent with an empty stack, so the
-parent's own seed is still accepted). The last seed's top route is the
-visible route; adapters send the visible chain last. Each nested navigator
-still sends one `session_start`. Each recorded `session_start` re-stamps the
+parent's own seed is still accepted). The last recorded seed's top route is
+the visible route; adapters send the visible chain last. Flutter seeds only
+the deepest on-screen navigator (`seedSessionStartRoute()`), so it records
+one `session_start` too. Each recorded `session_start` re-stamps the
 session's `initial` capture context (queued, in flight, or already accepted)
 to the newly visible route so the first tap has a compatible before-frame,
 matching Flutter's outcome when `seedSessionStartRoute()` runs before the
@@ -773,8 +800,8 @@ frame (React Native): the `initial` frame was taken before the route was
 known, or failed, so a recorded seed with `captureFrame: true` requests one
 forced `route` capture of the seeded route (owner-less: no `route_change`
 waits on it, which keeps no `afterFrame`, as in Flutter). The frame is stored
-even when its content equals the initial frame's. A dropped seed requests
-nothing; without the flag nothing is requested. If the `initial` capture is
+even when its content equals the initial frame's. A dropped or silent seed
+requests nothing; without the flag nothing is requested. If the `initial` capture is
 still in flight at the seed it is re-stamped as above and the route capture
 queues behind it.
 

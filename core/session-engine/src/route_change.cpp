@@ -311,13 +311,19 @@ std::optional<VisibleRouteChange> resolve_session_start_route_change(
     Turn& turn, const NavigationFact& fact) {
   EngineState& state = *turn.state;
   NavigationState& navigation = state.navigation;
-  // A seed is only meaningful before the session's first live push, pop,
-  // replace, or visible removal: after it, every seed (on any navigator) is
-  // accepted and dropped.
-  if (navigation.live_navigation_seen) return std::nullopt;
+  // A navigator that already has a stack keeps it: the seed is accepted and
+  // dropped, and mints nothing.
+  if (const OptString known =
+          navigation.registry.peek_navigator(fact.navigator_id)) {
+    if (navigation.registry.has_stack(*known)) return std::nullopt;
+  }
+  // A silent seed registers the stack and changes nothing visible. After the
+  // session's first live push, pop, replace, or visible removal every seed
+  // is silent: a navigator that appears then (a lazy tab, a stack inside a
+  // screen just shown) is already shown by its parent's own fact.
+  const bool silent = fact.silent || navigation.live_navigation_seen;
   const std::string navigator_id =
       navigation.registry.navigator(fact.navigator_id, fact.parent_navigator_id);
-  if (navigation.registry.has_stack(navigator_id)) return std::nullopt;
 
   const OptString parent = navigation.registry.parent_of(navigator_id);
   std::optional<RouteIdentity> top_identity;
@@ -333,13 +339,14 @@ std::optional<VisibleRouteChange> resolve_session_start_route_change(
     stack_revision = navigation.registry.push(navigator_id, instance);
     navigation.registry.remember(instance, navigator_id, identity,
                                  route.overlay_kind);
-    ++navigation.visual_generation;
+    if (!silent) ++navigation.visual_generation;
     from_route_instance_id = top_instance;
     top_identity = identity;
     top_instance = instance;
     top_overlay = route.overlay_kind;
   }
 
+  if (silent) return std::nullopt;
   if (!top_identity || !top_instance) return std::nullopt;
 
   VisibleRouteChange change;

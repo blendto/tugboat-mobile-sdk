@@ -290,11 +290,13 @@ Design:
   Native keeping the model, instead of JavaScript answering a `sessionStarted` event,
   needs no event emitter and no round trip, and the stack is the current one whenever
   a session begins. A new JavaScript context (a reload) clears the kept seeds.
-- **Late navigators send `push`.** The engine drops a `session_start` seed once
-  a session has had a live navigation (section 8.1). A lazy tab, an auth switch
-  that mounts a new navigator, or a navigator in a brownfield screen mounts after
-  that point, so it sends `push` for its initial route, as Flutter's nested
-  observers do. A seed is only for navigators that exist at session start.
+- **Late navigators send a silent seed.** *(BLE-928; until then they sent
+  `push`.)* A lazy tab, an auth switch that mounts a new navigator, or a navigator
+  in a brownfield screen sends a `session_start` seed with `silent: true`: the
+  engine registers its stack with no record (section 8.1), because the parent's
+  own fact names the host route by its focused leaf and already showed the change.
+  At a session start every seed but the visible chain's last is silent too, so a
+  session records one `session_start`.
 - **One path string everywhere.** The route key is the path of route names from
   the root to the route (`Main/Tabs/Home`), no params. The navigation fact's route
   `name` and every anchor's `routeKey` use that same string.

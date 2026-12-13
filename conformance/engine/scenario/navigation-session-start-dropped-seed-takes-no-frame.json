@@ -2,7 +2,7 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "navigation-session-start-dropped-seed-takes-no-frame",
-  "description": "A session_start seed with captureFrame that arrives after a live push is accepted and dropped like any late seed: no record and no capture request.",
+  "description": "A session_start seed with captureFrame that arrives after a live push for a navigator that already has a stack is accepted and dropped: no record and no capture request. A late seed for a navigator with no stack registers silently and takes no frame either.",
   "contract": {
     "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8

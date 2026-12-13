@@ -2,7 +2,7 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "navigation-session-start-no-restamp-after-push",
-  "description": "A session_start after a live push is accepted and dropped with no record, whatever its navigator. The push makes the in-flight initial capture stale (route epoch 0), so its answer releases h-initial and no initial frame is recorded; the route capture records the route frame and the route_push. The later seed on another navigator (secondary, /feed) records nothing, and the tap is stamped with the pushed /home, beforeFrame the route frame, and a position.",
+  "description": "A session_start after a live push records nothing, whatever its navigator: it is dropped on a navigator that has a stack, and registers silently on one that has none. The push makes the in-flight initial capture stale (route epoch 0), so its answer releases h-initial and no initial frame is recorded; the route capture records the route frame and the route_push. The later seed on another navigator (secondary, /feed) registers silently and records nothing, and the tap is stamped with the pushed /home, beforeFrame the route frame, and a position.",
   "contract": {
     "sessionSchemaVersion": 11,
     "fingerprintSchemaVersion": 8

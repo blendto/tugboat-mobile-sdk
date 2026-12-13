@@ -3,6 +3,9 @@ package com.tugboat.android.views
 import android.app.Activity
 import com.tugboat.android.Tugboat
 import com.tugboat.android.host.FakeClock
+import com.tugboat.android.host.HostTime
+import com.tugboat.android.views.facts.FactTypes
+import com.tugboat.android.views.facts.ViewsFact
 import com.tugboat.android.sdk.rowsController
 import com.tugboat.android.views.navigation.NavigationObservation
 import org.json.JSONObject
@@ -99,9 +102,14 @@ class SessionStartNavigationTest {
         controller.navigate("row/3")
         sink.batches.clear()
         adapter.start()
-        val navSeed = drainNavigation().single {
-            it.getString("kind") == "session_start" && it.getString("navigatorId").endsWith("/nav")
-        }
+        val seeds = drainNavigation().filter { it.getString("kind") == "session_start" }
+        val navSeed = seeds.single { it.getString("navigatorId").endsWith("/nav") }
+        // One session_start per session: the activity task's seed is silent, the nested
+        // controller's (the end of the visible chain) is the one recorded.
+        assertTrue(seeds.size >= 2)
+        assertEquals(navSeed.getString("navigatorId"), seeds.last().getString("navigatorId"))
+        assertFalse(navSeed.has("silent"))
+        assertTrue(seeds.dropLast(1).all { it.optBoolean("silent") && !it.has("captureFrame") })
         val routes = navSeed.getJSONArray("routes")
         val top = routes.getJSONObject(routes.length() - 1)
         assertEquals("row", top.getString("name"))
@@ -112,6 +120,21 @@ class SessionStartNavigationTest {
         assertEquals("push", next.getString("kind"))
         assertEquals(top.getString("instanceId"), next.getJSONObject("departing").getString("instanceId"))
         adapter.stop()
+    }
+
+    @Test
+    fun everySeedButTheLastIsSilentAndTakesNoFrame() {
+        val seeds = listOf("a", "b", "c").map { id ->
+            ViewsFact(
+                FactTypes.NAVIGATION,
+                JSONObject().put("kind", "session_start").put("navigatorId", id).put("captureFrame", true),
+                HostTime(0, 0),
+            )
+        }
+        silenceAllButLast(seeds)
+        assertEquals(listOf(true, true, false), seeds.map { it.input.optBoolean("silent") })
+        assertEquals(listOf(false, false, true), seeds.map { it.input.has("captureFrame") })
+        silenceAllButLast(emptyList())
     }
 
     @Test
@@ -130,6 +153,8 @@ class SessionStartNavigationTest {
         )
 
         controller.navigate("row/4")
+        // Nothing was seeded at start, so the change is held to the next frame; its activity was never
+        // seen, so nothing can be seeded and the change goes out as it happened.
         val next = drainNavigation().single { it.getString("navigatorId").endsWith("/nav") }
         assertEquals("push", next.getString("kind"))
         // The stack recorded before observation installed was discarded.

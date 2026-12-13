@@ -1,5 +1,22 @@
 # tugboat-android
 
+## 0.1.10
+
+Unreleased.
+
+- A session start records one `session_start`, however many navigators are on screen (BLE-928). Every seed but
+  the one the visible chain ends on (an activity task under its fragments or `NavController`, say) is sent
+  `silent`: the engine registers its stack with no `route_change`. Before, each navigator with a stack recorded its
+  own `session_start`. A nested navigator's first screen shown later is still a `route_push`: it names a screen the
+  activity's own route does not. A contract change in captured evidence. No API change.
+- A launch records one `session_start` too (BLE-928). A session started before any screen (`Application.onCreate`) seeded
+  nothing, so each navigator's first screen was a `route_push`. The first screens are now held to the first frame
+  that shows them and sent as seeds, all silent but the deepest, which records the `session_start` and asks for a
+  frame of its own. If nothing can be seeded (a navigator whose host was never seen), the held changes go out as
+  they were.
+- Every `route_change` of a live navigation carries `causeOutcome` and the session schema is `11` (BLE-927, from the
+  session engine).
+
 ## 0.1.9
 
 - The first tap after a rotation or a multi-window resize has a `position` (BLE-625). The session engine now

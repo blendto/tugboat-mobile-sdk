@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.18: Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.19: Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -352,7 +352,7 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
   and a `SceneDelegate` that creates the window. Expo 54 needs this too.
 - **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
-- **Android:** needs `tugboat-android` 0.1.9 and `tugboat-okhttp` 0.1.2 from Maven Central,
+- **Android:** needs `tugboat-android` 0.1.10 and `tugboat-okhttp` 0.1.2 from Maven Central,
   which this version pins (see "Android").
 
 ## iOS
@@ -412,7 +412,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.18 (Android unless noted):
+Known gaps in 0.0.19 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -427,11 +427,12 @@ Known gaps in 0.0.18 (Android unless noted):
   Native views (a native header, a third-party native view) keep their Android names.
 - Navigation: JavaScript diffs the container state into `push`, `pop`, `replace` and
   `remove` per navigator and keeps the seeds in native, which replays them at every
-  session start (activation, restart). A route is named by the path of route names
+  session start (activation, restart); only the seed the visible chain ends on records
+  a `session_start`, the others register their stacks silently. A route is named by the path of route names
   without params (`Main/Tabs/Home`), the same string in navigation facts and tap
   anchors on Android and iOS. A tab or drawer switch is a `replace` on that navigator;
-  a navigator that mounts later (a lazy tab, an auth switch) sends `push` for its
-  routes. Because JavaScript owns the model, a recreated activity, a paused
+  a navigator that mounts later (a lazy tab, an auth switch) is seeded silently and
+  records nothing: its parent's fact already names the screen by its focused leaf. Because JavaScript owns the model, a recreated activity, a paused
   activity and a reused instance id (a rename is a `replace`) no longer lose or
   mis-name a screen.
 - A `pop` or `replace` that follows a tap is attributed to it as `delayed_likely`:

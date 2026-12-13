@@ -262,7 +262,7 @@ final class TugboatScreenTests: XCTestCase {
     XCTAssertEqual(RouteKey.resolve(for: view, in: window, screen: tracker.visibleTop).value, "Home")
   }
 
-  func testStopThenStartSeedsEveryNavigatorWithTheVisibleChainLast() throws {
+  func testStopThenStartSeedsEveryNavigatorWithTheVisibleChainLastRecordedAlone() throws {
     let clock = ManualClock()
     let screens = ScreenTracker(clock: clock)
     let sink = RecordingSink()
@@ -287,6 +287,8 @@ final class TugboatScreenTests: XCTestCase {
     XCTAssertEqual(seeds.map { $0["kind"] as? String }, ["session_start", "session_start"])
     XCTAssertEqual(seeds.map { $0["navigatorId"] as? String }, ["swiftui-screens", "swiftui-screens/tabA"])
     XCTAssertEqual(seeds.map { $0["parentNavigatorId"] as? String }, [nil, "swiftui-screens"])
+    // One session_start per session: the root's seed registers silently, the tab's is recorded.
+    XCTAssertEqual(seeds.map { $0["silent"] as? Bool }, [true, nil])
     let routes = try XCTUnwrap(seeds.last?["routes"] as? [[String: Any]])
     XCTAssertEqual(routes.map { $0["name"] as? String }, ["Home", "Details"], "the push made while stopped is in the seed")
   }

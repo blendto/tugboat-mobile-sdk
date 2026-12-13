@@ -123,6 +123,10 @@ void main() {
     expect(controller.currentRoute, '/home');
   });
 
+  // Dart twin of conformance navigation-session-start-nested-silent.json: app
+  // start with nested navigators records one session_start, from the deepest
+  // on-screen navigator. Flutter seeds only that navigator, so it needs no
+  // silent seed.
   testWidgets('nested observer seeds deepest navigator route', (tester) async {
     final nestedObserver = TugboatNavigatorObserver();
     await tester.pumpWidget(
@@ -151,6 +155,12 @@ void main() {
           .data['route'],
       '/nested/child',
     );
+    // Nothing else is recorded for the navigators' first screens.
+    final routeChanges = controller.session!.events
+        .where((event) => event.type == 'route_change')
+        .toList();
+    expect(routeChanges, hasLength(1));
+    expect(routeChanges.single.data['parentNavigatorId'], isNotNull);
   });
 
   testWidgets('indexed stack siblings seed the on-screen navigator on clear', (

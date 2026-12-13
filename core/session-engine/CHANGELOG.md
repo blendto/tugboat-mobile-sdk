@@ -12,6 +12,22 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- One `session_start` per session, and a navigator's first screens are recorded silently (BLE-928).
+  A `session_start` seed may carry `silent: true`: it numbers its navigator and parent and replays
+  its stack, so later facts on that navigator stack on it, but records no `route_change`, does not
+  advance the route epoch or the visual observation generation, requests no capture, and leaves the
+  visible route unchanged. After the session's first live navigation every seed is silent (it was
+  dropped): a navigator that appears then is registered instead of being pushed. A seed for a
+  navigator that already has a stack is still dropped. `silent` is rejected on any other kind and
+  with `captureFrame`. Hosts send every session-start seed but the last (the end of the visible
+  chain) silent, so a start with nested navigators records one `session_start`; React Native also
+  seeds a late navigator silently, so its first screen is no longer a `route_push` that repeats the
+  parent's route. New fixtures `navigation-session-start-nested-silent` and
+  `navigation-late-navigator-silent-seed`; `navigation-session-start-invalid` gains two cases.
+  Android Views and SwiftUI also seed a launch: a session that starts before any screen holds its
+  first screens to the first frame and seeds them, one `session_start` (fixture
+  `navigation-session-start-first-frame-seeds`).
+  Flutter already records one `session_start` and is unchanged.
 - Every `route_change` of a live navigation carries `causeOutcome`, the outcome of the claim that
   looked for its cause (BLE-927): `claimed`, `competing`, `navigator_mismatch`, `window_expired` or
   `none`. `window_expired` is new: no tap was eligible, but an unclaimed released tap of the session

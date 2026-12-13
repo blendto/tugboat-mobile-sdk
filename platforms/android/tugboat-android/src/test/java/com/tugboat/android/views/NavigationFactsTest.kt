@@ -47,17 +47,21 @@ class NavigationFactsTest {
     fun stop() = adapter.stop()
 
     @Test
-    fun activityStartIsAPushAndBackIsAPop() {
+    fun activityStartIsTheFirstScreenSeedAndBackIsAPop() {
         val first = Robolectric.buildActivity(FirstActivity::class.java).setup()
-        val push = navigation().single()
-        assertEquals("push", push.getString("kind"))
-        assertEquals("activities:${first.get().taskId}", push.getString("navigatorId"))
-        val route = push.getJSONObject("route")
+        // The session started before any screen: the first screen is seeded at the next frame,
+        // the one session_start, with a frame of its own (BLE-928).
+        val seed = navigation().single()
+        assertEquals("session_start", seed.getString("kind"))
+        assertEquals("activities:${first.get().taskId}", seed.getString("navigatorId"))
+        assertTrue(seed.getBoolean("captureFrame"))
+        assertFalse(seed.has("silent"))
+        assertEquals(1, seed.getJSONArray("routes").length())
+        val route = seed.getJSONArray("routes").getJSONObject(0)
         assertEquals(FirstActivity::class.java.name, route.getString("name"))
         assertEquals("Activity", route.getString("type"))
         assertEquals("page", route.getString("overlayKind"))
         assertEquals(0, route.getInt("transitionMs"))
-        assertFalse(push.has("departing"))
 
         first.pause()
         val second = Robolectric.buildActivity(SecondActivity::class.java).setup()
@@ -98,7 +102,7 @@ class NavigationFactsTest {
     @Test
     fun fragmentTransactionsArePushReplaceAndPop() {
         val host = Robolectric.buildActivity(FragmentActivity::class.java).setup()
-        val activityRoute = navigation().single().getJSONObject("route")
+        val activityRoute = navigation().single().getJSONArray("routes").getJSONObject(0)
         val fm = host.get().supportFragmentManager
 
         fm.beginTransaction().add(android.R.id.content, TestFragment(), "home").commitNow()
@@ -145,10 +149,30 @@ class NavigationFactsTest {
     }
 
     @Test
+    fun aLaunchWithANestedNavigatorRecordsOneSessionStartForTheDeepestScreen() {
+        val host = Robolectric.buildActivity(FragmentActivity::class.java).create()
+        host.get().supportFragmentManager.beginTransaction().add(android.R.id.content, TestFragment(), "home").commitNow()
+        host.start().resume().visible()
+        val seeds = navigation()
+        assertEquals(listOf("session_start", "session_start"), seeds.map { it.getString("kind") })
+        assertEquals("activities:${host.get().taskId}", seeds[0].getString("navigatorId"))
+        assertTrue(seeds[0].getBoolean("silent"))
+        assertFalse(seeds[0].has("captureFrame"))
+        assertTrue(seeds[1].getString("navigatorId").endsWith("/fragments"))
+        assertFalse(seeds[1].has("silent"))
+        assertTrue(seeds[1].getBoolean("captureFrame"))
+        assertEquals("home", seeds[1].getJSONArray("routes").getJSONObject(0).getString("name"))
+
+        // After the seed, navigation is live again.
+        host.get().supportFragmentManager.beginTransaction().replace(android.R.id.content, TestFragment(), "settings").commitNow()
+        assertEquals(listOf("replace"), navigation().map { it.getString("kind") })
+    }
+
+    @Test
     fun navigationSurvivesAGarbageCollectionWhileRecording() {
         repeat(3) { System.gc() }
         Robolectric.buildActivity(FirstActivity::class.java).setup()
-        assertEquals("push", navigation().single().getString("kind"))
+        assertEquals("session_start", navigation().single().getString("kind"))
     }
 
     @Test

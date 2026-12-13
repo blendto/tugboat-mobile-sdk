@@ -23,6 +23,8 @@ export interface NavigationFact {
   routes?: FactRoute[];
   /** `session_start` only: the host named its first screen after the first frame. */
   captureFrame?: true;
+  /** `session_start` only: register the stack with no record (not the end of the visible chain, or a late navigator). */
+  silent?: true;
 }
 
 /** One navigator of the container state. */
@@ -211,28 +213,36 @@ function isSubsequence(from: FactRoute[], to: FactRoute[]): boolean {
   return j === to.length;
 }
 
+/** The `session_start` seed of one navigator's stack. */
+function seedOf(nav: NavigatorModel): NavigationFact {
+  const fact: NavigationFact = { kind: 'session_start', navigatorId: nav.navigatorId, routes: nav.routes };
+  if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
+  return fact;
+}
+
 /**
- * `session_start` seeds of every navigator, the visible chain last (the engine takes the
- * last seed's top as the visible route). The last seed asks for a frame of its own: the
- * session's first frame was taken before the route was known.
+ * `session_start` seeds of every navigator, the visible chain last. Only the last is recorded
+ * (the engine takes its top as the visible route): the others are `silent`, so a session start
+ * records one `session_start` however many navigators there are. The last seed asks for a frame
+ * of its own: the session's first frame was taken before the route was known.
  */
 export function seedsOf(model: NavigationModel): NavigationFact[] {
   const ordered = [...model.navigators.filter((n) => !n.visible), ...model.navigators.filter((n) => n.visible)];
-  const seeds = ordered.map((nav): NavigationFact => {
-    const fact: NavigationFact = { kind: 'session_start', navigatorId: nav.navigatorId, routes: nav.routes };
-    if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
-    return fact;
+  const seeds = ordered.map(seedOf);
+  seeds.forEach((seed, i) => {
+    if (i === seeds.length - 1) seed.captureFrame = true;
+    else seed.silent = true;
   });
-  if (seeds.length > 0) seeds[seeds.length - 1].captureFrame = true;
   return seeds;
 }
 
 /**
  * The facts for a state change, in order. [prev] is null before the first report: the
  * result is then the seeds. A navigator that is new after that (a lazy tab, an auth
- * switch, a brownfield screen) sends `push` for each of its routes: the engine drops a
- * seed once a session has had a live navigation (stateful-engine.md 8.1). A navigator
- * that disappeared sends nothing: its host route's own change covers it.
+ * switch, a brownfield screen) sends a `silent` seed of its stack: its parent's own fact,
+ * which names the host route by its focused leaf, already showed the change, so its first
+ * screens record nothing (stateful-engine.md 8.1). A navigator that disappeared sends
+ * nothing: its host route's own change covers it.
  */
 export function diffModels(prev: NavigationModel | null, next: NavigationModel): NavigationFact[] {
   if (prev == null) return seedsOf(next);
@@ -242,7 +252,6 @@ export function diffModels(prev: NavigationModel | null, next: NavigationModel):
     // A navigator off the visible chain moves nothing the user sees: its change waits in
     // `reportedAfter` until it joins the chain (after its parent's own fact).
     if (!nav.visible) continue;
-    // A late navigator is a stack that starts empty.
     facts.push(...diffStackOrLate(nav, before.get(nav.navigatorId)));
   }
   return facts;
@@ -267,18 +276,10 @@ export function reportedAfter(prev: NavigationModel | null, next: NavigationMode
   return { navigators, focusedPath: next.focusedPath, routePaths: next.routePaths };
 }
 
+/** A known navigator's diff, or a late navigator's silent seed (its parent's fact showed it). */
 function diffStackOrLate(nav: NavigatorModel, old: NavigatorModel | undefined): NavigationFact[] {
   if (old != null) return diffStack(nav, old.routes, nav.routes);
-  const facts: NavigationFact[] = [];
-  let current: FactRoute | undefined;
-  for (const route of nav.routes) {
-    const fact: NavigationFact = { kind: 'push', navigatorId: nav.navigatorId, route };
-    if (nav.parentNavigatorId !== undefined) fact.parentNavigatorId = nav.parentNavigatorId;
-    if (current !== undefined) fact.departing = departingOf(current);
-    facts.push(fact);
-    current = route;
-  }
-  return facts;
+  return [{ ...seedOf(nav), silent: true }];
 }
 
 /**

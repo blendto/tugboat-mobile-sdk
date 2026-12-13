@@ -2,7 +2,7 @@
   "fixtureFormat": 1,
   "kind": "engine.scenario",
   "name": "navigation-session-start-invalid",
-  "description": "Invalid session_start shapes are invalid_message: route with session_start, routes with push, empty routes, non-zero transitionMs.",
+  "description": "Invalid session_start shapes are invalid_message: route with session_start, routes with push, empty routes, non-zero transitionMs, silent on another kind, and silent with captureFrame.",
   "contract": {"sessionSchemaVersion": 11, "fingerprintSchemaVersion": 8},
   "runners": ["cpp"],
   "input": {
@@ -41,6 +41,14 @@
       {
         "send": {"type": "navigation", "at": {"monoUs": 5600000}, "input": {"kind": "session_start", "navigatorId": "root", "routes": [{"instanceId": "a", "name": "/x", "type": "Page", "overlayKind": "page", "transitionMs": 0}, {"instanceId": "a", "name": "/y", "type": "Page", "overlayKind": "page", "transitionMs": 0}]}},
         "expect": {"error": {"status": "invalid_message", "path": "$.input.routes[1].instanceId"}}
+      },
+      {
+        "send": {"type": "navigation", "at": {"monoUs": 5700000}, "input": {"kind": "push", "navigatorId": "root", "silent": true, "route": {"instanceId": "a", "name": "/x", "type": "Page", "overlayKind": "page", "transitionMs": 0}}},
+        "expect": {"error": {"status": "invalid_message", "path": "$.input.silent"}}
+      },
+      {
+        "send": {"type": "navigation", "at": {"monoUs": 5800000}, "input": {"kind": "session_start", "navigatorId": "root", "silent": true, "captureFrame": true, "routes": [{"instanceId": "a", "name": "/x", "type": "Page", "overlayKind": "page", "transitionMs": 0}]}},
+        "expect": {"error": {"status": "invalid_message", "path": "$.input.captureFrame"}}
       }
     ]
   },
