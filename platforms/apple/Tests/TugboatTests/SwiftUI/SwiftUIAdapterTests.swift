@@ -95,5 +95,20 @@ final class SwiftUIAdapterTests: XCTestCase {
     XCTAssertEqual(adapter.masks(for: window.window).fallback, settled.fallback)
     XCTAssertEqual(adapter.masks(for: window.window).rects, settled.rects)
   }
+
+  func testEverySeedButTheLastIsSilentAndTakesNoFrame() {
+    let seeds = ["a", "b", "c"].map { id -> AdapterFact in
+      var input = JSONObject()
+      input.set("kind", "session_start")
+      input.set("navigatorId", id)
+      input.set("captureFrame", true)
+      return AdapterFact(type: FactTypes.navigation, input: input, at: HostTime(monoUs: 0, wallUs: 0))
+    }
+    let out = SwiftUIAdapter.silencingAllButLast(seeds).map { $0.decodedInput }
+    XCTAssertEqual(out.map { $0["silent"] as? Bool }, [true, true, nil])
+    XCTAssertEqual(out.map { $0["captureFrame"] as? Bool }, [nil, nil, true])
+    XCTAssertEqual(out.map { $0["navigatorId"] as? String }, ["a", "b", "c"])
+    XCTAssertTrue(SwiftUIAdapter.silencingAllButLast([]).isEmpty)
+  }
 }
 #endif

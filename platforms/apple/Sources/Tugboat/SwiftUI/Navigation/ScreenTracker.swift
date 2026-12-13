@@ -178,7 +178,8 @@ final class ScreenTracker {
 
   /// One `session_start` per navigator with a non-empty stack, in the
   /// visible chain's seed order (the engine takes the last seed's top as
-  /// the visible route).
+  /// the visible route; `SwiftUIAdapter` marks the others `silent`, so a
+  /// session records one `session_start`).
   func sessionStartFacts(at: HostTime) -> [AdapterFact] {
     settle()
     if !chain.isEmpty { navigationRecorded = true }

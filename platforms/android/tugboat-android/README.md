@@ -579,7 +579,9 @@ frame (`Choreographer`) as one `batch` through `EngineHost::postBatch`.
   the adapter posts one `navigation` `session_start` per navigator with a
   non-empty stack (`routes` bottom to top), snapshotting process-scoped
   stacks. Seeds are walked from the activity tasks; a navigator whose host
-  route is in no stack is not seeded. Navigators first seen after that
+  route is in no stack is not seeded. Every seed but the last (the end of
+  the visible chain) is `silent`, so a session records one `session_start`
+  and the other stacks are registered with no record. Navigators first seen after that
   record ordinary `push`/`pop` facts (including a new activity or nested
   navigator mid-session).
 - **Motion fails closed.** A running legacy `Animation` (activity and

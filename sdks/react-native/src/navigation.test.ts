@@ -25,7 +25,10 @@ const appState = (tabIndex = 0, extra: any[] = []) =>
 
 const diff = (a: any, b: any) => diffModels(a == null ? null : modelOf(a), modelOf(b));
 const brief = (facts: any[]) =>
-  facts.map((f) => `${f.kind} ${f.navigatorId} ${f.route?.name ?? ''}${f.departing ? ` <- ${f.departing.name}` : ''}`);
+  facts.map(
+    (f) =>
+      `${f.kind}${f.silent ? ' silent' : ''} ${f.navigatorId} ${(f.route ?? f.routes?.at(-1))?.name ?? ''}${f.departing ? ` <- ${f.departing.name}` : ''}`,
+  );
 
 // What the adapter sends over a sequence of states, and the engine's visible route after each
 // (the last push / pop / replace names it; a remove's route does not move it).
@@ -73,7 +76,7 @@ test('route names are the path of names, ids are route keys', () => {
   assert.deepEqual(tabNav.routes.map((r) => [r.instanceId, r.name]), [['Home-key', 'Tabs/Home']]);
 });
 
-test('seeds: every navigator once, the visible chain last, the last asks for a frame', () => {
+test('seeds: every navigator once, the visible chain last, only the last recorded and asking for a frame', () => {
   const state = stack('root', [
     route('A', 'a', { state: stack('a-nav', [route('A1')]) }),
     route('B', 'b', { state: stack('b-nav', [route('B1'), route('B2')]) }),
@@ -81,12 +84,21 @@ test('seeds: every navigator once, the visible chain last, the last asks for a f
   const seeds = seedsOf(modelOf(state));
   assert.deepEqual(seeds.map((s) => s.navigatorId), ['a-nav', 'root', 'b-nav']);
   assert.deepEqual(seeds.map((s) => s.captureFrame), [undefined, undefined, true]);
+  // One session_start per session: every seed but the visible chain's end registers silently.
+  assert.deepEqual(seeds.map((s) => s.silent), [true, true, undefined]);
   assert.equal(seeds[2].routes!.length, 2);
   assert.ok(seeds.every((s) => s.kind === 'session_start' && s.routes!.every((r) => r.transitionMs === 0)));
 });
 
 test('first report is the seeds', () => {
-  assert.deepEqual(diffModels(null, modelOf(appState())).map((f) => f.kind), ['session_start', 'session_start']);
+  assert.deepEqual(brief(diffModels(null, modelOf(appState()))), ['session_start silent root Tabs/Home', 'session_start tabs Tabs/Home']);
+});
+
+test('a single navigator is seeded once, recorded', () => {
+  const seeds = seedsOf(modelOf(stack('root', [route('A'), route('B')])));
+  assert.deepEqual(brief(seeds), ['session_start root B']);
+  assert.equal(seeds[0].silent, undefined);
+  assert.equal(seeds[0].captureFrame, true);
 });
 
 test('push, pop and replace on a stack', () => {
@@ -174,16 +186,27 @@ test('a tab switch is a replace on the tab navigator, departing the old tab', ()
   assert.equal(facts[0].parentNavigatorId, 'root');
 });
 
-test('a navigator that mounts late sends push for its routes, parents first', () => {
+test('a navigator that mounts late sends a silent seed of its routes, after its parent', () => {
   const before = stack('root', [route('Login')]);
   const after = stack('root', [
     route('Main', 'main', { state: tabs('tabs', [route('Home')]) }),
   ]);
-  // The auth switch replaces Login with Main, whose tab navigator is new.
+  // The auth switch replaces Login with Main, whose tab navigator is new: the replace names
+  // Main by its focused leaf, so the tabs' first screen records nothing (no Main/Home -> Main/Home push).
   assert.deepEqual(brief(diff(before, after)), [
     'replace root Main/Home <- Login',
-    'push tabs Main/Home',
+    'session_start silent tabs Main/Home',
   ]);
+});
+
+test('a late navigator with several routes is one silent seed, bottom to top', () => {
+  const before = stack('root', [route('Login')]);
+  const after = stack('root', [route('Main', 'main', { state: stack('main-nav', [route('Home'), route('Detail')]) })]);
+  const facts = diff(before, after);
+  assert.deepEqual(brief(facts), ['replace root Main/Detail <- Login', 'session_start silent main-nav Main/Detail']);
+  assert.deepEqual(facts[1].routes!.map((r) => r.instanceId), ['Home-key', 'Detail-key']);
+  assert.equal(facts[1].parentNavigatorId, 'root');
+  assert.equal(facts[1].captureFrame, undefined);
 });
 
 test('a lazy tab navigator appears after the first report', () => {
@@ -195,7 +218,7 @@ test('a lazy tab navigator appears after the first report', () => {
   ]);
   assert.deepEqual(brief(diff(before, after)), [
     'replace tabs Tabs/Feed/Inbox <- Tabs/Home',
-    'push feed-nav Tabs/Feed/Inbox',
+    'session_start silent feed-nav Tabs/Feed/Inbox',
   ]);
 });
 
@@ -322,11 +345,11 @@ test('a preloaded navigator that pushes late while hidden sends nothing until it
   assert.equal(steps[2].engineRoute, 'Tabs/Feed/Thread');
 });
 
-test('a navigator first seen while hidden is pushed when it becomes visible', () => {
+test('a navigator first seen while hidden is seeded silently when it becomes visible', () => {
   const plain = stack('root', [route('Tabs', 'tabs-route', { state: tabs('tabs', [route('Home'), route('Feed')], 0) })]);
   const steps = replay([plain, feedState({ tab: 0, feed: [route('Inbox')] }), feedState({ tab: 1, feed: [route('Inbox')] })]);
   assert.deepEqual(steps[1].facts, []);
-  assert.deepEqual(steps[2].facts, ['replace tabs Tabs/Feed/Inbox <- Tabs/Home', 'push feed-nav Tabs/Feed/Inbox']);
+  assert.deepEqual(steps[2].facts, ['replace tabs Tabs/Feed/Inbox <- Tabs/Home', 'session_start silent feed-nav Tabs/Feed/Inbox']);
 });
 
 test('a remove in a hidden stack sends nothing', () => {

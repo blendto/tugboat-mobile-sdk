@@ -75,7 +75,10 @@ std::optional<VisibleRouteChange> resolve_route_change(
 
 // Replays [fact.routes] like Flutter's `_replayRetainedRouteStack`, then
 // returns the `session_start` `route_change` envelope (no cause, no capture).
-// Null when the navigator already has a stack this session (accept, drop).
+// Null when the navigator already has a stack this session (accept, drop),
+// and when the seed registers silently: a `silent` seed, or any seed after
+// the session's first live navigation, registers the navigator's stack and
+// parent and changes nothing visible (no record, no route epoch, no capture).
 std::optional<VisibleRouteChange> resolve_session_start_route_change(
     Turn& turn, const NavigationFact& fact);
 

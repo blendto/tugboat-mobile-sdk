@@ -64,6 +64,11 @@ struct JSONObject: Equatable {
   mutating func set(_ key: String, _ value: Bool) { set(key, .bool(value)) }
   mutating func set(_ key: String, _ value: JSONObject) { set(key, .object(value)) }
 
+  /// Drops `key`, if present.
+  mutating func remove(_ key: String) {
+    members.removeAll { $0.key == key }
+  }
+
   var json: String {
     "{" + members.map { JSONText.quoted($0.key) + ":" + $0.value.json }.joined(separator: ",") + "}"
   }

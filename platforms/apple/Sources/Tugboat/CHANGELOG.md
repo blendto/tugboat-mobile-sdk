@@ -3,6 +3,18 @@
 The version is `TugboatVersion.current` in `TugboatVersion.swift`; the newest
 entry here must match it.
 
+## 0.1.6
+
+Unreleased.
+
+- A session start records one `session_start`, however many navigators are on screen (BLE-928). Every seed but
+  the one the visible chain ends on (the root under a `.tugboatNavigator`, say) is sent `silent`: the engine
+  registers its stack with no `route_change`. Before, each navigator with a stack recorded its own `session_start`.
+  A nested navigator's first screen shown later is still a `route_push`: it names a screen its host route does not.
+  A contract change in captured evidence. No API change.
+- Every `route_change` of a live navigation carries `causeOutcome` and the session schema is `11` (BLE-927, from the
+  session engine).
+
 ## 0.1.5
 
 Released 2026-12-11 (`apple-host-v0.1.5`, main at 0910b57), from the mirror

@@ -91,7 +91,8 @@ internal object NavigationProcessState {
      * the top route (`fragments` before `nav` at each level). The last seed is
      * the deepest visible navigator, or the root stack when the top route
      * hosts nothing. A navigator whose host route is in no walked stack (an
-     * orphan) is never seeded: it cannot be visible.
+     * orphan) is never seeded: it cannot be visible. `ViewsAdapter` sends
+     * every seed but the last `silent`, so a session records one `session_start`.
      */
     fun sessionStartSnapshots(): List<SessionStartSnapshot> {
         val hostedByRoute = (fragmentStacks.values + controllerStacks.values)

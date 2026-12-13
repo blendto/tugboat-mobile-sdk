@@ -69,6 +69,12 @@ struct NavigationFact {
   // (the `initial` frame was taken before the route was known). Default
   // false; rejected on any other kind.
   bool capture_frame = false;
+  // `session_start` only: register the navigator's stack and parent with no
+  // `route_change`, no route epoch, and no capture (a navigator off the
+  // visible chain's end, or one that appears after the session's first
+  // live navigation). Default false; rejected on any other kind and with
+  // `captureFrame`.
+  bool silent = false;
 };
 
 bool decode_navigation_fact(const Value& input, const std::string& path,

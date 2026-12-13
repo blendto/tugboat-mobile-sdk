@@ -339,19 +339,15 @@ internal class ViewsAdapter(
         if (!postNavigationFacts) return
         val now = clock.now()
         val hostNames = TugboatAdapters.hostNamesScreens
-        NavigationProcessState.sessionStartSnapshots()
+        val seeds = NavigationProcessState.sessionStartSnapshots()
             .filter { !hostNames || ControllerNavigation.isControllerNavigator(it.navigatorId) }
-            .forEach { snapshot ->
-                navigationPosted = true
-                emit(snapshot.toFact(now))
-            }
+            .map { it.toFact(now) }
+            .toMutableList()
         // The host's own seeds, the visible chain last (the last asks for a frame of its own).
-        if (hostNames) {
-            HostNavigation.seedFacts(now).forEach { fact ->
-                navigationPosted = true
-                emit(fact)
-            }
-        }
+        if (hostNames) seeds += HostNavigation.seedFacts(now)
+        silenceAllButLast(seeds)
+        if (seeds.isNotEmpty()) navigationPosted = true
+        seeds.forEach(::emit)
     }
 
     private fun onFrame() {
@@ -365,5 +361,16 @@ internal class ViewsAdapter(
 
         /** Captures taken for an interaction: the engine's re-sample is labelled by them. */
         val MOMENT_TRIGGERS = setOf("tap", "gesture", "scroll")
+    }
+}
+
+/**
+ * One `session_start` per session (stateful-engine.md 8.1): every seed but the last, the end
+ * of the visible chain, registers its navigator's stack silently, and takes no frame.
+ */
+internal fun silenceAllButLast(seeds: List<ViewsFact>) {
+    seeds.dropLast(1).forEach { seed ->
+        seed.input.remove("captureFrame")
+        seed.input.put("silent", true)
     }
 }

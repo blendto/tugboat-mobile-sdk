@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.19
+
+Unreleased.
+
+- One `session_start` per session, and a navigator that appears later records nothing for its first screens
+  (BLE-928). Every seed but the one the visible chain ends on is sent `silent` (Expo Router's root wrapper, a hidden
+  tab), so a session start records one `session_start`, not one per navigator. A navigator first seen after that (a
+  lazy tab, the tabs that appear after sign-in, a stack inside a screen just shown) is seeded silently instead of
+  pushed: the parent's own `route_replace` or `route_push` already names the screen by its focused leaf, so the
+  `(tabs)/index -> (tabs)/index` `route_push` that followed it is gone. A contract change in captured evidence.
+- Every `route_change` of a live navigation carries `causeOutcome` and the session schema is `11` (BLE-927).
+- Pins `tugboat-android` 0.1.10; iOS compiles the Swift host 0.1.6.
+
 ## 0.0.18
 
 - The first tap after a rotation or a window resize has a `position` on Android and iOS (BLE-625; `tugboat-android`

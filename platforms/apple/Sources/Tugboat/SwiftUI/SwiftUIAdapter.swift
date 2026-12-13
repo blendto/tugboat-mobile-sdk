@@ -129,13 +129,25 @@ final class SwiftUIAdapter {
 
   private func seedSessionStartNavigation() {
     let at = clock.now()
-    screens.sessionStartFacts(at: at).forEach(batcher.add)
+    var seeds = screens.sessionStartFacts(at: at)
     // The host's own seeds, the visible chain last.
-    HostNavigation.shared.seedInputs.forEach {
-      batcher.add(AdapterFact(type: FactTypes.navigation, input: $0, at: at))
-    }
+    seeds += HostNavigation.shared.seedInputs.map { AdapterFact(type: FactTypes.navigation, input: $0, at: at) }
     if trackHostingControllers, let fact = hostingControllers.sessionStartFact(at: at) {
-      batcher.add(fact)
+      seeds.append(fact)
+    }
+    SwiftUIAdapter.silencingAllButLast(seeds).forEach(batcher.add)
+  }
+
+  /// One `session_start` per session (stateful-engine.md 8.1): every seed but
+  /// the last, the end of the visible chain, registers its navigator's stack
+  /// silently and takes no frame.
+  static func silencingAllButLast(_ seeds: [AdapterFact]) -> [AdapterFact] {
+    seeds.enumerated().map { index, seed in
+      guard index < seeds.count - 1 else { return seed }
+      var input = seed.input
+      input.remove("captureFrame")
+      input.set("silent", true)
+      return AdapterFact(type: seed.type, input: input, at: seed.at)
     }
   }
 

@@ -163,7 +163,7 @@ bool decode_navigation_fact(const Value& input, const std::string& path,
   const Value* route = nullptr;
   if (!r.check_keys({"kind", "navigatorId", "parentNavigatorId", "route",
                      "departing", "skippedInstanceIds", "routes",
-                     "captureFrame"}) ||
+                     "captureFrame", "silent"}) ||
       !read_named(r, "kind", kKinds, &out->kind) ||
       !read_non_empty(r, "navigatorId", &out->navigator_id) ||
       !decode_parent(r, out) || !r.opt_object("route", &route) ||
@@ -182,6 +182,15 @@ bool decode_navigation_fact(const Value& input, const std::string& path,
   out->capture_frame = capture_frame.value_or(false);
   if (out->kind != NavigationKind::kSessionStart && capture_frame) {
     return r.reject("captureFrame", "must be absent unless kind is session_start");
+  }
+  std::optional<bool> silent;
+  if (!r.opt_bool("silent", &silent)) return false;
+  out->silent = silent.value_or(false);
+  if (out->kind != NavigationKind::kSessionStart && silent) {
+    return r.reject("silent", "must be absent unless kind is session_start");
+  }
+  if (out->silent && out->capture_frame) {
+    return r.reject("captureFrame", "must be absent on a silent session_start");
   }
   if (out->kind == NavigationKind::kSessionStart) {
     if (route != nullptr) {
