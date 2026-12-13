@@ -26,7 +26,8 @@ RouteSurface resolve_surface(NavigatorRegistry* registry,
                              const NavigationFact& fact) {
   RouteSurface surface;
   surface.navigator_id =
-      registry->navigator(fact.navigator_id, fact.parent_navigator_id);
+      registry->navigator(fact.navigator_id, fact.parent_navigator_id,
+                          fact.host_route_instance_id);
   surface.parent_navigator_id = registry->parent_of(surface.navigator_id);
   const OptString destination =
       fact.route ? OptString(registry->route_instance(fact.route->instance_id))
@@ -133,7 +134,8 @@ void forget_removed_routes(NavigatorRegistry* registry,
   }
   if (gone.empty()) return;
   const std::string navigator_id =
-      registry->navigator(fact.navigator_id, fact.parent_navigator_id);
+      registry->navigator(fact.navigator_id, fact.parent_navigator_id,
+                          fact.host_route_instance_id);
   registry->remove(navigator_id, gone);
 }
 
@@ -312,10 +314,19 @@ std::optional<VisibleRouteChange> resolve_session_start_route_change(
   EngineState& state = *turn.state;
   NavigationState& navigation = state.navigation;
   // A navigator that already has a stack keeps it: the seed is accepted and
-  // dropped, and mints nothing.
+  // dropped, and mints nothing. It still says the navigator is shown again
+  // (a tab whose stack reappears with no stack change): among navigators
+  // that share a host route, the claim navigator is the most recently
+  // active one (section 8.3).
   if (const OptString known =
           navigation.registry.peek_navigator(fact.navigator_id)) {
-    if (navigation.registry.has_stack(*known)) return std::nullopt;
+    if (navigation.registry.has_stack(*known)) {
+      navigation.registry.navigator(fact.navigator_id,
+                                    fact.parent_navigator_id,
+                                    fact.host_route_instance_id);
+      navigation.registry.touch(*known);
+      return std::nullopt;
+    }
   }
   // A silent seed registers the stack and changes nothing visible. After the
   // session's first live push, pop, replace, or visible removal every seed
@@ -323,7 +334,8 @@ std::optional<VisibleRouteChange> resolve_session_start_route_change(
   // screen just shown) is already shown by its parent's own fact.
   const bool silent = fact.silent || navigation.live_navigation_seen;
   const std::string navigator_id =
-      navigation.registry.navigator(fact.navigator_id, fact.parent_navigator_id);
+      navigation.registry.navigator(fact.navigator_id, fact.parent_navigator_id,
+                                    fact.host_route_instance_id);
 
   const OptString parent = navigation.registry.parent_of(navigator_id);
   std::optional<RouteIdentity> top_identity;

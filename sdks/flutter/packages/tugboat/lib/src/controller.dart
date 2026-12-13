@@ -691,16 +691,27 @@ class _NavigatorSurfaceRegistry {
   final Map<String, String?> _parentByNavigator = <String, String?>{};
   final Map<String, _RouteSurfaceRecord> _records =
       <String, _RouteSurfaceRecord>{};
+  // For the claim navigator: each route-N's route, each navigator's host
+  // route once found, and each navigator's last activity.
+  final Map<String, WeakReference<Route<dynamic>>> _routesById =
+      <String, WeakReference<Route<dynamic>>>{};
+  final Map<String, String> _hostByNavigator = <String, String>{};
+  final Map<String, int> _activity = <String, int>{};
   int _navigatorSeq = 0;
   int _routeSeq = 0;
+  int _activitySeq = 0;
 
   void clear() {
     _navigatorIds.clear();
     _stacks.clear();
     _parentByNavigator.clear();
     _records.clear();
+    _routesById.clear();
+    _hostByNavigator.clear();
+    _activity.clear();
     _navigatorSeq = 0;
     _routeSeq = 0;
+    _activitySeq = 0;
   }
 
   String idForNavigator(NavigatorState navigator) {
@@ -718,12 +729,137 @@ class _NavigatorSurfaceRegistry {
 
   String? parentOf(String navigatorId) => _parentByNavigator[navigatorId];
 
+  /// Whether [ancestor] is [navigatorId] or one of its ancestors.
+  bool isSelfOrAncestor(String ancestor, String navigatorId) {
+    String? current = navigatorId;
+    for (
+      var hops = 0;
+      current != null && hops <= _parentByNavigator.length;
+      hops++
+    ) {
+      if (current == ancestor) return true;
+      current = _parentByNavigator[current];
+    }
+    return false;
+  }
+
+  /// Marks activity on [navigatorId] and its ancestors (a stack edit).
+  void touch(String navigatorId) {
+    final seq = ++_activitySeq;
+    String? current = navigatorId;
+    for (
+      var hops = 0;
+      current != null && hops <= _parentByNavigator.length;
+      hops++
+    ) {
+      _activity[current] = seq;
+      current = _parentByNavigator[current];
+    }
+  }
+
+  /// The deepest visible navigator a tap now lands in, given the visible
+  /// route's navigator (the engine's `NavigatorRegistry::claim_navigator`,
+  /// stateful-engine.md 8.3). From the root above [visible], each step goes
+  /// to the child whose host route is the current navigator's top (mounted,
+  /// its own stack possibly unseen) and whose subtree is onstage (ticker mode on: not under a
+  /// covering route, not an inactive `StatefulShellRoute` branch), the most
+  /// recently active where several qualify. When the walk stops above
+  /// [visible] because the next navigator toward it has no host route,
+  /// the walk starts again from [visible].
+  String? claimNavigator(String? visible) {
+    if (visible == null) return null;
+    var root = visible;
+    for (var hops = 0; hops <= _parentByNavigator.length; hops++) {
+      final parent = _parentByNavigator[root];
+      if (parent == null) break;
+      root = parent;
+    }
+    final end = _deepestFrom(root);
+    if (end == visible || !isSelfOrAncestor(end, visible)) return end;
+    var child = visible;
+    for (var hops = 0; hops <= _parentByNavigator.length; hops++) {
+      final parent = _parentByNavigator[child];
+      if (parent == null || parent == end) break;
+      child = parent;
+    }
+    return _hostOf(child) != null ? end : _deepestFrom(visible);
+  }
+
+  String _deepestFrom(String navigatorId) {
+    var current = navigatorId;
+    for (var hops = 0; hops <= _parentByNavigator.length; hops++) {
+      final top = this.top(current);
+      if (top == null) break;
+      String? next;
+      var nextActivity = -1;
+      for (final entry in _navigatorIds.entries) {
+        final child = entry.value;
+        final state = entry.key;
+        if (_parentByNavigator[child] != current ||
+            !state.mounted ||
+            !TickerMode.getValuesNotifier(state.context).value.enabled ||
+            _hostOf(child) != top) {
+          continue;
+        }
+        final activity = _activity[child] ?? 0;
+        if (activity > nextActivity) {
+          next = child;
+          nextActivity = activity;
+        }
+      }
+      if (next == null) break;
+      current = next;
+    }
+    return current;
+  }
+
+  /// The route-N of the route on [navigatorId]'s parent whose subtree holds
+  /// the navigator (what `ModalRoute.of(navigator.context)` answers, without
+  /// the dependency it would add). Found once, then kept: a navigator's
+  /// element never moves to another route.
+  String? _hostOf(String navigatorId) {
+    final known = _hostByNavigator[navigatorId];
+    if (known != null) return known;
+    final parentId = _parentByNavigator[navigatorId];
+    if (parentId == null) return null;
+    NavigatorState? state;
+    for (final entry in _navigatorIds.entries) {
+      if (entry.value == navigatorId) state = entry.key;
+    }
+    if (state == null || !state.mounted) return null;
+    final stack = stackFor(parentId);
+    for (var i = stack.length - 1; i >= 0; i--) {
+      final route = _routesById[stack[i]]?.target;
+      if (route is! ModalRoute<dynamic>) continue;
+      final subtree = route.subtreeContext;
+      if (subtree != null && _isWithin(subtree, state.context)) {
+        return _hostByNavigator[navigatorId] = stack[i];
+      }
+    }
+    return null;
+  }
+
+  /// Whether [inner] lies under [subtree], looking up no further than the
+  /// first enclosing navigator (a route's subtree sits below its own).
+  static bool _isWithin(BuildContext subtree, BuildContext inner) {
+    var found = false;
+    inner.visitAncestorElements((element) {
+      if (identical(element, subtree)) {
+        found = true;
+        return false;
+      }
+      return !(element is StatefulElement && element.state is NavigatorState);
+    });
+    return found;
+  }
+
   String idForRoute(Route<dynamic> route) {
     final existing = _routeInstanceIds[route];
     if (existing != null) return existing;
     final id = 'route-$_routeSeq';
     _routeSeq++;
     _routeInstanceIds[route] = id;
+    _routesById[id] = WeakReference<Route<dynamic>>(route);
     return id;
   }
 
@@ -738,6 +874,7 @@ class _NavigatorSurfaceRegistry {
   int push(String navigatorId, String routeInstanceId) {
     final stack = stackFor(navigatorId);
     stack.add(routeInstanceId);
+    touch(navigatorId);
     return stack.length;
   }
 
@@ -748,6 +885,7 @@ class _NavigatorSurfaceRegistry {
     } else {
       stack[stack.length - 1] = routeInstanceId;
     }
+    touch(navigatorId);
     return stack.length;
   }
 
@@ -757,6 +895,7 @@ class _NavigatorSurfaceRegistry {
     List<String> skippedInstanceIds = const [],
   }) {
     final stack = stackFor(navigatorId);
+    touch(navigatorId);
     for (final id in skippedInstanceIds) {
       if (id == departingInstanceId) continue;
       final index = stack.lastIndexOf(id);
@@ -773,10 +912,18 @@ class _NavigatorSurfaceRegistry {
     return stack.length;
   }
 
+  /// Records [routeInstanceId] as [navigatorId]'s top after a pop when the
+  /// stack is empty: the route the pop landed on, its routes below unknown.
+  void adoptTop(String navigatorId, String routeInstanceId) {
+    final stack = stackFor(navigatorId);
+    if (stack.isEmpty) stack.add(routeInstanceId);
+  }
+
   /// Drops each of [instanceIds] from the stack, wherever it sits. An id not
   /// on the stack is ignored.
   void remove(String navigatorId, Iterable<String> instanceIds) {
     final stack = stackFor(navigatorId);
+    touch(navigatorId);
     for (final id in instanceIds) {
       final index = stack.lastIndexOf(id);
       if (index >= 0) stack.removeAt(index);
@@ -3173,6 +3320,7 @@ class TugboatReplayController extends ChangeNotifier {
       routeEpoch: _routeEpoch,
       routeInstanceId: _currentRouteInstanceId,
       navigatorId: _currentNavigatorId,
+      claimNavigatorId: _surfaces.claimNavigator(_currentNavigatorId),
       targetAnchor: null,
       captureCoordinate: captureCoordinate,
       beforeFrame: beforeFrame,
@@ -6378,6 +6526,10 @@ class TugboatReplayController extends ChangeNotifier {
     final id = route == null
         ? _surfaces.top(navigatorId)
         : _surfaces.idForRoute(route);
+    // The route a pop lands on is the navigator's top: keep it when the
+    // stack was never seen (its routes came before recording), so a later
+    // tap's claim navigator can still step down through it.
+    if (route != null && id != null) _surfaces.adoptTop(navigatorId, id);
     return (
       navigatorId: navigatorId,
       parentNavigatorId: parentNavigatorId,
@@ -6461,10 +6613,13 @@ class TugboatReplayController extends ChangeNotifier {
     InteractionTransaction tx,
     String? navigatorId,
   ) {
+    // The navigator that changed must be the tap's claim navigator or one of
+    // its ancestors, never a descendant or a sibling (stateful-engine.md 8.3).
+    final claimNavigatorId = tx.origin.claimNavigatorId;
     final mismatch =
         navigatorId != null &&
-        tx.origin.navigatorId != null &&
-        tx.origin.navigatorId != navigatorId;
+        claimNavigatorId != null &&
+        !_surfaces.isSelfOrAncestor(navigatorId, claimNavigatorId);
     if (mismatch) {
       tx.rejectionReason ??= InteractionRejectionReason.navigatorMismatch;
     }

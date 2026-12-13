@@ -4,6 +4,11 @@
 
 Unreleased.
 
+- A tap is linked to a screen change on a parent navigator (BLE-929, BLE-930). Each nested navigator sends the key
+  of the route that hosts it, and the session engine claims a tap for a change on the navigator it landed in or any
+  ancestor: a tap in a tab's stack that opens a root screen (a paywall), a tab tap right after that screen closes, and
+  a tab switch from inside a tab now have the tap as `causeEventId` (Expo Router included). A sibling navigator's
+  change is still refused. A contract change in captured evidence.
 - One `session_start` per session, and a navigator that appears later records nothing for its first screens
   (BLE-928). Every seed but the one the visible chain ends on is sent `silent` (Expo Router's root wrapper, a hidden
   tab), so a session start records one `session_start`, not one per navigator. A navigator first seen after that (a

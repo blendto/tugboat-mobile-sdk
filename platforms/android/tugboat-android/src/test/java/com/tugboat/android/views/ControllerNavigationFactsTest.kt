@@ -64,6 +64,7 @@ class ControllerNavigationFactsTest {
         for (fact in listOf(start, push, pop)) {
             assertEquals("$activityRoute/nav", fact.getString("navigatorId"))
             assertEquals(activityNavigator, fact.getString("parentNavigatorId"))
+            assertEquals(activityRoute, fact.getString("hostRouteInstanceId"))
             val route = fact.getJSONObject("route")
             assertEquals("NavDestination", route.getString("type"))
             assertEquals("page", route.getString("overlayKind"))

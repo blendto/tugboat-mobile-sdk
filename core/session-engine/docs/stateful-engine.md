@@ -727,7 +727,7 @@ it attaches anywhere may name their `toolkit`, section 9.1):
 
 ```text
 navigation {kind: push|pop|replace|remove|session_start, navigatorId,
-            parentNavigatorId?,
+            parentNavigatorId?, hostRouteInstanceId?,
             route?: {instanceId, name?, type, overlayKind, transitionMs},
             departing?: {instanceId, name?, type?},
             skippedInstanceIds?: [instanceId, …],
@@ -749,6 +749,8 @@ a route below the top (same as Flutter `asSessionStartWireChange`), and
 dropped like every event-producing fact. A seed whose navigator already has
 a stack in the current session is accepted and dropped with no record (it
 does not poison a batch, mints nothing, and the visible route is unchanged).
+It still marks its navigator active, for the claim navigator (section 8.3):
+an adapter whose tab switch changes no stack seeds the shown tab again.
 
 A seed registers silently when it carries `silent: true`, or when the
 session has already had a live navigation (any `push`, `pop`, `replace`, or
@@ -823,6 +825,16 @@ has no counterpart. A navigator first named as a parent is numbered right
 after its child, as Dart's `idForNavigator` does; its own parent is learned
 from its first fact that names one.
 
+`hostRouteInstanceId` (optional, any kind, only with `parentNavigatorId`; a
+non-empty string, else `invalid_message`) is the adapter instance id of the
+route on the parent navigator that hosts this navigator: the screen a tab's
+stack is drawn in, the tab route of a tab navigator, the screen a
+`NavigationStack` sits in. The latest one sent is kept. It is resolved only
+when read, so naming a route the engine has not seen numbers nothing; such a
+host hosts nothing until that route is on its parent's stack. The engine
+uses it for one thing, the claim navigator (section 8.3), and publishes
+nothing new.
+
 Toolkit mappings:
 
 | Toolkit | Source |
@@ -839,7 +851,8 @@ The route-capture work state machine moves as it is:
 
 1. **Ignore invisible removals.**
 2. **Claim the cause** before the epoch bump. The claim needs exactly one
-   eligible transaction, and the navigator must match. Its outcome is
+   eligible transaction, and the navigator that changed must be that tap's
+   claim navigator or one of its ancestors (section 8.3). Its outcome is
    published as `causeOutcome` (below).
 3. **Replace prior work on the same navigator.** Cancel it, cancel the
    waiting captures, and advance the capture generation.
@@ -858,9 +871,9 @@ runs no claim and has no `causeOutcome`. The value is one of a closed set:
 
 | Value | When |
 | --- | --- |
-| `claimed` | Exactly one tap was eligible and it began on this navigator (or either navigator is unknown). It is the cause: `navigationOrigin: interaction`, `causeEventId`. |
+| `claimed` | Exactly one tap was eligible, and the navigator that changed is its claim navigator or an ancestor of it (or either navigator is unknown). It is the cause: `navigationOrigin: interaction`, `causeEventId`. |
 | `competing` | More than one tap was eligible, so none is the cause. |
-| `navigator_mismatch` | The one eligible tap began on another navigator (its origin navigator differs from the one that changed). |
+| `navigator_mismatch` | The one eligible tap landed elsewhere: the navigator that changed is a descendant or a sibling of its claim navigator, or in another tree. The tap stays eligible. |
 | `window_expired` | No tap was eligible, but an unclaimed released tap of this session missed its claim window: its claim deadline passed no more than one claim window (`claimWindowMs`) before the fact time, whether the sweep has expired it yet or not. Never with a zero window. |
 | `none` | No tap was eligible and none missed its window that recently. Also when claiming is unavailable: in the background, or after the session ended. |
 
@@ -1028,6 +1041,63 @@ while the app is in the foreground (change C23, BLE-625): every earlier frame
 is incompatible with it, so without that frame the first gesture after the
 change would have no before-frame and no position. A gesture that starts
 before the frame lands still has none.
+
+### 8.3 The claim navigator
+
+A tap's pointer-down records two navigation stamps. `origin.route` is the
+visible route (`navigation.visible`, the route of the last applied change):
+it is the tap's route context, before-frame compatibility key, and settle
+check, and this section changes nothing about it. `origin.claim_navigator_id`
+is the deepest visible navigator, which only the claim reads (BLE-929). They
+differ after a change on a parent: when a root-level screen pops, the visible
+route is the root's route that hosts the tabs, but a tap then lands in a
+tab's stack.
+
+`NavigatorRegistry::claim_navigator` computes it from the visible route's
+navigator:
+
+1. Start at the root above it (follow `parent_of`).
+2. Step to the child whose host route (`hostRouteInstanceId`) is the
+   current navigator's top route and that has a stack. Where several
+   children share that host (a tab container that is not a navigator:
+   go_router `StatefulShellRoute`, SwiftUI `TabView`), take the most
+   recently active one: the last whose stack changed, or the last seeded
+   again, counting its descendants. Repeat until no child qualifies.
+3. If the walk stopped above the visible navigator because the next
+   navigator toward it names no host (an adapter that sends no hosts),
+   walk down from the visible navigator instead. Without hosts, the claim
+   navigator is then the visible navigator, as before.
+
+A child whose host route left its parent's stack, or is covered by another
+route, is not reached, so it needs no fact to disappear (React Native sends
+none when a modal's nested stack goes).
+
+The claim (step 2 above) accepts a change on the claim navigator or any of
+its ancestors: a tap in a tab's stack causes a push on the root stack two
+levels up (a paywall), a tab switch on the tab navigator, or a pop on its own
+stack (a tab tap that resets it). It refuses a change on a descendant or a
+sibling (`navigator_mismatch`): a tap on a root-level screen cannot claim an
+automatic redirect inside a tab, nor a tap in one tab a change in another.
+When one tap produces several facts, only the first claims (a claim is
+single-use); React Native reports a parent before its children, so a tab
+switch claims the tab navigator's `replace`, and the new tab's own change
+that follows in the same report has `causeOutcome: none`.
+
+Fixtures: `navigation-claim-child-to-parent`,
+`navigation-claim-tab-after-parent-screen`,
+`navigation-claim-tab-switch-from-tab`, `navigation-claim-tab-reset`,
+`navigation-claim-first-fact-in-report`,
+`navigation-claim-navigator-mismatch` (sibling),
+`navigation-claim-descendant-refused`,
+`navigation-claim-shared-host-stale-branch` and
+`navigation-host-route-invalid`. Flutter (Dart) keeps its own registry and
+applies the same rule, with two Flutter specifics (`capture-and-fingerprint.md`,
+Capture lifecycle and attribution): the host of a nested `Navigator` is the
+route whose subtree holds it, and a navigator in an offstage subtree (ticker
+mode off: a covered route, an inactive `StatefulShellRoute` branch) is never
+the claim navigator. Dart also steps into a mounted child navigator whose own
+stack it never saw, and takes the route a pop lands on as the top of a stack
+it never saw: its first routes can predate recording, with no seed.
 
 ## 9. Interactions (phase 3c)
 

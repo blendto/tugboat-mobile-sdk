@@ -1,3 +1,11 @@
+## 0.13.6
+
+### Changed
+
+- Compatibility release for `tugboat` 0.13.6 (taps are linked to screen
+  changes on a parent navigator); its `tugboat` floor is now `^0.13.6`.
+  The Dio adapter has no runtime behavior change.
+
 ## 0.13.5
 
 ### Changed

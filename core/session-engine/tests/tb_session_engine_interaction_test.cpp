@@ -505,18 +505,76 @@ void test_claim_api() {
   CHECK(claim_interaction_cause(&state, At{2552000, std::nullopt},
                                 std::nullopt)
             .outcome == ClaimOutcome::kNone);
-  // A navigator mismatch leaves the transaction unclaimed.
-  InteractionOrigin origin;
-  origin.interaction_id = "event-99";
-  origin.session_id = state.session->id();
-  origin.route.navigator_id = "nav-1";
-  state.interactions.registry.clear();
-  state.interactions.registry.add_pending(
-      std::make_shared<Transaction>(std::move(origin), 9));
+  // The changed navigator must be the claim navigator or an ancestor of it:
+  // a child or a sibling is a mismatch, which leaves the tap unclaimed.
+  NavigatorRegistry& navigators = state.navigation.registry;
+  CHECK_EQ(navigators.navigator("root", std::nullopt), "nav-0");
+  CHECK_EQ(navigators.navigator("tab-a", OptString("root")), "nav-1");
+  CHECK_EQ(navigators.navigator("tab-b", OptString("root")), "nav-2");
+  CHECK_EQ(navigators.navigator("inner", OptString("tab-a")), "nav-3");
+  const auto pend = [&](const std::string& id) {
+    InteractionOrigin origin;
+    origin.interaction_id = id;
+    origin.session_id = state.session->id();
+    origin.claim_navigator_id = "nav-1";
+    state.interactions.registry.clear();
+    state.interactions.registry.add_pending(
+        std::make_shared<Transaction>(std::move(origin), 9));
+  };
+  pend("event-sibling");
   CHECK(claim_interaction_cause(&state, at, OptString("nav-2")).outcome ==
+        ClaimOutcome::kNavigatorMismatch);
+  CHECK(claim_interaction_cause(&state, at, OptString("nav-3")).outcome ==
         ClaimOutcome::kNavigatorMismatch);
   CHECK(claim_interaction_cause(&state, at, OptString("nav-1")).outcome ==
         ClaimOutcome::kClaimed);
+  pend("event-ancestor");
+  CHECK(claim_interaction_cause(&state, at, OptString("nav-0")).outcome ==
+        ClaimOutcome::kClaimed);
+}
+
+// The deepest visible navigator: down from the root through host routes,
+// the most recently active child where several share a host.
+void test_claim_navigator() {
+  NavigatorRegistry r;
+  const std::string root = r.navigator("root", std::nullopt);
+  const std::string home = r.navigator("home", OptString("root"),
+                                       OptString("a-tabs"));
+  const std::string profile = r.navigator("profile", OptString("root"),
+                                          OptString("a-tabs"));
+  CHECK(!r.claim_navigator(std::nullopt));
+  // No stacks: the visible navigator itself.
+  CHECK_EQ(*r.claim_navigator(OptString(root)), root);
+  r.push(root, r.route_instance("a-tabs"));
+  r.push(home, r.route_instance("a-home-list"));
+  r.push(profile, r.route_instance("a-profile-main"));
+  // Both tabs are hosted by the root's top; profile changed last.
+  CHECK_EQ(*r.claim_navigator(OptString(root)), profile);
+  CHECK_EQ(*r.claim_navigator(OptString(home)), profile);
+  // Shown again (a dropped seed touches it): home wins.
+  r.touch(home);
+  CHECK_EQ(*r.claim_navigator(OptString(root)), home);
+  CHECK_EQ(*r.claim_navigator(OptString(profile)), home);
+  // A route covering the host: the root is the deepest.
+  r.push(root, r.route_instance("a-paywall"));
+  CHECK_EQ(*r.claim_navigator(OptString(home)), root);
+  // Popped: the host is the top again.
+  r.pop(root, std::nullopt);
+  CHECK_EQ(*r.claim_navigator(OptString(root)), home);
+  // A child with no known host is reached only from the visible route.
+  const std::string legacy = r.navigator("legacy", OptString("root"));
+  r.push(legacy, r.route_instance("a-legacy"));
+  CHECK_EQ(*r.claim_navigator(OptString(root)), home);
+  CHECK_EQ(*r.claim_navigator(OptString(legacy)), home);
+  // An unseen host route (not yet numbered) hosts nothing, and naming it
+  // numbers no route.
+  const std::string late = r.navigator("late", OptString("legacy"),
+                                       OptString("a-unseen"));
+  r.push(late, r.route_instance("a-late"));
+  CHECK(!r.peek_route_instance(OptString("a-unseen")));
+  CHECK(r.is_self_or_ancestor(root, late));
+  CHECK(!r.is_self_or_ancestor(late, root));
+  CHECK(!r.is_self_or_ancestor(home, profile));
 }
 
 void test_wake_claimed_tap() {
@@ -566,6 +624,7 @@ int main() {
   test_coordinate_and_payload();
   test_interaction_payload_vectors();
   test_claim_api();
+  test_claim_navigator();
   test_wake_claimed_tap();
   return unit::finish("interaction");
 }

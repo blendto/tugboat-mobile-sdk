@@ -107,6 +107,18 @@ bool decode_parent(const ObjectReader& r, NavigationFact* out) {
          r.reject("parentNavigatorId", "must differ from navigatorId");
 }
 
+bool decode_host(const ObjectReader& r, NavigationFact* out) {
+  if (!r.opt_string("hostRouteInstanceId", &out->host_route_instance_id)) {
+    return false;
+  }
+  if (!out->host_route_instance_id) return true;
+  if (out->host_route_instance_id->empty()) {
+    return r.reject("hostRouteInstanceId", "must not be empty");
+  }
+  return out->parent_navigator_id ||
+         r.reject("hostRouteInstanceId", "requires parentNavigatorId");
+}
+
 }  // namespace
 
 const char* navigation_wire_name(NavigationKind kind) {
@@ -161,12 +173,14 @@ bool decode_navigation_fact(const Value& input, const std::string& path,
                             NavigationFact* out, Error* error) {
   const ObjectReader r(input, path, error);
   const Value* route = nullptr;
-  if (!r.check_keys({"kind", "navigatorId", "parentNavigatorId", "route",
+  if (!r.check_keys({"kind", "navigatorId", "parentNavigatorId",
+                     "hostRouteInstanceId", "route",
                      "departing", "skippedInstanceIds", "routes",
                      "captureFrame", "silent"}) ||
       !read_named(r, "kind", kKinds, &out->kind) ||
       !read_non_empty(r, "navigatorId", &out->navigator_id) ||
-      !decode_parent(r, out) || !r.opt_object("route", &route) ||
+      !decode_parent(r, out) || !decode_host(r, out) ||
+      !r.opt_object("route", &route) ||
       !decode_departing(r, out, error) || !decode_skipped(r, out) ||
       !decode_routes(r, out, error)) {
     return false;

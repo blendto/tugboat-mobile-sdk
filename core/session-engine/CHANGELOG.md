@@ -12,6 +12,19 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- Taps claim route changes across nested navigators (BLE-929, BLE-930). A navigation fact may carry
+  `hostRouteInstanceId`, the route on the parent navigator that hosts its navigator (only with
+  `parentNavigatorId`; `invalid_message` when empty or without a parent). A pointer-down stamps
+  `origin.claim_navigator_id`, the deepest visible navigator: from the root, through the child whose host
+  route is the current navigator's top, the most recently active one where several share a host (a seed
+  dropped because its navigator has a stack counts as activity). `origin.route` and `navigation.visible`,
+  the tap's capture context, are unchanged. A route change claims the tap when its navigator is that
+  claim navigator or an ancestor of it; a descendant or a sibling is `navigator_mismatch`, as before for
+  any other navigator. With no hosts the claim navigator is the visible navigator. Fixture
+  `navigation-claim-navigator-mismatch` is now the sibling case; new fixtures
+  `navigation-claim-child-to-parent`, `-tab-after-parent-screen`, `-tab-switch-from-tab`, `-tab-reset`,
+  `-first-fact-in-report`, `-descendant-refused`, `-shared-host-stale-branch` and
+  `navigation-host-route-invalid`. `stateful-engine.md` section 8.3.
 - One `session_start` per session, and a navigator's first screens are recorded silently (BLE-928).
   A `session_start` seed may carry `silent: true`: it numbers its navigator and parent and replays
   its stack, so later facts on that navigator stack on it, but records no `route_change`, does not

@@ -89,6 +89,7 @@ class InteractionOrigin {
     required this.startPosition,
     required this.pointerGeneration,
     required this.captureSessionId,
+    this.claimNavigatorId,
     this.locale,
     this.explorationRunId,
     this.actionId,
@@ -106,6 +107,12 @@ class InteractionOrigin {
   final Offset startPosition;
   final int pointerGeneration;
   final String? captureSessionId;
+
+  /// The deepest visible navigator at pointer-down, which only route-cause
+  /// claims read: a navigation claims this tap when its navigator is this
+  /// one or an ancestor of it. [navigatorId] stays the visible route's
+  /// navigator (the tap's route context).
+  final String? claimNavigatorId;
   final TugboatLocaleInfo? locale;
   final String? explorationRunId;
   final String? actionId;

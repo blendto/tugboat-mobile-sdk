@@ -53,6 +53,8 @@ void pointer_down(Turn& turn, const PointerDownSignal& signal) {
   InteractionOrigin origin;
   origin.interaction_id = state.ids.next_event();
   origin.route = current_route_stamp(state);
+  origin.claim_navigator_id = state.navigation.registry.claim_navigator(
+      state.navigation.visible.navigator_id);
   origin.coordinate =
       sample_coordinate(signal.position, coordinate_frame, context);
   if (before != nullptr) origin.before_frame = before->frame_id;

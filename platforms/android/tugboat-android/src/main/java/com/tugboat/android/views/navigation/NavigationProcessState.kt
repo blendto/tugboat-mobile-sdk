@@ -103,7 +103,14 @@ internal object NavigationProcessState {
 
         fun emit(stack: NavigatorStack) {
             if (!visited.add(stack.navigatorId)) return
-            out.add(SessionStartSnapshot(stack.navigatorId, stack.parentNavigatorId, stack.all()))
+            out.add(
+                SessionStartSnapshot(
+                    stack.navigatorId,
+                    stack.parentNavigatorId,
+                    stack.all(),
+                    hostRouteInstanceId = stack.hostRouteInstanceId,
+                ),
+            )
         }
 
         fun walkNavigatorStack(stack: NavigatorStack) {

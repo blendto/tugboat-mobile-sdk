@@ -9,6 +9,9 @@ namespace engine {
 void NavigatorRegistry::clear() {
   navigator_ids_.clear();
   parents_.clear();
+  hosts_.clear();
+  activity_.clear();
+  activity_seq_ = 0;
   stacks_.clear();
   route_ids_.clear();
   records_.clear();
@@ -17,7 +20,8 @@ void NavigatorRegistry::clear() {
 }
 
 std::string NavigatorRegistry::navigator(const std::string& adapter_id,
-                                         const OptString& adapter_parent_id) {
+                                         const OptString& adapter_parent_id,
+                                         const OptString& adapter_host_id) {
   const auto known = navigator_ids_.find(adapter_id);
   std::string id;
   if (known != navigator_ids_.end()) {
@@ -32,6 +36,7 @@ std::string NavigatorRegistry::navigator(const std::string& adapter_id,
   if (!parent && adapter_parent_id) {
     parent = navigator(*adapter_parent_id, std::nullopt);
   }
+  if (adapter_host_id) hosts_[id] = *adapter_host_id;
   return id;
 }
 
@@ -44,6 +49,80 @@ OptString NavigatorRegistry::peek_navigator(
 OptString NavigatorRegistry::parent_of(const std::string& navigator_id) const {
   const auto it = parents_.find(navigator_id);
   return it == parents_.end() ? std::nullopt : it->second;
+}
+
+bool NavigatorRegistry::is_self_or_ancestor(
+    const std::string& ancestor, const std::string& navigator_id) const {
+  // Bounded like `host_page`: a parent chain is acyclic.
+  OptString current = navigator_id;
+  for (size_t hops = 0; current && hops <= parents_.size(); ++hops) {
+    if (*current == ancestor) return true;
+    current = parent_of(*current);
+  }
+  return false;
+}
+
+void NavigatorRegistry::touch(const std::string& navigator_id) {
+  const int64_t seq = ++activity_seq_;
+  OptString current = navigator_id;
+  for (size_t hops = 0; current && hops <= parents_.size(); ++hops) {
+    activity_[*current] = seq;
+    current = parent_of(*current);
+  }
+}
+
+int64_t NavigatorRegistry::activity(const std::string& navigator_id) const {
+  const auto it = activity_.find(navigator_id);
+  return it == activity_.end() ? 0 : it->second;
+}
+
+std::string NavigatorRegistry::deepest_from(
+    const std::string& navigator_id) const {
+  std::string current = navigator_id;
+  for (size_t hops = 0; hops <= parents_.size(); ++hops) {
+    const OptString top_route = top(current);
+    if (!top_route) break;
+    OptString next;
+    int64_t next_activity = -1;
+    for (const auto& [child, parent] : parents_) {
+      if (parent != current || !has_stack(child)) continue;
+      const auto host = hosts_.find(child);
+      if (host == hosts_.end() ||
+          peek_route_instance(host->second) != top_route) {
+        continue;
+      }
+      const int64_t child_activity = activity(child);
+      if (child_activity > next_activity) {
+        next = child;
+        next_activity = child_activity;
+      }
+    }
+    if (!next) break;
+    current = *next;
+  }
+  return current;
+}
+
+OptString NavigatorRegistry::claim_navigator(const OptString& visible) const {
+  if (!visible) return std::nullopt;
+  std::string root = *visible;
+  for (size_t hops = 0; hops <= parents_.size(); ++hops) {
+    const OptString parent = parent_of(root);
+    if (!parent) break;
+    root = *parent;
+  }
+  const std::string end = deepest_from(root);
+  if (end == *visible || !is_self_or_ancestor(end, *visible)) return end;
+  // The walk stopped above [visible]. The child of [end] toward [visible]
+  // decides: with a host the engine knows, that host is not on top (a route
+  // covers it); with none, nothing could be walked, and [visible] stands.
+  std::string child = *visible;
+  for (size_t hops = 0; hops <= parents_.size(); ++hops) {
+    const OptString parent = parent_of(child);
+    if (!parent || *parent == end) break;
+    child = *parent;
+  }
+  return hosts_.count(child) != 0 ? end : deepest_from(*visible);
 }
 
 std::string NavigatorRegistry::route_instance(
@@ -66,6 +145,7 @@ int64_t NavigatorRegistry::push(const std::string& navigator_id,
                                 const std::string& instance_id) {
   std::vector<std::string>& stack = stacks_[navigator_id];
   stack.push_back(instance_id);
+  touch(navigator_id);
   return static_cast<int64_t>(stack.size());
 }
 
@@ -77,6 +157,7 @@ int64_t NavigatorRegistry::replace_top(const std::string& navigator_id,
   } else {
     stack.back() = instance_id;
   }
+  touch(navigator_id);
   return static_cast<int64_t>(stack.size());
 }
 
@@ -84,6 +165,7 @@ int64_t NavigatorRegistry::pop(const std::string& navigator_id,
                                const OptString& departing,
                                const std::vector<std::string>& skipped) {
   std::vector<std::string>& stack = stacks_[navigator_id];
+  touch(navigator_id);
   for (const std::string& id : skipped) {
     const auto it = std::find(stack.rbegin(), stack.rend(), id);
     if (it != stack.rend()) stack.erase(std::next(it).base());
@@ -102,6 +184,7 @@ int64_t NavigatorRegistry::pop(const std::string& navigator_id,
 int64_t NavigatorRegistry::remove(const std::string& navigator_id,
                                   const std::vector<std::string>& gone) {
   std::vector<std::string>& stack = stacks_[navigator_id];
+  touch(navigator_id);
   for (const std::string& id : gone) {
     const auto it = std::find(stack.rbegin(), stack.rend(), id);
     if (it != stack.rend()) stack.erase(std::next(it).base());

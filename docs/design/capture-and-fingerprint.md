@@ -264,12 +264,32 @@ Every live navigation (`route_push`, `route_pop`, `route_replace`, or a visible
 `route_remove`) tries to claim one tap as its cause, and its `route_change`
 publishes the claim's outcome as `causeOutcome` (session schema 11, BLE-927):
 `claimed`, `competing` (more than one tap eligible), `navigator_mismatch` (the
-one eligible tap began on another navigator), `window_expired` (no tap
+one eligible tap landed in another branch of the navigator tree), `window_expired` (no tap
 eligible, but a released tap's claim deadline passed no more than one claim
 window before the navigation) or `none`. A `session_start` route_change runs
 no claim and has no `causeOutcome`. The rules are in the engine contract
-(`core/session-engine/docs/stateful-engine.md`, section 8.1); Flutter and the
+(`core/session-engine/docs/stateful-engine.md`, sections 8.1 and 8.3); Flutter and the
 engine publish the same values.
+
+Across nested navigators (BLE-929, BLE-930), a tap claims a change on the
+navigator it landed in or on any ancestor of it, never on a descendant or a
+sibling. Where it landed, its claim navigator, is the deepest visible
+navigator at pointer-down, not the navigator of the last route change: the
+walk goes from the root through the route that hosts each nested navigator.
+The tap's `route` and before-frame context stay the visible route. Flutter
+finds a nested `Navigator`'s host as the route of its parent whose subtree
+holds it (`ModalRoute.subtreeContext`, read without adding a dependency), and
+skips a navigator whose subtree has tickers off (`TickerMode`): a route
+covered by another, or an inactive go_router `StatefulShellRoute` branch,
+whose `goBranch` records no route change. A Flutter navigator whose first
+routes came before recording still counts once mounted, and the route a pop
+lands on becomes its navigator's top when that stack was never seen, so the
+walk passes through the root and shell navigators of an app whose session
+seeded only the visible stack. React Native sends each nested
+navigator's host route key, Android Views the hosting fragment or activity,
+and SwiftUI the `.tugboatScreen` around a `.tugboatNavigator`; SwiftUI also
+seeds a tab's navigator again when a `TabView` switch shows it with no stack
+change.
 
 Frame requests are serialized and use fresh-paint/readback checks before
 publishing. Non-interaction requests can coalesce and reuse exact-content or

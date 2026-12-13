@@ -7,6 +7,12 @@ entry here must match it.
 
 Unreleased.
 
+- A tap is linked to a screen change on a parent navigator (BLE-929, BLE-930). A `.tugboatNavigator` sends the
+  `.tugboatScreen` around it as its host route on every fact and seed, and the session engine claims a tap for a
+  change on the navigator it landed in or any ancestor: a tap in a tab's `NavigationStack` that presents a screen on
+  the root, or switches tabs, now has the tap as `causeEventId`. A `TabView` switch changes no stack, so the shown
+  tab's navigator is seeded again, silently (no `route_change`): a tap in it then refuses a change in the tab shown
+  before. A contract change in captured evidence. No API change.
 - A session start records one `session_start`, however many navigators are on screen (BLE-928). Every seed but
   the one the visible chain ends on (the root under a `.tugboatNavigator`, say) is sent `silent`: the engine
   registers its stack with no `route_change`. Before, each navigator with a stack recorded its own `session_start`.
