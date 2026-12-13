@@ -39,6 +39,16 @@ constexpr char kRouteTimeoutPrefix[] = "navigation.timeout.";
 // on the navigator is superseded, and the new work starts.
 void start_route_capture(Turn& turn, VisibleRouteChange change);
 
+// A late nested navigator's first screens (a seed, or a push onto a stack
+// the engine has not seen) while the route change that shows its host is still waiting for its
+// route capture: the navigator's stack is registered and that waiting change
+// is renamed to the navigator's top route, so nothing is recorded for the
+// fact itself (section 8.1, BLE-934). The waiting change must be on the
+// fact's parent navigator and have the fact's host route as its route
+// instance. False, changing nothing, when there is no such change (it is
+// already recorded, or none shows the host): the fact then applies as usual.
+bool fold_into_waiting_route(Turn& turn, const NavigationFact& fact);
+
 // The deadline of the work with `epoch` passed: its navigator's transition
 // suppression ends and the work joins the publication queue.
 void route_deadline_reached(Turn& turn, const std::string& epoch);

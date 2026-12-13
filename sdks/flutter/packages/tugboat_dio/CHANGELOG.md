@@ -1,3 +1,11 @@
+## 0.13.7
+
+### Changed
+
+- Compatibility release for `tugboat` 0.13.7 (a nested navigator's first
+  screen is folded into the route change that showed it); its `tugboat`
+  floor is now `^0.13.7`. The Dio adapter has no runtime behavior change.
+
 ## 0.13.6
 
 ### Changed

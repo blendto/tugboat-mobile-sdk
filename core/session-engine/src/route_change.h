@@ -82,6 +82,14 @@ std::optional<VisibleRouteChange> resolve_route_change(
 std::optional<VisibleRouteChange> resolve_session_start_route_change(
     Turn& turn, const NavigationFact& fact);
 
+// Registers [fact]'s first screens (a seed's routes, or a push's route) on
+// its navigator and renames [change] to the top one: route, identity,
+// navigator, route instance, stack revision, overlay kind, presentation and
+// stack become the navigator's; the navigation kind, the route it came
+// from, the cause and the visual observation generation stay (BLE-934).
+void fold_first_screens(VisibleRouteChange* change, NavigatorRegistry* registry,
+                        const NavigationFact& fact, int64_t route_stack_limit);
+
 // Dart `_applyVisibleRouteChange`.
 void apply_visible_route(const VisibleRouteChange& change,
                          VisibleRoute* visible);

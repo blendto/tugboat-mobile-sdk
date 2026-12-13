@@ -632,6 +632,46 @@ class _VisibleRouteChange {
     routeStackTruncated: routeStackTruncated,
   );
 
+  /// This change renamed to [screen], a late nested navigator's first
+  /// screen (BLE-934): its route, identity, navigator, route instance,
+  /// stack revision, overlay kind, presentation and stack. The navigation,
+  /// the route it came from, the cause and the visual observation
+  /// generation stay.
+  _VisibleRouteChange foldedInto(_VisibleRouteChange screen) =>
+      _VisibleRouteChange(
+        previousRoute: previousRoute,
+        destinationRoute: screen.destinationRoute,
+        navigation: navigation,
+        updatesRoute: true,
+        routeName: screen.routeName,
+        routeType: screen.routeType,
+        routeNamed: screen.routeNamed,
+        fromRouteName: fromRouteName,
+        fromRouteType: fromRouteType,
+        fromRouteNamed: fromRouteNamed,
+        navigatorId: screen.navigatorId,
+        parentNavigatorId: screen.parentNavigatorId,
+        routeInstanceId: screen.routeInstanceId,
+        fromRouteInstanceId: fromRouteInstanceId,
+        stackRevision: screen.stackRevision,
+        overlayKind: screen.overlayKind,
+        surfaceKind: screen.surfaceKind,
+        visualObservationGeneration: visualObservationGeneration,
+        navigationOrigin: navigationOrigin,
+        causeEventId: causeEventId,
+        causeTargetFingerprint: causeTargetFingerprint,
+        causeGesture: causeGesture,
+        interactionAttribution: interactionAttribution,
+        causeOutcome: causeOutcome,
+        presentedOverRoute: screen.presentedOverRoute,
+        presentedOverRouteInstanceId: screen.presentedOverRouteInstanceId,
+        presentedOverOverlayKind: screen.presentedOverOverlayKind,
+        hostPageRoute: screen.hostPageRoute,
+        hostPageRouteInstanceId: screen.hostPageRouteInstanceId,
+        routeStack: screen.routeStack,
+        routeStackTruncated: screen.routeStackTruncated,
+      );
+
   Map<String, Object?> ownershipData() => {
     ..._routeIdentityData(),
     ..._routeSurfaceData(),
@@ -1065,6 +1105,8 @@ class _RouteCaptureResult {
   final String? captureRequestId;
 }
 
+String _routeCaptureKeyOf(String? navigatorId) => navigatorId ?? '';
+
 /// One deferred route capture. Its deadline deliberately runs outside the
 /// controller queue so a Navigator transition can never stall tap/scroll work.
 class _RouteCaptureWork {
@@ -1073,10 +1115,15 @@ class _RouteCaptureWork {
     required this.change,
     required this.deadline,
     this.animations = const [],
-  });
+  }) : key = _routeCaptureKeyOf(change.navigatorId);
 
   final int epoch;
-  final _VisibleRouteChange change;
+
+  /// The change to record. A late nested navigator's first screen renames it
+  /// to that screen while it waits (BLE-934); [key] stays the navigator whose
+  /// change started the work.
+  _VisibleRouteChange change;
+  final String key;
   final Duration deadline;
 
   /// Animations of the routes this change moves (the pushed route, the
@@ -1353,7 +1400,8 @@ class TugboatReplayController extends ChangeNotifier {
     return _activeRouteCaptures[key];
   }
 
-  static String _routeCaptureKey(String? navigatorId) => navigatorId ?? '';
+  static String _routeCaptureKey(String? navigatorId) =>
+      _routeCaptureKeyOf(navigatorId);
 
   final Map<Element, _ScrollTracker> _scrollTrackers = {};
   final Map<String, InteractionTransaction> _scrollInteractions = {};
@@ -5296,6 +5344,8 @@ class TugboatReplayController extends ChangeNotifier {
       return Future<void>.value();
     }
     final transition = _parseRouteTransition(type, route);
+    final folded = _foldIntoWaitingRoute(transition, route, navigatorState);
+    if (folded != null) return folded.done.then<void>((_) {});
     final change = _resolveVisibleRouteChange(
       transition,
       destinationRoute: route,
@@ -5328,6 +5378,61 @@ class TugboatReplayController extends ChangeNotifier {
     _signalRouteCause(change);
     _scheduleRouteCaptureFinalization(work);
     return work.done.then<void>((_) {});
+  }
+
+  /// A late nested navigator's first screen (a push onto a stack not seen
+  /// yet) while the route change that shows its host route still waits for
+  /// its route capture: the stack is registered and that change is renamed to
+  /// the screen, with no route_change of its own (the engine's
+  /// `fold_into_waiting_route`, stateful-engine.md 8.1, BLE-934). The waiting
+  /// change must be on the navigator's parent, and its route the navigator's
+  /// host. Returns the work it folded into, or null when there is none (the
+  /// change is already recorded, or none shows the host): the push then
+  /// applies as usual.
+  _RouteCaptureWork? _foldIntoWaitingRoute(
+    _RouteTransition transition,
+    Route<dynamic>? route,
+    NavigatorState? navigatorState,
+  ) {
+    if (transition.kind != _RouteNavigationKind.push ||
+        route == null ||
+        navigatorState == null) {
+      return null;
+    }
+    final navigatorId = _surfaces.idForNavigator(navigatorState);
+    if (_surfaces.stackFor(navigatorId).isNotEmpty) return null;
+    final parentId = _surfaces.parentOf(navigatorId);
+    if (parentId == null) return null;
+    final host = _surfaces._hostOf(navigatorId);
+    if (host == null) return null;
+    _RouteCaptureWork? waiting;
+    for (final work in _activeRouteCaptures.values) {
+      if (work.cancelled ||
+          work.completer.isCompleted ||
+          work.change.navigatorId != parentId ||
+          work.change.routeInstanceId != host) {
+        continue;
+      }
+      waiting = work;
+    }
+    if (waiting == null) return null;
+    final shown = _currentRouteInstanceId == host;
+    final surface = _resolveRouteSurface(
+      transition,
+      route,
+      null,
+      navigatorState,
+      const [],
+    );
+    _rememberObservedRoute(transition, route, surface);
+    final screen = _visibleRouteChangeFor(
+      transition,
+      surface,
+      claim: (tx: null, outcome: RouteCauseOutcome.none),
+    );
+    waiting.change = waiting.change.foldedInto(screen);
+    if (shown) _applyVisibleRouteChange(waiting.change);
+    return waiting;
   }
 
   bool get _routeCaptureIsUnavailable =>
@@ -5396,7 +5501,7 @@ class TugboatReplayController extends ChangeNotifier {
   }
 
   bool _isActiveRouteCapture(_RouteCaptureWork work) {
-    final key = _routeCaptureKey(work.change.navigatorId);
+    final key = work.key;
     return !_disposed &&
         !work.cancelled &&
         identical(_activeRouteCaptures[key], work);
@@ -5484,7 +5589,7 @@ class TugboatReplayController extends ChangeNotifier {
     final change = work.change;
     work.cancelPendingWork('route_timeout');
     _advanceCaptureGeneration();
-    final key = _routeCaptureKey(work.change.navigatorId);
+    final key = work.key;
     if (identical(_activeRouteCaptures[key], work)) {
       _activeRouteCaptures.remove(key);
       if (_latestRouteCaptureKey == key) {
@@ -5712,7 +5817,7 @@ class TugboatReplayController extends ChangeNotifier {
   }
 
   void _removeFinalizedRouteCapture(_RouteCaptureWork work) {
-    final key = _routeCaptureKey(work.change.navigatorId);
+    final key = work.key;
     if (!identical(_activeRouteCaptures[key], work)) return;
     _activeRouteCaptures.remove(key);
     if (_latestRouteCaptureKey == key) {

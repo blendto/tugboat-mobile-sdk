@@ -765,7 +765,7 @@
         }
       },
       {
-        "note": "The profile stack appears late: a silent seed, no route_change (BLE-928).",
+        "note": "The profile stack appears late, while the tab navigator's replace still waits for its route capture: its silent seed is hosted by that replace's new tab route, so it records nothing and renames the waiting replace to the profile stack's top, profile_main (BLE-934).",
         "send": {
           "type": "navigation",
           "at": {
@@ -835,8 +835,8 @@
               "notBeforeMonoUs": 10940000,
               "context": {
                 "routeEpoch": 3,
-                "navigatorId": "nav-1",
-                "routeInstanceId": "route-4",
+                "navigatorId": "nav-3",
+                "routeInstanceId": "route-5",
                 "boundaryGeneration": 0
               },
               "scale": 1.0
@@ -905,18 +905,18 @@
                 "result": "navigated",
                 "data": {
                   "fromRoute": "tabs/home_list",
-                  "route": "tabs/profile_main",
+                  "route": "tabs/profile/profile_main",
                   "navigation": "route_replace",
                   "captureRequestId": "capture_request-8",
-                  "routeName": "tabs/profile_main",
+                  "routeName": "tabs/profile/profile_main",
                   "routeType": "ReactNavigationRoute",
                   "routeNamed": true,
                   "fromRouteName": "tabs/home_list",
                   "fromRouteType": "ReactNavigationRoute",
                   "fromRouteNamed": true,
-                  "navigatorId": "nav-1",
-                  "parentNavigatorId": "nav-0",
-                  "routeInstanceId": "route-4",
+                  "navigatorId": "nav-3",
+                  "parentNavigatorId": "nav-1",
+                  "routeInstanceId": "route-5",
                   "fromRouteInstanceId": "route-1",
                   "stackRevision": 1,
                   "overlayKind": "page",
@@ -928,11 +928,11 @@
                   "interactionAttribution": "same_turn",
                   "routeStack": [
                     {
-                      "routeInstanceId": "route-4",
-                      "route": "tabs/profile_main",
+                      "routeInstanceId": "route-5",
+                      "route": "tabs/profile/profile_main",
                       "routeNamed": true,
                       "overlayKind": "page",
-                      "navigatorId": "nav-1"
+                      "navigatorId": "nav-3"
                     }
                   ],
                   "causeGesture": "tap"
@@ -1257,18 +1257,18 @@
           "result": "navigated",
           "data": {
             "fromRoute": "tabs/home_list",
-            "route": "tabs/profile_main",
+            "route": "tabs/profile/profile_main",
             "navigation": "route_replace",
             "captureRequestId": "capture_request-8",
-            "routeName": "tabs/profile_main",
+            "routeName": "tabs/profile/profile_main",
             "routeType": "ReactNavigationRoute",
             "routeNamed": true,
             "fromRouteName": "tabs/home_list",
             "fromRouteType": "ReactNavigationRoute",
             "fromRouteNamed": true,
-            "navigatorId": "nav-1",
-            "parentNavigatorId": "nav-0",
-            "routeInstanceId": "route-4",
+            "navigatorId": "nav-3",
+            "parentNavigatorId": "nav-1",
+            "routeInstanceId": "route-5",
             "fromRouteInstanceId": "route-1",
             "stackRevision": 1,
             "overlayKind": "page",
@@ -1280,11 +1280,11 @@
             "interactionAttribution": "same_turn",
             "routeStack": [
               {
-                "routeInstanceId": "route-4",
-                "route": "tabs/profile_main",
+                "routeInstanceId": "route-5",
+                "route": "tabs/profile/profile_main",
                 "routeNamed": true,
                 "overlayKind": "page",
-                "navigatorId": "nav-1"
+                "navigatorId": "nav-3"
               }
             ],
             "causeGesture": "tap"

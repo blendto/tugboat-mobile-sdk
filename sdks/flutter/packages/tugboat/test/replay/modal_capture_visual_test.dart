@@ -230,12 +230,22 @@ void main() {
     await tester.pumpAndSettle();
     await fixture.waitForCaptures(tester);
     // Opening the nested host also bootstraps the nested Navigator's initial
-    // route; pick the root host push by name.
+    // route, which folds into the root's waiting push (BLE-934): one
+    // route_push, named by the nested navigator's first screen.
     final hostPush = await fixture.waitForRoute(
       tester,
       navigation: 'route_push',
-      route: '/nested-host',
+      route: '/',
       after: hostStart,
+    );
+    expect(
+      fixture.session.events
+          .skip(hostStart)
+          .where(
+            (e) =>
+                e.type == 'route_change' && e.data['route'] == '/nested-host',
+          ),
+      isEmpty,
     );
 
     final start = fixture.session.events.length;
@@ -246,12 +256,13 @@ void main() {
 
     expect(push.afterFrame, isNotNull);
     expect(push.data['navigatorId'], isNotNull);
-    expect(hostPush.data['navigatorId'], isNotNull);
+    expect(push.data['parentNavigatorId'], isNotNull);
     expect(
       push.data['navigatorId'],
-      isNot(hostPush.data['navigatorId']),
+      isNot(push.data['parentNavigatorId']),
       reason: 'nested Navigator must own a distinct navigatorId',
     );
+    expect(hostPush.data['navigatorId'], push.data['navigatorId']);
   });
 
   testWidgets(
