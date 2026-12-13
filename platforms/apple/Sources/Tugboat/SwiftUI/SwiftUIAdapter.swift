@@ -135,20 +135,9 @@ final class SwiftUIAdapter {
     if trackHostingControllers, let fact = hostingControllers.sessionStartFact(at: at) {
       seeds.append(fact)
     }
-    SwiftUIAdapter.silencingAllButLast(seeds).forEach(batcher.add)
-  }
-
-  /// One `session_start` per session (stateful-engine.md 8.1): every seed but
-  /// the last, the end of the visible chain, registers its navigator's stack
-  /// silently and takes no frame.
-  static func silencingAllButLast(_ seeds: [AdapterFact]) -> [AdapterFact] {
-    seeds.enumerated().map { index, seed in
-      guard index < seeds.count - 1 else { return seed }
-      var input = seed.input
-      input.remove("captureFrame")
-      input.set("silent", true)
-      return AdapterFact(type: seed.type, input: input, at: seed.at)
-    }
+    seeds.silencingAllButLast().forEach(batcher.add)
+    // A session that starts before any screen seeds its first screens at the first frame that shows them.
+    screens.holdsFirstScreens = seeds.isEmpty && !screens.seedsFirstScreen
   }
 
   /// Mask rectangles for `window` under `allTextAndMedia`; called on the

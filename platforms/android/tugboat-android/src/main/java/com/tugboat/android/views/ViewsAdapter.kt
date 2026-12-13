@@ -102,6 +102,16 @@ internal class ViewsAdapter(
 
     /** True once this session has posted a navigation fact (main thread). */
     private var navigationPosted = false
+
+    /**
+     * True from a session start that seeded nothing (it began before any screen) until its first
+     * screens are seeded: navigation changes are held, and the first frame after one sends the
+     * stacks as seeds instead (one `session_start`, stateful-engine.md 8.1). Main thread.
+     */
+    private var holdingFirstScreens = false
+
+    /** The changes held since the last frame. */
+    private val heldFirstScreens = ArrayList<NavigationChange>()
     private var windowCallbacksRegistered = false
 
     /** The window whose draws the re-sample watch reports and whose inventory a sample answers with. Main thread. */
@@ -330,8 +340,38 @@ internal class ViewsAdapter(
                 return
             }
         }
+        if (holdingFirstScreens) {
+            // The stacks keep the change; the next frame seeds them.
+            heldFirstScreens += change
+            batcher.requestFrame()
+            return
+        }
         navigationPosted = true
         emit(change.toFact(clock.now()))
+    }
+
+    /**
+     * The first screens of a session that started before any screen: every stack as a seed, the
+     * visible chain last. Only the last is recorded, and it asks for a frame of its own (the
+     * session's `initial` frame was taken before any screen was shown).
+     */
+    private fun emitFirstScreenSeeds() {
+        val held = heldFirstScreens.toList()
+        heldFirstScreens.clear()
+        holdingFirstScreens = false
+        navigationPosted = true
+        val now = clock.now()
+        val seeds = NavigationProcessState.sessionStartSnapshots()
+        if (seeds.isEmpty()) {
+            // Nothing seedable (a navigator whose host activity was never seen): send what happened.
+            held.forEach { emit(it.toFact(now)) }
+            return
+        }
+        val facts = seeds.mapIndexed { i, seed ->
+            (if (i == seeds.lastIndex) seed.copy(captureFrame = true) else seed).toFact(now)
+        }
+        silenceAllButLast(facts)
+        facts.forEach(::emit)
     }
 
     private fun emitSessionStartSeeds() {
@@ -348,10 +388,14 @@ internal class ViewsAdapter(
         silenceAllButLast(seeds)
         if (seeds.isNotEmpty()) navigationPosted = true
         seeds.forEach(::emit)
+        // A host that names its screens seeds them itself (`HostNavigation`, the first controller destination).
+        holdingFirstScreens = seeds.isEmpty() && !hostNames
+        heldFirstScreens.clear()
     }
 
     private fun onFrame() {
         NavigationObservation.flushFragments()
+        if (heldFirstScreens.isNotEmpty()) emitFirstScreenSeeds()
         sessions.values.toList().forEach(WindowSession::onFrame)
     }
 

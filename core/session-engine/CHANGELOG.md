@@ -24,6 +24,9 @@ the repository, so they get this change.
   seeds a late navigator silently, so its first screen is no longer a `route_push` that repeats the
   parent's route. New fixtures `navigation-session-start-nested-silent` and
   `navigation-late-navigator-silent-seed`; `navigation-session-start-invalid` gains two cases.
+  Android Views and SwiftUI also seed a launch: a session that starts before any screen holds its
+  first screens to the first frame and seeds them, one `session_start` (fixture
+  `navigation-session-start-first-frame-seeds`).
   Flutter already records one `session_start` and is unchanged.
 - Every `route_change` of a live navigation carries `causeOutcome`, the outcome of the claim that
   looked for its cause (BLE-927): `claimed`, `competing`, `navigator_mismatch`, `window_expired` or

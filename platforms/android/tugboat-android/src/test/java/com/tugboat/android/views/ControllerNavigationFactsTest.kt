@@ -45,7 +45,7 @@ class ControllerNavigationFactsTest {
     fun navigatingToARowAndBackIsAPushThenAPopWithNormalizedNames() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val activityPush = navigation().single()
-        assertEquals("push", activityPush.getString("kind"))
+        assertEquals("session_start", activityPush.getString("kind"))
         val activityNavigator = activityPush.getString("navigatorId")
         val activityRoute = activityPush.bottomRouteInstanceId()
 

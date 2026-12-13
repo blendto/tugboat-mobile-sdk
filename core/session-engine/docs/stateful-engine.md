@@ -762,11 +762,21 @@ the visible route unchanged. Two cases use it:
 - **One `session_start` per session.** An adapter with several navigators
   sends every seed but the one the visible chain ends on with `silent:
   true`; only that last seed is recorded, so a session start with nested
-  navigators records one `session_start`.
+  navigators records one `session_start`. A session that starts before any
+  screen (Android `Application.onCreate`, SwiftUI `didFinishLaunching`)
+  seeds nothing at start; the Android Views and SwiftUI adapters then hold
+  the first navigation changes to the first frame that shows a screen and
+  send the stacks as seeds instead, all silent but the deepest, which asks
+  for a frame of its own (`captureFrame`). The launch records one
+  `session_start` and no first-screen `route_push`.
 - **A navigator that appears late.** A navigator first seen after the
   session's first live navigation (a lazy tab, an auth switch, a stack
   inside a screen just shown) is seeded, not pushed: its parent's own fact
-  already showed the change, so its first screens record nothing.
+  already showed the change, so its first screens record nothing. React
+  Native does this, because its parent's fact names the host route by its
+  focused leaf. Android Views, SwiftUI and Flutter name a host route by its
+  own name, so a navigator of theirs that appears later still sends its
+  first screen as a `push`: a silent seed would leave that screen unnamed.
 
 `silent` is `session_start` only (default `false`); it is rejected on any
 other kind, and together with `captureFrame` (`invalid_message`).

@@ -25,3 +25,18 @@ protocol FactSink: AnyObject {
 }
 
 extension EngineHost: FactSink {}
+
+extension Array where Element == AdapterFact {
+  /// One `session_start` per session (stateful-engine.md 8.1): every seed
+  /// but the last, the end of the visible chain, registers its navigator's
+  /// stack silently and takes no frame.
+  func silencingAllButLast() -> [AdapterFact] {
+    enumerated().map { index, seed in
+      guard index < count - 1 else { return seed }
+      var input = seed.input
+      input.remove("captureFrame")
+      input.set("silent", true)
+      return AdapterFact(type: seed.type, input: input, at: seed.at)
+    }
+  }
+}

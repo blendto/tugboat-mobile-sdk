@@ -73,8 +73,31 @@ final class SwiftUIAdapterTests: XCTestCase {
     let navigation = sink.decoded.filter { $0["type"] as? String == "navigation" }
     XCTAssertEqual(navigation.count, 1)
     let input = try XCTUnwrap(navigation.first?["input"] as? [String: Any])
-    XCTAssertEqual((input["route"] as? [String: Any])?["name"] as? String, "Home")
+    // The session started before any screen: the first screen is its one seed, with a frame of its own.
+    XCTAssertEqual(input["kind"] as? String, "session_start")
+    XCTAssertEqual((input["routes"] as? [[String: Any]])?.last?["name"] as? String, "Home")
+    XCTAssertEqual(input["captureFrame"] as? Bool, true)
+    XCTAssertNil(input["silent"])
     XCTAssertNotNil(navigation.first?["at"])
+  }
+
+  func testALaunchWithANestedNavigatorRecordsOneSessionStartForTheDeepestScreen() throws {
+    _ = start()
+    let inner = NavigatorScope.root.hosted(by: "shell").nested("inner")
+    screens.appeared(instanceId: "shell", name: "Shell")
+    screens.appeared(instanceId: "feed", name: "Feed", scope: inner)
+    frames.runFrame()
+    let seeds = sink.decoded.filter { $0["type"] as? String == "navigation" }.compactMap { $0["input"] as? [String: Any] }
+    XCTAssertEqual(seeds.map { $0["kind"] as? String }, ["session_start", "session_start"])
+    XCTAssertEqual(seeds.map { $0["navigatorId"] as? String }, ["swiftui-screens", "swiftui-screens/inner"])
+    XCTAssertEqual(seeds.map { $0["silent"] as? Bool }, [true, nil])
+    XCTAssertEqual(seeds.map { $0["captureFrame"] as? Bool }, [nil, true])
+
+    // After the seed, navigation is live again.
+    screens.appeared(instanceId: "detail", name: "Detail", scope: inner)
+    frames.runFrame()
+    let live = sink.decoded.filter { $0["type"] as? String == "navigation" }.compactMap { $0["input"] as? [String: Any] }
+    XCTAssertEqual(live.last?["kind"] as? String, "push")
   }
 
   func testStopFlushesAndStopsRecording() {
@@ -104,11 +127,11 @@ final class SwiftUIAdapterTests: XCTestCase {
       input.set("captureFrame", true)
       return AdapterFact(type: FactTypes.navigation, input: input, at: HostTime(monoUs: 0, wallUs: 0))
     }
-    let out = SwiftUIAdapter.silencingAllButLast(seeds).map { $0.decodedInput }
+    let out = seeds.silencingAllButLast().map { $0.decodedInput }
     XCTAssertEqual(out.map { $0["silent"] as? Bool }, [true, true, nil])
     XCTAssertEqual(out.map { $0["captureFrame"] as? Bool }, [nil, nil, true])
     XCTAssertEqual(out.map { $0["navigatorId"] as? String }, ["a", "b", "c"])
-    XCTAssertTrue(SwiftUIAdapter.silencingAllButLast([]).isEmpty)
+    XCTAssertTrue([AdapterFact]().silencingAllButLast().isEmpty)
   }
 }
 #endif

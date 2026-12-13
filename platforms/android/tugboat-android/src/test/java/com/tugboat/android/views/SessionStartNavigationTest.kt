@@ -153,6 +153,8 @@ class SessionStartNavigationTest {
         )
 
         controller.navigate("row/4")
+        // Nothing was seeded at start, so the change is held to the next frame; its activity was never
+        // seen, so nothing can be seeded and the change goes out as it happened.
         val next = drainNavigation().single { it.getString("navigatorId").endsWith("/nav") }
         assertEquals("push", next.getString("kind"))
         // The stack recorded before observation installed was discarded.

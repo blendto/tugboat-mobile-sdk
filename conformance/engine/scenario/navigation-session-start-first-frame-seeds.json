@@ -1,0 +1,296 @@
+{
+  "fixtureFormat": 1,
+  "kind": "engine.scenario",
+  "name": "navigation-session-start-first-frame-seeds",
+  "description": "A session that starts before any screen (Android Application.onCreate, SwiftUI didFinishLaunching) seeds nothing at start, so its initial capture has no route (and fails here: no window yet). The host holds the first screens to the first frame that shows them and sends the stacks as seeds: the activity task's silent, the fragment stack's (the deepest screen) recorded with captureFrame. The launch records one session_start, for the fragment, and one forced route capture of it; no route_push.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "runners": [
+    "cpp"
+  ],
+  "input": {
+    "configure": {
+      "host": {
+        "$preset": "default-host"
+      }
+    },
+    "steps": [
+      {
+        "send": {
+          "type": "session.start",
+          "at": {
+            "monoUs": 5000000,
+            "wallUs": 1781827200000000
+          },
+          "input": {
+            "viewport": {
+              "width": 412.0,
+              "height": 915.0
+            },
+            "platform": "android",
+            "sessionEpoch": 0,
+            "idSeed": "e141c22a2ee12d5a2c69b4c7072d480b7d013f1908a5a00f173b1bbe8a97c8e2"
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-ed35a7ed-3d01-4b91-8b1b-a94177fd88c5",
+                "atMs": 0,
+                "type": "session_start",
+                "stream": "semantic",
+                "captureSessionId": "session-07d87582-c402-4f7d-bef2-a0194b493c79"
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-0",
+              "trigger": "initial",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5000000,
+              "context": {
+                "routeEpoch": 0,
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-0",
+              "atMonoUs": 10000000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5000000
+          },
+          "input": {
+            "requestId": "capture-0",
+            "outcome": "failed"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-0"
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "navigation",
+          "at": {
+            "monoUs": 5400000
+          },
+          "input": {
+            "kind": "session_start",
+            "navigatorId": "activities:1",
+            "silent": true,
+            "routes": [
+              {
+                "instanceId": "a-main",
+                "name": "com.example.MainActivity",
+                "type": "Activity",
+                "overlayKind": "page",
+                "transitionMs": 0
+              }
+            ]
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": []
+        }
+      },
+      {
+        "send": {
+          "type": "navigation",
+          "at": {
+            "monoUs": 5400000
+          },
+          "input": {
+            "kind": "session_start",
+            "navigatorId": "a-main/fragments",
+            "parentNavigatorId": "activities:1",
+            "captureFrame": true,
+            "routes": [
+              {
+                "instanceId": "f-home",
+                "name": "home",
+                "type": "Fragment",
+                "overlayKind": "page",
+                "transitionMs": 0
+              }
+            ]
+          }
+        },
+        "expect": {
+          "records": [
+            {
+              "kind": "event",
+              "event": {
+                "id": "event-f8749e79-155d-4c67-87f9-b8b2e7abd9a3",
+                "atMs": 400,
+                "type": "route_change",
+                "stream": "evidence",
+                "captureSessionId": "session-07d87582-c402-4f7d-bef2-a0194b493c79",
+                "result": "unknown",
+                "data": {
+                  "route": "home",
+                  "navigation": "session_start",
+                  "routeName": "home",
+                  "routeType": "Fragment",
+                  "routeNamed": true,
+                  "navigatorId": "nav-1",
+                  "parentNavigatorId": "nav-0",
+                  "routeInstanceId": "route-1",
+                  "stackRevision": 1,
+                  "overlayKind": "page",
+                  "visualObservationGeneration": 1,
+                  "navigationOrigin": "automatic_or_unknown",
+                  "routeStack": [
+                    {
+                      "routeInstanceId": "route-1",
+                      "route": "home",
+                      "routeNamed": true,
+                      "overlayKind": "page",
+                      "navigatorId": "nav-1"
+                    }
+                  ]
+                }
+              },
+              "userId": null
+            }
+          ],
+          "effects": [
+            {
+              "type": "capture.request",
+              "requestId": "capture-1",
+              "trigger": "route",
+              "force": true,
+              "requireFreshPaint": true,
+              "dropWhenBusy": false,
+              "notBeforeMonoUs": 5400000,
+              "context": {
+                "routeEpoch": 0,
+                "navigatorId": "nav-1",
+                "routeInstanceId": "route-1",
+                "boundaryGeneration": 0
+              },
+              "scale": 1.0
+            },
+            {
+              "type": "timer.schedule",
+              "timerId": "capture.answer.capture-1",
+              "atMonoUs": 10400000
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "type": "capture.result",
+          "at": {
+            "monoUs": 5500000
+          },
+          "input": {
+            "requestId": "capture-1",
+            "outcome": "failed"
+          }
+        },
+        "expect": {
+          "records": [],
+          "effects": [
+            {
+              "type": "timer.cancel",
+              "timerId": "capture.answer.capture-1"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "finalSnapshot": {
+      "schemaVersion": 11,
+      "session": {
+        "id": "session-07d87582-c402-4f7d-bef2-a0194b493c79",
+        "captureSessionId": "session-07d87582-c402-4f7d-bef2-a0194b493c79",
+        "startedAt": "2026-06-19T00:00:00.000Z",
+        "platform": "android",
+        "viewport": {
+          "x": 0.0,
+          "y": 0.0,
+          "width": 412.0,
+          "height": 915.0
+        },
+        "truncated": false,
+        "appInfo": {
+          "name": "Example App",
+          "version": "2.4.0",
+          "buildNumber": "240",
+          "installationId": "inst-0001",
+          "appId": "com.example.app",
+          "packageName": "com.example.app"
+        }
+      },
+      "frames": [],
+      "events": [
+        {
+          "id": "event-ed35a7ed-3d01-4b91-8b1b-a94177fd88c5",
+          "atMs": 0,
+          "type": "session_start",
+          "stream": "semantic",
+          "captureSessionId": "session-07d87582-c402-4f7d-bef2-a0194b493c79"
+        },
+        {
+          "id": "event-f8749e79-155d-4c67-87f9-b8b2e7abd9a3",
+          "atMs": 400,
+          "type": "route_change",
+          "stream": "evidence",
+          "captureSessionId": "session-07d87582-c402-4f7d-bef2-a0194b493c79",
+          "result": "unknown",
+          "data": {
+            "route": "home",
+            "navigation": "session_start",
+            "routeName": "home",
+            "routeType": "Fragment",
+            "routeNamed": true,
+            "navigatorId": "nav-1",
+            "parentNavigatorId": "nav-0",
+            "routeInstanceId": "route-1",
+            "stackRevision": 1,
+            "overlayKind": "page",
+            "visualObservationGeneration": 1,
+            "navigationOrigin": "automatic_or_unknown",
+            "routeStack": [
+              {
+                "routeInstanceId": "route-1",
+                "route": "home",
+                "routeNamed": true,
+                "overlayKind": "page",
+                "navigatorId": "nav-1"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
