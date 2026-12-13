@@ -20,8 +20,9 @@ the repository, so they get this change.
   `causeOutcome`. The collector record copies it. Contract change:
   `TB_SESSION_ENGINE_SESSION_SCHEMA_VERSION` and `tb_session_engine_session_schema_version()` report
   `11`, and a contract that pins `sessionSchemaVersion` 10 is rejected with `contract_mismatch`. Every
-  conformance fixture now pins 11, fixtures with a live `route_change` carry the field, and six new
-  `navigation-cause-outcome-*` fixtures pin each value. Hosts change nothing. Flutter's `tugboat`
+  conformance fixture now pins 11, fixtures with a live `route_change` carry the field, five new
+  `navigation-cause-outcome-*` fixtures pin `none`, `claimed`, `competing` and `window_expired`, and
+  `navigation-claim-navigator-mismatch` pins `navigator_mismatch`. Hosts change nothing. Flutter's `tugboat`
   makes the same change (0.13.5).
 - A `surface` fact with a new boundary generation (a rotation or a resize) asks for a forced
   `manual` capture at once while the app is in the foreground (BLE-625, change C23). Before, every

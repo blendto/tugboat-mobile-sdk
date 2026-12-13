@@ -1920,10 +1920,13 @@ class TugboatReplayController extends ChangeNotifier {
     _VisibleRouteChange? last;
     for (final route in stack) {
       final transition = _parseRouteTransition('route_push', route);
+      // A seed runs no claim, as in the engine: it neither takes a tap as
+      // its cause nor consumes one a later navigation could claim.
       final change = _resolveVisibleRouteChange(
         transition,
         destinationRoute: route,
         navigatorState: navigator,
+        preClaimedCause: (tx: null, outcome: RouteCauseOutcome.none),
       );
       if (change == null) continue;
       _applyVisibleRouteChange(change);

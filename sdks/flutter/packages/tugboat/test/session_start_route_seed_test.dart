@@ -92,7 +92,8 @@ void main() {
         .last;
     expect(pushChange.data['fromRoute'], '/home');
     expect(pushChange.data['route'], '/next');
-    expect(pushChange.data['causeOutcome'], isA<String>());
+    // The tap on Go pushes /next, so the push claims it.
+    expect(pushChange.data['causeOutcome'], 'claimed');
   });
 
   testWidgets('session replacement re-seeds the visible route', (tester) async {
