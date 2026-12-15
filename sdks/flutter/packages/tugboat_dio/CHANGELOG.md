@@ -1,3 +1,11 @@
+## 0.14.1
+
+### Changed
+
+- Compatibility release for `tugboat` 0.14.1 (debug and profile builds accept
+  an `https` collector URL from a walk); its `tugboat` floor is now `^0.14.1`.
+  The Dio adapter has no runtime behavior change.
+
 ## 0.14.0
 
 ### Changed

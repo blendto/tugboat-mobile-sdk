@@ -25,15 +25,17 @@ import 'replay_config.dart';
 ///
 /// Values `1`, `true`, and `yes` (case-insensitive) enable a capability.
 /// Everything else — including absent — means off. The collector URL is
-/// accepted only for local `http` hosts; see
-/// [TugboatLaunchParsers.parseLocalCollectorUrl]. Release builds always use
-/// the configured production collector; the override never replaces it.
+/// accepted for a local `http` host or any `https` host; see
+/// [TugboatLaunchParsers.parseAutomationCollectorUrl]. Release builds always
+/// use the configured collector; the override never replaces it.
 ///
-/// The automation run id is non-secret correlation metadata only (e.g. tying
-/// a `TUGBOAT_LAUNCH` log line to one automation run). It MUST NOT carry
-/// Firebase custom tokens, credentials, or anything that determines
-/// entitlements or authentication, and the SDK never interprets it beyond
-/// echoing it back. The SDK is not coupled to Firebase or RevenueCat.
+/// The automation run id is non-secret correlation metadata only. It is
+/// echoed in the `TUGBOAT_LAUNCH` log line and, in a debug or profile build
+/// whose config names no `explorationRunId`, becomes the session's
+/// `explorationRunId`, so every collector event of the run carries it. It
+/// MUST NOT carry Firebase custom tokens, credentials, or anything that
+/// determines entitlements or authentication. The SDK is not coupled to
+/// Firebase or RevenueCat.
 class TugboatLaunchOptions {
   const TugboatLaunchOptions({
     this.emitSceneInventory = false,
@@ -56,7 +58,8 @@ class TugboatLaunchOptions {
 
   /// Raw (unvalidated) collector URL from the launch environment, if any.
   ///
-  /// Validate with [TugboatLaunchParsers.parseLocalCollectorUrl] before use.
+  /// Validate with [TugboatLaunchParsers.parseAutomationCollectorUrl] before
+  /// use.
   final String? collectorBaseUrl;
 
   /// Non-secret automation run correlation id from the launch environment,
@@ -64,8 +67,11 @@ class TugboatLaunchOptions {
   ///
   /// This is correlation metadata only: it is echoed in `toJson` (and hence
   /// the `TUGBOAT_LAUNCH` debug line) so automation logs can be tied to one
-  /// run. It MUST NOT carry Firebase custom tokens, credentials, or
-  /// determine entitlements/authentication.
+  /// run, and outside release builds it names the session's
+  /// `explorationRunId` when the config names none
+  /// ([TugboatDeviceFarmConfig.withLaunchOptions]). It MUST NOT carry
+  /// Firebase custom tokens, credentials, or determine
+  /// entitlements/authentication.
   final String? automationRunId;
 
   /// A walk asks for pictures of the app's own screen ([TugboatWalkPictures]):
@@ -153,6 +159,55 @@ abstract final class TugboatLaunchParsers {
     }
     return localHosts.contains(uri.host.toLowerCase()) ? normalized : null;
   }
+
+  /// Returns [value] when an automation (non-release) build may send to it:
+  /// a local `http` collector ([parseLocalCollectorUrl]) or an `https`
+  /// collector on any host, such as a tunnel to a walk's local collector on a
+  /// cloud device that has no `adb reverse`.
+  ///
+  /// Rejects malformed URLs, plain `http` to a non-local host, user-info,
+  /// queries, fragments, and non-root paths. Callers apply it only outside
+  /// release builds ([resolveTugboatCollectorBaseUrl]).
+  static String? parseAutomationCollectorUrl(String? value) {
+    final local = parseLocalCollectorUrl(value);
+    if (local != null) return local;
+    final normalized = value?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    final uri = Uri.tryParse(normalized);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        !_httpsHost.hasMatch(uri.host) ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        (uri.path.isNotEmpty && uri.path != '/')) {
+      return null;
+    }
+    return normalized;
+  }
+
+  /// A DNS name or IPv4 address, or an IPv6 literal (which `Uri.host` gives
+  /// without brackets): no space or escaped character.
+  static final _httpsHost = RegExp(
+    r'^(?:[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)$',
+  );
+
+  /// The collector's limit on an event's `explorationRunId`; a longer one
+  /// would make it reject the whole batch.
+  static const maxExplorationRunIdLength = 256;
+
+  /// Returns [value] when it can name a session's `explorationRunId`: not
+  /// blank and at most [maxExplorationRunIdLength] characters. A longer id is
+  /// dropped, not cut, so it never names the wrong run.
+  static String? parseExplorationRunId(String? value) {
+    final normalized = value?.trim();
+    if (normalized == null ||
+        normalized.isEmpty ||
+        normalized.length > maxExplorationRunIdLength) {
+      return null;
+    }
+    return normalized;
+  }
 }
 
 /// Resolves the effective collector base URL for one app launch.
@@ -160,8 +215,11 @@ abstract final class TugboatLaunchParsers {
 /// Precedence: validated runtime (Device Farm) URL > validated build-time
 /// (`--dart-define`) URL > [localFallbackBaseUrl] (e.g. `.env → local`
 /// mapping, already validated or null) > [configuredBaseUrl], the app's own
-/// collector URL. Release builds always return [configuredBaseUrl]: nothing
-/// replaces the app's URL there, and the SDK has no URL of its own.
+/// collector URL. Runtime and build-time URLs are validated with
+/// [TugboatLaunchParsers.parseAutomationCollectorUrl]: a local `http` host or
+/// any `https` host; anything else is ignored. Release builds always return
+/// [configuredBaseUrl]: nothing replaces the app's URL there, and the SDK has
+/// no URL of its own.
 String resolveTugboatCollectorBaseUrl({
   required bool isRelease,
   required String configuredBaseUrl,
@@ -170,8 +228,8 @@ String resolveTugboatCollectorBaseUrl({
   String? localFallbackBaseUrl,
 }) {
   if (isRelease) return configuredBaseUrl;
-  return TugboatLaunchParsers.parseLocalCollectorUrl(runtimeBaseUrl) ??
-      TugboatLaunchParsers.parseLocalCollectorUrl(buildBaseUrl) ??
+  return TugboatLaunchParsers.parseAutomationCollectorUrl(runtimeBaseUrl) ??
+      TugboatLaunchParsers.parseAutomationCollectorUrl(buildBaseUrl) ??
       localFallbackBaseUrl ??
       configuredBaseUrl;
 }
@@ -185,8 +243,12 @@ extension TugboatDeviceFarmConfig on TugboatReplayConfig {
   ///
   /// * `enabled` becomes true when any launch capability is requested.
   /// * `emitSceneInventory` / `acceptActionContext` are OR-ed in.
-  /// * `collector.baseUrl` is replaced only by a validated local URL in
-  ///   non-release builds; release builds keep the configured endpoint.
+  /// * `collector.baseUrl` is replaced only by a validated URL (a local
+  ///   `http` host or any `https` host) in non-release builds; release builds
+  ///   keep the configured endpoint.
+  /// * In non-release builds, the launch's `automationRunId` becomes
+  ///   `explorationRunId` when the config names none, so every collector
+  ///   event carries it. Release builds ignore it.
   /// * Emits one `TUGBOAT_LAUNCH` debug line when launch capture is
   ///   requested so Device Farm log scraping can confirm the merge without
   ///   leaking tokens or URLs. Pass `logLaunch: false` to silence it.
@@ -227,6 +289,12 @@ extension TugboatDeviceFarmConfig on TugboatReplayConfig {
         emitSceneInventory: emitSceneInventory || launch.emitSceneInventory,
         acceptActionContext: acceptActionContext || launch.acceptActionContext,
       );
+    }
+    final runId = release
+        ? null
+        : TugboatLaunchParsers.parseExplorationRunId(launch.automationRunId);
+    if (runId != null && config.explorationRunId == null) {
+      config = config.copyWith(explorationRunId: runId);
     }
     final currentCollector = config.collector;
     if (currentCollector != null) {

@@ -62,8 +62,12 @@ final config = TugboatReplayConfig(
 The same switches are available at launch through the Android Intent extras
 and iOS launch inputs listed in the package README. For an Android emulator the
 host-side runner must make the local collector reachable (`10.0.2.2` from the
-emulator, or `adb reverse`). Connection setup is not performed by the Flutter
-package.
+emulator, or `adb reverse`). A cloud device with no `adb reverse` can reach it
+through an `https` tunnel: Flutter debug and profile builds accept an `https`
+collector URL on any host from the launch input or a build-time URL, and a
+launch's automation run id becomes `explorationRunId` on every event when the
+config sets none. Release builds ignore both. Connection setup is not
+performed by the Flutter package.
 
 The optional `locale` object on session metadata contains `language`, optional
 `country` and `script`, and a BCP 47 `tag`. Every SDK event carries the current
