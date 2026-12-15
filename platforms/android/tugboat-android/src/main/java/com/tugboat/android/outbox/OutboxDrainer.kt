@@ -50,7 +50,13 @@ internal class OutboxDrainer(
     /** JVM tests only: runs on the drainer thread just before a replay request would start. */
     internal var beforeSendForTesting: (() -> Unit)? = null
 
-    fun start() {
+    /** Run by the first pass, on the drainer thread, before it scans: so before any replay. */
+    @Volatile
+    private var beforeFirstPass: (() -> Unit)? = null
+
+    /** [beforeFirstPass] runs on the drainer thread at the start of the first pass, before any replay. */
+    fun start(beforeFirstPass: (() -> Unit)? = null) {
+        this.beforeFirstPass = beforeFirstPass
         outbox.addSessionListener(onSessionChanged)
         request(0)
     }
@@ -109,6 +115,10 @@ internal class OutboxDrainer(
 
     private fun pass() {
         if (isStopped) return
+        beforeFirstPass?.let { first ->
+            beforeFirstPass = null
+            Outbox.guarded("before first pass", first)
+        }
         // Wipes and writes queued before this pass land first.
         outbox.awaitQueued(AWAIT_QUEUED_MS)
         val scan = outbox.scanAndEvict()

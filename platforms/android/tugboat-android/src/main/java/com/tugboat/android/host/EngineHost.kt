@@ -83,6 +83,36 @@ internal class EngineHost(
         enqueue(EngineMessage(type, inputJson, at, frameHandles))
     }
 
+    /**
+     * Like [post], and [onRecorded] then runs once on the engine thread with
+     * the ids of the events the engine recorded for the message: empty when
+     * it recorded none, rejected it, or the host no longer runs (then on the
+     * calling thread). [onRecorded] must not block or throw.
+     */
+    fun postObserved(type: String, inputJson: String, at: HostTime, onRecorded: (List<String>) -> Unit) {
+        val json = if (accepting) guarded("encode") { EngineMessage(type, inputJson, at).toJson() } else null
+        if (json == null) {
+            guarded("recorded callback") { onRecorded(emptyList()) }
+            return
+        }
+        encodedForTesting++
+        val queued = handler.post {
+            var ids = emptyList<String>()
+            if (active) {
+                guarded("submit") {
+                    val response = transport.submit(json.toByteArray(Charsets.UTF_8))
+                    if (handle(response)) ids = recordedEventIds(response.text())
+                }
+            }
+            guarded("recorded callback") { onRecorded(ids) }
+        }
+        if (!queued) guarded("recorded callback") { onRecorded(emptyList()) }
+    }
+
+    /** Whether the caller runs on the engine thread, where waiting for the engine would never end. */
+    val isEngineThread: Boolean
+        get() = handler.looper.thread === Thread.currentThread()
+
     /** Submits [messages] as one all-or-nothing `batch`. */
     fun postBatch(messages: List<EngineMessage>) {
         if (messages.isEmpty()) return
@@ -248,6 +278,15 @@ internal class EngineHost(
                     else -> Unit
                 }
             }
+        }
+    }
+
+    /** The `id`s of the `event` records of an engine response. */
+    private fun recordedEventIds(text: String): List<String> {
+        val records = JSONObject(text).optJSONArray("records") ?: return emptyList()
+        return (0 until records.length()).mapNotNull { index ->
+            val record = records.optJSONObject(index)
+            if (record?.optString("kind") != "event") null else record.optJSONObject("event")?.optString("id")?.takeIf { it.isNotEmpty() }
         }
     }
 

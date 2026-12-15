@@ -14,6 +14,9 @@ internal interface EvidenceEncoder {
 
     /** The `evidence.networkCall` input object. */
     fun networkCall(call: NetworkCallInput): String
+
+    /** The `evidence.error` input object. */
+    fun error(input: ErrorInput): String
 }
 
 /**

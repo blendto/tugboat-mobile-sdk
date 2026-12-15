@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 class EvidenceFixturesDeviceTest {
     private val fixtures: List<EvidenceFixture> by lazy {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val files = listOf("external_event", "network_call").flatMap { dir ->
+        val files = listOf("external_event", "network_call", "error").flatMap { dir ->
             assets.list(dir).orEmpty().filter { it.endsWith(".json") }.map { name ->
                 "$dir/$name" to assets.open("$dir/$name").bufferedReader().use { it.readText() }
             }
@@ -35,7 +35,8 @@ class EvidenceFixturesDeviceTest {
     @Test
     fun theRealEngineRecordsEachFixturesExpectedData() {
         val run = fixtures.filter { it.notForKotlinHost() == null }
-        assertTrue("fixtures are packaged", run.size >= 80)
+        assertTrue("fixtures are packaged", run.size >= 120)
+        assertTrue("error fixtures run", run.count { it.isError } >= 40)
         // jsonText bodies go through the HTTP-adapter body path (HttpErrorBody, tugboat-okhttp).
         assertTrue("jsonText fixtures run", run.count { it.input.optJSONObject("errorResponseBody")?.has("jsonText") == true } >= 10)
         val failures = run.mapNotNull { fixture -> mismatch(fixture) }

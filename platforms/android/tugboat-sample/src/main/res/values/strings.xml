@@ -8,6 +8,8 @@
     <string name="open_details">Open details</string>
     <string name="show_dialog">Show dialog</string>
     <string name="stop_tugboat">Stop Tugboat</string>
+    <string name="capture_error">Capture error</string>
+    <string name="crash">Crash</string>
     <string name="tugboat_stopped">Tugboat stopped</string>
     <string name="dialog_title">A dialog</string>
     <string name="dialog_message">A framework dialog: not in the captured frame, and its taps are not recorded (known gap).</string>
