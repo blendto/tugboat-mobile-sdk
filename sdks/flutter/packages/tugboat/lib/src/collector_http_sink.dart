@@ -317,6 +317,70 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     }
   }
 
+  /// [event] as the collector event this sink would send, stamped now with
+  /// the session id it would carry (the collector's once known, else the
+  /// local one the session started under), for keeping on disk. Null with
+  /// no session.
+  Map<String, Object?>? collectorEventForPersistence(TugboatEvent event) {
+    final session = _session;
+    if (_disposed || session == null) return null;
+    final mapped = mapTugboatEventToCollectorEvent(
+      event: event,
+      sessionStartedAt: session.startedAt,
+      collectorConfig: _config,
+      userId: _userId,
+    );
+    final collectorSessionId = _collectorSessionId;
+    mapped['sessionId'] =
+        collectorSessionId != null && collectorSessionId.isNotEmpty
+        ? collectorSessionId
+        : session.id;
+    final traitsId = _traitsId;
+    if (traitsId != null && traitsId.isNotEmpty) mapped['traitsId'] = traitsId;
+    return mapped;
+  }
+
+  /// Collector events from an earlier launch (a fatal error kept on disk),
+  /// already stamped with that launch's session id. They go out in their own
+  /// `POST /v1/events/batch`, once this session's start is accepted, so a
+  /// rejection cannot cost this session's events. [onSettled] runs once the
+  /// collector answers with anything but a retry; until then they are kept
+  /// across sessions of this sink, and a launch that ends first leaves them
+  /// on disk for the next one.
+  void addPreviousLaunchEvents(
+    List<Map<String, Object?>> events, {
+    Future<void> Function()? onSettled,
+  }) {
+    if (_disposed || events.isEmpty) return;
+    _previousLaunchEvents.addAll(events);
+    _onPreviousLaunchSettled = onSettled;
+    unawaited(flush());
+  }
+
+  final List<Map<String, Object?>> _previousLaunchEvents = [];
+  Future<void> Function()? _onPreviousLaunchSettled;
+
+  @visibleForTesting
+  List<Map<String, Object?>> get debugPreviousLaunchEvents =>
+      List.unmodifiable(_previousLaunchEvents);
+
+  Future<void> _flushPreviousLaunchEvents() async {
+    if (_previousLaunchEvents.isEmpty || _laneBlocked(_Lane.events)) return;
+    final batch = List<Map<String, Object?>>.of(_previousLaunchEvents);
+    _SendResult result;
+    try {
+      final response = await _postJson('/v1/events/batch', {'events': batch});
+      result = _classifyResponse(response.statusCode);
+    } catch (_) {
+      result = _SendResult.retry;
+    }
+    if (_disposed || result == _SendResult.retry) return;
+    _previousLaunchEvents.removeRange(0, batch.length);
+    final settled = _onPreviousLaunchSettled;
+    if (_previousLaunchEvents.isEmpty) _onPreviousLaunchSettled = null;
+    if (settled != null) unawaited(settled());
+  }
+
   void _markReferencedFrame(String? frameId) {
     if (frameId == null) return;
     final frameNo = frameNumberFromId(frameId);
@@ -976,6 +1040,9 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
     // Upload visual evidence before publishing events that reference frame IDs.
     // Session completion may trigger inspection as soon as those events arrive.
     await timing.step('frames', _flushFrames);
+    if (_previousLaunchEvents.isNotEmpty) {
+      await timing.step('previous_launch_events', _flushPreviousLaunchEvents);
+    }
     if (_retryBatches.isNotEmpty) {
       // Try the retry head once, but keep draining fresh events below.
       await timing.step('event_retries', _flushRetryBatches);

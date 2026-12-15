@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../e2e.dart';
+import '../error_demo.dart';
 import '../navigation.dart';
 import '../widgets/demo_widgets.dart';
 import 'browse_screen.dart';
@@ -54,6 +55,11 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          if (errorDemoEnabled)
+            const DemoSection(
+              title: 'Error tracking',
+              children: [ErrorDemoSection()],
+            ),
           const DemoSection(
             title: 'Quick stats',
             children: [
