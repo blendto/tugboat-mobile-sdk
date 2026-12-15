@@ -67,7 +67,7 @@ class ReactNativeErrorsTest {
                     "mechanism" to "unhandled_rejection",
                     "handled" to false,
                     "fatal" to false,
-                    "properties" to mapOf("step" to "pay"),
+                    "properties" to mapOf("step" to "pay", "attempt" to 2.0, "ratio" to 0.5, "lines" to listOf(1.0)),
                 ),
             )
             assertTrue(recorded)
@@ -85,7 +85,10 @@ class ReactNativeErrorsTest {
         assertEquals("unhandled_rejection", first.getJSONObject("mechanism").getString("type"))
         assertFalse(first.getJSONObject("mechanism").getBoolean("handled"))
         assertEquals("    at pay (index.android.bundle:1:2)", first.getJSONObject("stacktrace").getString("raw"))
-        assertEquals("""{"map":[["step","pay"]]}""", input.getJSONObject("properties").toString())
+        assertEquals(
+            """{"map":[["step","pay"],["attempt",2],["ratio",{"double":0.5}],["lines",[1]]]}""",
+            input.getJSONObject("properties").toString(),
+        )
     }
 
     @Test

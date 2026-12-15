@@ -77,7 +77,7 @@ internal object ReactNativeErrors {
         if (parts.isEmpty()) return false
         val mechanism = (input["mechanism"] as? String)?.takeIf { it.isNotBlank() } ?: "manual"
         @Suppress("UNCHECKED_CAST")
-        val properties = (input["properties"] as? Map<String, Any?>)?.takeIf { it.isNotEmpty() }
+        val properties = (wholeNumbers(input["properties"]) as? Map<String, Any?>)?.takeIf { it.isNotEmpty() }
         TugboatAdapters.captureException(
             parts,
             mechanism = mechanism,
@@ -88,6 +88,19 @@ internal object ReactNativeErrors {
         )
         return true
     }
+
+    /**
+     * The bridge hands every JavaScript number over as a `Double`: a whole one within ±2^53 becomes a
+     * `Long`, so `attempt: 2` is recorded as `2`, as on iOS, not `2.0`.
+     */
+    fun wholeNumbers(value: Any?): Any? = when (value) {
+        is Double -> if (value % 1.0 == 0.0 && kotlin.math.abs(value) <= MAX_SAFE_INTEGER) value.toLong() else value
+        is Map<*, *> -> value.entries.associate { (key, item) -> key to wholeNumbers(item) }
+        is List<*> -> value.map(::wholeNumbers)
+        else -> value
+    }
+
+    private const val MAX_SAFE_INTEGER = 9007199254740991.0
 
     fun parts(raw: Any?): List<TugboatAdapters.ExceptionPart> {
         val list = raw as? List<*> ?: return emptyList()

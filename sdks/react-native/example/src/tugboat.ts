@@ -30,6 +30,8 @@ export type LaunchParams = {
   errorTracking?: string;
   /** `handled`, `rejection`, `fatal` or `all`: run that error demo after start (`src/errorDemo.ts`). */
   errorDemo?: string;
+  /** A whole collector URL (a phone reaching a collector on the Mac, `http://<mac>.local:8765`); wins over `collectorPort`. */
+  collectorUrl?: string;
 };
 
 async function launchParams(): Promise<LaunchParams> {
@@ -52,6 +54,7 @@ async function launchParams(): Promise<LaunchParams> {
     collectorPort: param('collectorPort') ?? argument('CollectorPort'),
     errorTracking: param('errorTracking') ?? argument('ErrorTracking'),
     errorDemo: param('errorDemo') ?? argument('ErrorDemo'),
+    collectorUrl: param('collectorUrl') ?? argument('CollectorUrl'),
   };
 }
 
@@ -59,11 +62,12 @@ export function init(): void {
   void launchParams().then(start);
 }
 
-function start({ maskLevel, collectorPort, errorTracking, errorDemo }: LaunchParams): void {
+function start({ maskLevel, collectorPort, errorTracking, errorDemo, collectorUrl }: LaunchParams): void {
   const errors = errorTracking === '1';
+  const baseUrl = collectorUrl ?? (collectorPort ? COLLECTOR_URL.replace(/:3000$/, `:${collectorPort}`) : COLLECTOR_URL);
   Tugboat.start({
     maskLevel: maskLevel as never,
-    collector: { baseUrl: collectorPort ? COLLECTOR_URL.replace(/:3000$/, `:${collectorPort}`) : COLLECTOR_URL, apiKey: 'rn-example' },
+    collector: { baseUrl, apiKey: 'rn-example' },
     app: { name: 'Tugboat RN Example' },
     enabled: true,
     // `true` is for this example only. In an app use `__DEV__` or a build flag: with it on, another app or `adb`

@@ -79,7 +79,7 @@ enum ReactNativeErrors {
     if let raw = input["properties"] as? NSDictionary, raw.count > 0 {
       var bag: [String: Any] = [:]
       for (key, value) in raw {
-        if let key = key as? String { bag[key] = value }
+        if let key = key as? String { bag[key] = wholeNumbers(value) }
       }
       properties = bag
     }
@@ -87,6 +87,28 @@ enum ReactNativeErrors {
       parts, mechanism: mechanism ?? "manual", handled: isTrue(input["handled"]), fatal: isTrue(input["fatal"]),
       buildId: buildId, properties: properties)
     return true
+  }
+
+  /// The bridge hands every JavaScript number over as a double: a whole one within ±2^53 becomes an
+  /// integer, so `attempt: 2` is recorded as `2`, not `2.0` (as on Android).
+  static func wholeNumbers(_ value: Any) -> Any {
+    switch value {
+    case let number as NSNumber:
+      if CFGetTypeID(number) == CFBooleanGetTypeID() { return number }
+      let double = number.doubleValue
+      if double.rounded() == double, abs(double) <= 9_007_199_254_740_991 { return NSNumber(value: Int64(double)) }
+      return number
+    case let map as NSDictionary:
+      var out: [String: Any] = [:]
+      for (key, item) in map {
+        if let key = key as? String { out[key] = wholeNumbers(item) }
+      }
+      return out
+    case let list as NSArray:
+      return list.map { wholeNumbers($0) }
+    default:
+      return value
+    }
   }
 
   static func parts(_ raw: Any?) -> [TugboatAdapters.ExceptionPart] {
