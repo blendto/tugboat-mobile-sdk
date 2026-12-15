@@ -55,7 +55,29 @@ class _ErrorLogSink implements TugboatSessionCaptureSink {
   void accept(TugboatCaptureEnvelope envelope) {
     final event = envelope.event;
     if (event == null || event.type != 'error') return;
-    debugPrint('TUGBOAT_ERROR_EVENT ${jsonEncode(event.toJson())}');
+    // Logcat cuts long lines: each stack is shortened to its first 3 lines
+    // here (the event itself keeps up to 128).
+    final json = event.toJson();
+    final data = Map<String, Object?>.of(json['data'] as Map<String, Object?>);
+    data['exceptions'] = [
+      for (final exception in data['exceptions'] as List)
+        _shortStack(exception as Map<String, Object?>),
+    ];
+    debugPrint('TUGBOAT_ERROR_EVENT ${jsonEncode({...json, 'data': data})}');
+  }
+
+  Map<String, Object?> _shortStack(Map<String, Object?> exception) {
+    final stack = exception['stacktrace'] as Map<String, Object?>?;
+    if (stack == null) return exception;
+    final raw = stack['raw'] as String;
+    final lines = raw.split('\n');
+    return {
+      ...exception,
+      'stacktrace': {
+        'type': stack['type'],
+        'raw': '${lines.take(3).join('\n')}\n... (${lines.length - 1} lines)',
+      },
+    };
   }
 
   @override
