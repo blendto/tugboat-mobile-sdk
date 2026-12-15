@@ -138,10 +138,37 @@ class TugboatEvidenceRecorder {
     String? screen,
   }) {
     try {
+      final event = errorEvent(
+        level: level,
+        exceptions: exceptions,
+        messages: messages,
+        buildId: buildId,
+        properties: properties,
+        screen: screen,
+      );
+      if (event != null) appendEvidence(event);
+    } catch (_) {
+      _noteDrop(_EvidenceKind.error, 'record_failed');
+    }
+  }
+
+  /// The `error` event [recordError] would append now, without appending it,
+  /// or null when it would record nothing (the drop reason is noted). The
+  /// controller uses it to keep a copy on disk while an uncaught error's
+  /// handler runs. Never throws.
+  TugboatEvent? errorEvent({
+    required TugboatErrorLevel level,
+    required List<TugboatErrorException> exceptions,
+    TugboatErrorMessagePolicy messages = TugboatErrorMessagePolicy.keep,
+    String? buildId,
+    Map<String, Object?>? properties,
+    String? screen,
+  }) {
+    try {
       final admittedSessionId = _session?.id;
       if (!accepting || admittedSessionId == null) {
         _noteDrop(_EvidenceKind.error, 'no_active_session');
-        return;
+        return null;
       }
       final data = snapshotErrorPayload(
         level: level,
@@ -153,27 +180,26 @@ class TugboatEvidenceRecorder {
       );
       if (data == null) {
         _noteDrop(_EvidenceKind.error, 'invalid_error');
-        return;
+        return null;
       }
       if (!accepting) {
         _noteDrop(_EvidenceKind.error, 'no_active_session');
-        return;
+        return null;
       }
       if (_session?.id != admittedSessionId) {
         _noteDrop(_EvidenceKind.error, 'stale_session');
-        return;
+        return null;
       }
-      appendEvidence(
-        TugboatEvent(
-          id: nextEventId('event'),
-          atMs: nowMs(),
-          type: 'error',
-          stream: TugboatEventStream.evidence,
-          data: data,
-        ),
+      return TugboatEvent(
+        id: nextEventId('event'),
+        atMs: nowMs(),
+        type: 'error',
+        stream: TugboatEventStream.evidence,
+        data: data,
       );
     } catch (_) {
       _noteDrop(_EvidenceKind.error, 'record_failed');
+      return null;
     }
   }
 

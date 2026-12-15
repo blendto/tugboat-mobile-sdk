@@ -46,6 +46,10 @@
 ///   [TugboatParameterPolicy] to control retained event parameters. Use
 ///   [TugboatReplay.beginNetworkCall] with an absolute route path, then call
 ///   [TugboatNetworkCall.complete] or [TugboatNetworkCall.fail].
+/// - **Report errors.** Set [TugboatReplayConfig.errorTracking] and call
+///   [TugboatReplay.captureException] for errors the app handles; turn on
+///   [TugboatErrorTracking.autocapture] to also record uncaught Dart errors.
+///   Off by default: do not turn it on until the collector accepts `error`.
 /// - **Consume capture output.** See [TugboatSession], [TugboatEvent], and
 ///   [TugboatFrame] for captured data. Configure
 ///   [TugboatReplayConfig.sinkFactories] with [TugboatCaptureSinkFactory]
@@ -90,6 +94,8 @@ export 'src/lifecycle.dart'
 export 'src/interaction_transaction.dart'
     show tugboatDefaultReconciliationWindow;
 export 'src/models.dart';
+export 'src/error_event.dart' show TugboatErrorMessagePolicy;
+export 'src/error_tracking.dart' show TugboatErrorTracking;
 export 'src/external_event.dart'
     show
         TugboatEventHook,

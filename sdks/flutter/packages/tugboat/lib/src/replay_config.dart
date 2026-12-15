@@ -1,4 +1,5 @@
 import 'collector_config.dart';
+import 'error_tracking.dart';
 import 'interaction_transaction.dart' show tugboatDefaultReconciliationWindow;
 import 'screenshot_capture_backend.dart';
 import 'screenshot_mask_level.dart';
@@ -107,6 +108,7 @@ class TugboatReplayConfig {
     this.screenshotBudget = TugboatScreenshotBudgetConfig.defaults,
     this.screenshotCaptureBackend =
         TugboatScreenshotCaptureBackend.flutterRepaintBoundary,
+    this.errorTracking,
   }) : assert(capturePixelRatio > 0),
        assert(captureMaxWidth == null || captureMaxWidth > 0),
        assert(captureMaxHeight == null || captureMaxHeight > 0),
@@ -224,6 +226,12 @@ class TugboatReplayConfig {
   /// is the supported default. Native CPU capture is experimental opt-in.
   final TugboatScreenshotCaptureBackend screenshotCaptureBackend;
 
+  /// Error capture: [TugboatReplay.captureException] and, with
+  /// [TugboatErrorTracking.autocapture], the uncaught-error hooks. Null (the
+  /// default) turns error tracking off. Do not set it until the collector
+  /// accepts the `error` event (see [TugboatErrorTracking]).
+  final TugboatErrorTracking? errorTracking;
+
   TugboatScreenshotMaskLevel get effectiveScreenshotMaskLevel =>
       screenshotMaskLevel ?? TugboatScreenshotMaskLevel.allTextAndMedia;
 
@@ -280,6 +288,7 @@ class TugboatReplayConfig {
     List<TugboatCaptureSinkFactory>? sinkFactories,
     TugboatScreenshotBudgetConfig? screenshotBudget,
     TugboatScreenshotCaptureBackend? screenshotCaptureBackend,
+    TugboatErrorTracking? errorTracking,
   }) {
     return TugboatReplayConfig(
       enabled: _or(enabled, this.enabled),
@@ -366,6 +375,7 @@ class TugboatReplayConfig {
         screenshotCaptureBackend,
         this.screenshotCaptureBackend,
       ),
+      errorTracking: _or(errorTracking, this.errorTracking),
     );
   }
 }
