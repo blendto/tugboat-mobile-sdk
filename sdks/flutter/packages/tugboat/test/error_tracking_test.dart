@@ -419,6 +419,29 @@ void main() {
       expect((data['capture'] as Map)['messages'], 'drop');
     });
 
+    testWidgets('buildId overrides the default build id; blank keeps it', (
+      tester,
+    ) async {
+      // Tests run on the JIT, where the default (the AOT snapshot id) is absent.
+      expect(tugboatErrorBuildId(), isNull);
+      await _pumpCapture(
+        tester,
+        _baseConfig.copyWith(
+          errorTracking: const TugboatErrorTracking(buildId: 'symbols-42'),
+        ),
+      );
+      TugboatReplay.captureException(StateError('x'));
+      expect(_errorEvents().single.data['buildId'], 'symbols-42');
+      expect(
+        tugboatErrorBuildIdFor(const TugboatErrorTracking(buildId: '  ')),
+        isNull,
+      );
+      expect(
+        const TugboatErrorTracking(buildId: 'a'),
+        isNot(const TugboatErrorTracking(buildId: 'b')),
+      );
+    });
+
     testWidgets('never throws: no session, bad properties', (tester) async {
       expect(
         () => TugboatReplay.captureException(StateError('x')),

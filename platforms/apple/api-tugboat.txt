@@ -133,7 +133,8 @@ public struct TugboatConfig
   public struct ErrorTracking
     public var autocapture: Bool
     public var messages: Messages
-    public init(autocapture: Bool = false, messages: Messages = .keep)
+    public var buildId: String?
+    public init(autocapture: Bool = false, messages: Messages = .keep, buildId: String? = nil)
   public enum Messages
     case keep
     case drop

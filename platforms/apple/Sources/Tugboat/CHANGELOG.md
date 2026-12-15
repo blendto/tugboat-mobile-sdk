@@ -11,7 +11,8 @@ Unreleased.
   `TugboatConfig.errorTracking` is nil by default: nothing is recorded until it is set (`ErrorTracking()`).
   `Tugboat.captureException(_:properties:)` records a handled `Error` or `NSException` as an `error` event
   (`evidence.error`: mechanism `manual`, causes from `NSUnderlyingErrorKey`, the raw `callStackSymbols`, the main
-  executable's `LC_UUID` as `buildId`). `TugboatConfig.errorTracking` (`ErrorTracking(autocapture:messages:)`):
+  executable's `LC_UUID` as `buildId`). `TugboatConfig.errorTracking` (`ErrorTracking(autocapture:messages:buildId:)`; `buildId` overrides the
+  `LC_UUID`):
   `autocapture` chains `NSSetUncaughtExceptionHandler` and records an uncaught exception as `fatal` (mechanism
   `nsexception`), written to disk before the handler installed earlier runs and sent on a later launch (the dying process never
   sends the batch that holds it, so it is not sent twice); `messages:

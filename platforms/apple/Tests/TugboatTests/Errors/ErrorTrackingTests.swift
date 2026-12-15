@@ -251,6 +251,33 @@ final class ErrorTrackingTests: XCTestCase {
     XCTAssertEqual(sink.posts.count, 50)
   }
 
+  func testErrorTrackingBuildIdOverridesTheExecutablesUUID() throws {
+    let tracker = ErrorTracker(channel: channel, store: FatalErrorStore(root: root), buildId: { "BUILD-UUID" })
+    tracker.configure(.init(buildId: "symbols-42"), installHook: false)
+    tracker.capture(CheckoutError(), properties: nil, stack: [])
+    XCTAssertEqual(try onlyPost().input["buildId"] as? String, "symbols-42")
+
+    // An adapter's own build id still wins (React Native's JavaScript errors).
+    let parts = [ErrorMessages.Exception(type: "Error", value: nil, mechanism: "js_global", handled: false, stack: nil)]
+    tracker.capture(parts: parts, fatal: false, buildId: "bundle-7", properties: nil)
+    XCTAssertEqual(sink.posts.last?.input["buildId"] as? String, "bundle-7")
+
+    // Blank keeps the default.
+    tracker.configure(.init(buildId: "  "), installHook: false)
+    tracker.capture(CheckoutError(), properties: nil, stack: [])
+    XCTAssertEqual(sink.posts.last?.input["buildId"] as? String, "BUILD-UUID")
+  }
+
+  func testAFatalErrorCarriesTheConfiguredBuildId() throws {
+    let store = FatalErrorStore(root: root)
+    let tracker = ErrorTracker(channel: channel, store: store, buildId: { "BUILD-UUID" })
+    tracker.configure(.init(autocapture: true, buildId: "symbols-42"), installHook: false)
+    XCTAssertNotNil(tracker.recordFatal(NSException(name: .rangeException, reason: "x", userInfo: nil)))
+    let input = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(try XCTUnwrap(store.pending().first).inputJSON.utf8)) as? [String: Any])
+    XCTAssertEqual(input["buildId"] as? String, "symbols-42")
+  }
+
   func testTheBuildIdIsTheMainExecutablesUUID() throws {
     let id = try XCTUnwrap(BuildId.main)
     XCTAssertNotNil(UUID(uuidString: id))

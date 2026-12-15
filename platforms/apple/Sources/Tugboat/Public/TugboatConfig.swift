@@ -198,10 +198,16 @@ public struct TugboatConfig {
     /// Whether exception messages (`NSException.reason`, an error's
     /// description) are sent. Messages can hold user data.
     public var messages: Messages
+    /// The build id sent with every error: what its stacks are symbolicated
+    /// against later. Nil or blank (the default): the main executable's
+    /// Mach-O `LC_UUID`, as `dwarfdump --uuid` prints it for the app's dSYM.
+    /// Pass your own when you upload symbols under another id.
+    public var buildId: String?
 
-    public init(autocapture: Bool = false, messages: Messages = .keep) {
+    public init(autocapture: Bool = false, messages: Messages = .keep, buildId: String? = nil) {
       self.autocapture = autocapture
       self.messages = messages
+      self.buildId = buildId
     }
 
     public enum Messages {

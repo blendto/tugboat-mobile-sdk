@@ -17,6 +17,8 @@ final class ErrorTracker: @unchecked Sendable {
     var enabled = false
     var messages = TugboatConfig.ErrorTracking.Messages.keep
     var autocapture = false
+    /// `ErrorTracking.buildId`, not blank; nil: the host's (`buildId()`).
+    var buildId: String?
   }
 
   private let settings = Locked(Settings())
@@ -46,6 +48,9 @@ final class ErrorTracker: @unchecked Sendable {
       $0.enabled = tracking != nil
       $0.messages = tracking?.messages ?? .keep
       $0.autocapture = tracking?.autocapture ?? false
+      $0.buildId = tracking?.buildId.flatMap {
+        $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
+      }
     }
     guard let tracking = tracking else { return }
     _ = buildId()  // Read the build id now, not in a crashing handler.
@@ -56,6 +61,11 @@ final class ErrorTracker: @unchecked Sendable {
 
   var autocapture: Bool {
     settings.current.autocapture
+  }
+
+  /// `ErrorTracking.buildId` when set, else the main executable's UUID.
+  private var configuredBuildId: String? {
+    settings.current.buildId ?? buildId()
   }
 
   /// Whether `TugboatConfig.errorTracking` is set.
@@ -111,7 +121,7 @@ final class ErrorTracker: @unchecked Sendable {
     generation: Int, buildId override: String? = nil
   ) {
     let input = ErrorMessages.input(
-      level: level, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? buildId(),
+      level: level, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? configuredBuildId,
       properties: properties)
     channel.submit(type: ErrorMessages.type, inputJSON: input, at: at, generation: generation)
   }
@@ -154,7 +164,7 @@ final class ErrorTracker: @unchecked Sendable {
     guard autocapture, let session = channel.admitFatal() else { return .notRecorded }
     let at = channel.now()
     let input = ErrorMessages.input(
-      level: .fatal, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? buildId(),
+      level: .fatal, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? configuredBuildId,
       properties: nil)
     let id = UUID().uuidString.lowercased()
     let written =

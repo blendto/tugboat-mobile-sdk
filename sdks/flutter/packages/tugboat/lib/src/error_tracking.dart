@@ -33,6 +33,7 @@ class TugboatErrorTracking {
   const TugboatErrorTracking({
     this.autocapture = false,
     this.messages = TugboatErrorMessagePolicy.keep,
+    this.buildId,
   });
 
   /// Records errors that reach `FlutterError.onError` (mechanism
@@ -53,14 +54,24 @@ class TugboatErrorTracking {
   /// user data. Type names and stacks are always sent.
   final TugboatErrorMessagePolicy messages;
 
+  /// The build id sent with every error: what its stacks are symbolicated
+  /// against later. Null or blank (the default): the Dart AOT snapshot's
+  /// build id ([NativeRuntime.buildId]), the `build_id:` a release stack
+  /// prints and `flutter symbolize` matches against the `--split-debug-info`
+  /// symbols. That default is absent in debug (JIT) builds, so their errors
+  /// carry no `buildId` unless you set one here. Pass your own when you
+  /// upload symbols under another id.
+  final String? buildId;
+
   @override
   bool operator ==(Object other) =>
       other is TugboatErrorTracking &&
       other.autocapture == autocapture &&
-      other.messages == messages;
+      other.messages == messages &&
+      other.buildId == buildId;
 
   @override
-  int get hashCode => Object.hash(autocapture, messages);
+  int get hashCode => Object.hash(autocapture, messages, buildId);
 }
 
 /// Mechanism types this SDK records.
@@ -70,7 +81,8 @@ abstract final class TugboatErrorMechanisms {
   static const platformDispatcher = 'platform_dispatcher';
 }
 
-/// The build id sent with every error: the Dart AOT snapshot's build id
+/// The default build id sent with every error (see
+/// [TugboatErrorTracking.buildId]): the Dart AOT snapshot's build id
 /// ([NativeRuntime.buildId]), the same value a release stack prints in its
 /// `build_id:` header and that `flutter symbolize` matches against the
 /// `--split-debug-info` symbols. Null in debug (JIT) builds, where stacks are
@@ -82,6 +94,14 @@ String? tugboatErrorBuildId() {
   } catch (_) {
     return null;
   }
+}
+
+/// [TugboatErrorTracking.buildId] when set and not blank, else
+/// [tugboatErrorBuildId].
+String? tugboatErrorBuildIdFor(TugboatErrorTracking? tracking) {
+  final override = tracking?.buildId;
+  if (override != null && override.trim().isNotEmpty) return override;
+  return tugboatErrorBuildId();
 }
 
 /// The exceptions of one Dart error, the thrown one first.

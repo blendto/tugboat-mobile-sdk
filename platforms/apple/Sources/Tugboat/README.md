@@ -449,6 +449,9 @@ do {
 - `buildId` is the main executable's Mach-O `LC_UUID`, as
   `dwarfdump --uuid` prints it for the app's dSYM (`8-4-4-4-12`, upper case):
   the build its stacks are symbolicated against later.
+  `ErrorTracking(buildId:)` overrides it (nil or blank keeps the default),
+  for example with the id you upload symbols under. React Native's
+  JavaScript errors carry their own (`errorTracking.buildId`).
 - `errorTracking.autocapture` (off by default) records uncaught Objective-C
   exceptions: `Tugboat.start` chains `NSSetUncaughtExceptionHandler` once per
   process. Tugboat's handler records the exception (`level: fatal`,

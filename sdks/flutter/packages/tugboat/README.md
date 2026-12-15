@@ -346,6 +346,7 @@ TugboatReplayConfig(
   errorTracking: const TugboatErrorTracking(
     autocapture: true, // also record uncaught Dart errors (default false)
     messages: TugboatErrorMessagePolicy.keep, // or .drop
+    buildId: null, // default: the Dart AOT build id (absent in debug builds)
   ),
 );
 
@@ -375,9 +376,13 @@ try {
 - Messages can contain user data. `keep` (the default) cuts each message to
   1024 characters; `drop` sends none. Type names and raw stacks (at most 128
   lines, 16 KiB) are always sent.
-- `buildId` is the Dart AOT build id (`NativeRuntime.buildId`), the same id a
-  release stack prints as `build_id` and that `flutter symbolize` matches
-  against `--split-debug-info` symbols. It is absent in debug builds.
+- `buildId` defaults to the Dart AOT build id (`NativeRuntime.buildId`), the
+  same id a release stack prints as `build_id` and that `flutter symbolize`
+  matches against `--split-debug-info` symbols. **The default is absent in
+  debug (JIT) builds**, so their errors carry no `buildId`. Set
+  `TugboatErrorTracking(buildId: ...)` to send your own id instead (for
+  example the one you upload symbols under); null or blank keeps the
+  default.
 - An uncaught error is also written to disk, as a `fatal` error of the current
   session, before the earlier handler runs, and deleted when that handler
   returns. If the process dies first, the next launch with `errorTracking` set
