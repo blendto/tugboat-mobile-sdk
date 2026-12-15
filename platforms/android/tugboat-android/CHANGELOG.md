@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+Released 2026-12-15 on Maven Central (`tugboat-android-v0.2.0`, main at 9fa25a5).
+
 - **Breaking:** the collector base URL is now required, with no built-in default. `CollectorConfig(apiKey)` and
   `CollectorConfig.DEFAULT_BASE_URL` are removed: pass your collector's URL, `CollectorConfig(baseUrl, apiKey)`. The
   SDK never sends to an address the app did not give it.

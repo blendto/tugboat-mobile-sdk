@@ -8,9 +8,9 @@ changelog lists the engine rules every host gets.
 
 ## 0.1.2
 
-Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.1 stays the last
-`TugboatSessionEngine` pod. Android and the React Native package compile these sources from
-the repository, so they get this change.
+No separate release: it ships compiled into `tugboat-android` 0.2.0, the Swift `Tugboat` 0.2.0 and
+`@tugboat-ai/react-native` 0.0.20 (2026-12-15). Not on CocoaPods trunk (read-only since 2 December 2026): 0.1.1
+stays the last `TugboatSessionEngine` pod.
 
 - `evidence.error` records an `error` evidence event (BLE-651, ADR 0011). Input `{level, messages, exceptions
   [{type, value?, mechanism {type, handled}, stacktrace? {type: raw, raw}}], buildId?, properties?, atMonoUs?}`;

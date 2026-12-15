@@ -5,6 +5,10 @@ entry here must match it.
 
 ## 0.2.0
 
+Released 2026-12-15 (`apple-host-v0.2.0`, main at 9fa25a5), from the mirror
+[blendto/tugboat-ios-sdk](https://github.com/blendto/tugboat-ios-sdk) (tag `0.2.0`). It also ships vendored in the React
+Native package.
+
 - **Breaking:** the collector base URL is now required, with no built-in default. `Collector.defaultBaseURL` is
   removed and `TugboatConfig.Collector.init(baseURL:apiKey:)` no longer defaults `baseURL`: pass your collector's URL.
   The SDK never sends to an address the app did not give it.
