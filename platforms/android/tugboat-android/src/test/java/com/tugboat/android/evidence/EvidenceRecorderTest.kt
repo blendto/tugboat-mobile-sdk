@@ -132,6 +132,42 @@ class EvidenceRecorderTest {
 
         hook.record("E", mapOf("k" to "v"))
         failing.beginNetworkCall("GET", "/x").complete(statusCode = 500, errorResponseBody = "boom")
+        Tugboat.swapEvidence(failing).let { previous ->
+            try {
+                Tugboat.captureException(IllegalStateException("boom"))
+            } finally {
+                Tugboat.swapEvidence(previous)
+            }
+        }
+    }
+
+    @Test
+    fun captureExceptionPostsAHandledManualErrorWithItsCausesAndProperties() {
+        val root = IllegalArgumentException("bad id")
+        val thrown = IllegalStateException("checkout failed", root)
+        val properties = mapOf("orderId" to "o-1")
+        recorder.recordError(thrown, properties)
+
+        val input = encoder.errors.single()
+        assertEquals(ErrorLevel.Error, input.level)
+        assertEquals(listOf("java.lang.IllegalStateException", "java.lang.IllegalArgumentException"), input.exceptions.map { it.type })
+        assertEquals(listOf("checkout failed", "bad id"), input.exceptions.map { it.value })
+        assertTrue(input.exceptions.all { it.mechanismType == "manual" && it.handled })
+        assertTrue(input.exceptions.first().raw!!.startsWith("\tat com.tugboat.android.evidence.EvidenceRecorderTest."))
+        assertSame(properties, input.properties)
+        assertEquals(1_000L, input.atMonoUs)
+        assertEquals(EvidenceMessages.ERROR, posts.single().type)
+        assertEquals(1_000L, posts.single().at.monoUs)
+    }
+
+    @Test
+    fun captureExceptionRecordsNothingWhenTheHostStopped() {
+        hostRunning = false
+        recorder.recordError(IllegalStateException("x"), null)
+        recorder.close()
+        hostRunning = true
+        recorder.recordError(IllegalStateException("y"), null)
+        assertTrue(posts.isEmpty())
     }
 
     @Test
@@ -178,10 +214,18 @@ class EvidenceRecorderTest {
             calls += call
             return "{}"
         }
+
+        val errors = CopyOnWriteArrayList<ErrorInput>()
+
+        override fun error(input: ErrorInput): String {
+            errors += input
+            return "{}"
+        }
     }
 
     private object ThrowingEncoder : EvidenceEncoder {
         override fun externalEvent(event: ExternalEventInput): String = throw StackOverflowError()
         override fun networkCall(call: NetworkCallInput): String = throw IllegalStateException()
+        override fun error(input: ErrorInput): String = throw IllegalStateException()
     }
 }

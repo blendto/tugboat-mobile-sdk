@@ -3,6 +3,7 @@ package com.tugboat.sample
 import android.app.Application
 import com.tugboat.android.AppInfo
 import com.tugboat.android.CollectorConfig
+import com.tugboat.android.ErrorTracking
 import com.tugboat.android.Tugboat
 import com.tugboat.android.TugboatConfig
 import com.tugboat.android.compose.ComposeMasking
@@ -29,6 +30,8 @@ class SampleApplication : Application() {
                 captureFocusChanges = true,
                 captureSystemInput = true,
                 emitSceneInventory = true,
+                durableOutbox = BuildConfig.DURABLE_OUTBOX,
+                errorTracking = ErrorTracking(autocapture = BuildConfig.ERROR_AUTOCAPTURE),
             ),
         )
         // Compose hosts are read by the Compose adapter, masked whole by default;

@@ -64,6 +64,17 @@ class MainActivity : Activity() {
             it.isEnabled = false
             (it as Button).setText(R.string.tugboat_stopped)
         }
+        // Error tracking: a handled error, and (with errorTracking.autocapture) an uncaught one.
+        findViewById<Button>(R.id.capture_error).setOnClickListener {
+            try {
+                check(false) { "sample handled error" }
+            } catch (e: IllegalStateException) {
+                Tugboat.captureException(RuntimeException("checkout failed", e), mapOf("screen" to "main"))
+            }
+        }
+        findViewById<Button>(R.id.crash).setOnClickListener {
+            throw IllegalStateException("sample uncaught error", IllegalArgumentException("bad state"))
+        }
         findViewById<RecyclerView>(R.id.list).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = RowsAdapter(ROWS)

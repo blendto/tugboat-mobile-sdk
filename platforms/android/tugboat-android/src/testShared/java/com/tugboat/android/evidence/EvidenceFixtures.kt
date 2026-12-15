@@ -27,6 +27,7 @@ internal class EvidenceFixture(val path: String, json: JSONObject) {
 
     val isExternalEvent get() = kind == EvidenceMessages.EXTERNAL_EVENT
     val isNetworkCall get() = kind == EvidenceMessages.NETWORK_CALL
+    val isError get() = kind == EvidenceMessages.ERROR
 
     /** The engine message's `at.monoUs`, as the C++ runner sends it. */
     fun atMonoUs(): Long = when {
@@ -41,8 +42,6 @@ internal class EvidenceFixture(val path: String, json: JSONObject) {
      * over as an [HttpErrorBody].
      */
     fun notForKotlinHost(): String? = when {
-        // The `error` event's Kotlin host API comes with BLE-653; the engine and Dart run these now.
-        kind == "evidence.error" -> "no Kotlin host for evidence.error yet (BLE-653)"
         runners.isNotEmpty() && "kotlin" !in runners -> "runners: $runners"
         else -> null
     }
@@ -91,8 +90,43 @@ internal class EvidenceFixture(val path: String, json: JSONObject) {
         )
     }
 
+    /**
+     * An `evidence.error` fixture as the host's [ErrorInput]: what
+     * `Tugboat.captureException` and the uncaught exception hook build from a
+     * `Throwable` (type name, message, mechanism, raw stack), field by field.
+     */
+    fun hostError(): ErrorInput {
+        val exceptions = input.getJSONArray("exceptions")
+        return ErrorInput(
+            level = when (val level = input.getString("level")) {
+                "error" -> ErrorLevel.Error
+                "fatal" -> ErrorLevel.Fatal
+                else -> error("unknown level $level")
+            },
+            dropMessages = input.getString("messages") == "drop",
+            exceptions = List(exceptions.length()) { index ->
+                val exception = exceptions.getJSONObject(index)
+                val mechanism = exception.getJSONObject("mechanism")
+                ExceptionInput(
+                    type = exception.getString("type"),
+                    value = if (exception.has("value")) exception.getString("value") else null,
+                    mechanismType = mechanism.getString("type"),
+                    handled = mechanism.getBoolean("handled"),
+                    raw = exception.optJSONObject("stacktrace")?.getString("raw"),
+                )
+            },
+            buildId = if (input.has("buildId")) input.getString("buildId") else null,
+            properties = input.optJSONObject("properties")?.let { decodeParameters(it) },
+            atMonoUs = if (input.has("atMonoUs")) input.getLong("atMonoUs") else null,
+        )
+    }
+
     /** The encoder's message for this fixture's host values. */
-    fun encode(): String = if (isNetworkCall) EngineEvidenceEncoder.networkCall(hostCall()) else EngineEvidenceEncoder.externalEvent(hostEvent())
+    fun encode(): String = when {
+        isNetworkCall -> EngineEvidenceEncoder.networkCall(hostCall())
+        isError -> EngineEvidenceEncoder.error(hostError())
+        else -> EngineEvidenceEncoder.externalEvent(hostEvent())
+    }
 
     /** The parameters map is never an ancestor of its values (evidence-messages.md section 2). */
     private fun decodeParameters(json: JSONObject): Map<Any?, Any?> = decodeMap(json, ArrayList(), register = false)

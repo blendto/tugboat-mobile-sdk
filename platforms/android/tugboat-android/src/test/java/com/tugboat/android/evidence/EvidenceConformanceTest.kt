@@ -33,6 +33,7 @@ class EvidenceConformanceTest {
     fun everyFixtureIsLoaded() {
         assertTrue(fixtures.count { it.isExternalEvent } >= 30)
         assertTrue(fixtures.count { it.isNetworkCall } >= 50)
+        assertTrue(fixtures.count { it.isError } >= 40)
     }
 
     @Test
@@ -65,6 +66,7 @@ class EvidenceConformanceTest {
         if (fixture.isNetworkCall && input.optInt("statusCode", 0) < EngineEvidenceEncoder.ERROR_STATUS) input.remove("errorResponseBody")
         if (fixture.isNetworkCall && input.optJSONObject("errorResponseBody")?.opt("value") == JSONObject.NULL) input.remove("errorResponseBody")
         if (input.optJSONObject("parameters")?.getJSONArray("map")?.length() == 0) input.remove("parameters")
+        if (input.optJSONObject("properties")?.getJSONArray("map")?.length() == 0) input.remove("properties")
         return input
     }
 
@@ -107,6 +109,17 @@ class EvidenceConformanceTest {
             "json-body-cut-keys-repeat" to "the first 4097-unit key passes the text budget: sent with null, then the body stops",
             "text-body-multibyte-boundary" to "the text body is cut to 4097 units",
             "text-body-surrogate-pair-boundary" to "the text body is cut to 4097 units, keeping the pair",
+            // evidence.error (section 6.4).
+            "messages-drop" to "no value is sent under drop",
+            "messages-drop-long-value-not-truncated" to "no value is sent under drop",
+            "value-cut-splits-surrogate-pair" to "the value is cut to 1025 units",
+            "non-ascii-value-cut-at-1024-units" to "the value is cut to 1025 units",
+            "stack-many-lines-cut" to "the stack is cut to 129 lines",
+            "stack-bytes-after-line-cut" to "the stack is cut to 129 lines, then 16388 bytes",
+            "stack-bytes-multibyte-boundary" to "the stack is cut to the whole characters of 16388 bytes",
+            "non-ascii-stack-cut-at-bytes" to "the stack is cut to the whole characters of 16388 bytes",
+            "properties-65-keys" to "64 top-level entries, then omitted",
+            "properties-limits-applied" to "a string over 1024 units is sent unsupported",
         )
     }
 }

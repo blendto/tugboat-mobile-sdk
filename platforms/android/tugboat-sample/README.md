@@ -42,6 +42,18 @@ display cutout, as targetSdk 35 requires on API 35+):
   nested navigator walk: see
   [`tool/dev/nested-nav-walk`](../../../tool/dev/nested-nav-walk/README.md).
 
+Error tracking (BLE-653): **Capture error** calls `Tugboat.captureException`
+with a handled `RuntimeException` (its cause an `IllegalStateException`) and a
+`screen` property; **Crash** throws an uncaught `IllegalStateException`. Both
+are off in the default build, since the collector does not accept `error`
+yet: `-Ptugboat.errorAutocapture=true` sets
+`ErrorTracking(autocapture = true)`, and `-Ptugboat.durableOutbox=true` turns
+on the durable outbox so a crash's error is kept under the crashed session.
+Read what is queued on the device with
+`adb shell run-as com.tugboat.sample ls no_backup/tugboat/outbox/v1` (each
+entry's `body` is the events batch) and `no_backup/tugboat/errors/v1` (fatal
+errors waiting for the next launch).
+
 `SampleApplication` starts Tugboat with `enabled = true` (the SDK default is
 dormant until `Tugboat.activate`; `-Ptugboat.enabled=false` builds a
 dormant sample), focus, system-input capture, and scene inventory on,

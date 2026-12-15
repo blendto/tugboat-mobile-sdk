@@ -96,6 +96,12 @@ data class TugboatConfig @JvmOverloads constructor(
      * default, with a warning when a session starts.
      */
     val degradedCaptureScale: Double = 0.8,
+    /**
+     * Error tracking: [Tugboat.captureException] and the uncaught exception
+     * hook. Automatic capture is off by default ([ErrorTracking.autocapture]).
+     * Do not turn it on until the collector accepts `error` events.
+     */
+    val errorTracking: ErrorTracking = ErrorTracking(),
 )
 
 /**
