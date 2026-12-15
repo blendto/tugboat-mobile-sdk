@@ -216,11 +216,16 @@ final class FatalErrorTests: XCTestCase {
   private final class FlushingHost: EvidenceSink, FlushingSink {
     let outbox: Outbox
     let request: HTTPRequest?
+    /// What the engine's executor sends to the collector.
+    let collector: OutboxRecordingSender
+    /// The engine's answers to the flush's request.
+    let answers = Locked([TransportOutcome]())
     private(set) var posts: [String] = []
 
-    init(outbox: Outbox, request: HTTPRequest?) {
+    init(outbox: Outbox, request: HTTPRequest?, collector: OutboxRecordingSender = OutboxRecordingSender()) {
       self.outbox = outbox
       self.request = request
+      self.collector = collector
     }
 
     var isRunning: Bool { true }
@@ -234,9 +239,9 @@ final class FatalErrorTests: XCTestCase {
       let outbox = self.outbox
       DispatchQueue.global().async {
         let sender = OutboxSender(
-          delegate: OutboxRecordingSender(), outbox: outbox, context: OutboxRequests.context,
+          delegate: self.collector, outbox: outbox, context: OutboxRequests.context,
           frameBytes: OutboxRequests.jpeg)
-        sender.send(request) { _ in }
+        sender.send(request) { outcome in self.answers.withLock { $0.append(outcome) } }
       }
     }
   }
@@ -250,6 +255,43 @@ final class FatalErrorTests: XCTestCase {
     XCTAssertEqual(host.posts, ["evidence.error"])
     XCTAssertEqual(outbox.snapshot().entries.map { $0.entry.sessionId }, ["session-crashed"])
     XCTAssertEqual(outbox.fatalGate.current, .written)
+  }
+
+  func testAFatalBatchTheCollectorAcceptedIsNotReplayedWhenTheDeleteNeverReachesDisk() throws {
+    // The race seen on devices (iPhone 12, 4 of 4): the flush's live upload
+    // reaches the collector, which accepts it, but the process dies before
+    // the answer deletes the outbox entry, so the next launch replays it. The
+    // dying process must not upload it: the outbox entry is the one copy,
+    // sent by the next launch.
+    let harness = OutboxHarness()
+    let outbox = harness.outbox()
+    let host = FlushingHost(outbox: outbox, request: fatalEvents())
+    let delivery = FatalDelivery(host: host, outbox: outbox, clock: FakeClock(monoUs: 1, wallUs: 1))
+    XCTAssertTrue(delivery.deliver(inputJSON: "{}", at: HostTime(monoUs: 1, wallUs: 1)))
+    outbox.waitForWrites()
+    // Whatever the crashing process uploaded, the collector accepted; the
+    // answer never reaches the process (it died), so nothing deleted it.
+    let uploads = host.collector.requests.filter { request in
+      if case let .json(text) = request.body { return text.contains("\"event-9\"") }
+      return false
+    }.count
+
+    // The next launch: a new outbox over the same directory replays what it holds.
+    let replays = harness.outbox().snapshot().entries.filter { $0.entry.lane == "events" }.count
+
+    XCTAssertEqual(uploads + replays, 1, "delivered exactly once")
+    XCTAssertEqual(replays, 1, "the next launch's outbox replay is that delivery")
+    waitUntil { host.answers.current == [.error] }
+  }
+
+  func testADyingProcessSendsBatchesWithoutAFatalErrorAsUsual() {
+    let outbox = OutboxHarness().outbox()
+    XCTAssertTrue(outbox.fatalGate.arm())
+    let collector = OutboxRecordingSender()
+    OutboxSender(
+      delegate: collector, outbox: outbox, context: OutboxRequests.context, frameBytes: OutboxRequests.jpeg
+    ).send(OutboxRequests.events(["tap-1"])) { _ in }
+    XCTAssertEqual(collector.requests.count, 1)
   }
 
   func testAFatalErrorTheHandlerGaveUpOnIsNotWrittenToTheOutbox() throws {
@@ -275,14 +317,16 @@ final class FatalErrorTests: XCTestCase {
     XCTAssertEqual(harness.directories.count, 1)
   }
 
-  func testAnIdleGateWritesFatalErrorsAsUsual() {
+  func testAnIdleGateWritesAndSendsFatalErrorsAsUsual() {
     let harness = OutboxHarness()
     let outbox = harness.outbox()
+    let collector = OutboxRecordingSender()
     OutboxSender(
-      delegate: OutboxRecordingSender(), outbox: outbox, context: OutboxRequests.context,
+      delegate: collector, outbox: outbox, context: OutboxRequests.context,
       frameBytes: OutboxRequests.jpeg
     ).send(fatalEvents(session: "later")) { _ in }
     XCTAssertEqual(outbox.snapshot().entries.map { $0.entry.sessionId }, ["later"])
+    XCTAssertEqual(collector.requests.count, 1, "a later launch sends an earlier fatal error")
   }
 
   func testOnlyOneFatalErrorIsDeliveredPerProcess() {

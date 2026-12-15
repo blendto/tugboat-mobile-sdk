@@ -11,7 +11,8 @@ Unreleased.
   `TugboatConfig.errorTracking = ErrorTracking(autocapture = true)` chains
   `Thread.setDefaultUncaughtExceptionHandler` once per process: an uncaught exception is recorded as `level: fatal`
   (mechanism `uncaught_exception_handler`, not handled), written to disk before the handler before Tugboat's runs,
-  and sent on the next launch (through the durable outbox under the crashed session when it is on). `messages =
+  and sent on the next launch (through the durable outbox under the crashed session when it is on; the dying process
+  never sends the batch that holds it, so it is not sent twice). `messages =
   ErrorMessages.Drop` sends no exception messages; `buildId` defaults to `<appId>@<version>+<buildNumber>`. The
   session engine bounds every event (`evidence.error`); the Kotlin host now runs the shared
   `conformance/evidence/error` fixtures. A contract change in captured evidence when used.

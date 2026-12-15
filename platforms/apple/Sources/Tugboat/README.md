@@ -464,6 +464,9 @@ do {
   and waits at most 1 s, on neither the main queue nor a lock the app holds,
   for the outbox to write the batch: that batch is replayed on a later
   launch under the session the crash happened in, and the file is deleted.
+  The dying process never sends a batch that holds the fatal error: it would
+  die before deleting the outbox entry once the collector accepted it, and
+  the next launch would send it again.
 - **v1 limit:** when the outbox is off, or did not write the batch within
   1 s, the file is sent when the next session starts, into that session: the
   event then carries the new session's id and time, not the crashed one's.

@@ -470,9 +470,10 @@ TugboatConfig(
      rename).
   2. With `durableOutbox` on, it is also posted to the running engine with
      `transport.flush`, and the handler waits up to 1 s for the outbox to
-     write the batch that holds it. The next launch's outbox replay then
-     sends it with the crashed session's `sessionId` and time, and the file is
-     deleted. When the wait ends first (the engine has one request in flight
+     write the batch that holds it. The dying process never sends that
+     batch (it would die before deleting the entry, and the next launch would
+     send it again); the next launch's outbox replay sends it once, with the
+     crashed session's `sessionId` and time, and the file is deleted. When the wait ends first (the engine has one request in flight
      at a time, or no collector session yet), the file keeps the event's id;
      the next launch drops the file if the outbox holds that id. Nothing in
      this path needs the main looper, and it never waits on the engine or
