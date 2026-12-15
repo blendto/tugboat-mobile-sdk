@@ -6,12 +6,14 @@ Unreleased.
 
 - Error tracking (BLE-653), off until you opt in: the collector does not accept `error` events yet and rejects the
   whole batch that holds one, so do not use it before the collector release that does.
+  `TugboatConfig.errorTracking` is null by default: nothing is recorded until it is set (`ErrorTracking()`).
   `Tugboat.captureException(throwable, properties)` records a handled exception as an `error` event (`level: error`,
   mechanism `manual`) with its cause chain, each exception's frames as a raw stack, and its message.
   `TugboatConfig.errorTracking = ErrorTracking(autocapture = true)` chains
   `Thread.setDefaultUncaughtExceptionHandler` once per process: an uncaught exception is recorded as `level: fatal`
   (mechanism `uncaught_exception_handler`, not handled), written to disk before the handler before Tugboat's runs,
-  and sent on the next launch (through the durable outbox under the crashed session when it is on). `messages =
+  and sent on the next launch (through the durable outbox under the crashed session when it is on; the dying process
+  never sends the batch that holds it, so it is not sent twice). `messages =
   ErrorMessages.Drop` sends no exception messages; `buildId` defaults to `<appId>@<version>+<buildNumber>`. The
   session engine bounds every event (`evidence.error`); the Kotlin host now runs the shared
   `conformance/evidence/error` fixtures. A contract change in captured evidence when used.

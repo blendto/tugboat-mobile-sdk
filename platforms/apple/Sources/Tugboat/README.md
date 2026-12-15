@@ -406,8 +406,11 @@ call.complete(statusCode: 422, errorResponseBody: ["error": "invalid_order"])
 **Do not turn this on yet.** Errors are `error` events on `stream: evidence`
 ([collector contract](../../../../docs/integration/collector.md#errors)), and
 today's collector rejects a whole event batch that holds one. Leave
-`autocapture` off and do not call `captureException` until your collector
-accepts `error`.
+`errorTracking` unset until your collector accepts `error`.
+
+Error tracking is off by default: `TugboatConfig.errorTracking` is `nil`, and
+`captureException` records nothing. Set it, even to `.init()`, to record
+handled errors; `autocapture` stays off until you turn it on.
 
 ```swift
 Tugboat.start(TugboatConfig(
@@ -426,7 +429,8 @@ do {
   `handled: true`, the calling thread's `Thread.callStackSymbols` as the raw
   stack. `captureException(_ exception: NSException, properties:)` does the
   same for a caught `NSException` (its own `callStackSymbols` when it was
-  raised). Any thread; never throws; records nothing while no session runs.
+  raised). Any thread; never throws; records nothing without
+  `errorTracking`, or while no session runs.
   There is no Objective-C entry point: the SDK has no Objective-C API.
 - Types and messages: a Swift error's type is its full type name
   (`MyApp.CheckoutError`), its message `LocalizedError.errorDescription` or
@@ -445,6 +449,9 @@ do {
 - `buildId` is the main executable's Mach-O `LC_UUID`, as
   `dwarfdump --uuid` prints it for the app's dSYM (`8-4-4-4-12`, upper case):
   the build its stacks are symbolicated against later.
+  `ErrorTracking(buildId:)` overrides it (nil or blank keeps the default),
+  for example with the id you upload symbols under. React Native's
+  JavaScript errors carry their own (`errorTracking.buildId`).
 - `errorTracking.autocapture` (off by default) records uncaught Objective-C
   exceptions: `Tugboat.start` chains `NSSetUncaughtExceptionHandler` once per
   process. Tugboat's handler records the exception (`level: fatal`,
@@ -464,6 +471,9 @@ do {
   and waits at most 1 s, on neither the main queue nor a lock the app holds,
   for the outbox to write the batch: that batch is replayed on a later
   launch under the session the crash happened in, and the file is deleted.
+  The dying process never sends a batch that holds the fatal error: it would
+  die before deleting the outbox entry once the collector accepted it, and
+  the next launch would send it again.
 - **v1 limit:** when the outbox is off, or did not write the batch within
   1 s, the file is sent when the next session starts, into that session: the
   event then carries the new session's id and time, not the crashed one's.

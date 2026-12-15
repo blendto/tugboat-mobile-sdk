@@ -170,8 +170,11 @@ test('properties keep JSON-like values and leave out what the bridge cannot carr
 
 // --- config ----------------------------------------------------------------------------------------
 
-test('error tracking is off by default and only a boolean true turns a hook on', () => {
-  assert.deepEqual(parseErrorTracking(undefined).options, {
+test('error tracking is off unless set, and only a boolean true turns a hook on', () => {
+  assert.equal(parseErrorTracking(undefined).options, null, 'not set: off, nothing is recorded');
+  assert.equal(parseErrorTracking(null).options, null);
+  assert.equal(parseErrorTracking('yes').options, null);
+  assert.deepEqual(parseErrorTracking({}).options, {
     autocapture: { uncaughtExceptions: false, unhandledRejections: false },
     messages: 'keep',
   });
@@ -183,7 +186,7 @@ test('error tracking is off by default and only a boolean true turns a hook on',
 
 test('an unknown messages value drops messages with a warning', () => {
   const checked = parseErrorTracking({ messages: 'Drop' });
-  assert.equal(checked.options.messages, 'drop');
+  assert.equal(checked.options?.messages, 'drop');
   assert.match(checked.warning ?? '', /must be 'keep' or 'drop'/);
   assert.equal(parseErrorTracking({ messages: 'drop' }).warning, undefined);
 });

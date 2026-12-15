@@ -26,8 +26,8 @@ internal class EvidenceRecorder(
     private val encoder: EvidenceEncoder,
     /** `EngineHost.isRunning`: false once the host closed or disabled itself. */
     private val hostRunning: () -> Boolean,
-    /** The session config's error-tracking rules: the message policy and the build id. */
-    val errors: ErrorSettings = ErrorSettings.DEFAULT,
+    /** The session config's error-tracking rules (the message policy and the build id); null: errors are not recorded. */
+    val errors: ErrorSettings? = null,
     private val post: (type: String, inputJson: String, at: HostTime) -> Unit,
 ) {
     @Volatile
@@ -97,6 +97,7 @@ internal class EvidenceRecorder(
      */
     fun recordError(throwable: Throwable, properties: Map<*, *>?) {
         val at = clock.now()
+        val errors = errors ?: return
         if (!isAccepting) return
         val input = errors.input(throwable, ErrorLevel.Error, ErrorMechanisms.MANUAL, handled = true, properties, at.monoUs)
         post(EvidenceMessages.ERROR, encoder.error(input), at)
@@ -109,6 +110,7 @@ internal class EvidenceRecorder(
      */
     fun recordErrorParts(exceptions: List<ExceptionInput>, level: ErrorLevel, buildId: String?, properties: Map<*, *>?) {
         val at = clock.now()
+        val errors = errors ?: return
         if (!isAccepting || exceptions.isEmpty()) return
         post(EvidenceMessages.ERROR, encoder.error(errors.input(exceptions, level, buildId, properties, at.monoUs)), at)
     }
@@ -162,8 +164,9 @@ internal class ErrorSettings(val dropMessages: Boolean, val buildId: String?) {
     companion object {
         val DEFAULT = ErrorSettings(dropMessages = false, buildId = null)
 
-        fun of(config: com.tugboat.android.TugboatConfig): ErrorSettings {
-            val tracking = config.errorTracking
+        /** Null when [com.tugboat.android.TugboatConfig.errorTracking] is not set: nothing is recorded. */
+        fun of(config: com.tugboat.android.TugboatConfig): ErrorSettings? {
+            val tracking = config.errorTracking ?: return null
             return ErrorSettings(
                 dropMessages = tracking.messages == com.tugboat.android.ErrorMessages.Drop,
                 buildId = tracking.buildId?.takeIf { it.isNotBlank() } ?: defaultBuildId(config.app),

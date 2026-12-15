@@ -21,7 +21,8 @@ extension Tugboat {
   /// sends no messages. `properties` follow the `eventHook` parameter rules
   /// under `.allowAll`.
   ///
-  /// Records nothing while no session runs. Any thread; never throws. Do not
+  /// Records nothing unless `TugboatConfig.errorTracking` is set, or while no
+  /// session runs. Any thread; never throws. Do not
   /// call it until your collector accepts `error` events: today's collector
   /// rejects a whole event batch that holds one.
   public static func captureException(_ error: Error, properties: [String: Any]? = nil) {

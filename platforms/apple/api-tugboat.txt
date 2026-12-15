@@ -128,12 +128,13 @@ public struct TugboatConfig
   public var captureMaxWidth: Int?
   public var captureMaxHeight: Int?
   public var degradedCaptureScale: Double
-  public var errorTracking: ErrorTracking
-  public init( collector: Collector, app: App, enabled: Bool = false, maskLevel: MaskLevel = .allTextAndMedia, captureFocusChanges: Bool = false, captureDiagnostics: Bool = false, captureResultFrames: Bool = false, trackHostingControllers: Bool = true, swiftUIAccessibilityIdentity: SwiftUIAccessibilityIdentity = .off, explorationRunId: String? = nil, durableOutbox: Bool = false, outboxMaxBytes: Int = 20 * 1024 * 1024, outboxMaxEntries: Int = 1000, outboxMaxAgeMs: Int = 72 * 60 * 60 * 1000, outboxMaxAttempts: Int = 8, sdkVersion: String? = nil, capturePixelRatio: Double = 0.75, captureMaxWidth: Int? = nil, captureMaxHeight: Int? = nil, degradedCaptureScale: Double = 0.8, errorTracking: ErrorTracking = ErrorTracking() )
+  public var errorTracking: ErrorTracking?
+  public init( collector: Collector, app: App, enabled: Bool = false, maskLevel: MaskLevel = .allTextAndMedia, captureFocusChanges: Bool = false, captureDiagnostics: Bool = false, captureResultFrames: Bool = false, trackHostingControllers: Bool = true, swiftUIAccessibilityIdentity: SwiftUIAccessibilityIdentity = .off, explorationRunId: String? = nil, durableOutbox: Bool = false, outboxMaxBytes: Int = 20 * 1024 * 1024, outboxMaxEntries: Int = 1000, outboxMaxAgeMs: Int = 72 * 60 * 60 * 1000, outboxMaxAttempts: Int = 8, sdkVersion: String? = nil, capturePixelRatio: Double = 0.75, captureMaxWidth: Int? = nil, captureMaxHeight: Int? = nil, degradedCaptureScale: Double = 0.8, errorTracking: ErrorTracking? = nil )
   public struct ErrorTracking
     public var autocapture: Bool
     public var messages: Messages
-    public init(autocapture: Bool = false, messages: Messages = .keep)
+    public var buildId: String?
+    public init(autocapture: Bool = false, messages: Messages = .keep, buildId: String? = nil)
   public enum Messages
     case keep
     case drop

@@ -181,9 +181,10 @@ export interface TugboatConfig {
   networkUnmatchedRoutes?: 'path' | 'drop';
   /**
    * Error tracking: `Tugboat.captureException` and automatic capture of uncaught JavaScript errors
-   * and unhandled promise rejections. Every hook is off by default. Do not turn it on, or call
-   * `captureException`, until your collector accepts `error` events: today's collector rejects a
-   * whole event batch that holds one. Android and iOS.
+   * and unhandled promise rejections. Not set (the default): off, and `captureException` records
+   * nothing. Set it (`{}` is enough) to record handled errors; every hook is still off by default.
+   * Do not set it until your collector accepts `error` events: today's collector rejects a whole
+   * event batch that holds one. Android and iOS.
    */
   errorTracking?: TugboatErrorTrackingConfig;
 }
@@ -201,13 +202,14 @@ function fetchBridge(): FetchBridge | null {
   };
 }
 
-// The error-tracking options of the last `start` (messages policy) and its one warning.
-let errorTracking: ErrorTrackingOptions = ERROR_TRACKING_OFF;
+// The error-tracking options of the last `start` (messages policy), null when not set (nothing is
+// recorded), and its one warning.
+let errorTracking: ErrorTrackingOptions | null = null;
 let warnedErrorTracking = false;
 
 /**
- * Sends one error to native: never throws, and records nothing where the native module (or an older
- * build of it without `captureException`) is missing.
+ * Sends one error to native: never throws, and records nothing unless `errorTracking` is set, or
+ * where the native module (or an older build of it without `captureException`) is missing.
  */
 function recordError(
   error: unknown,
@@ -217,6 +219,7 @@ function recordError(
   properties?: Record<string, unknown>,
 ): void {
   const native = NativeTugboat;
+  if (errorTracking == null) return;
   if (!supported || native == null || typeof native.captureException !== 'function') return;
   const exceptions = exceptionsOf(error, errorTracking.messages === 'drop');
   const input: Record<string, unknown> = { exceptions, mechanism, handled, fatal };
@@ -442,7 +445,7 @@ export const Tugboat = {
     }
     // Exactly typed (BLE-784); Android reads them, iOS ignores them.
     const exploration = explorationOptions(safe);
-    let tracking: ErrorTrackingOptions = ERROR_TRACKING_OFF;
+    let tracking: ErrorTrackingOptions | null = null;
     try {
       // Only a boolean `true` turns a hook on; an unknown `messages` value drops messages.
       const checked = parseErrorTracking(safe.errorTracking);
@@ -461,7 +464,8 @@ export const Tugboat = {
         maskLevel,
         ...sizing,
         ...exploration,
-        errorTracking: tracking,
+        // Not set: native error tracking is off too.
+        errorTracking: tracking ?? undefined,
         sdkVersion: SDK_VERSION,
       }),
     );
@@ -469,7 +473,7 @@ export const Tugboat = {
     if (supported) {
       installErrorHooks({
         target: globalThis as unknown as Record<string, unknown>,
-        options: tracking,
+        options: tracking ?? ERROR_TRACKING_OFF,
         record: (error, fatal, mechanism) => recordError(error, mechanism, false, fatal),
         previousRejectionTracking: reactNativeRejectionTracking,
         warn: message => console.warn(message),
@@ -589,7 +593,8 @@ export const Tugboat = {
    *
    * Any value can be passed: a value that is not an `Error` is recorded as type `Error` with the value
    * as its message. `properties` follow the event parameter rules (64 keys, JSON-like values; a
-   * function or a cycle is left out). Records nothing while no session runs. Never throws. Do not
+   * function or a cycle is left out). Records nothing unless `errorTracking` is set in `start`, or
+   * while no session runs. Never throws. Do not
    * call it until your collector accepts `error` events: today's collector rejects a whole event batch
    * that holds one.
    */

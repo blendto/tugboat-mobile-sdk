@@ -2,10 +2,11 @@ package com.tugboat.android
 
 /**
  * Error tracking (`error` evidence, BLE-653): what [Tugboat.captureException]
- * and the uncaught exception hook record. Set on [TugboatConfig.errorTracking].
+ * and the uncaught exception hook record. Set on [TugboatConfig.errorTracking];
+ * without it (the default) nothing is recorded, [Tugboat.captureException]
+ * included.
  *
- * **Do not turn [autocapture] on, or call [Tugboat.captureException], until
- * the collector accepts `error` events.** Today's collector rejects a whole
+ * **Do not set it until the collector accepts `error` events.** Today's collector rejects a whole
  * batch that holds an event type it does not know, so every tap, screen and
  * network call in a batch with an error would be lost.
  */

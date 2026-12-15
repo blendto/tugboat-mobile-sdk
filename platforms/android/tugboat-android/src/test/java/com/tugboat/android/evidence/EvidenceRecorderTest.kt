@@ -21,7 +21,7 @@ class EvidenceRecorderTest {
     private val encoder = RecordingEncoder()
     private val posts = CopyOnWriteArrayList<Post>()
     private var hostRunning = true
-    private val recorder = EvidenceRecorder(clock, encoder, hostRunning = { hostRunning }) { type, input, at ->
+    private val recorder = EvidenceRecorder(clock, encoder, hostRunning = { hostRunning }, errors = ErrorSettings.DEFAULT) { type, input, at ->
         posts += Post(type, input, at)
     }
 
@@ -158,6 +158,15 @@ class EvidenceRecorderTest {
         assertEquals(1_000L, input.atMonoUs)
         assertEquals(EvidenceMessages.ERROR, posts.single().type)
         assertEquals(1_000L, posts.single().at.monoUs)
+    }
+
+    @Test
+    fun withoutErrorTrackingNoErrorIsRecorded() {
+        val untracked = EvidenceRecorder(clock, encoder, hostRunning = { true }) { type, input, at -> posts += Post(type, input, at) }
+        untracked.recordError(IllegalStateException("x"), null)
+        untracked.recordErrorParts(listOf(ExceptionInput("Error", "boom", "js_global", false, null)), ErrorLevel.Fatal, null, null)
+        assertTrue(posts.isEmpty())
+        assertTrue(encoder.errors.isEmpty())
     }
 
     @Test

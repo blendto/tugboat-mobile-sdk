@@ -60,9 +60,36 @@ class ErrorTrackingFacadeTest {
         errorsDir.deleteRecursively()
     }
 
+    /** `errorTracking` set, autocapture off. */
+    private val tracked = base.copy(errorTracking = ErrorTracking())
+
+    @Test
+    fun withoutErrorTrackingCaptureExceptionRecordsNothing() {
+        Tugboat.start(application, base)
+        idle()
+        assertNull("not set by default", base.errorTracking)
+
+        Tugboat.captureException(IllegalStateException("checkout failed"))
+        @OptIn(TugboatAdapterApi::class)
+        TugboatAdapters.captureException(
+            listOf(TugboatAdapters.ExceptionPart("Error", "boom", null)),
+            mechanism = "js_global",
+            handled = false,
+            fatal = true,
+            buildId = null,
+            properties = null,
+        )
+        idle()
+
+        assertTrue(transports.isNotEmpty())
+        assertTrue(transports.flatMap { it.submitted }.none { JSONObject(it).getString("type") == "evidence.error" })
+        assertFalse(errorsDir.exists() && errorsDir.listFiles()!!.isNotEmpty())
+        assertNull("no hook", UncaughtExceptionHook.current)
+    }
+
     @Test
     fun captureExceptionRecordsAHandledManualErrorWithProperties() {
-        Tugboat.start(application, base)
+        Tugboat.start(application, tracked)
         idle()
 
         Thread {
@@ -112,7 +139,7 @@ class ErrorTrackingFacadeTest {
 
     @Test
     fun aThrowableWhoseMessageThrowsIsStillRecorded() {
-        Tugboat.start(application, base)
+        Tugboat.start(application, tracked)
         idle()
 
         Tugboat.captureException(BrokenThrowable())
@@ -125,7 +152,7 @@ class ErrorTrackingFacadeTest {
     @Test
     fun autocaptureIsOffByDefault() {
         val before = Thread.getDefaultUncaughtExceptionHandler()
-        Tugboat.start(application, base)
+        Tugboat.start(application, tracked)
         idle()
         assertSame(before, Thread.getDefaultUncaughtExceptionHandler())
         assertNull(UncaughtExceptionHook.current)

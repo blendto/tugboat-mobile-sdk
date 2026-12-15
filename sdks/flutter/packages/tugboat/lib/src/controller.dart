@@ -7146,7 +7146,7 @@ class TugboatReplayController extends ChangeNotifier {
           handled: handled,
         ),
         messages: messages,
-        buildId: tugboatErrorBuildId(),
+        buildId: tugboatErrorBuildIdFor(config.errorTracking),
         properties: properties,
         screen: _currentRoute,
       );
@@ -7179,7 +7179,7 @@ class TugboatReplayController extends ChangeNotifier {
           handled: false,
         ),
         messages: messages,
-        buildId: tugboatErrorBuildId(),
+        buildId: tugboatErrorBuildIdFor(config.errorTracking),
         screen: _currentRoute,
       );
       if (event == null) return;

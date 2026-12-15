@@ -7,6 +7,7 @@ import com.tugboat.android.Tugboat
 import com.tugboat.android.views.identity.ViewTags
 import com.tugboat.android.views.navigation.NavigationObservation
 import com.tugboat.android.evidence.EngineEvidenceEncoder
+import com.tugboat.android.evidence.ErrorSettings
 import com.tugboat.android.evidence.EvidenceRecorder
 import com.tugboat.android.evidence.ExceptionInput
 import com.tugboat.android.evidence.ThrowableExceptions
@@ -257,7 +258,10 @@ object TugboatAdapters {
     @JvmStatic
     fun tapEvidenceForTesting(sink: (type: String, inputJson: String) -> Unit): AutoCloseable {
         val clock = HostClock { HostTime(System.nanoTime() / 1000, System.currentTimeMillis() * 1000) }
-        val tap = EvidenceRecorder(clock, EngineEvidenceEncoder, hostRunning = { true }) { type, input, _ -> sink(type, input) }
+        // Records errors as a session with the default `ErrorTracking()` would.
+        val tap = EvidenceRecorder(clock, EngineEvidenceEncoder, hostRunning = { true }, errors = ErrorSettings.DEFAULT) { type, input, _ ->
+            sink(type, input)
+        }
         val previous = Tugboat.swapEvidence(tap)
         return AutoCloseable {
             tap.close()

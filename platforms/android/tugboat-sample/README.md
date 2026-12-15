@@ -45,9 +45,10 @@ display cutout, as targetSdk 35 requires on API 35+):
 Error tracking (BLE-653): **Capture error** calls `Tugboat.captureException`
 with a handled `RuntimeException` (its cause an `IllegalStateException`) and a
 `screen` property; **Crash** throws an uncaught `IllegalStateException`. Both
-are off in the default build, since the collector does not accept `error`
-yet: `-Ptugboat.errorAutocapture=true` sets
-`ErrorTracking(autocapture = true)`, and `-Ptugboat.durableOutbox=true` turns
+record nothing in the default build (`errorTracking` is not set), since the
+collector does not accept `error` yet: `-Ptugboat.errorTracking=true` sets
+`ErrorTracking()` (Capture error records), `-Ptugboat.errorAutocapture=true`
+sets `ErrorTracking(autocapture = true)`, and `-Ptugboat.durableOutbox=true` turns
 on the durable outbox so a crash's error is kept under the crashed session.
 Read what is queued on the device with
 `adb shell run-as com.tugboat.sample ls no_backup/tugboat/outbox/v1` (each

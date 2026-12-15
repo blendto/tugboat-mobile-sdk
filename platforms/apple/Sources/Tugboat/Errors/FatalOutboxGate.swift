@@ -11,6 +11,11 @@ import Foundation
 /// (`abandoned`) it is not written, so the file is the only copy. Requests
 /// written while the gate is idle (a later launch sending the file) are
 /// written as usual.
+///
+/// Once armed, this process sends no request that holds a fatal error
+/// (`holdsLiveSend`): the process dies before it could delete the outbox
+/// entry after the collector accepted it, so a live send would be sent again
+/// by the next launch. The next launch's send is the only one.
 final class FatalOutboxGate {
   enum Phase: Equatable {
     case idle
@@ -74,9 +79,25 @@ final class FatalOutboxGate {
     }
   }
 
+  /// Whether `request` must not be sent by this process: it holds a fatal
+  /// error and the gate was armed, so the process is dying. It would die
+  /// before deleting the outbox entry once the collector accepted it, and the
+  /// next launch would send it again; the outbox entry (or, when the handler
+  /// gave up waiting, the error's file) is the one copy, sent by the next
+  /// launch.
+  func holdsLiveSend(_ request: HTTPRequest) -> Bool {
+    guard current != .idle, case let .json(text) = request.body else { return false }
+    return Self.holdsFatalError(lane: request.lane, text: text)
+  }
+
   /// An events request with an `error` event whose payload level is `fatal`.
   static func holdsFatalError(_ unit: OutboxUnit) -> Bool {
-    guard unit.lane == "events", case let .json(text) = unit.payload, text.contains("\"fatal\""),
+    guard case let .json(text) = unit.payload else { return false }
+    return holdsFatalError(lane: unit.lane, text: text)
+  }
+
+  static func holdsFatalError(lane: String, text: String) -> Bool {
+    guard lane == "events", text.contains("\"fatal\""),
       let object = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any],
       let events = object["events"] as? [[String: Any]]
     else { return false }

@@ -133,10 +133,12 @@ public struct TugboatConfig {
   /// default, with a warning when a session starts.
   public var degradedCaptureScale: Double
   /// Error tracking (`Tugboat.captureException` and uncaught `NSException`
-  /// capture). `autocapture` is off by default. Do not turn it on, or call
-  /// `captureException`, until your collector accepts `error` events: today's
-  /// collector rejects a whole event batch that holds one.
-  public var errorTracking: ErrorTracking
+  /// capture). Nil (the default): off, and `captureException` records
+  /// nothing. Set it, for example to `ErrorTracking()`, to record handled
+  /// errors; `autocapture` is still off by default. Do not set it until your
+  /// collector accepts `error` events: today's collector rejects a whole
+  /// event batch that holds one.
+  public var errorTracking: ErrorTracking?
 
   public init(
     collector: Collector,
@@ -159,7 +161,7 @@ public struct TugboatConfig {
     captureMaxWidth: Int? = nil,
     captureMaxHeight: Int? = nil,
     degradedCaptureScale: Double = 0.8,
-    errorTracking: ErrorTracking = ErrorTracking()
+    errorTracking: ErrorTracking? = nil
   ) {
     self.collector = collector
     self.app = app
@@ -196,10 +198,16 @@ public struct TugboatConfig {
     /// Whether exception messages (`NSException.reason`, an error's
     /// description) are sent. Messages can hold user data.
     public var messages: Messages
+    /// The build id sent with every error: what its stacks are symbolicated
+    /// against later. Nil or blank (the default): the main executable's
+    /// Mach-O `LC_UUID`, as `dwarfdump --uuid` prints it for the app's dSYM.
+    /// Pass your own when you upload symbols under another id.
+    public var buildId: String?
 
-    public init(autocapture: Bool = false, messages: Messages = .keep) {
+    public init(autocapture: Bool = false, messages: Messages = .keep, buildId: String? = nil) {
       self.autocapture = autocapture
       self.messages = messages
+      self.buildId = buildId
     }
 
     public enum Messages {

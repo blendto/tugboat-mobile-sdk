@@ -101,9 +101,10 @@ public final class TugboatRN: NSObject {
       // The new session masks at the level of this start config, not the first one's (BLE-781).
       TugboatAdapters.restartWithMaskLevel(maskLevel(config["maskLevel"]))
     }
-    // `errorTracking` (BLE-658), checked in JavaScript. `uncaughtExceptions` also turns on the native
-    // uncaught exception hook: it records `NSException` crashes, and its disk path keeps a fatal
-    // JavaScript error.
+    // `errorTracking` (BLE-658), checked in JavaScript; absent, error tracking is off and nothing is
+    // recorded. `uncaughtExceptions` also turns on the native uncaught exception hook: it records
+    // `NSException` crashes, and its disk path keeps a fatal JavaScript error.
+    let configured = config["errorTracking"] is [String: Any]
     let errors = ReactNativeErrors.Options(config["errorTracking"])
     ReactNativeErrors.configure(errors, app: appInfo)
     Tugboat.start(
@@ -124,7 +125,8 @@ public final class TugboatRN: NSObject {
         captureMaxWidth: CaptureSizingOptions.limit(config["captureMaxWidth"]),
         captureMaxHeight: CaptureSizingOptions.limit(config["captureMaxHeight"]),
         degradedCaptureScale: CaptureSizingOptions.degradedScale(config["degradedCaptureScale"]),
-        errorTracking: .init(autocapture: errors.uncaughtExceptions, messages: errors.dropMessages ? .drop : .keep)))
+        errorTracking: configured
+          ? .init(autocapture: errors.uncaughtExceptions, messages: errors.dropMessages ? .drop : .keep) : nil))
   }
 
   /// `Tugboat.captureException` and the JavaScript hooks: an error from its parts. Synchronous (on the

@@ -5,6 +5,8 @@ import com.tugboat.android.evidence.EvidenceMessages
 import com.tugboat.android.host.FakeClock
 import com.tugboat.android.host.FakeHttpSender
 import com.tugboat.android.host.HostTime
+import com.tugboat.android.host.HttpBody
+import com.tugboat.android.host.HttpRequest
 import com.tugboat.android.host.TransportOutcome
 import com.tugboat.android.outbox.Outbox
 import com.tugboat.android.outbox.OutboxFixtures
@@ -142,26 +144,41 @@ class FatalErrorsTest {
     }
 
     @Test
-    fun aBatchDeliveredAndRemovedBeforeTheProcessDiesIsNotSentAgain() {
-        // The flush sends the batch, the collector accepts it, and the outbox deletes the entry, all before the
-        // handler chains on: the file is already gone, so the next launch sends nothing.
-        engine.onFlush = { id ->
-            sender.send(OutboxFixtures.events("collector-session-1", id)) {}
-            outbox.awaitQueued(5_000)
-            http.complete(0, TransportOutcome.Http(202, "{}"))
-        }
+    fun aFatalBatchTheCollectorAcceptedIsNotReplayedWhenTheDeleteNeverReachesDisk() {
+        // The race seen on devices: the flush's live upload reaches the collector, which accepts it, but the
+        // process dies before the answer deletes the outbox entry, so the next launch replays it. The dying
+        // process must not upload the batch: the outbox entry is the only copy, sent once by the next launch.
+        val answers = CopyOnWriteArrayList<TransportOutcome>()
+        engine.onFlush = { id -> sender.send(fatalEvents("collector-session-1", id)) { answers += it } }
         FatalErrorRecorder(store, clock, settings, engine, outbox, processId = "crashed", waitMs = 5_000)
             .record(IllegalStateException("boom"))
-        engine.awaitIdle()
+        val id = engine.lastEventId!!
         outbox.awaitQueued(5_000)
-        assertFalse(outbox.holdsEvent(engine.lastEventId!!))
+        // Whatever the crashing process uploaded, the collector accepted; the answer never lands (it died).
+        val uploads = http.requests.count { request -> request.bodyText().contains("\"$id\"") }
 
         val nextOutbox = OutboxFixtures.outbox(outboxRoot, "next-process")
         replay(nextOutbox, "next-process")
-        engine.awaitIdle()
+        val replays = if (nextOutbox.holdsEvent(id)) 1 else 0
 
-        assertEquals(1, engine.messages.count { it.type == EvidenceMessages.ERROR })
+        assertEquals("delivered exactly once", 1, uploads + replays)
+        assertEquals("the next launch's outbox replay is that delivery", 1, replays)
         assertTrue(store.list().isEmpty())
+        assertEquals(listOf<TransportOutcome>(TransportOutcome.Error), answers)
+    }
+
+    @Test
+    fun aFatalBatchIsSentAsUsualWhileNoFatalErrorIsBeingHandled() {
+        // A later launch sends an earlier fatal error in a session it lives on: nothing holds it.
+        sender.send(fatalEvents("collector-session-2", "event-7")) {}
+        assertEquals(1, http.requests.size)
+    }
+
+    @Test
+    fun aDyingProcessSendsBatchesWithoutAFatalErrorAsUsual() {
+        outbox.holdFatalSends()
+        sender.send(OutboxFixtures.events("collector-session-1", "event-1")) {}
+        assertEquals(1, http.requests.size)
     }
 
     @Test
@@ -236,6 +253,16 @@ class FatalErrorsTest {
         store.write(FatalRecord("s", "p", 1, input))
         assertEquals(input, store.list().single().input)
     }
+
+    /** An events batch with one fatal `error` event [id]. */
+    private fun fatalEvents(sessionId: String, id: String) = HttpRequest(
+        "http-9", "events", "/v1/events/batch", 15_000,
+        HttpBody.Json(
+            """{"events":[{"id":"$id","sessionId":"$sessionId","eventType":"error","payload":{"level":"fatal","exceptions":[]}}]}""",
+        ),
+    )
+
+    private fun HttpRequest.bodyText() = (body as? HttpBody.Json)?.text.orEmpty()
 
     /** The next launch's replay; its wall clock is the fake one the records were written with. */
     private fun replay(outbox: Outbox?, processId: String) =

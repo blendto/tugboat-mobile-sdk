@@ -83,8 +83,10 @@ internal object FatalErrors {
  *    handled) is written to [store] synchronously.
  * 2. With the durable outbox on ([outbox] not null), it is also posted to the
  *    running engine with `transport.flush`, and the thread waits up to
- *    [waitMs] for the outbox to write the batch that holds it. The next
- *    launch's outbox replay then sends it with the crashed session's id and
+ *    [waitMs] for the outbox to write the batch that holds it. This process
+ *    never sends that batch ([Outbox.holdFatalSends]): it would die before
+ *    deleting the entry, and the next launch would send it again. The next
+ *    launch's outbox replay sends it once, with the crashed session's id and
  *    time, and the file is deleted. When the wait ends first, the file keeps
  *    the event's id, and the next launch drops it if the outbox holds that id.
  * 3. Any file left is sent by [FatalErrorReplay] into the next launch's
@@ -158,6 +160,9 @@ internal class FatalErrorRecorder(
             }
         }
         box.addWriteListener(listener)
+        // Only the next launch sends the batch that holds the error: this process dies before it could delete
+        // the entry once the collector accepted it.
+        box.holdFatalSends()
         try {
             engine.postObserved(EvidenceMessages.ERROR, record.input, at) { ids ->
                 eventId.set(ids.firstOrNull())

@@ -3,7 +3,11 @@
 // engine (`evidence.error`), as `Tugboat.captureException` does on Android and iOS. Nothing here
 // imports React Native, so it runs under `node --test`.
 
-/** `errorTracking` in `TugboatConfig`. Everything is off by default. */
+/**
+ * `errorTracking` in `TugboatConfig`. Not set (the default), error tracking is off and nothing is
+ * recorded, `Tugboat.captureException` included. Set, `captureException` records; every automatic
+ * hook is still off by default.
+ */
 export interface TugboatErrorTrackingConfig {
   autocapture?: {
     /**
@@ -47,9 +51,12 @@ export const ERROR_TRACKING_OFF: ErrorTrackingOptions = {
   messages: 'keep',
 };
 
-/** The checked options and, for a `messages` value that is neither `'keep'` nor `'drop'`, a warning. */
-export function parseErrorTracking(raw: unknown): { options: ErrorTrackingOptions; warning?: string } {
-  if (raw == null || typeof raw !== 'object') return { options: ERROR_TRACKING_OFF };
+/**
+ * The checked options and, for a `messages` value that is neither `'keep'` nor `'drop'`, a warning.
+ * `options` is null when `errorTracking` is not set (or not an object): error tracking is off.
+ */
+export function parseErrorTracking(raw: unknown): { options: ErrorTrackingOptions | null; warning?: string } {
+  if (raw == null || typeof raw !== 'object') return { options: null };
   const config = raw as Record<string, unknown>;
   const autocapture = (config.autocapture ?? {}) as Record<string, unknown>;
   const options: ErrorTrackingOptions = {

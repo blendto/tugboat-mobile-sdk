@@ -1,6 +1,7 @@
 import Foundation
 
-/// Records errors as `evidence.error` into the running session: handled ones
+/// Records errors as `evidence.error` into the running session, only while
+/// `TugboatConfig.errorTracking` is set: handled ones
 /// from `Tugboat.captureException` and, with `autocapture`, uncaught
 /// `NSException`s (fatal, written to disk before the process dies, sent on a
 /// later launch). Any thread; nothing here throws, and recording never
@@ -12,8 +13,12 @@ final class ErrorTracker: @unchecked Sendable {
   static let fatalDeliveryTimeout: TimeInterval = 1.0
 
   private struct Settings {
+    /// `TugboatConfig.errorTracking` is set: without it nothing is recorded.
+    var enabled = false
     var messages = TugboatConfig.ErrorTracking.Messages.keep
     var autocapture = false
+    /// `ErrorTracking.buildId`, not blank; nil: the host's (`buildId()`).
+    var buildId: String?
   }
 
   private let settings = Locked(Settings())
@@ -34,15 +39,20 @@ final class ErrorTracker: @unchecked Sendable {
     self.wallMs = wallMs
   }
 
-  /// Applies a configuration (`Tugboat.start`); installs the uncaught
-  /// exception hook once per process when `autocapture` is on. A later
-  /// configuration with `autocapture` off leaves the hook installed and
-  /// recording nothing.
-  func configure(_ tracking: TugboatConfig.ErrorTracking, installHook: Bool = true) {
+  /// Applies a configuration (`Tugboat.start`); nil turns error tracking off
+  /// (nothing is recorded). Installs the uncaught exception hook once per
+  /// process when `autocapture` is on. A later configuration with
+  /// `autocapture` off leaves the hook installed and recording nothing.
+  func configure(_ tracking: TugboatConfig.ErrorTracking?, installHook: Bool = true) {
     settings.withLock {
-      $0.messages = tracking.messages
-      $0.autocapture = tracking.autocapture
+      $0.enabled = tracking != nil
+      $0.messages = tracking?.messages ?? .keep
+      $0.autocapture = tracking?.autocapture ?? false
+      $0.buildId = tracking?.buildId.flatMap {
+        $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
+      }
     }
+    guard let tracking = tracking else { return }
     _ = buildId()  // Read the build id now, not in a crashing handler.
     if tracking.autocapture && installHook {
       UncaughtExceptionHook.install(tracker: self)
@@ -53,11 +63,22 @@ final class ErrorTracker: @unchecked Sendable {
     settings.current.autocapture
   }
 
+  /// `ErrorTracking.buildId` when set, else the main executable's UUID.
+  private var configuredBuildId: String? {
+    settings.current.buildId ?? buildId()
+  }
+
+  /// Whether `TugboatConfig.errorTracking` is set.
+  var enabled: Bool {
+    settings.current.enabled
+  }
+
   // MARK: - Handled errors
 
   /// A handled error (`manual`, level `error`), with `stack` (the caller's
   /// `Thread.callStackSymbols`).
   func capture(_ error: Error, properties: [String: Any]?, stack: [String]) {
+    guard enabled else { return }
     let at = channel.now()
     guard let generation = channel.admit() else { return }
     let exceptions = ErrorExceptions.entries(
@@ -68,6 +89,7 @@ final class ErrorTracker: @unchecked Sendable {
   /// A handled `NSException`; its own `callStackSymbols` when it was raised,
   /// else `stack`.
   func capture(_ exception: NSException, properties: [String: Any]?, stack: [String]) {
+    guard enabled else { return }
     let at = channel.now()
     guard let generation = channel.admit() else { return }
     let symbols = exception.callStackSymbols.isEmpty ? stack : exception.callStackSymbols
@@ -84,7 +106,7 @@ final class ErrorTracker: @unchecked Sendable {
   func capture(
     parts exceptions: [ErrorMessages.Exception], fatal: Bool, buildId: String?, properties: [String: Any]?
   ) {
-    guard !exceptions.isEmpty else { return }
+    guard enabled, !exceptions.isEmpty else { return }
     let override = buildId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
     if fatal, recordFatal(exceptions: exceptions, buildId: override) != .notRecorded { return }
     let at = channel.now()
@@ -99,7 +121,7 @@ final class ErrorTracker: @unchecked Sendable {
     generation: Int, buildId override: String? = nil
   ) {
     let input = ErrorMessages.input(
-      level: level, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? buildId(),
+      level: level, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? configuredBuildId,
       properties: properties)
     channel.submit(type: ErrorMessages.type, inputJSON: input, at: at, generation: generation)
   }
@@ -142,7 +164,7 @@ final class ErrorTracker: @unchecked Sendable {
     guard autocapture, let session = channel.admitFatal() else { return .notRecorded }
     let at = channel.now()
     let input = ErrorMessages.input(
-      level: .fatal, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? buildId(),
+      level: .fatal, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? configuredBuildId,
       properties: nil)
     let id = UUID().uuidString.lowercased()
     let written =

@@ -348,8 +348,9 @@ internal class TugboatRuntime private constructor(
             // Fatal errors: recorded for this session by the uncaught exception hook, and those of earlier
             // processes sent into it.
             val errorEngine = ErrorEngine.of(host)
-            val fatalErrors = if (config.errorTracking.autocapture) {
-                FatalErrorRecorder(FatalErrors.store(application), clock, evidence.errors, errorEngine, outbox)
+            val errorSettings = evidence.errors
+            val fatalErrors = if (config.errorTracking?.autocapture == true && errorSettings != null) {
+                FatalErrorRecorder(FatalErrors.store(application), clock, errorSettings, errorEngine, outbox)
             } else {
                 null
             }

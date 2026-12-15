@@ -5,8 +5,8 @@
 Unreleased.
 
 - Error tracking (BLE-658), off by default: do not use it until the collector accepts `error` events.
-  `Tugboat.captureException(error, properties?)` records a handled JavaScript error (`manual`) with its
-  `error.cause` chain, each one's raw Hermes stack and its message. `errorTracking: { autocapture: {
+  `Tugboat.captureException(error, properties?)` records a handled JavaScript error (`manual`), once
+  `errorTracking` is set in `start` (without it, nothing is recorded), with its `error.cause` chain, each one's raw Hermes stack and its message. `errorTracking: { autocapture: {
   uncaughtExceptions, unhandledRejections }, messages, buildId }` chains `ErrorUtils.setGlobalHandler` (`js_global`;
   a fatal error is on disk before React Native's handler runs) and Hermes' promise rejection tracker
   (`unhandled_rejection`), always calling the handler and tracker that were there before, and turns on the native

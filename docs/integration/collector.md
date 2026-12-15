@@ -415,14 +415,17 @@ Both bounds cover frames waiting for upload: a flush takes one batch of up to
 
 ### Errors
 
-> **Not accepted by the collector yet. Off by default.** Today's collector
-> rejects a whole `POST /v1/events/batch` that contains an event type it does
-> not know, and the SDK drops a rejected batch without retrying. An app that
-> turns error tracking on before the collector accepts `error` loses every
-> batch that holds an error, with all the taps, screens and network calls in
-> it. Do not turn it on until the collector release that accepts `error` is
-> deployed. No SDK ships an API that sends it yet (BLE-651 is the contract
-> only).
+> **Not accepted by the collector yet. Off by default.** All four SDKs
+> (Android, Apple, Flutter, React Native) ship `captureException` and
+> automatic capture, and none sends an `error` until the app sets
+> `errorTracking` in its config: without it, `captureException` records
+> nothing, and automatic capture stays off until the app turns it on. Today's
+> collector rejects a whole `POST /v1/events/batch` that contains an event
+> type it does not know, and the SDK drops a rejected batch without retrying.
+> An app that sets `errorTracking` before the collector accepts `error` loses
+> every batch that holds an error, with all the taps, screens and network
+> calls in it. Do not enable it until the collector release that accepts
+> `error` is deployed.
 
 `error` records an exception the app reported (`captureException`) or a hook
 caught, with its chained causes (ADR 0011). Like `network_call`, it is one
@@ -465,7 +468,7 @@ native SDKs in the shared session engine, held to the same fixtures
 
 | `payload` field | Meaning |
 | --- | --- |
-| `level` | `error`: the app survived it. `fatal`: an uncaught exception that ended the process. A fatal error is written to disk before the process dies and sent on the next launch, so its batch can arrive in a later session's upload; `atMs` and `sessionId` are still those of the session it happened in. |
+| `level` | `error`: the app survived it. `fatal`: an uncaught exception that ended the process. A fatal error is written to disk before the process dies and sent on the next launch, so its batch arrives in a later session's upload. Which errors are `fatal`, and which `sessionId` and `atMs` they carry, differ per SDK: see [Fatal errors](#fatal-errors-delivery-level-and-sessionid). |
 | `exceptions` | At most 10 entries: the thrown exception first, then its cause, then the cause's cause. |
 | `exceptions[].type` | The runtime type name. At most 256 UTF-16 units. |
 | `exceptions[].value` | The message, optional. At most 1024 UTF-16 units. Absent when the app turned messages off (`capture.messages: "drop"`) or the exception had none. Messages can contain user data. |
@@ -475,6 +478,29 @@ native SDKs in the shared session engine, held to the same fixtures
 | `screen` | Optional. The visible screen (route) when the error was recorded, as in `interaction.route`. |
 | `properties` | Properties the app attached, bounded like `external_event` parameters (64 keys, depth 4, 16 KiB). `{}` when none. |
 | `capture` | What the SDK cut: `messages` (`keep` or `drop`), `truncated` (anything was cut or left out), `droppedExceptions`, `droppedProperties`. |
+
+#### Fatal errors: delivery, `level` and `sessionId`
+
+**Delivery is at least once, on every SDK. Deduplicate `error` events by
+their event `id`.** An event keeps its `id` across every retry and replay. The
+SDKs avoid the duplicates they can: a dying process never uploads a batch
+that holds its own fatal error, so only the next launch sends it. But a
+launch can still die between the collector accepting a request and the
+SDK deleting its copy on disk, and the next launch then sends the same
+events again, with the same `id`s. On Android this was seen for an ordinary
+batch uploaded about a second before an unrelated crash: it was sent again
+after the relaunch. That is the general behaviour of the durable outbox
+(`durableOutbox`), not specific to errors, so the same deduplication by `id`
+suits every event type.
+
+What `level: fatal` means, and which session a fatal error is filed under:
+
+| SDK | `level: fatal` | `sessionId` and `atMs` of a fatal error |
+| --- | --- | --- |
+| Android | An uncaught JVM exception (`uncaught_exception_handler`), with `errorTracking.autocapture` on. | With `durableOutbox` on: the crashed session's, sent by the next launch's outbox replay. **v1 limit:** with the outbox off, or when the outbox never wrote the batch before the process died, the error is sent into the next launch's first session and carries that session's `sessionId`, `atMs` and `screen`. |
+| Apple | An uncaught `NSException` (`nsexception`), with `errorTracking.autocapture` on. Swift runtime traps and signals are not recorded. | As on Android. **v1 limit:** with the outbox off, or when the outbox did not write the batch within 1 s of the crash, the error is sent into the next launch's first session, with that session's `sessionId`, `atMs` and `screen`. |
+| Flutter | Only the copy written to disk (`flutter_error`, `platform_dispatcher`), and only when the process died before the error's earlier handler returned. The same error is recorded in the session as `level: error`, `handled: false`, under another `id`: most uncaught Dart errors do not end the process. | Always the crashed session's: the copy on disk is a complete event, sent by the next launch in its own request. Only with the HTTP collector sink; with custom sinks only there is no fatal copy. If the session's batch with the `level: error` event was uploaded before the process died, a crash shows up as two events with different `id`s. |
+| React Native | `js_global` when React Native reports the JavaScript error as fatal, with `autocapture.uncaughtExceptions` on; native crashes as on Android and Apple. `unhandled_rejection` is always `level: error`. | As the native SDK it runs on (Android or Apple), including its v1 limit. |
 
 There are no breadcrumbs: the session's own events (taps, screens, network
 calls) before the error do that job. Grouping and fingerprinting are server
