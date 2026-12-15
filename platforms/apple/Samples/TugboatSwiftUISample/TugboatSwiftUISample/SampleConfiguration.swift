@@ -7,7 +7,9 @@ import Tugboat
 /// the simulator's loopback with the dev key. `-TugboatEnabled NO` starts
 /// dormant (default `YES`); `-TugboatCaptureDiagnostics YES` turns on
 /// `captureDiagnostics`; `-TugboatDurableOutbox YES` turns on
-/// `durableOutbox` (a launch without it wipes pending entries). App fields
+/// `durableOutbox` (a launch without it wipes pending entries);
+/// `-TugboatErrorAutocapture YES` turns on `errorTracking.autocapture` and
+/// `-TugboatErrorMessages drop` its `messages: .drop`. App fields
 /// come from the bundle; the SDK keeps the installation id.
 enum SampleConfiguration {
   static let defaultCollectorURL = "http://127.0.0.1:3000"
@@ -34,7 +36,11 @@ enum SampleConfiguration {
       captureDiagnostics: defaults.bool(forKey: "TugboatCaptureDiagnostics"),
       // The sample relies on `.tugboatScreen` alone (native SDK note 5).
       trackHostingControllers: false,
-      durableOutbox: defaults.bool(forKey: "TugboatDurableOutbox")
+      durableOutbox: defaults.bool(forKey: "TugboatDurableOutbox"),
+      // Off by default: the collector does not accept `error` events yet.
+      errorTracking: .init(
+        autocapture: defaults.bool(forKey: "TugboatErrorAutocapture"),
+        messages: defaults.string(forKey: "TugboatErrorMessages") == "drop" ? .drop : .keep)
     )
   }
 
@@ -45,7 +51,9 @@ enum SampleConfiguration {
 
   /// `tugboat-sample://activate?id=<id>`, `tugboat-sample://deactivate` and
   /// `tugboat-sample://clear-pending` (`xcrun simctl openurl booted …`) drive
-  /// activation and `clearPendingData` for device scripts.
+  /// activation and `clearPendingData` for device scripts;
+  /// `tugboat-sample://handled-error` and `tugboat-sample://crash` run the
+  /// error demo's two buttons.
   static func handle(_ url: URL) {
     guard url.scheme == "tugboat-sample" else { return }
     switch url.host {
@@ -57,6 +65,10 @@ enum SampleConfiguration {
       Tugboat.deactivate()
     case "clear-pending":
       Tugboat.clearPendingData()
+    case "handled-error":
+      ErrorDemo.captureHandledError()
+    case "crash":
+      ErrorDemo.crash()
     default:
       break
     }

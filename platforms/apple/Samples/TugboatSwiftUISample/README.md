@@ -6,7 +6,7 @@ device-test target of native SDK note section 10. Nothing is published.
 
 | Screen | Route (`.tugboatScreen`) | Content |
 | --- | --- | --- |
-| Home | `Home` | "Add to cart" button (`.tugboatTag("add-to-cart")`), a swipe card (`swipe-area`), "Open details" link (`open-details`), "Stop Tugboat" button (`stop-tugboat`), "Log in (event)" (`log-in-event`) and "Load order" (`load-order`) buttons (`EvidenceDemo`), a `List` of 60 rows with SF Symbols |
+| Home | `Home` | "Add to cart" button (`.tugboatTag("add-to-cart")`), a swipe card (`swipe-area`), "Open details" link (`open-details`), "Stop Tugboat" button (`stop-tugboat`), "Log in (event)" (`log-in-event`) and "Load order" (`load-order`) buttons (`EvidenceDemo`), "Handled error" (`handled-error`) and "Crash (NSException)" (`crash`) buttons (`ErrorDemo`), a `List` of 60 rows with SF Symbols |
 | Details | `Details` | a `TextField` (`note-field`) and a `ScrollView` of 30 text cards |
 | Accessibility fixture | `AccessibilityFixture` | only with `-TugboatAccessibilityFixture YES`, in place of Home: `Button`, `Toggle`, `TextField` and `NavigationLink` tagged with `accessibility: true`, each with an untagged twin; a tagged `VStack` of two buttons; app identifiers before and after the tag; a tag with the default `accessibility: false` |
 
@@ -59,6 +59,10 @@ so the scripts below see a session from launch):
 | `xcrun simctl openurl booted tugboat-sample://deactivate` | `Tugboat.deactivate()` |
 | `-TugboatDurableOutbox YES` | `TugboatConfig.durableOutbox`: unaccepted requests are kept on disk and replayed after a relaunch (a launch without it wipes them) |
 | `xcrun simctl openurl booted tugboat-sample://clear-pending` | `Tugboat.clearPendingData()` |
+| `-TugboatErrorAutocapture YES` | `TugboatConfig.errorTracking.autocapture`: an uncaught `NSException` is recorded as a fatal `error` (do not point it at a collector that does not accept `error`) |
+| `-TugboatErrorMessages drop` | `errorTracking.messages: .drop` |
+| `xcrun simctl openurl booted tugboat-sample://handled-error` | the **Handled error** button: two `Tugboat.captureException` calls (an `NSError` with a cause, and a Swift error) |
+| `xcrun simctl openurl booted tugboat-sample://crash` | the **Crash (NSException)** button: an uncaught `NSRangeException` |
 
 `NSAppTransportSecurity` sets only `NSAllowsLocalNetworking`, so cleartext
 HTTP is allowed to loopback and `.local` hosts and nothing else.

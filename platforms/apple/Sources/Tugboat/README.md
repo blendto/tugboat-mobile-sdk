@@ -401,6 +401,75 @@ call.complete(statusCode: 422, errorResponseBody: ["error": "invalid_order"])
   128 items per collection, strings cut at 4097 UTF-16 units, at most 4097
   values, and writing stops once its strings and keys pass 4096 units.
 
+## Errors (opt-in, BLE-653)
+
+**Do not turn this on yet.** Errors are `error` events on `stream: evidence`
+([collector contract](../../../../docs/integration/collector.md#errors)), and
+today's collector rejects a whole event batch that holds one. Leave
+`autocapture` off and do not call `captureException` until your collector
+accepts `error`.
+
+```swift
+Tugboat.start(TugboatConfig(
+  collector: collector, app: app,
+  errorTracking: .init(autocapture: true, messages: .keep)))
+
+do {
+  try checkout.submit()
+} catch {
+  Tugboat.captureException(error, properties: ["step": "payment"])
+}
+```
+
+- `Tugboat.captureException(_ error: Error, properties: [String: Any]? = nil)`
+  records a handled error: `level: error`, mechanism `manual`,
+  `handled: true`, the calling thread's `Thread.callStackSymbols` as the raw
+  stack. `captureException(_ exception: NSException, properties:)` does the
+  same for a caught `NSException` (its own `callStackSymbols` when it was
+  raised). Any thread; never throws; records nothing while no session runs.
+  There is no Objective-C entry point: the SDK has no Objective-C API.
+- Types and messages: a Swift error's type is its full type name
+  (`MyApp.CheckoutError`), its message `LocalizedError.errorDescription` or
+  else `String(describing:)`. An `NSError`'s type is `<domain> (<code>)`
+  (`NSURLErrorDomain (-1009)`), its message `localizedDescription`. An
+  `NSException`'s type is its name (`NSInvalidArgumentException`), its
+  message its `reason`.
+- Causes: the `NSError` under `NSUnderlyingErrorKey`, then its own, and so
+  on, as further entries after the thrown one (no stack of their own). The
+  walk stops at a repeat or at 11 entries; the engine keeps 10 and counts
+  the rest in `capture.droppedExceptions`.
+- `errorTracking.messages`: `.keep` (the default) sends messages, cut to
+  1024 UTF-16 units; `.drop` never sends them (they can hold user data).
+  Stacks are cut to 128 lines and 16 KiB. `properties` follow the
+  `eventHook` rules under `.allowAll`.
+- `buildId` is the main executable's Mach-O `LC_UUID`, as
+  `dwarfdump --uuid` prints it for the app's dSYM (`8-4-4-4-12`, upper case):
+  the build its stacks are symbolicated against later.
+- `errorTracking.autocapture` (off by default) records uncaught Objective-C
+  exceptions: `Tugboat.start` chains `NSSetUncaughtExceptionHandler` once per
+  process. Tugboat's handler records the exception (`level: fatal`,
+  mechanism `nsexception`, `handled: false`, its `callStackSymbols`), then
+  calls the handler installed before it (Crashlytics, Sentry, ...), so the
+  app crashes exactly as it would without Tugboat. A handler installed after
+  Tugboat's should chain to it. The hook is never removed; after `stop`, or
+  with a later configuration that turns `autocapture` off, it records
+  nothing and only passes the exception on. Swift runtime traps
+  (`fatalError`, a force unwrap of nil, an out-of-range index) and signals
+  are not exceptions and are not recorded.
+- A fatal error is recorded only while a session runs. The handler first
+  writes it to disk synchronously
+  (`Application Support/Tugboat/errors/v1/<id>.json`, excluded from backup,
+  file protection `completeUntilFirstUserAuthentication`). With
+  `durableOutbox` on, it then posts it to the session's engine with a flush
+  and waits at most 1 s, on neither the main queue nor a lock the app holds,
+  for the outbox to write the batch: that batch is replayed on a later
+  launch under the session the crash happened in, and the file is deleted.
+- **v1 limit:** when the outbox is off, or did not write the batch within
+  1 s, the file is sent when the next session starts, into that session: the
+  event then carries the new session's id and time, not the crashed one's.
+  An error is sent once either way: once the handler stops waiting, the
+  outbox refuses that batch, so the file is the only copy.
+
 ## Automatic network capture (URLSession and Alamofire)
 
 Opt-in helpers that record `network_call` evidence with the same payload

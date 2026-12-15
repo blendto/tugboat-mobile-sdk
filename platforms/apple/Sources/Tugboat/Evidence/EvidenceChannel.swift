@@ -27,6 +27,7 @@ final class EvidenceChannel: @unchecked Sendable {
   private struct Session {
     let generation: Int
     let sink: EvidenceSink
+    var fatal: FatalSession? = nil
   }
 
   private struct State {
@@ -43,12 +44,21 @@ final class EvidenceChannel: @unchecked Sendable {
     self.schedule = schedule
   }
 
-  /// Opens a new session on `sink`; main thread.
-  func open(_ sink: EvidenceSink) {
+  /// Opens a new session on `sink`; main thread. `fatal` is what an
+  /// uncaught-exception handler needs from it (`admitFatal`).
+  func open(_ sink: EvidenceSink, fatal: FatalSession? = nil) {
     state.withLock { (state: inout State) in
       state.generation += 1
-      state.open = Session(generation: state.generation, sink: sink)
+      state.open = Session(generation: state.generation, sink: sink, fatal: fatal)
     }
+  }
+
+  /// The open session, for a fatal error recorded on a thread that may be
+  /// the main one and is about to die: nil when no session takes evidence.
+  /// Never hops to the main thread. Any thread.
+  func admitFatal() -> FatalSession? {
+    guard let open = state.current.open, open.sink.isRunning else { return nil }
+    return open.fatal ?? FatalSession(sessionId: nil, deliver: nil)
   }
 
   /// Tests of adapters: `sink` takes the open session's place until the
@@ -100,4 +110,14 @@ final class EvidenceChannel: @unchecked Sendable {
       DispatchQueue.main.async(execute: work)
     }
   }
+}
+
+/// What a fatal error needs from the session it happens in.
+struct FatalSession {
+  /// The session's id, kept with the error on disk.
+  let sessionId: String?
+  /// Posts the `evidence.error` input to the session's engine with a flush
+  /// and waits, bounded and without the main thread, until the durable
+  /// outbox holds it; true when it does. Nil without a durable outbox.
+  let deliver: ((_ inputJSON: String, _ at: HostTime) -> Bool)?
 }

@@ -72,6 +72,16 @@ final class TugboatRuntime {
     host
   }
 
+  /// What a fatal error recorded during this session needs: the session id
+  /// and, with a durable outbox, a bounded delivery into it
+  /// (`FatalDelivery`). Any thread.
+  var fatalSession: FatalSession {
+    let deliver = outbox.map { parts in
+      FatalDelivery(host: host, outbox: parts.outbox, clock: clock).deliver
+    }
+    return FatalSession(sessionId: captureSessionId, deliver: deliver)
+  }
+
   func setUserId(_ userId: String?) {
     host.post(type: SessionMessages.identitySet, inputJSON: SessionMessages.identityInput(userId), at: clock.now())
   }

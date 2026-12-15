@@ -7,6 +7,13 @@ entry here must match it.
 
 Unreleased.
 
+- Error tracking (BLE-653), off by default: do not use it until the collector accepts `error` events.
+  `Tugboat.captureException(_:properties:)` records a handled `Error` or `NSException` as an `error` event
+  (`evidence.error`: mechanism `manual`, causes from `NSUnderlyingErrorKey`, the raw `callStackSymbols`, the main
+  executable's `LC_UUID` as `buildId`). `TugboatConfig.errorTracking` (`ErrorTracking(autocapture:messages:)`):
+  `autocapture` chains `NSSetUncaughtExceptionHandler` and records an uncaught exception as `fatal` (mechanism
+  `nsexception`), written to disk before the handler installed earlier runs and sent on a later launch; `messages:
+  .drop` sends no exception messages. A contract change in captured evidence when used. New API.
 - A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
   `.tugboatNavigator`'s first push (a `NavigationStack` inside a presented screen or a tab shown for the first time)
   arrives while the change that showed its host `.tugboatScreen` still waits for its route capture, so the session

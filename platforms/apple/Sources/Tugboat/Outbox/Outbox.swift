@@ -21,6 +21,9 @@ final class Outbox {
   let queue = DispatchQueue(label: "tugboat.outbox", qos: .utility)
   /// Minted when the process starts; names this process's entries.
   let processEpoch: String
+  /// Whether a fatal error reached the outbox before its handler gave up
+  /// waiting (`FatalOutboxGate`).
+  let fatalGate = FatalOutboxGate()
 
   private let store: OutboxStore
   private let wallMs: () -> Int64
@@ -324,29 +327,34 @@ final class Outbox {
       return
     }
     for unit in units {
-      let dir = dirName(key: unit.key, epoch: processEpoch)
-      if var stored = entries[dir] {
-        stored.entry.attempts = saturatingIncrement(stored.entry.attempts)
-        stored.entry.lastAttemptWallMs = now
-        var body: String?
-        if case let .json(text) = unit.payload { body = text }
-        if let size = store.update(dir: dir, entry: stored.entry, body: body) {
-          stored.bytes = size
-          entries[dir] = stored
-        } else {
+      // A fatal error the uncaught-exception handler stopped waiting for is
+      // left to its own file (`FatalOutboxGate`).
+      fatalGate.write(unit) { () -> Bool in
+        let dir = dirName(key: unit.key, epoch: processEpoch)
+        if var stored = entries[dir] {
+          stored.entry.attempts = saturatingIncrement(stored.entry.attempts)
+          stored.entry.lastAttemptWallMs = now
+          var body: String?
+          if case let .json(text) = unit.payload { body = text }
+          if let size = store.update(dir: dir, entry: stored.entry, body: body) {
+            stored.bytes = size
+            entries[dir] = stored
+            return true
+          }
           fail(1, "outbox: could not update an entry (\(unit.lane))")
+          return false
         }
-        continue
-      }
-      let entry = OutboxEntry(
-        v: OutboxEntry.version, key: unit.key, lane: unit.lane, path: unit.path, sessionId: unit.sessionId,
-        createdAtWallMs: now, lastAttemptWallMs: now, attempts: 1, processEpoch: processEpoch,
-        appIdentity: identity, sdkVersion: context.sdkVersion)
-      if let size = store.create(dir: dir, entry: entry, payload: unit.payload) {
-        entries[dir] = StoredEntry(dir: dir, entry: entry, bytes: size)
-      } else {
+        let entry = OutboxEntry(
+          v: OutboxEntry.version, key: unit.key, lane: unit.lane, path: unit.path, sessionId: unit.sessionId,
+          createdAtWallMs: now, lastAttemptWallMs: now, attempts: 1, processEpoch: processEpoch,
+          appIdentity: identity, sdkVersion: context.sdkVersion)
+        if let size = store.create(dir: dir, entry: entry, payload: unit.payload) {
+          entries[dir] = StoredEntry(dir: dir, entry: entry, bytes: size)
+          return true
+        }
         store.delete(dir: dir)
         fail(1, "outbox: could not write an entry (\(unit.lane))")
+        return false
       }
     }
     index = entries
