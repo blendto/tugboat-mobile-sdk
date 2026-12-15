@@ -1,0 +1,133 @@
+import Foundation
+
+/// Records errors as `evidence.error` into the running session: handled ones
+/// from `Tugboat.captureException` and, with `autocapture`, uncaught
+/// `NSException`s (fatal, written to disk before the process dies, sent on a
+/// later launch). Any thread; nothing here throws, and recording never
+/// changes whether the app crashes.
+final class ErrorTracker: @unchecked Sendable {
+  static let shared = ErrorTracker(channel: .shared, store: FatalErrorStore.shared)
+
+  /// How long the uncaught-exception handler waits for the durable outbox.
+  static let fatalDeliveryTimeout: TimeInterval = 1.0
+
+  private struct Settings {
+    var messages = TugboatConfig.ErrorTracking.Messages.keep
+    var autocapture = false
+  }
+
+  private let settings = Locked(Settings())
+  /// Sends pending fatal errors one session at a time, so none goes twice.
+  private let pendingQueue = DispatchQueue(label: "tugboat.errors", qos: .utility)
+  private let channel: EvidenceChannel
+  let store: FatalErrorStore?
+  private let buildId: () -> String?
+  private let wallMs: () -> Int64
+
+  init(
+    channel: EvidenceChannel, store: FatalErrorStore?, buildId: @escaping () -> String? = { BuildId.main },
+    wallMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+  ) {
+    self.channel = channel
+    self.store = store
+    self.buildId = buildId
+    self.wallMs = wallMs
+  }
+
+  /// Applies a configuration (`Tugboat.start`); installs the uncaught
+  /// exception hook once per process when `autocapture` is on. A later
+  /// configuration with `autocapture` off leaves the hook installed and
+  /// recording nothing.
+  func configure(_ tracking: TugboatConfig.ErrorTracking, installHook: Bool = true) {
+    settings.withLock {
+      $0.messages = tracking.messages
+      $0.autocapture = tracking.autocapture
+    }
+    _ = buildId()  // Read the build id now, not in a crashing handler.
+    if tracking.autocapture && installHook {
+      UncaughtExceptionHook.install(tracker: self)
+    }
+  }
+
+  var autocapture: Bool {
+    settings.current.autocapture
+  }
+
+  // MARK: - Handled errors
+
+  /// A handled error (`manual`, level `error`), with `stack` (the caller's
+  /// `Thread.callStackSymbols`).
+  func capture(_ error: Error, properties: [String: Any]?, stack: [String]) {
+    let at = channel.now()
+    guard let generation = channel.admit() else { return }
+    let exceptions = ErrorExceptions.entries(
+      error, mechanism: ErrorMessages.Mechanism.manual, handled: true, stack: ErrorExceptions.raw(stack))
+    submit(exceptions, level: .error, properties: properties, at: at, generation: generation)
+  }
+
+  /// A handled `NSException`; its own `callStackSymbols` when it was raised,
+  /// else `stack`.
+  func capture(_ exception: NSException, properties: [String: Any]?, stack: [String]) {
+    let at = channel.now()
+    guard let generation = channel.admit() else { return }
+    let symbols = exception.callStackSymbols.isEmpty ? stack : exception.callStackSymbols
+    let exceptions = ErrorExceptions.entries(
+      exception, mechanism: ErrorMessages.Mechanism.manual, handled: true, stack: ErrorExceptions.raw(symbols))
+    submit(exceptions, level: .error, properties: properties, at: at, generation: generation)
+  }
+
+  private func submit(
+    _ exceptions: [ErrorMessages.Exception], level: ErrorMessages.Level, properties: [String: Any]?, at: HostTime,
+    generation: Int
+  ) {
+    let input = ErrorMessages.input(
+      level: level, messages: settings.current.messages, exceptions: exceptions, buildId: buildId(),
+      properties: properties)
+    channel.submit(type: ErrorMessages.type, inputJSON: input, at: at, generation: generation)
+  }
+
+  // MARK: - Fatal errors
+
+  /// An uncaught `NSException` (`nsexception`, level `fatal`, unhandled), on
+  /// the thread about to die, which may be the main one. With a session
+  /// open: the error is written to disk synchronously, then, with a durable
+  /// outbox, posted to the session's engine and flushed, waiting at most
+  /// `fatalDeliveryTimeout`. Once the outbox holds it (it is replayed under
+  /// the session it happened in) the file is deleted; otherwise the file is
+  /// sent into the next session that starts. Returns the file's id when one
+  /// is left on disk.
+  @discardableResult
+  func recordFatal(_ exception: NSException) -> String? {
+    guard autocapture, let session = channel.admitFatal() else { return nil }
+    let at = channel.now()
+    let exceptions = ErrorExceptions.entries(
+      exception, mechanism: ErrorMessages.Mechanism.nsexception, handled: false,
+      stack: ErrorExceptions.raw(exception.callStackSymbols))
+    let input = ErrorMessages.input(
+      level: .fatal, messages: settings.current.messages, exceptions: exceptions, buildId: buildId(), properties: nil)
+    let id = UUID().uuidString.lowercased()
+    let written =
+      store?.write(.init(id: id, sessionId: session.sessionId, wallMs: wallMs(), inputJSON: input)) ?? false
+    if let deliver = session.deliver, deliver(input, at) {
+      if written { store?.delete(id: id) }
+      return nil
+    }
+    return written ? id : nil
+  }
+
+  /// Sends the fatal errors earlier launches left on disk into the session
+  /// that just opened, and deletes each once it is admitted. They carry this
+  /// session's id and time: the session they happened in ended with the
+  /// process. Runs in the background; any thread.
+  func sendPendingFatalErrors() {
+    guard let store = store else { return }
+    pendingQueue.async { [channel] in
+      for pending in store.pending() {
+        guard let generation = channel.admit() else { return }
+        HostLog.debug("sending a fatal error from an earlier launch (session \(pending.sessionId ?? "unknown"))")
+        channel.submit(type: ErrorMessages.type, inputJSON: pending.inputJSON, at: channel.now(), generation: generation)
+        store.delete(id: pending.id)
+      }
+    }
+  }
+}

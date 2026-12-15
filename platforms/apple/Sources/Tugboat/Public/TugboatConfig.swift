@@ -132,6 +132,11 @@ public struct TugboatConfig {
   /// `degradedCaptureScale`. Default 0.8; a value outside (0, 1] is the
   /// default, with a warning when a session starts.
   public var degradedCaptureScale: Double
+  /// Error tracking (`Tugboat.captureException` and uncaught `NSException`
+  /// capture). `autocapture` is off by default. Do not turn it on, or call
+  /// `captureException`, until your collector accepts `error` events: today's
+  /// collector rejects a whole event batch that holds one.
+  public var errorTracking: ErrorTracking
 
   public init(
     collector: Collector,
@@ -153,7 +158,8 @@ public struct TugboatConfig {
     capturePixelRatio: Double = 0.75,
     captureMaxWidth: Int? = nil,
     captureMaxHeight: Int? = nil,
-    degradedCaptureScale: Double = 0.8
+    degradedCaptureScale: Double = 0.8,
+    errorTracking: ErrorTracking = ErrorTracking()
   ) {
     self.collector = collector
     self.app = app
@@ -175,6 +181,33 @@ public struct TugboatConfig {
     self.captureMaxWidth = captureMaxWidth
     self.captureMaxHeight = captureMaxHeight
     self.degradedCaptureScale = degradedCaptureScale
+    self.errorTracking = errorTracking
+  }
+
+  /// How errors are recorded (`error` evidence events).
+  public struct ErrorTracking {
+    /// Records uncaught Objective-C exceptions (`NSException`) as fatal
+    /// errors: Tugboat chains `NSSetUncaughtExceptionHandler` (the handler
+    /// installed before it still runs, and the app still crashes), writes
+    /// the error to disk synchronously and sends it on the next launch. Off
+    /// by default. Swift runtime traps (`fatalError`, a force unwrap of nil)
+    /// and signals are not exceptions and are not recorded.
+    public var autocapture: Bool
+    /// Whether exception messages (`NSException.reason`, an error's
+    /// description) are sent. Messages can hold user data.
+    public var messages: Messages
+
+    public init(autocapture: Bool = false, messages: Messages = .keep) {
+      self.autocapture = autocapture
+      self.messages = messages
+    }
+
+    public enum Messages {
+      /// Sent, cut to 1024 UTF-16 units (the default).
+      case keep
+      /// Never sent.
+      case drop
+    }
   }
 
   /// The collector the SDK delivers to. `.init(apiKey:)` delivers to

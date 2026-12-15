@@ -36,6 +36,7 @@ struct HomeScreen: View {
       .tugboatTag("stop-tugboat")
 
       EvidenceDemo()
+      ErrorDemo()
 
       List(1...60, id: \.self) { row in
         HStack {
