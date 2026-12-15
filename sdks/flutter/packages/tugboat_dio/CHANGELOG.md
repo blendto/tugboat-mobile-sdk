@@ -1,3 +1,11 @@
+## 0.13.8
+
+### Changed
+
+- Compatibility release for `tugboat` 0.13.8 (error tracking, off by
+  default); its `tugboat` floor is now `^0.13.8`. The Dio adapter has no
+  runtime behavior change.
+
 ## 0.13.7
 
 ### Changed

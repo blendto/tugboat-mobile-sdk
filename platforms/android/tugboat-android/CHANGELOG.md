@@ -1,6 +1,6 @@
 # tugboat-android
 
-## 0.1.10
+## 0.1.11
 
 Unreleased.
 
@@ -21,6 +21,11 @@ Unreleased.
   records an error from its parts (type, message, raw stack per exception; mechanism, handled, fatal, build id),
   a fatal one on the uncaught exception path (on disk, then the outbox); `setUncaughtExceptionFilter` passes an
   uncaught exception on unrecorded (React Native's rethrow of a JavaScript error it already recorded).
+
+## 0.1.10
+
+Unreleased.
+
 - A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
   navigator's first push (a tab's stack mounted by a tab switch, a stack inside a pushed fragment) arrives while the
   change that showed its host still waits for its route capture, so the session engine folds it in: that change is

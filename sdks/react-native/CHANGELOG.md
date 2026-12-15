@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.19
+## 0.0.20
 
 Unreleased.
 
@@ -12,7 +12,12 @@ Unreleased.
   (`unhandled_rejection`), always calling the handler and tracker that were there before, and turns on the native
   SDKs' uncaught exception capture. `buildId` (default `<appId>@<version>+<buildNumber>`) names the bundle the
   stacks are symbolicated against. A new synchronous native method, `captureException`. A contract change in
-  captured evidence when used. Needs `tugboat-android` 0.1.10.
+  captured evidence when used. Needs `tugboat-android` 0.1.11.
+
+## 0.0.19
+
+Unreleased.
+
 - A navigator that appears late folds into the route change that showed it (BLE-934). Its silent seed arrives
   while its host route's change still waits for its route capture, so the session engine names that change by the
   navigator's top screen: `navigatorId`, `routeInstanceId` and `routeStack` are the nested navigator's. The route
