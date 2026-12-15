@@ -11,6 +11,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 
 /** The error-tracking API reads naturally from Java. */
 public class CaptureExceptionJavaTest {
@@ -29,7 +30,7 @@ public class CaptureExceptionJavaTest {
             new AppInfo("App", "1.0", "1", "com.example", ""),
             false
         );
-        assertFalse(config.getErrorTracking().getAutocapture());
+        assertNull("error tracking is not set by default", config.getErrorTracking());
         assertEquals(ErrorMessages.Drop, on.getMessages());
     }
 }

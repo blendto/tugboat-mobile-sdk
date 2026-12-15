@@ -81,6 +81,29 @@ final class ErrorTrackingTests: XCTestCase {
     XCTAssertNil(entries[1]["stacktrace"])
   }
 
+  func testWithoutErrorTrackingNothingIsRecorded() throws {
+    XCTAssertNil(
+      TugboatConfig(collector: .init(apiKey: "key"), app: .init(name: "App", version: "1", buildNumber: "1", appId: "a"))
+        .errorTracking, "not set by default")
+    let tracker = ErrorTracker(channel: channel, store: FatalErrorStore(root: root), buildId: { "BUILD-UUID" })
+    tracker.configure(nil, installHook: false)
+    tracker.capture(CheckoutError(), properties: nil, stack: [])
+    tracker.capture(NSException(name: .genericException, reason: "x", userInfo: nil), properties: nil, stack: [])
+    let parts = [ErrorMessages.Exception(type: "Error", value: "boom", mechanism: "js_global", handled: false, stack: nil)]
+    tracker.capture(parts: parts, fatal: false, buildId: nil, properties: nil)
+    tracker.capture(parts: parts, fatal: true, buildId: nil, properties: nil)
+    XCTAssertTrue(sink.posts.isEmpty)
+    XCTAssertTrue(FatalErrorStore(root: root).pending().isEmpty)
+
+    // A later configuration that sets it records again; one that unsets it stops.
+    tracker.configure(.init(), installHook: false)
+    tracker.capture(CheckoutError(), properties: nil, stack: [])
+    XCTAssertEqual(sink.posts.count, 1)
+    tracker.configure(nil, installHook: false)
+    tracker.capture(CheckoutError(), properties: nil, stack: [])
+    XCTAssertEqual(sink.posts.count, 1)
+  }
+
   func testCaptureExceptionRecordsAHandledManualError() throws {
     tracker().capture(
       CheckoutError(), properties: ["step": "payment", "attempt": 2], stack: ["0 App main", "1 libdyld start"])
@@ -238,7 +261,13 @@ final class ErrorTrackingTests: XCTestCase {
   func testTheFacadeRecordsThroughTheRunningSession() throws {
     var posts: [(String, String)] = []
     let tap = TugboatAdapters.tapEvidenceForTesting { posts.append(($0, $1)) }
-    defer { tap.close() }
+    defer {
+      tap.close()
+      ErrorTracker.shared.configure(nil, installHook: false)
+    }
+    Tugboat.captureException(CheckoutError())
+    XCTAssertTrue(posts.isEmpty, "nothing without errorTracking")
+    ErrorTracker.shared.configure(.init(), installHook: false)
     Tugboat.captureException(CheckoutError(), properties: ["k": "v"])
     Tugboat.captureException(NSException(name: .rangeException, reason: "out of range"))
     XCTAssertEqual(posts.map { $0.0 }, ["evidence.error", "evidence.error"])

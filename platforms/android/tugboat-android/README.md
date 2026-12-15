@@ -36,7 +36,7 @@ Tugboat.start(application, TugboatConfig(
     captureMaxWidth = null,                  // optional px limits that lower the ratio (Flutter's captureMaxWidth/Height)
     captureMaxHeight = null,
     degradedCaptureScale = 0.8,              // engine capture.degradedScale, while the screenshot budget is exceeded
-    errorTracking = ErrorTracking(),         // autocapture = false, messages = Keep, buildId = null; see Error tracking
+    errorTracking = null,                    // off; ErrorTracking() records captureException; see Error tracking
 ))
 Tugboat.activate(activationRequestId)        // start a session (or enabled = true above)
 Tugboat.deactivate()                         // back to dormant
@@ -416,8 +416,12 @@ message in `core/session-engine/docs/evidence-messages.md` section 6).
 
 > **Do not use it yet.** The collector does not accept `error` events and
 > rejects the whole batch that holds one, with every tap, screen and network
-> call in it. Turn on `autocapture` or call `captureException` only once the
-> collector release that accepts `error` is deployed.
+> call in it. Set `errorTracking` only once the collector release that
+> accepts `error` is deployed.
+
+Error tracking is off by default: `TugboatConfig.errorTracking` is `null`,
+and `captureException` records nothing. Set it, even to `ErrorTracking()`,
+to record handled exceptions; `autocapture` stays off until you turn it on.
 
 ```kotlin
 Tugboat.captureException(throwable)                                 // Java: Tugboat.captureException(t)
@@ -436,8 +440,8 @@ TugboatConfig(
 - **`captureException`** records a handled exception: `level: error`,
   mechanism `manual`, `handled: true`. Callable from any thread; the cause
   chain, messages, frames and `properties` are read before it returns. It
-  records nothing while no session records (dormant, deactivated, stopped)
-  and never throws. `properties` follow the event-parameter rules under
+  records nothing without `errorTracking`, or while no session records
+  (dormant, deactivated, stopped), and never throws. `properties` follow the event-parameter rules under
   `allowAll` (64 keys, JSON-like values, 1024-unit strings).
 - **What an event holds.** `exceptions`: the throwable, then its causes
   (`Throwable.cause`), at most 10 (the walk stops at the 11th, which the

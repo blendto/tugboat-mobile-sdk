@@ -59,6 +59,7 @@ so the scripts below see a session from launch):
 | `xcrun simctl openurl booted tugboat-sample://deactivate` | `Tugboat.deactivate()` |
 | `-TugboatDurableOutbox YES` | `TugboatConfig.durableOutbox`: unaccepted requests are kept on disk and replayed after a relaunch (a launch without it wipes them) |
 | `xcrun simctl openurl booted tugboat-sample://clear-pending` | `Tugboat.clearPendingData()` |
+| `-TugboatErrorTracking YES` | sets `TugboatConfig.errorTracking` (nil by default: the **Handled error** button records nothing without it) |
 | `-TugboatErrorAutocapture YES` | `TugboatConfig.errorTracking.autocapture`: an uncaught `NSException` is recorded as a fatal `error` (do not point it at a collector that does not accept `error`) |
 | `-TugboatErrorMessages drop` | `errorTracking.messages: .drop` |
 | `xcrun simctl openurl booted tugboat-sample://handled-error` | the **Handled error** button: two `Tugboat.captureException` calls (an `NSError` with a cause, and a Swift error) |

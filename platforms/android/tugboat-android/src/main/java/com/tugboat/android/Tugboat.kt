@@ -219,7 +219,7 @@ object Tugboat {
         if (OutboxPolicy.wipeAtStart(config) || clearRequested) outbox.wipe()
         // Dormant included: age, corrupt entries, and the bounds hold without a session (disk only, no network).
         if (config.durableOutbox) outbox.sweepAtStart(OutboxSettings.of(config))
-        if (config.errorTracking.autocapture) installUncaughtExceptionHook()
+        if (config.errorTracking?.autocapture == true) installUncaughtExceptionHook()
         NavigationObservation.ensureInstalled(application)
         NavigationObservation.onResumed = { activity ->
             launch.onActivityResumed(activity)
@@ -531,7 +531,8 @@ object Tugboat {
      * [properties] are bounded like event parameters under
      * [ParameterPolicy.allowAll] (64 keys, JSON-like values). Callable from
      * any thread; everything is read before this returns. Records nothing
-     * while no session is recording (dormant, deactivated, or stopped).
+     * unless [TugboatConfig.errorTracking] is set, or while no session is
+     * recording (dormant, deactivated, or stopped).
      * Never throws. Recording never changes what the app does with [throwable].
      *
      * Do not call it until the collector accepts `error` events: today's

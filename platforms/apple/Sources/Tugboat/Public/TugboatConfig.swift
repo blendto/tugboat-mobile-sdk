@@ -133,10 +133,12 @@ public struct TugboatConfig {
   /// default, with a warning when a session starts.
   public var degradedCaptureScale: Double
   /// Error tracking (`Tugboat.captureException` and uncaught `NSException`
-  /// capture). `autocapture` is off by default. Do not turn it on, or call
-  /// `captureException`, until your collector accepts `error` events: today's
-  /// collector rejects a whole event batch that holds one.
-  public var errorTracking: ErrorTracking
+  /// capture). Nil (the default): off, and `captureException` records
+  /// nothing. Set it, for example to `ErrorTracking()`, to record handled
+  /// errors; `autocapture` is still off by default. Do not set it until your
+  /// collector accepts `error` events: today's collector rejects a whole
+  /// event batch that holds one.
+  public var errorTracking: ErrorTracking?
 
   public init(
     collector: Collector,
@@ -159,7 +161,7 @@ public struct TugboatConfig {
     captureMaxWidth: Int? = nil,
     captureMaxHeight: Int? = nil,
     degradedCaptureScale: Double = 0.8,
-    errorTracking: ErrorTracking = ErrorTracking()
+    errorTracking: ErrorTracking? = nil
   ) {
     self.collector = collector
     self.app = app

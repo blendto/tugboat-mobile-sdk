@@ -31,7 +31,8 @@ class SampleApplication : Application() {
                 captureSystemInput = true,
                 emitSceneInventory = true,
                 durableOutbox = BuildConfig.DURABLE_OUTBOX,
-                errorTracking = ErrorTracking(autocapture = BuildConfig.ERROR_AUTOCAPTURE),
+                // Not set by default (nothing recorded): `-Ptugboat.errorTracking=true` or `-Ptugboat.errorAutocapture=true`.
+                errorTracking = if (BuildConfig.ERROR_TRACKING) ErrorTracking(autocapture = BuildConfig.ERROR_AUTOCAPTURE) else null,
             ),
         )
         // Compose hosts are read by the Compose adapter, masked whole by default;

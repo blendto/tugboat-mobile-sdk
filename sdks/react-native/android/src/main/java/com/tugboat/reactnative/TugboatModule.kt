@@ -65,11 +65,15 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
             debuggable = debuggable,
         )
-        // `errorTracking` (BLE-658), checked in JavaScript. `uncaughtExceptions` also turns on the native
-        // uncaught exception hook: it records crashes in native code, and its disk path keeps a fatal
-        // JavaScript error.
-        val tracking = ReactNativeErrors.Options.of(config.getMap("errorTracking"))
-        ReactNativeErrors.configure(tracking, appInfo)
+        // `errorTracking` (BLE-658), checked in JavaScript; absent, error tracking is off and nothing is
+        // recorded. `uncaughtExceptions` also turns on the native uncaught exception hook: it records
+        // crashes in native code, and its disk path keeps a fatal JavaScript error.
+        val tracking = if (config.hasKey("errorTracking") && config.getType("errorTracking") == ReadableType.Map) {
+            ReactNativeErrors.Options.of(config.getMap("errorTracking"))
+        } else {
+            null
+        }
+        ReactNativeErrors.configure(tracking ?: ReactNativeErrors.Options.OFF, appInfo)
         // Only the frame-size options read this: unreadable, they are the defaults (which change nothing).
         val sizing: Map<String, Any?> = runCatching { config.toHashMap() }.getOrDefault(emptyMap())
         Tugboat.start(
@@ -101,10 +105,12 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
                 captureMaxWidth = CaptureSizingOptions.limit(sizing["captureMaxWidth"]),
                 captureMaxHeight = CaptureSizingOptions.limit(sizing["captureMaxHeight"]),
                 degradedCaptureScale = CaptureSizingOptions.degradedScale(sizing["degradedCaptureScale"]),
-                errorTracking = ErrorTracking(
-                    autocapture = tracking.uncaughtExceptions,
-                    messages = if (tracking.dropMessages) ErrorMessages.Drop else ErrorMessages.Keep,
-                ),
+                errorTracking = tracking?.let {
+                    ErrorTracking(
+                        autocapture = it.uncaughtExceptions,
+                        messages = if (it.dropMessages) ErrorMessages.Drop else ErrorMessages.Keep,
+                    )
+                },
             ),
         )
         if (config.bool("captureNetwork", true)) {

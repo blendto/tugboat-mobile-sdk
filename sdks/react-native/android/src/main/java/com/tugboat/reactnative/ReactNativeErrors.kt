@@ -22,11 +22,15 @@ internal object ReactNativeErrors {
         companion object {
             val OFF = Options(uncaughtExceptions = false, unhandledRejections = false, dropMessages = false, buildId = null)
 
-            /** Only a boolean `true` turns a hook on; a `messages` value other than `keep` drops messages. */
-            fun of(map: ReadableMap?): Options = of(map?.toHashMap())
+            /**
+             * Null when `errorTracking` is not set: error tracking is off and nothing is recorded, a manual
+             * `captureException` included. Only a boolean `true` turns a hook on; a `messages` value other
+             * than `keep` drops messages.
+             */
+            fun of(map: ReadableMap?): Options? = of(map?.toHashMap())
 
-            fun of(map: Map<String, Any?>?): Options {
-                if (map == null) return OFF
+            fun of(map: Map<String, Any?>?): Options? {
+                if (map == null) return null
                 val autocapture = map["autocapture"] as? Map<*, *>
                 val messages = map["messages"]
                 return Options(

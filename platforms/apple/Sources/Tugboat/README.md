@@ -406,8 +406,11 @@ call.complete(statusCode: 422, errorResponseBody: ["error": "invalid_order"])
 **Do not turn this on yet.** Errors are `error` events on `stream: evidence`
 ([collector contract](../../../../docs/integration/collector.md#errors)), and
 today's collector rejects a whole event batch that holds one. Leave
-`autocapture` off and do not call `captureException` until your collector
-accepts `error`.
+`errorTracking` unset until your collector accepts `error`.
+
+Error tracking is off by default: `TugboatConfig.errorTracking` is `nil`, and
+`captureException` records nothing. Set it, even to `.init()`, to record
+handled errors; `autocapture` stays off until you turn it on.
 
 ```swift
 Tugboat.start(TugboatConfig(
@@ -426,7 +429,8 @@ do {
   `handled: true`, the calling thread's `Thread.callStackSymbols` as the raw
   stack. `captureException(_ exception: NSException, properties:)` does the
   same for a caught `NSException` (its own `callStackSymbols` when it was
-  raised). Any thread; never throws; records nothing while no session runs.
+  raised). Any thread; never throws; records nothing without
+  `errorTracking`, or while no session runs.
   There is no Objective-C entry point: the SDK has no Objective-C API.
 - Types and messages: a Swift error's type is its full type name
   (`MyApp.CheckoutError`), its message `LocalizedError.errorDescription` or

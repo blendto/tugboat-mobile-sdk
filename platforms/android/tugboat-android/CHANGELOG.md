@@ -6,6 +6,7 @@ Unreleased.
 
 - Error tracking (BLE-653), off until you opt in: the collector does not accept `error` events yet and rejects the
   whole batch that holds one, so do not use it before the collector release that does.
+  `TugboatConfig.errorTracking` is null by default: nothing is recorded until it is set (`ErrorTracking()`).
   `Tugboat.captureException(throwable, properties)` records a handled exception as an `error` event (`level: error`,
   mechanism `manual`) with its cause chain, each exception's frames as a raw stack, and its message.
   `TugboatConfig.errorTracking = ErrorTracking(autocapture = true)` chains

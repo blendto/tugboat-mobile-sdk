@@ -8,8 +8,10 @@ import Tugboat
 /// dormant (default `YES`); `-TugboatCaptureDiagnostics YES` turns on
 /// `captureDiagnostics`; `-TugboatDurableOutbox YES` turns on
 /// `durableOutbox` (a launch without it wipes pending entries);
-/// `-TugboatErrorAutocapture YES` turns on `errorTracking.autocapture` and
-/// `-TugboatErrorMessages drop` its `messages: .drop`. App fields
+/// `-TugboatErrorTracking YES` sets `errorTracking` (nil by default, so a
+/// handled error records nothing), `-TugboatErrorAutocapture YES` sets it
+/// with `autocapture` on, and `-TugboatErrorMessages drop` sets it with
+/// `messages: .drop`. App fields
 /// come from the bundle; the SDK keeps the installation id.
 enum SampleConfiguration {
   static let defaultCollectorURL = "http://127.0.0.1:3000"
@@ -37,11 +39,16 @@ enum SampleConfiguration {
       // The sample relies on `.tugboatScreen` alone (native SDK note 5).
       trackHostingControllers: false,
       durableOutbox: defaults.bool(forKey: "TugboatDurableOutbox"),
-      // Off by default: the collector does not accept `error` events yet.
-      errorTracking: .init(
-        autocapture: defaults.bool(forKey: "TugboatErrorAutocapture"),
-        messages: defaults.string(forKey: "TugboatErrorMessages") == "drop" ? .drop : .keep)
+      // Not set by default: the collector does not accept `error` events yet.
+      errorTracking: errorTracking(defaults: defaults)
     )
+  }
+
+  static func errorTracking(defaults: UserDefaults) -> TugboatConfig.ErrorTracking? {
+    let autocapture = defaults.bool(forKey: "TugboatErrorAutocapture")
+    let messages = defaults.string(forKey: "TugboatErrorMessages")
+    guard defaults.bool(forKey: "TugboatErrorTracking") || autocapture || messages != nil else { return nil }
+    return .init(autocapture: autocapture, messages: messages == "drop" ? .drop : .keep)
   }
 
   /// `-TugboatActivationRequestId <id>`: activates at launch with that id.

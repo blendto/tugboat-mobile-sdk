@@ -8,6 +8,7 @@ entry here must match it.
 Unreleased.
 
 - Error tracking (BLE-653), off by default: do not use it until the collector accepts `error` events.
+  `TugboatConfig.errorTracking` is nil by default: nothing is recorded until it is set (`ErrorTracking()`).
   `Tugboat.captureException(_:properties:)` records a handled `Error` or `NSException` as an `error` event
   (`evidence.error`: mechanism `manual`, causes from `NSUnderlyingErrorKey`, the raw `callStackSymbols`, the main
   executable's `LC_UUID` as `buildId`). `TugboatConfig.errorTracking` (`ErrorTracking(autocapture:messages:)`):

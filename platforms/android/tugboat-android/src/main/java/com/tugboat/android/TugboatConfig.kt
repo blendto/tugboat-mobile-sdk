@@ -98,10 +98,13 @@ data class TugboatConfig @JvmOverloads constructor(
     val degradedCaptureScale: Double = 0.8,
     /**
      * Error tracking: [Tugboat.captureException] and the uncaught exception
-     * hook. Automatic capture is off by default ([ErrorTracking.autocapture]).
-     * Do not turn it on until the collector accepts `error` events.
+     * hook. Null (the default): off, and [Tugboat.captureException] records
+     * nothing. Set it, for example to `ErrorTracking()`, to record handled
+     * errors; automatic capture stays off until [ErrorTracking.autocapture].
+     * Do not set it until the collector accepts `error` events: today's
+     * collector rejects the whole batch that holds one.
      */
-    val errorTracking: ErrorTracking = ErrorTracking(),
+    val errorTracking: ErrorTracking? = null,
 )
 
 /**

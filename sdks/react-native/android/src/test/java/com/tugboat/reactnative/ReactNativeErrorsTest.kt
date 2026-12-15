@@ -28,19 +28,19 @@ class ReactNativeErrorsTest {
 
     @Test
     fun optionsAreOffUnlessABooleanTrueAndAnUnknownMessagesValueDrops() {
-        assertEquals(ReactNativeErrors.Options.OFF, ReactNativeErrors.Options.of(null as Map<String, Any?>?))
+        assertNull("not set: error tracking is off", ReactNativeErrors.Options.of(null as Map<String, Any?>?))
         val options = ReactNativeErrors.Options.of(
             mapOf(
                 "autocapture" to mapOf("uncaughtExceptions" to true, "unhandledRejections" to "yes"),
                 "messages" to "Drop",
                 "buildId" to "  ota-7 ",
             ),
-        )
+        )!!
         assertTrue(options.uncaughtExceptions)
         assertFalse(options.unhandledRejections)
         assertTrue(options.dropMessages)
         assertEquals("ota-7", options.buildId)
-        assertFalse(ReactNativeErrors.Options.of(mapOf("messages" to "keep")).dropMessages)
+        assertFalse(ReactNativeErrors.Options.of(mapOf("messages" to "keep"))!!.dropMessages)
     }
 
     @Test

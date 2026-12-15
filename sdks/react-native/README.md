@@ -618,14 +618,14 @@ the screen has, and a value that is not positive is rejected only in debug build
 
 ## Errors
 
-**Off by default. Do not turn it on, or call `captureException`, until your collector accepts `error`
-events:** today's collector rejects a whole event batch that holds one, so the taps, screens and network calls
+**Off by default. Do not set `errorTracking` until your collector accepts `error` events:** today's collector rejects a whole event batch that holds one, so the taps, screens and network calls
 in that batch would be lost too.
 
 Errors are `error` evidence events in the session's normal batch (`level`, `exceptions`, `buildId`,
 `properties`; `docs/integration/collector.md`, "Errors"). JavaScript reads an error into plain parts and
 native records them through the session engine, as `Tugboat.captureException` does in the Android and iOS
-SDKs. Android and iOS.
+SDKs. Android and iOS. Without `errorTracking` in `start` (the default), `captureException` records nothing;
+set it, even to `{}`, to record handled errors. Every automatic hook stays off until you turn it on.
 
 ```ts
 try {
@@ -644,8 +644,8 @@ Tugboat.start({
 });
 ```
 
-- `captureException(error, properties?)` records a handled error in the running session and nothing while
-  none runs. It never throws. An `Error` is its `name` (`TypeError`) and `message`; its `cause` chain adds an
+- `captureException(error, properties?)` records a handled error in the running session, and nothing without
+  `errorTracking` or while no session runs. It never throws. An `Error` is its `name` (`TypeError`) and `message`; its `cause` chain adds an
   entry each (up to 10; a cycle stops it). A thrown value that is not an `Error` is type `Error` with the value
   as text (a plain object: `Object with keys: a, b`). `properties` follow the event parameter rules (64 keys,
   JSON-like values; a function, `undefined` or a cycle is left out).
