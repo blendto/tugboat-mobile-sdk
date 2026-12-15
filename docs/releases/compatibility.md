@@ -10,7 +10,7 @@ history is the table below.
 
 | SDK | Published | On `main` | Session engine | Capture runtime | Minimum OS and toolchain |
 | --- | --- | --- | --- | --- | --- |
-| Flutter `tugboat` (pub.dev) | 0.13.4 | 0.14.1 (**unreleased**) | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` compiled in from `platforms/apple` (vendored; no trunk pod) | Android `minSdk` 21, iOS 15; Flutter 3.41.0, Dart 3.9.2 |
+| Flutter `tugboat` (pub.dev) | 0.14.1 (2026-12-15) | 0.14.1 | None: the Dart pipeline, not the C++ engine | Android `capture-runtime` 0.1.0, Apple `TugboatCaptureRuntime` compiled in from `platforms/apple` (vendored; no trunk pod) | Android `minSdk` 21, iOS 15; Flutter 3.41.0, Dart 3.9.2 |
 | Android `tugboat-android` (Maven Central) | 0.1.9 (2026-12-11) | 0.2.0 (**unreleased**) | Compiled in from `core/session-engine`: 0.1.2 on `main` (**unreleased**) | `capture-runtime` 0.3.1 | `minSdk` 24 |
 | Android `tugboat-okhttp` (Maven Central) | 0.1.2 | 0.1.2 | None | Needs `tugboat-android` | `minSdk` 24; OkHttp 3.14.9 or later |
 | Apple `Tugboat` (SwiftPM, [blendto/tugboat-ios-sdk](https://github.com/blendto/tugboat-ios-sdk); CocoaPods trunk stopped at 0.1.3) | 0.1.5 (2026-12-11) | 0.2.0 (**unreleased**) | 0.1.2 on `main` (**unreleased**); trunk `TugboatSessionEngine` 0.1.1 is the last | `TugboatCaptureRuntime` 0.2.0 | iOS 15 |
