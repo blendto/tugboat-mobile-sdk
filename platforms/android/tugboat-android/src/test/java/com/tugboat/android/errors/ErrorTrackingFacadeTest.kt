@@ -7,6 +7,8 @@ import com.tugboat.android.ErrorMessages
 import com.tugboat.android.ErrorTracking
 import com.tugboat.android.Tugboat
 import com.tugboat.android.TugboatConfig
+import com.tugboat.android.adapter.TugboatAdapterApi
+import com.tugboat.android.adapter.TugboatAdapters
 import com.tugboat.android.host.FakeEngineTransport
 import org.json.JSONObject
 import org.junit.After
@@ -187,6 +189,77 @@ class ErrorTrackingFacadeTest {
 
         val sent = awaitError()
         assertEquals(JSONObject(FATAL_INPUT).toString(), sent.getJSONObject("input").toString())
+    }
+
+    @OptIn(TugboatAdapterApi::class)
+    @Test
+    fun anAdapterRecordsAnErrorFromItsParts() {
+        Tugboat.start(application, base.copy(errorTracking = ErrorTracking(messages = ErrorMessages.Drop)))
+        idle()
+
+        TugboatAdapters.captureException(
+            listOf(
+                TugboatAdapters.ExceptionPart("TypeError", "card 4242", "    at pay (address at index.android.bundle:1:10)"),
+                TugboatAdapters.ExceptionPart("Error", "cause", null),
+            ),
+            mechanism = "unhandled_rejection",
+            handled = false,
+            fatal = false,
+            buildId = "bundle-7",
+            properties = mapOf("step" to "pay"),
+        )
+
+        val input = awaitError().getJSONObject("input")
+        assertEquals("error", input.getString("level"))
+        assertEquals("bundle-7", input.getString("buildId"))
+        assertFalse(input.toString(), "4242" in input.toString())
+        val exceptions = input.getJSONArray("exceptions")
+        assertEquals(2, exceptions.length())
+        val first = exceptions.getJSONObject(0)
+        assertEquals("TypeError", first.getString("type"))
+        assertEquals("unhandled_rejection", first.getJSONObject("mechanism").getString("type"))
+        assertFalse(first.getJSONObject("mechanism").getBoolean("handled"))
+        assertEquals("    at pay (address at index.android.bundle:1:10)", first.getJSONObject("stacktrace").getString("raw"))
+        assertFalse(exceptions.getJSONObject(1).has("stacktrace"))
+    }
+
+    @OptIn(TugboatAdapterApi::class)
+    @Test
+    fun anAdapterFatalErrorIsWrittenToDiskWithTheConfigBuildIdWhenNoneIsGiven() {
+        Tugboat.start(application, base.copy(errorTracking = ErrorTracking(autocapture = true)))
+        idle()
+
+        TugboatAdapters.captureException(
+            listOf(TugboatAdapters.ExceptionPart("Error", "boom", "    at render (index.bundle:1:2)")),
+            mechanism = "js_global",
+            handled = false,
+            fatal = true,
+            buildId = " ",
+            properties = null,
+        )
+
+        val record = errorsDir.listFiles()!!.single { it.name.endsWith(".json") }.readText()
+        val input = JSONObject(JSONObject(record).getString("input"))
+        assertEquals("fatal", input.getString("level"))
+        assertEquals("com.example.sample@1.0.0+7", input.getString("buildId"))
+        assertEquals("js_global", input.getJSONArray("exceptions").getJSONObject(0).getJSONObject("mechanism").getString("type"))
+    }
+
+    @OptIn(TugboatAdapterApi::class)
+    @Test
+    fun theUncaughtExceptionFilterPassesAnExceptionOnUnrecorded() {
+        Tugboat.start(application, base.copy(errorTracking = ErrorTracking(autocapture = true)))
+        idle()
+        TugboatAdapters.setUncaughtExceptionFilter { it.message == "rethrown" }
+
+        Thread { throw IllegalStateException("rethrown") }.apply { start() }.join()
+        assertEquals(1, chained.size)
+        assertFalse(errorsDir.exists() && errorsDir.listFiles()!!.any { it.name.endsWith(".json") })
+
+        TugboatAdapters.setUncaughtExceptionFilter { throw IllegalStateException("filter throws") }
+        Thread { throw IllegalStateException("kept") }.apply { start() }.join()
+        assertEquals(2, chained.size)
+        assertEquals(1, errorsDir.listFiles()!!.count { it.name.endsWith(".json") })
     }
 
     private fun awaitError(): JSONObject {

@@ -96,6 +96,51 @@ final class FatalErrorTests: XCTestCase {
     XCTAssertTrue(store.pending().isEmpty)
   }
 
+  // MARK: - Errors from their parts (React Native)
+
+  func testAFatalErrorFromItsPartsIsWrittenToDiskWithItsBuildId() throws {
+    open()
+    let parts = [ErrorMessages.Exception(
+      type: "Error", value: "boom", mechanism: "js_global", handled: false, stack: "    at render (main.jsbundle:1:2)")]
+    tracker().capture(parts: parts, fatal: true, buildId: "com.example@1.0+7", properties: nil)
+
+    XCTAssertTrue(sink.posts.isEmpty, "a fatal error takes the disk path, not the session's evidence")
+    let pending = try XCTUnwrap(store.pending().first)
+    let input = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(pending.inputJSON.utf8)) as? [String: Any])
+    XCTAssertEqual(input["level"] as? String, "fatal")
+    XCTAssertEqual(input["buildId"] as? String, "com.example@1.0+7")
+    let first = try XCTUnwrap((input["exceptions"] as? [[String: Any]])?.first)
+    XCTAssertEqual(first["mechanism"] as? NSDictionary, ["type": "js_global", "handled": false])
+  }
+
+  func testAFatalErrorFromItsPartsWithoutAutocaptureIsAFatalSessionEvent() throws {
+    open()
+    let parts = [ErrorMessages.Exception(type: "Error", value: nil, mechanism: "js_global", handled: false, stack: nil)]
+    tracker(autocapture: false).capture(parts: parts, fatal: true, buildId: nil, properties: nil)
+
+    XCTAssertTrue(store.pending().isEmpty)
+    XCTAssertEqual(sink.posts.count, 1)
+    XCTAssertEqual(sink.posts.first?.input["level"] as? String, "fatal")
+    XCTAssertEqual(sink.posts.first?.input["buildId"] as? String, "BUILD-UUID")
+  }
+
+  func testTheUncaughtExceptionFilterPassesAnExceptionOnUnrecorded() throws {
+    open()
+    NSSetUncaughtExceptionHandler(appHandler)
+    let tracker = tracker()
+    UncaughtExceptionHook.install(tracker: tracker)
+    tracker.uncaughtFilter.withLock { $0 = { $0.name.rawValue.hasPrefix("RCTFatalException") } }
+    let installed = try XCTUnwrap(NSGetUncaughtExceptionHandler())
+
+    installed(NSException(name: NSExceptionName("RCTFatalException: boom"), reason: "boom", userInfo: nil))
+    XCTAssertEqual(appHandlerCalls.current, ["RCTFatalException: boom"])
+    XCTAssertTrue(store.pending().isEmpty)
+
+    installed(crash)
+    XCTAssertEqual(store.pending().count, 1)
+  }
+
   func testNothingIsWrittenWhileNoSessionRuns() {
     XCTAssertNil(tracker().recordFatal(crash))
     XCTAssertTrue(store.pending().isEmpty)

@@ -12,6 +12,8 @@ import com.facebook.react.bridge.ReadableType
 import com.facebook.react.module.annotations.ReactModule
 import com.tugboat.android.AppInfo
 import com.tugboat.android.CollectorConfig
+import com.tugboat.android.ErrorMessages
+import com.tugboat.android.ErrorTracking
 import com.tugboat.android.Tugboat
 import com.tugboat.android.TugboatConfig
 import com.tugboat.android.TugboatSinkHealth
@@ -63,6 +65,11 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
             debuggable = debuggable,
         )
+        // `errorTracking` (BLE-658), checked in JavaScript. `uncaughtExceptions` also turns on the native
+        // uncaught exception hook: it records crashes in native code, and its disk path keeps a fatal
+        // JavaScript error.
+        val tracking = ReactNativeErrors.Options.of(config.getMap("errorTracking"))
+        ReactNativeErrors.configure(tracking, appInfo)
         // Only the frame-size options read this: unreadable, they are the defaults (which change nothing).
         val sizing: Map<String, Any?> = runCatching { config.toHashMap() }.getOrDefault(emptyMap())
         Tugboat.start(
@@ -94,6 +101,10 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
                 captureMaxWidth = CaptureSizingOptions.limit(sizing["captureMaxWidth"]),
                 captureMaxHeight = CaptureSizingOptions.limit(sizing["captureMaxHeight"]),
                 degradedCaptureScale = CaptureSizingOptions.degradedScale(sizing["degradedCaptureScale"]),
+                errorTracking = ErrorTracking(
+                    autocapture = tracking.uncaughtExceptions,
+                    messages = if (tracking.dropMessages) ErrorMessages.Drop else ErrorMessages.Keep,
+                ),
             ),
         )
         if (config.bool("captureNetwork", true)) {
@@ -159,6 +170,17 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
             Log.w(TAG, "health failed", t)
             answer(TugboatSinkHealth(0, 0, 0))
         }
+    }
+
+    /**
+     * `Tugboat.captureException` and the JavaScript hooks: an error from its parts. Synchronous (on the
+     * JavaScript thread), so a fatal error is on disk before React Native's own handler runs.
+     */
+    override fun captureException(input: ReadableMap): Boolean = try {
+        ReactNativeErrors.capture(input.toHashMap())
+    } catch (t: Throwable) {
+        Log.w(TAG, "captureException failed", t)
+        false
     }
 
     override fun setUserId(id: String?) = guarded("setUserId") { Tugboat.setUserId(id) }

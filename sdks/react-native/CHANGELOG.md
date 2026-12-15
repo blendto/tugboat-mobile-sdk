@@ -4,6 +4,15 @@
 
 Unreleased.
 
+- Error tracking (BLE-658), off by default: do not use it until the collector accepts `error` events.
+  `Tugboat.captureException(error, properties?)` records a handled JavaScript error (`manual`) with its
+  `error.cause` chain, each one's raw Hermes stack and its message. `errorTracking: { autocapture: {
+  uncaughtExceptions, unhandledRejections }, messages, buildId }` chains `ErrorUtils.setGlobalHandler` (`js_global`;
+  a fatal error is on disk before React Native's handler runs) and Hermes' promise rejection tracker
+  (`unhandled_rejection`), always calling the handler and tracker that were there before, and turns on the native
+  SDKs' uncaught exception capture. `buildId` (default `<appId>@<version>+<buildNumber>`) names the bundle the
+  stacks are symbolicated against. A new synchronous native method, `captureException`. A contract change in
+  captured evidence when used. Needs `tugboat-android` 0.1.10.
 - A navigator that appears late folds into the route change that showed it (BLE-934). Its silent seed arrives
   while its host route's change still waits for its route capture, so the session engine names that change by the
   navigator's top screen: `navigatorId`, `routeInstanceId` and `routeStack` are the nested navigator's. The route

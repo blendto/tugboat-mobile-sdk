@@ -78,6 +78,13 @@ RCT_EXPORT_MODULE(Tugboat)
   }];
 }
 
+// An error from its parts (`src/errorTracking.ts`). Synchronous, on the JavaScript thread: a fatal error
+// is on disk before React Native's own handler runs.
+- (NSNumber *)captureException:(NSDictionary *)input
+{
+  return @([TugboatRN captureException:input ?: @{}]);
+}
+
 - (void)setUserId:(NSString *)userId
 {
   [TugboatRN setUserId:userId];

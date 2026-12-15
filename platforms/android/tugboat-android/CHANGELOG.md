@@ -15,6 +15,10 @@ Unreleased.
   ErrorMessages.Drop` sends no exception messages; `buildId` defaults to `<appId>@<version>+<buildNumber>`. The
   session engine bounds every event (`evidence.error`); the Kotlin host now runs the shared
   `conformance/evidence/error` fixtures. A contract change in captured evidence when used.
+  For the React Native adapter (BLE-658), behind `@TugboatAdapterApi`: `TugboatAdapters.captureException`
+  records an error from its parts (type, message, raw stack per exception; mechanism, handled, fatal, build id),
+  a fatal one on the uncaught exception path (on disk, then the outbox); `setUncaughtExceptionFilter` passes an
+  uncaught exception on unrecorded (React Native's rethrow of a JavaScript error it already recorded).
 - A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
   navigator's first push (a tab's stack mounted by a tab switch, a stack inside a pushed fragment) arrives while the
   change that showed its host still waits for its route capture, so the session engine folds it in: that change is

@@ -17,6 +17,7 @@ import PaymentScreen from './src/screens/PaymentScreen';
 import ScrollPlaygroundScreen from './src/screens/ScrollPlaygroundScreen';
 import PagerScreen from './src/screens/PagerScreen';
 import NetworkScreen from './src/screens/NetworkScreen';
+import ErrorsScreen from './src/screens/ErrorsScreen';
 import RealisticScreen from './src/screens/RealisticScreen';
 import TextInputLabScreen from './src/screens/TextInputLabScreen';
 import MaskLevelLabScreen from './src/screens/MaskLevelLabScreen';
@@ -31,6 +32,7 @@ export type RootStackParams = {
   ScrollPlayground: undefined;
   Pager: undefined;
   Network: undefined;
+  Errors: undefined;
   Realistic: undefined;
   MaskLab: undefined;
   MaskLevelLab: undefined;
@@ -109,6 +111,7 @@ export default function App() {
             <Stack.Screen name="ScrollPlayground" component={ScrollPlaygroundScreen} options={{ title: 'Scroll playground' }} />
             <Stack.Screen name="Pager" component={PagerScreen} options={{ title: 'Paging list' }} />
             <Stack.Screen name="Network" component={NetworkScreen} />
+            <Stack.Screen name="Errors" component={ErrorsScreen} />
             <Stack.Screen name="Realistic" component={RealisticScreen} />
             <Stack.Screen name="MaskLab" component={MaskLabScreen} options={{ title: 'Mask lab' }} />
             <Stack.Screen name="MaskLevelLab" component={MaskLevelLabScreen} options={{ title: 'Mask level lab' }} />

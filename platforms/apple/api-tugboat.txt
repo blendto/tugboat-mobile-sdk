@@ -19,6 +19,13 @@ public enum TugboatHostMask
   case wholeView
   case wholeFrame
 extension TugboatAdapters
+    public let type: String
+    public let value: String?
+    public let rawStack: String?
+    public init(type: String, value: String?, rawStack: String?)
+  public static func captureException( _ exceptions: [ExceptionPart], mechanism: String, handled: Bool, fatal: Bool, buildId: String?, properties: [String: Any]? )
+  public static func setUncaughtExceptionFilter(_ filter: ((NSException) -> Bool)?)
+extension TugboatAdapters
   public static func setScreen(name: String, instanceId: String)
   public static func reportNavigation(factsJSON: String, seedsJSON: String, focusedRoute: String?)
   public static func reportNavigation( factsJSON: String, seedsJSON: String, focusedRoute: String?, routePathsJSON: String? )

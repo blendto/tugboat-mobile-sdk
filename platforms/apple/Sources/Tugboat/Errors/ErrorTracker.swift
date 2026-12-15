@@ -76,12 +76,30 @@ final class ErrorTracker: @unchecked Sendable {
     submit(exceptions, level: .error, properties: properties, at: at, generation: generation)
   }
 
+  /// An error a host adapter built from its parts (React Native's JavaScript
+  /// errors), the thrown one first. `fatal`: the error ends the process; with
+  /// `autocapture` on it takes the uncaught-exception path (on disk first,
+  /// then the durable outbox) before this returns, else it is recorded as a
+  /// `fatal` event in the session. `buildId` nil or blank is the host's.
+  func capture(
+    parts exceptions: [ErrorMessages.Exception], fatal: Bool, buildId: String?, properties: [String: Any]?
+  ) {
+    guard !exceptions.isEmpty else { return }
+    let override = buildId.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+    if fatal, recordFatal(exceptions: exceptions, buildId: override) != .notRecorded { return }
+    let at = channel.now()
+    guard let generation = channel.admit() else { return }
+    submit(
+      exceptions, level: fatal ? .fatal : .error, properties: properties, at: at, generation: generation,
+      buildId: override)
+  }
+
   private func submit(
     _ exceptions: [ErrorMessages.Exception], level: ErrorMessages.Level, properties: [String: Any]?, at: HostTime,
-    generation: Int
+    generation: Int, buildId override: String? = nil
   ) {
     let input = ErrorMessages.input(
-      level: level, messages: settings.current.messages, exceptions: exceptions, buildId: buildId(),
+      level: level, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? buildId(),
       properties: properties)
     channel.submit(type: ErrorMessages.type, inputJSON: input, at: at, generation: generation)
   }
@@ -98,22 +116,47 @@ final class ErrorTracker: @unchecked Sendable {
   /// is left on disk.
   @discardableResult
   func recordFatal(_ exception: NSException) -> String? {
-    guard autocapture, let session = channel.admitFatal() else { return nil }
-    let at = channel.now()
+    guard autocapture else { return nil }
+    if let filter = uncaughtFilter.current, filter(exception) { return nil }
     let exceptions = ErrorExceptions.entries(
       exception, mechanism: ErrorMessages.Mechanism.nsexception, handled: false,
       stack: ErrorExceptions.raw(exception.callStackSymbols))
+    if case .kept(let id) = recordFatal(exceptions: exceptions, buildId: nil) { return id }
+    return nil
+  }
+
+  /// What `recordFatal(exceptions:buildId:)` did.
+  enum FatalOutcome: Equatable {
+    /// No session took it, or `autocapture` is off.
+    case notRecorded
+    /// The durable outbox holds it.
+    case delivered
+    /// It is on disk under this id, sent on a later launch.
+    case kept(String)
+    /// It could be neither delivered nor written.
+    case lost
+  }
+
+  /// The fatal path shared by uncaught `NSException`s and host adapters.
+  func recordFatal(exceptions: [ErrorMessages.Exception], buildId override: String?) -> FatalOutcome {
+    guard autocapture, let session = channel.admitFatal() else { return .notRecorded }
+    let at = channel.now()
     let input = ErrorMessages.input(
-      level: .fatal, messages: settings.current.messages, exceptions: exceptions, buildId: buildId(), properties: nil)
+      level: .fatal, messages: settings.current.messages, exceptions: exceptions, buildId: override ?? buildId(),
+      properties: nil)
     let id = UUID().uuidString.lowercased()
     let written =
       store?.write(.init(id: id, sessionId: session.sessionId, wallMs: wallMs(), inputJSON: input)) ?? false
     if let deliver = session.deliver, deliver(input, at) {
       if written { store?.delete(id: id) }
-      return nil
+      return .delivered
     }
-    return written ? id : nil
+    return written ? .kept(id) : .lost
   }
+
+  /// An uncaught `NSException` it returns true for is passed on unrecorded
+  /// (`TugboatAdapters.setUncaughtExceptionFilter`).
+  let uncaughtFilter = Locked<((NSException) -> Bool)?>(nil)
 
   /// Sends the fatal errors earlier launches left on disk into the session
   /// that just opened, and deletes each once it is admitted. They carry this

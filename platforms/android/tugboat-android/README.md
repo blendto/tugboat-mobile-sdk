@@ -807,6 +807,8 @@ does not cross modules, and not app API.
 | `HttpErrorBody.jsonText(body)` / `HttpErrorBody.text(text)` | An error body read as bytes (section 4.5 of `evidence-messages.md`, "a byte-reading adapter"), passed as `errorResponseBody`. The encoder sends `{"jsonText": body}` (whole, for the engine to parse) or `{"value": text}` (cut to 4097 units, as a `String` body). Read only for status 400 or more, like every body. |
 | `TugboatAdapters.isAcceptingEvidence` | Whether a call begun now would be recorded, so the adapter runs the app's route resolver only then (as `tugboat_dio`). |
 | `TugboatAdapters.tapEvidenceForTesting(sink)` | Tests only: the evidence path's engine inputs go to `sink` until closed (the real recorder and encoder). |
+| `TugboatAdapters.captureException(exceptions, mechanism, handled, fatal, buildId, properties)` | The React Native adapter's JavaScript errors: an `error` event from its parts (`ExceptionPart(type, value, rawStack)`, the thrown one first). A `fatal` one takes the uncaught exception path (on disk, then the outbox) when `errorTracking.autocapture` is on. `buildId` null or blank is the config's. |
+| `TugboatAdapters.setUncaughtExceptionFilter(filter)` | An uncaught exception the filter returns true for is passed on unrecorded: React Native rethrows a fatal JavaScript error it already recorded as a `JavascriptException`. |
 
 ## Build and test
 

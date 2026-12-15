@@ -14,6 +14,11 @@ Unreleased.
   `autocapture` chains `NSSetUncaughtExceptionHandler` and records an uncaught exception as `fatal` (mechanism
   `nsexception`), written to disk before the handler installed earlier runs and sent on a later launch; `messages:
   .drop` sends no exception messages. A contract change in captured evidence when used. New API.
+  For the React Native adapter (BLE-658), SPI (`@_spi(TugboatAdapters)`): `TugboatAdapters.captureException`
+  records an error from its parts (type, message, raw stack per exception; mechanism, handled, fatal, build id), a
+  fatal one on the uncaught exception path (on disk, then the outbox); `setUncaughtExceptionFilter` passes an
+  uncaught `NSException` on unrecorded (React Native's `RCTFatalException` for a JavaScript error it already
+  recorded).
 - A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
   `.tugboatNavigator`'s first push (a `NavigationStack` inside a presented screen or a tab shown for the first time)
   arrives while the change that showed its host `.tugboatScreen` still waits for its route capture, so the session
