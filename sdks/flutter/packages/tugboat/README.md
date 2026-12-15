@@ -278,8 +278,20 @@ for example before deciding whether to wrap at all, call
 
 On iOS, a bare evidence flag means true and the environment takes precedence.
 Collector URL overrides apply to an existing collector config in non-release
-builds and accept local HTTP endpoints. Use a non-secret run ID for log
-correlation.
+builds. They accept a local `http` endpoint (`127.0.0.1`, `localhost` or
+`10.0.2.2`) or an `https` endpoint on any host, such as a tunnel to a walk's
+local collector from a cloud device with no `adb reverse`; the URL has no
+path, query or credentials. Anything else, plain `http` to another host
+included, is ignored. `resolveTugboatCollectorBaseUrl` applies the same rule to
+a build-time URL (for example `--dart-define=TUGBOAT_COLLECTOR_BASE_URL`).
+Because a debug or profile build can be pointed at another collector this way,
+do not ship one to users.
+
+The run ID is non-secret correlation metadata. In a non-release build whose
+config sets no `explorationRunId`, it becomes the session's `explorationRunId`,
+so every collector event of the run carries it (top-level `explorationRunId`,
+which the collector stores in the event payload). An ID longer than 256
+characters is not used.
 
 #### Walk pictures (Android)
 

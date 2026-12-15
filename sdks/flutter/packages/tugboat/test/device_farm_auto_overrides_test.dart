@@ -86,17 +86,38 @@ void main() {
     expect(config.emitSceneInventory, isFalse);
   });
 
-  testWidgets('a non-local collector URL from the launch is ignored', (
+  testWidgets('a plain http collector URL to a non-local host is ignored', (
     tester,
   ) async {
     final config = await _mountedConfig(
       tester,
       const TugboatLaunchOptions(
         emitSceneInventory: true,
-        collectorBaseUrl: 'https://elsewhere.example',
+        collectorBaseUrl: 'http://elsewhere.example',
       ),
       TugboatReplayConfig(collector: _collector()),
     );
     expect(config!.collector?.baseUrl, 'https://prod.example');
   });
+
+  testWidgets(
+    "a walk's https tunnel URL and run id apply in a non-release build",
+    (tester) async {
+      final config = await _mountedConfig(
+        tester,
+        const TugboatLaunchOptions(
+          emitSceneInventory: true,
+          acceptActionContext: true,
+          collectorBaseUrl: 'https://quiet-river.trycloudflare.com',
+          automationRunId: 'walk-run-7',
+        ),
+        TugboatReplayConfig(collector: _collector()),
+      );
+      expect(
+        config!.collector?.baseUrl,
+        'https://quiet-river.trycloudflare.com',
+      );
+      expect(config.explorationRunId, 'walk-run-7');
+    },
+  );
 }

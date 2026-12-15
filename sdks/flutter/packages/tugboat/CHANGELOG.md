@@ -1,3 +1,25 @@
+## 0.14.1
+
+### Changed
+
+- Debug and profile builds accept an `https` collector URL on any host, from
+  the launch input (`tugboat_collector_base_url`, `TUGBOAT_COLLECTOR_BASE_URL`)
+  and from the build-time URL given to `resolveTugboatCollectorBaseUrl` (for
+  example `--dart-define=TUGBOAT_COLLECTOR_BASE_URL`). A walk on a cloud device
+  with no `adb reverse` reaches its local collector through a tunnel this way.
+  Local `http` URLs (`127.0.0.1`, `localhost`, `10.0.2.2`) are still accepted;
+  plain `http` to any other host, malformed URLs, credentials, queries,
+  fragments and paths are ignored, as before. Release builds are unchanged:
+  they always use the configured collector and never read launch inputs. New
+  API: `TugboatLaunchParsers.parseAutomationCollectorUrl`.
+- In a debug or profile build whose config sets no `explorationRunId`, the
+  launch's automation run id (`tugboat_automation_run_id`,
+  `TUGBOAT_AUTOMATION_RUN_ID`) becomes the session's `explorationRunId`, so
+  every collector event of the run carries it as top-level `explorationRunId`
+  (an existing optional field; no new event type). An id longer than the
+  collector's 256-character limit is not used. Release builds ignore it. New
+  API: `TugboatLaunchParsers.parseExplorationRunId`.
+
 ## 0.14.0
 
 Also ships the changes listed under 0.13.5, 0.13.6 and 0.13.7, which were not

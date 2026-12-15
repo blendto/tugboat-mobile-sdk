@@ -148,12 +148,120 @@ void main() {
     );
   });
 
-  test('resolve ignores non-local runtime URLs', () {
+  test('parseAutomationCollectorUrl allows local http and any https host', () {
+    for (final url in [
+      'http://127.0.0.1:3000',
+      'http://10.0.2.2:3000',
+      'https://quiet-river.trycloudflare.com',
+      'https://quiet-river.trycloudflare.com/',
+      'https://collector.example.com:8443',
+      'https://127.0.0.1:3000',
+      'https://[::1]:8443',
+    ]) {
+      expect(
+        TugboatLaunchParsers.parseAutomationCollectorUrl(url),
+        url,
+        reason: url,
+      );
+    }
+    expect(
+      TugboatLaunchParsers.parseAutomationCollectorUrl('  https://a.example  '),
+      'https://a.example',
+    );
+    for (final url in [
+      null,
+      '',
+      '   ',
+      'http://collector.example.com',
+      'http://evil.example:8787',
+      'https://',
+      'https:///',
+      'https://a.example/sdk',
+      'https://a.example?x=1',
+      'https://a.example#x',
+      'https://user:pass@a.example',
+      'ftp://a.example',
+      'a.example',
+      'https://a b.example',
+      'https://a%20b.example',
+      'https://.example',
+      '://',
+    ]) {
+      expect(
+        TugboatLaunchParsers.parseAutomationCollectorUrl(url),
+        isNull,
+        reason: '$url',
+      );
+    }
+  });
+
+  test('parseExplorationRunId keeps ids the collector accepts', () {
+    expect(TugboatLaunchParsers.parseExplorationRunId(' run-1 '), 'run-1');
+    expect(TugboatLaunchParsers.parseExplorationRunId(null), isNull);
+    expect(TugboatLaunchParsers.parseExplorationRunId('  '), isNull);
+    final longest = 'r' * TugboatLaunchParsers.maxExplorationRunIdLength;
+    expect(TugboatLaunchParsers.parseExplorationRunId(longest), longest);
+    expect(TugboatLaunchParsers.parseExplorationRunId('${longest}x'), isNull);
+  });
+
+  test('resolve accepts https runtime and build URLs outside release', () {
     expect(
       resolveTugboatCollectorBaseUrl(
         isRelease: false,
         configuredBaseUrl: 'https://collector.example.com',
-        runtimeBaseUrl: 'https://evil.example',
+        runtimeBaseUrl: 'https://runtime.trycloudflare.com',
+        buildBaseUrl: 'https://build.trycloudflare.com',
+      ),
+      'https://runtime.trycloudflare.com',
+    );
+    expect(
+      resolveTugboatCollectorBaseUrl(
+        isRelease: false,
+        configuredBaseUrl: 'https://collector.example.com',
+        buildBaseUrl: 'https://build.trycloudflare.com',
+        localFallbackBaseUrl: 'http://10.0.2.2:3000',
+      ),
+      'https://build.trycloudflare.com',
+    );
+  });
+
+  test('resolve ignores http to non-local hosts and malformed URLs', () {
+    expect(
+      resolveTugboatCollectorBaseUrl(
+        isRelease: false,
+        configuredBaseUrl: 'https://collector.example.com',
+        runtimeBaseUrl: 'http://evil.example',
+        buildBaseUrl: 'https://build.example/path',
+      ),
+      'https://collector.example.com',
+    );
+    expect(
+      resolveTugboatCollectorBaseUrl(
+        isRelease: false,
+        configuredBaseUrl: 'https://collector.example.com',
+        runtimeBaseUrl: 'not a url',
+        buildBaseUrl: 'http://build.example',
+        localFallbackBaseUrl: 'http://10.0.2.2:3000',
+      ),
+      'http://10.0.2.2:3000',
+    );
+  });
+
+  test('resolve ignores https runtime and build URLs in release', () {
+    expect(
+      resolveTugboatCollectorBaseUrl(
+        isRelease: true,
+        configuredBaseUrl: 'https://collector.example.com',
+        runtimeBaseUrl: 'https://runtime.trycloudflare.com',
+        buildBaseUrl: 'https://build.trycloudflare.com',
+      ),
+      'https://collector.example.com',
+    );
+    expect(
+      resolveTugboatCollectorBaseUrl(
+        isRelease: true,
+        configuredBaseUrl: 'https://collector.example.com',
+        buildBaseUrl: 'https://build.trycloudflare.com',
       ),
       'https://collector.example.com',
     );
@@ -226,6 +334,60 @@ void main() {
           logLaunch: false,
         );
     expect(release.collector?.baseUrl, 'https://collector.example.com');
+  });
+
+  test('withLaunchOptions takes an https launch URL in debug only', () {
+    const launch = TugboatLaunchOptions(
+      emitSceneInventory: true,
+      collectorBaseUrl: 'https://quiet-river.trycloudflare.com',
+      automationRunId: 'run-42',
+    );
+    final debug = TugboatReplayConfig(
+      collector: _collector(),
+    ).withLaunchOptions(launch, isRelease: false);
+    expect(debug.collector?.baseUrl, 'https://quiet-river.trycloudflare.com');
+
+    final release = TugboatReplayConfig(collector: _collector())
+        .withLaunchOptions(
+          launch,
+          isRelease: true,
+          buildCollectorBaseUrl: 'https://build.trycloudflare.com',
+        );
+    expect(release.collector?.baseUrl, 'https://collector.example.com');
+  });
+
+  test('withLaunchOptions names the run on the session outside release', () {
+    const launch = TugboatLaunchOptions(automationRunId: ' run-42 ');
+    expect(
+      TugboatReplayConfig(
+        collector: _collector(),
+      ).withLaunchOptions(launch, isRelease: false).explorationRunId,
+      'run-42',
+    );
+    expect(
+      TugboatReplayConfig(
+        collector: _collector(),
+      ).withLaunchOptions(launch, isRelease: true).explorationRunId,
+      isNull,
+    );
+    expect(
+      TugboatReplayConfig(
+        collector: _collector(),
+        explorationRunId: 'host-run',
+      ).withLaunchOptions(launch, isRelease: false).explorationRunId,
+      'host-run',
+      reason: "the host's own run id wins",
+    );
+    expect(
+      TugboatReplayConfig(collector: _collector())
+          .withLaunchOptions(
+            TugboatLaunchOptions(automationRunId: 'r' * 257),
+            isRelease: false,
+          )
+          .explorationRunId,
+      isNull,
+      reason: 'the collector rejects a batch with a longer id',
+    );
   });
 
   test('fromPlatform decodes the native launch payload', () async {
