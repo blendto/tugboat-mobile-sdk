@@ -1,5 +1,6 @@
 import { Linking, Platform, Settings } from 'react-native';
 import { Tugboat } from '@tugboat-ai/react-native';
+import { runErrorDemo } from './errorDemo';
 
 /**
  * Starts the SDK once. The collector is the local capture collector:
@@ -18,7 +19,18 @@ const COLLECTOR_URL = Platform.OS === 'ios' ? 'http://127.0.0.1:3000' : 'http://
  *   `xcrun simctl launch ... -tugboatMaskLevel allText -tugboatCollectorPort 3780`, which the app reads through
  *   `Settings`. A launch URL, when present, wins on both platforms.
  */
-export type LaunchParams = { maskLevel?: string; collectorPort?: string };
+export type LaunchParams = {
+  maskLevel?: string;
+  collectorPort?: string;
+  /**
+   * `1`: error tracking on (both hooks) with the durable outbox, for the BLE-658 device check
+   * (`tugboat-lab://start?errorTracking=1&errorDemo=all`, iOS `-tugboatErrorTracking 1 -tugboatErrorDemo all`).
+   * Off otherwise: the collector does not accept `error` events yet.
+   */
+  errorTracking?: string;
+  /** `handled`, `rejection`, `fatal` or `all`: run that error demo after start (`src/errorDemo.ts`). */
+  errorDemo?: string;
+};
 
 async function launchParams(): Promise<LaunchParams> {
   const argument = (name: string) => {
@@ -38,6 +50,8 @@ async function launchParams(): Promise<LaunchParams> {
   return {
     maskLevel: param('maskLevel') ?? argument('MaskLevel'),
     collectorPort: param('collectorPort') ?? argument('CollectorPort'),
+    errorTracking: param('errorTracking') ?? argument('ErrorTracking'),
+    errorDemo: param('errorDemo') ?? argument('ErrorDemo'),
   };
 }
 
@@ -45,7 +59,8 @@ export function init(): void {
   void launchParams().then(start);
 }
 
-function start({ maskLevel, collectorPort }: LaunchParams): void {
+function start({ maskLevel, collectorPort, errorTracking, errorDemo }: LaunchParams): void {
+  const errors = errorTracking === '1';
   Tugboat.start({
     maskLevel: maskLevel as never,
     collector: { baseUrl: collectorPort ? COLLECTOR_URL.replace(/:3000$/, `:${collectorPort}`) : COLLECTOR_URL, apiKey: 'rn-example' },
@@ -63,7 +78,16 @@ function start({ maskLevel, collectorPort }: LaunchParams): void {
     // Route patterns (BLE-671), matched in native code: a call to /orders/8841 is recorded as
     // /orders/:id. A path no pattern matches is recorded as its path (`networkUnmatchedRoutes: 'path'`, the default).
     networkRoutes: ['/orders/:id', '/users/:userId/addresses'],
+    // Error tracking (BLE-658), only for the launch that asks for it: the collector rejects a batch with an `error`.
+    // The durable outbox keeps the events (and a fatal one) on the device for the check.
+    ...(errors
+      ? {
+          durableOutbox: true,
+          errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true } },
+        }
+      : {}),
   });
+  if (errorDemo) setTimeout(() => runErrorDemo(errorDemo), 2000);
 }
 
 /** Wrap anything that must never be recorded (card fields, OTP codes, ...). */

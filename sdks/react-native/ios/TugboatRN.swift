@@ -101,6 +101,11 @@ public final class TugboatRN: NSObject {
       // The new session masks at the level of this start config, not the first one's (BLE-781).
       TugboatAdapters.restartWithMaskLevel(maskLevel(config["maskLevel"]))
     }
+    // `errorTracking` (BLE-658), checked in JavaScript. `uncaughtExceptions` also turns on the native
+    // uncaught exception hook: it records `NSException` crashes, and its disk path keeps a fatal
+    // JavaScript error.
+    let errors = ReactNativeErrors.Options(config["errorTracking"])
+    ReactNativeErrors.configure(errors, app: appInfo)
     Tugboat.start(
       TugboatConfig(
         collector: .init(baseURL: baseUrl, apiKey: apiKey),
@@ -118,7 +123,15 @@ public final class TugboatRN: NSObject {
         capturePixelRatio: CaptureSizingOptions.pixelRatio(config["capturePixelRatio"]),
         captureMaxWidth: CaptureSizingOptions.limit(config["captureMaxWidth"]),
         captureMaxHeight: CaptureSizingOptions.limit(config["captureMaxHeight"]),
-        degradedCaptureScale: CaptureSizingOptions.degradedScale(config["degradedCaptureScale"])))
+        degradedCaptureScale: CaptureSizingOptions.degradedScale(config["degradedCaptureScale"]),
+        errorTracking: .init(autocapture: errors.uncaughtExceptions, messages: errors.dropMessages ? .drop : .keep)))
+  }
+
+  /// `Tugboat.captureException` and the JavaScript hooks: an error from its parts. Synchronous (on the
+  /// JavaScript thread), so a fatal error is on disk before React Native's own handler runs. True when
+  /// native took it.
+  @objc public static func captureException(_ input: NSDictionary) -> Bool {
+    ReactNativeErrors.capture(input)
   }
 
   @objc public static func activate(_ activationRequestId: String) {

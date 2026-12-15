@@ -102,6 +102,17 @@ internal class EvidenceRecorder(
         post(EvidenceMessages.ERROR, encoder.error(input), at)
     }
 
+    /**
+     * An error a host adapter built from its parts (React Native's JavaScript
+     * errors): [exceptions] as given, the thrown one first. [buildId] null or
+     * blank is the config's. Read before this returns; any thread.
+     */
+    fun recordErrorParts(exceptions: List<ExceptionInput>, level: ErrorLevel, buildId: String?, properties: Map<*, *>?) {
+        val at = clock.now()
+        if (!isAccepting || exceptions.isEmpty()) return
+        post(EvidenceMessages.ERROR, encoder.error(errors.input(exceptions, level, buildId, properties, at.monoUs)), at)
+    }
+
     /** What [beginNetworkCall] keeps until the call finishes. */
     class BegunCall(val method: String, val route: String, val startMonoUs: Long)
 }
@@ -128,6 +139,22 @@ internal class ErrorSettings(val dropMessages: Boolean, val buildId: String?) {
         dropMessages = dropMessages,
         exceptions = ThrowableExceptions.of(throwable, mechanismType, handled, dropMessages),
         buildId = buildId,
+        properties = properties,
+        atMonoUs = atMonoUs,
+    )
+
+    /** An `evidence.error` input for [exceptions] built by a host adapter; [buildId] null or blank is the config's. */
+    fun input(
+        exceptions: List<ExceptionInput>,
+        level: ErrorLevel,
+        buildId: String?,
+        properties: Map<*, *>?,
+        atMonoUs: Long?,
+    ) = ErrorInput(
+        level = level,
+        dropMessages = dropMessages,
+        exceptions = exceptions.take(ThrowableExceptions.MAX_SENT),
+        buildId = buildId?.takeIf { it.isNotBlank() } ?: this.buildId,
         properties = properties,
         atMonoUs = atMonoUs,
     )

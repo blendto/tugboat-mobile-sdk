@@ -8,6 +8,8 @@ import com.tugboat.android.views.identity.ViewTags
 import com.tugboat.android.views.navigation.NavigationObservation
 import com.tugboat.android.evidence.EngineEvidenceEncoder
 import com.tugboat.android.evidence.EvidenceRecorder
+import com.tugboat.android.evidence.ExceptionInput
+import com.tugboat.android.evidence.ThrowableExceptions
 import com.tugboat.android.host.HostClock
 import com.tugboat.android.host.HostTime
 
@@ -190,6 +192,60 @@ object TugboatAdapters {
     @JvmStatic
     val isAcceptingEvidence: Boolean
         get() = Tugboat.guarded("isAcceptingEvidence") { Tugboat.isAcceptingEvidence } ?: false
+
+    /**
+     * One exception of an error a host adapter records from its parts: the
+     * runtime's [type] name (`TypeError`), its message ([value], null for
+     * none) and its stack in the runtime's own text form ([rawStack], sent as
+     * `stacktrace.raw`; null for none). Nothing is bounded here: the SDK cuts
+     * the message and the stack as `captureException` does.
+     */
+    class ExceptionPart(val type: String, val value: String?, val rawStack: String?)
+
+    /**
+     * Records an error from its parts, for a runtime whose errors are not
+     * [Throwable]s (React Native's JavaScript errors). [exceptions] are the
+     * thrown one first, then its causes; only the first 11 are sent (the
+     * engine keeps 10 and counts the cut). Each carries [mechanism] (`manual`,
+     * `js_global`, `unhandled_rejection`, ...) and [handled]. [fatal]: the
+     * error ends the process (`level: fatal`); with
+     * [com.tugboat.android.ErrorTracking.autocapture] on it is written to disk
+     * synchronously and goes through the durable outbox, as an uncaught
+     * exception does, before this returns, so call it before the runtime ends
+     * the process. [buildId] null or blank is the config's
+     * ([com.tugboat.android.ErrorTracking.buildId]). Messages follow
+     * [com.tugboat.android.ErrorTracking.messages]; [properties] are bounded
+     * as [Tugboat.captureException]'s. Records nothing while no session runs.
+     * Any thread; never throws.
+     */
+    @JvmStatic
+    fun captureException(
+        exceptions: List<ExceptionPart>,
+        mechanism: String,
+        handled: Boolean,
+        fatal: Boolean,
+        buildId: String?,
+        properties: Map<String, Any?>?,
+    ) {
+        Tugboat.guarded("captureException") {
+            val inputs = exceptions.take(ThrowableExceptions.MAX_SENT).map { part ->
+                ExceptionInput(part.type, part.value, mechanism, handled, part.rawStack)
+            }
+            Tugboat.captureExceptionParts(inputs, fatal, buildId, properties)
+        }
+    }
+
+    /**
+     * An uncaught exception [filter] returns true for is passed on to the
+     * handler before Tugboat's without being recorded: React Native rethrows
+     * a fatal JavaScript error, which its adapter already recorded, as a
+     * native exception. A filter that throws counts as false. Null clears it.
+     * Any thread.
+     */
+    @JvmStatic
+    fun setUncaughtExceptionFilter(filter: ((Throwable) -> Boolean)?) {
+        Tugboat.uncaughtExceptionFilter = filter
+    }
 
     /**
      * Tests only: until the returned handle is closed, evidence goes to

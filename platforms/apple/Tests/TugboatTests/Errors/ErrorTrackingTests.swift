@@ -63,6 +63,24 @@ final class ErrorTrackingTests: XCTestCase {
     object["exceptions"] as? [[String: Any]] ?? []
   }
 
+  func testAnAdapterErrorFromItsPartsKeepsItsTypesStacksAndBuildId() throws {
+    tracker(.drop).capture(
+      parts: [
+        .init(type: "TypeError", value: "card 4242", mechanism: "unhandled_rejection", handled: false,
+          stack: "    at pay (main.jsbundle:1:10)"),
+        .init(type: "Error", value: "cause", mechanism: "unhandled_rejection", handled: false, stack: nil),
+      ], fatal: false, buildId: "bundle-7", properties: ["step": "pay"])
+    let post = try onlyPost()
+    XCTAssertFalse(post.inputJSON.contains("4242"))
+    XCTAssertEqual(post.input["level"] as? String, "error")
+    XCTAssertEqual(post.input["buildId"] as? String, "bundle-7")
+    let entries = exceptions(post.input)
+    XCTAssertEqual(entries.map { $0["type"] as? String }, ["TypeError", "Error"])
+    XCTAssertEqual(entries[0]["mechanism"] as? NSDictionary, ["type": "unhandled_rejection", "handled": false])
+    XCTAssertEqual(entries[0]["stacktrace"] as? NSDictionary, ["type": "raw", "raw": "    at pay (main.jsbundle:1:10)"])
+    XCTAssertNil(entries[1]["stacktrace"])
+  }
+
   func testCaptureExceptionRecordsAHandledManualError() throws {
     tracker().capture(
       CheckoutError(), properties: ["step": "payment", "attempt": 2], stack: ["0 App main", "1 libdyld start"])

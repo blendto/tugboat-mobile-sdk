@@ -5,7 +5,9 @@ import android.util.Log
 import com.tugboat.android.evidence.EngineEvidenceEncoder
 import com.tugboat.android.evidence.ErrorLevel
 import com.tugboat.android.evidence.ErrorMechanisms
+import com.tugboat.android.evidence.ErrorInput
 import com.tugboat.android.evidence.ErrorSettings
+import com.tugboat.android.evidence.ExceptionInput
 import com.tugboat.android.evidence.EvidenceMessages
 import com.tugboat.android.host.EngineHost
 import com.tugboat.android.host.HostClock
@@ -119,6 +121,22 @@ internal class FatalErrorRecorder(
             properties = null,
             atMonoUs = null,
         )
+        record(input, at)
+    }
+
+    /**
+     * A fatal error a host adapter built from its parts (a fatal React Native
+     * JavaScript error, before React Native ends the process), on the same
+     * path as an uncaught exception: on disk first, then through the outbox
+     * when it is on. [buildId] null or blank is the config's.
+     */
+    fun record(exceptions: List<ExceptionInput>, buildId: String?) {
+        if (closed || exceptions.isEmpty()) return
+        val at = clock.now()
+        record(settings.input(exceptions, ErrorLevel.Fatal, buildId, properties = null, atMonoUs = null), at)
+    }
+
+    private fun record(input: ErrorInput, at: HostTime) {
         val inputJson = EngineEvidenceEncoder.error(input)
         val record = FatalRecord(UUID.randomUUID().toString(), processId, at.wallUs / 1000, inputJson)
         if (!store.write(record)) log("could not write the fatal error to disk")
