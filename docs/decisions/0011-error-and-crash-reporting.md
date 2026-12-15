@@ -1,7 +1,12 @@
 # ADR 0011: Error and crash reporting
 
-Status: Proposed
+Status: Accepted
 Date: 2026-11-26
+Accepted: 2026-12-15. Decision 1 was narrowed for v1 (BLE-651): the message
+is cut to 1024 UTF-16 units and a switch drops messages; the full
+`names_only` policy comes later. The event contract is in
+`docs/integration/collector.md` (Errors) and
+`core/session-engine/docs/evidence-messages.md` section 6.
 
 ## Context
 

@@ -290,7 +290,10 @@ final class EvidenceConformanceTests: XCTestCase {
 
   private func fixtureFiles() throws -> [URL] {
     guard let walker = FileManager.default.enumerator(at: Self.fixtures, includingPropertiesForKeys: nil) else { return [] }
-    return walker.compactMap { $0 as? URL }.filter { $0.pathExtension == "json" }
+    // `error/`: the Swift host API for `evidence.error` comes with BLE-653; the engine and Dart run
+    // those fixtures now.
+    return walker.compactMap { $0 as? URL }
+      .filter { $0.pathExtension == "json" && !$0.path.contains("/evidence/error/") }
       .sorted { $0.path < $1.path }
   }
 

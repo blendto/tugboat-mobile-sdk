@@ -1,0 +1,18 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "no-exceptions-nothing-recorded",
+  "description": "An empty exception list records nothing.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": []
+  },
+  "expected": {
+    "data": null
+  }
+}

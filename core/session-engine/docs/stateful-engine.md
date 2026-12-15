@@ -364,9 +364,10 @@ error-body normalization, and duration arithmetic, written once in C++:
 | --- | --- | --- | --- |
 | `evidence.externalEvent` | mono | `{name, source?, policy {mode, allowedKeys?}, parameters?, atMonoUs?}` | `external_event` on the evidence stream, data `{source?, name, parameterKeys, parameters?, capture}` |
 | `evidence.networkCall` | mono | `{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?, errorBodyDenyUrls?, errorBodyUrls?, requestUrls?}` | `network_call` on the evidence stream at its finish (`endMonoUs`), data `{method, route, statusCode?, outcome, durationMs, attemptCount?, errorResponseBody?, errorResponseBodyCapture?}` |
+| `evidence.error` | mono | `{level, messages, exceptions, buildId?, properties?, atMonoUs?}` | `error` on the evidence stream, data `{level, exceptions, buildId?, screen?, properties, capture}` (BLE-651; evidence-messages.md section 6) |
 
-Both are event-producing and never inherit an action context. An invalid
-name, method, or route, or a call that began before the live session,
+All three are event-producing and never inherit an action context. An invalid
+name, method, or route, an error with no typed exception, or a call that began before the live session,
 records nothing, as Dart's recorder records nothing. Parameter values and
 error bodies use a typed value encoding. The encoding, the engine rules,
 and the host obligations (transform closure, typed conversion, map order,

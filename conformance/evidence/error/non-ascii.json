@@ -1,0 +1,71 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "non-ascii",
+  "description": "Non-ASCII type, message, mechanism and stack are kept byte for byte.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "\u041e\u0448\u0438\u0431\u043a\u0430",
+        "value": "\u6ce8\u6587\u306b\u5931\u6557\u3057\u307e\u3057\u305f \ud83d\ude48 \u2013 \u00e9",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      \u00dcber.zahlen (package:shop/\u00fcber.dart:3:1)\n#1      \u65e5\u672c (package:shop/\u65e5\u672c.dart:9:2)\n"
+        }
+      }
+    ],
+    "buildId": "\u30d3\u30eb\u30c9-1",
+    "properties": {
+      "map": [
+        [
+          "\u753b\u9762",
+          "\u30ab\u30fc\u30c8"
+        ],
+        [
+          "emoji",
+          "\ud83d\uded2"
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "\u041e\u0448\u0438\u0431\u043a\u0430",
+          "value": "\u6ce8\u6587\u306b\u5931\u6557\u3057\u307e\u3057\u305f \ud83d\ude48 \u2013 \u00e9",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      \u00dcber.zahlen (package:shop/\u00fcber.dart:3:1)\n#1      \u65e5\u672c (package:shop/\u65e5\u672c.dart:9:2)\n"
+          }
+        }
+      ],
+      "buildId": "\u30d3\u30eb\u30c9-1",
+      "properties": {
+        "\u753b\u9762": "\u30ab\u30fc\u30c8",
+        "emoji": "\ud83d\uded2"
+      },
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

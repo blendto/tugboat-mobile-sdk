@@ -19,9 +19,10 @@ Three families of fixture:
 
 - Stateless operations: fingerprint hashing of supplied identity parts and
   collector record mapping for one event or one session lifecycle record.
-- Evidence: the `external_event` / `network_call` data the engine records
-  for one `evidence.externalEvent` / `evidence.networkCall` message, which
-  must equal what Dart's `TugboatEvidenceRecorder` records.
+- Evidence: the `external_event` / `network_call` / `error` data the engine
+  records for one `evidence.externalEvent` / `evidence.networkCall` /
+  `evidence.error` message, which must equal what Dart's
+  `TugboatEvidenceRecorder` records.
 - `engine.scenario`: a sequence of stateful engine messages and the records
   and effects each one produces, plus the final session snapshot
   ([stateful design](../core/session-engine/docs/stateful-engine.md)
@@ -58,6 +59,7 @@ conformance/
   evidence/
     external_event/<name>.json      kind evidence.externalEvent
     network_call/<name>.json        kind evidence.networkCall
+    error/<name>.json               kind evidence.error (BLE-651; not run by the Kotlin and Swift hosts until BLE-653)
   host/                             byte-exact platform host fixtures (not *.json; see host/README.md)
 ```
 
@@ -355,7 +357,7 @@ included), and events and frames discarded. The C++ runner reads them from
 requests and the counters of a real `TugboatCaptureSinkHub` in front of the sink
 (`pendingCount`, `acceptCount`, `dropCount`).
 
-### `evidence.externalEvent` and `evidence.networkCall`
+### `evidence.externalEvent`, `evidence.networkCall` and `evidence.error`
 
 | Input | Meaning |
 | --- | --- |
@@ -379,8 +381,20 @@ to host and path for the engine, Dart, OkHttp and Swift.
 
 Both runners evaluate the input in a fresh session that started at
 `monoUs` 0. A network call begins at `startMonoUs` and finishes at
-`endMonoUs` (default the start); an external event happens at `atMonoUs`
-(default 0).
+`endMonoUs` (default the start); an external event or error happens at
+`atMonoUs` (default 0).
+
+The `error/` fixtures (BLE-651) pin the `error` limits and message policy
+([evidence-messages.md](../core/session-engine/docs/evidence-messages.md)
+section 6): message cuts in UTF-16 units (surrogate pairs, lone surrogates),
+the `drop` policy, raw stack line and byte cuts (CRLF, multibyte and lone
+surrogate boundaries), the 10-exception cap, chained causes, empty types,
+mechanism and build id bounding, non-ASCII text, and properties under the
+parameter rules. The fixture session has no visible route, so `screen` is
+never recorded there: scenario `evidence-error` (C++ only) pins it, with the
+no-session drop and the rejected inputs. Dart runs them through
+`TugboatEvidenceRecorder.recordError`. The Kotlin and Swift evidence tests
+skip this folder until their hosts send `evidence.error` (BLE-653).
 
 - C++ (`tests/conformance/evidence_runner.cpp`): configures a fixed host,
   starts the session, sends the message with `at.monoUs` at the event's

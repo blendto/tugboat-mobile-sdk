@@ -41,6 +41,8 @@ internal class EvidenceFixture(val path: String, json: JSONObject) {
      * over as an [HttpErrorBody].
      */
     fun notForKotlinHost(): String? = when {
+        // The `error` event's Kotlin host API comes with BLE-653; the engine and Dart run these now.
+        kind == "evidence.error" -> "no Kotlin host for evidence.error yet (BLE-653)"
         runners.isNotEmpty() && "kotlin" !in runners -> "runners: $runners"
         else -> null
     }

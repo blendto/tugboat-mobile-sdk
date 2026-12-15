@@ -1,0 +1,56 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "build-id-trimmed",
+  "description": "The build id is trimmed.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "Bad state: no element",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      main (package:app/main.dart:10:3)\n"
+        }
+      }
+    ],
+    "buildId": "  a1b2c3d4e5f60718293a4b5c6d7e8f90\n"
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "value": "Bad state: no element",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      main (package:app/main.dart:10:3)\n"
+          }
+        }
+      ],
+      "buildId": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

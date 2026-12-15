@@ -1,0 +1,44 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "no-stack-no-value",
+  "description": "An exception with no message and no stack: value and stacktrace are omitted.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

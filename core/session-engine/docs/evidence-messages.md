@@ -1,6 +1,7 @@
-# Evidence messages: external events and network calls
+# Evidence messages: external events, network calls and errors
 
-Status: Accepted · 2026-10-16 · native evidence slice N1
+Status: Accepted · 2026-10-16 · native evidence slice N1 · `evidence.error`
+added 2026-12-15 (BLE-651, section 6)
 
 `evidence.externalEvent` and `evidence.networkCall` move Flutter's coded-event
 and network-call evidence into the engine
@@ -22,9 +23,10 @@ Flutter moves onto the engine (Q1).
 
 ## 1. Messages
 
-Both are event-producing: without a live session the dispatcher drops them
-and records nothing. Both record on the `evidence` stream, and neither
-inherits an action context (`attachActionContext: false`, section 4.4).
+All three (`evidence.error` is in section 6) are event-producing: without a
+live session the dispatcher drops them and records nothing. All record on the
+`evidence` stream, and none inherits an action context
+(`attachActionContext: false`, section 4.4).
 
 ### `evidence.externalEvent`
 
@@ -469,3 +471,129 @@ final response) sends the URLs it has.
 on the engine, and `tugboat_dio`'s `error_body_url_conformance_test.dart` runs them on
 the Dart policy (the `tugboat` package's runner skips them with `runners: ["cpp"]`: its
 recorder has no URL input).
+
+## 6. Errors: `evidence.error` (BLE-651)
+
+`evidence.error` records one `error` event: an exception the app reported or a
+hook caught, with its chained causes ([ADR 0011](../../../docs/decisions/0011-error-and-crash-reporting.md),
+decision 1). It travels in the session's normal event batch, like
+`network_call`; there is no separate endpoint. The engine applies every limit
+and the message policy below. Flutter applies the same rules in Dart
+(`snapshotErrorPayload` in `package:tugboat`'s `error_event.dart`, called by
+`TugboatEvidenceRecorder.recordError`). `conformance/evidence/error/` pins
+both, and both runners run it.
+
+**Off by default.** The collector does not accept `error` yet, and it rejects a
+whole batch that holds an unknown event type. No SDK sends this message until
+the collector accepts `error`
+([collector contract](../../../docs/integration/collector.md#errors)).
+
+### 6.1 Message
+
+`{level, messages, exceptions, buildId?, properties?, atMonoUs?}`
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `level` | string | `error`: the app survived it. `fatal`: an uncaught exception that ends the process. Anything else rejects the message. |
+| `messages` | string | The message policy. `keep`: each `value` is cut to 1024 UTF-16 units. `drop`: no `value` is recorded (messages can hold user data). Anything else rejects the message. |
+| `exceptions` | array | The thrown exception first, then its cause, then the cause's cause, and so on. Entries below. |
+| `buildId` | string, optional | The build identifier stacks are symbolicated against later (Dart `build_id`, a native build UUID, ...). Trimmed (Dart `String.trim`) and cut to 128 units. Empty after trimming: omitted. |
+| `properties` | value, optional | A `map` value (section 2) of app-supplied properties, bounded by the parameter rules of section 3.1 under `allow_all` (64 keys, depth 4, 256 collection items, 1024-unit strings, 16 KiB encoded). |
+| `atMonoUs` | integer, optional | Fact time, in [0, 2^62]. Default `at.monoUs`. A host recording a fatal error passes the time it caught it. |
+
+An `exceptions` entry is `{type, value?, mechanism, stacktrace?}`:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `type` | string | The runtime type name (`StateError`, `java.lang.IllegalStateException`, `NSInvalidArgumentException`, `TypeError`). Trimmed and cut to 256 units. Empty after trimming: the entry is left out and counted in `droppedExceptions`. |
+| `value` | string, optional | The message. Not trimmed. Under `keep`, cut to 1024 units (a cut inside a surrogate pair keeps the lone high surrogate, as Dart `substring` does). Under `drop`, never recorded. Empty: omitted. |
+| `mechanism` | object | `{type, handled}`. `type` (string) says where the error came from: `manual`, `flutter_error`, `platform_dispatcher`, `uncaught_exception_handler`, `nsexception`, `js_global`, `unhandled_rejection`. The list is open: an unknown type is kept. Trimmed and cut to 64 units; empty after trimming: `generic`. `handled` (boolean, required) says whether the app handled it. |
+| `stacktrace` | object, optional | `{type: "raw", raw}`: the stack in the runtime's own text form. Only `raw` is accepted in v1 (parsed `frames` and symbolication come later without changing the shape). `raw` keeps its first 128 lines (everything up to and including the 128th `\n`; `\r` is ordinary text), then the longest prefix of whole code points within 16384 UTF-8 bytes (a lone surrogate counts 3, as Dart's `utf8.encode` writes U+FFFD). Empty: omitted. |
+
+Only the first 10 entries are read. Each further entry adds 1 to
+`droppedExceptions`. When no entry with a type is left (an empty list
+included), nothing is recorded.
+
+A wrong JSON type, an unknown key, a missing `mechanism` or `handled`, or a
+`stacktrace.type` other than `raw` rejects the message (`invalid_message`).
+Those are host bugs that Dart's typed API cannot make.
+
+### 6.2 Recorded data
+
+The recorded `error` data is, in this key order:
+
+```json
+{
+  "level": "error",
+  "exceptions": [
+    {
+      "type": "StateError",
+      "value": "Bad state: no element",
+      "mechanism": {"type": "flutter_error", "handled": false},
+      "stacktrace": {"type": "raw", "raw": "#0 ...\n#1 ...\n"}
+    }
+  ],
+  "buildId": "5f2b8c1e9a7d4e3f",
+  "screen": "/checkout",
+  "properties": {},
+  "capture": {"messages": "keep", "truncated": false, "droppedExceptions": 0, "droppedProperties": 0}
+}
+```
+
+- Exception keys are in the order `type`, `value?`, `mechanism {type, handled}`,
+  `stacktrace? {type, raw}`.
+- `buildId` is omitted when absent or empty.
+- `screen` is the visible route when the engine records the error (the route
+  an interaction would record, section 8 of the stateful design). Omitted when
+  no route is visible. The engine fills it in; hosts do not send it. Flutter's
+  controller passes its current route to `recordError`.
+- `properties` is always present: `{}` when none was sent or none was kept.
+- `capture.messages` is the policy. `capture.truncated` is true when anything
+  was cut or left out: a type, value, mechanism type, stack or build id cut, an
+  exception left out, or a property dropped. Dropping messages under `drop` is
+  the policy, not a cut, and does not set it. `droppedExceptions` counts the
+  entries left out; `droppedProperties` is the parameter rules' `droppedCount`.
+
+### 6.3 Limits
+
+| Limit | Value | Measured in |
+| --- | --- | --- |
+| Exceptions per event | 10 | entries, the thrown one first |
+| `type` | 256 | UTF-16 units, after trimming |
+| `value` | 1024 | UTF-16 units, not trimmed |
+| `mechanism.type` | 64 | UTF-16 units, after trimming |
+| `stacktrace.raw` lines | 128 | lines (`\n`) |
+| `stacktrace.raw` size | 16384 | UTF-8 bytes, after the line cut |
+| `buildId` | 128 | UTF-16 units, after trimming |
+| `properties` | section 3.1 | as event parameters, `allow_all` |
+
+Why these: 1024 units is the parameter string limit and Sentry's long-standing
+default for a message. 128 lines covers the crash site and the frames that led
+to it in every runtime we capture (a release Dart stack is usually under 60
+frames); 16 KiB holds 128 typical frames. Ten chained causes is more than any
+runtime produces in practice. The worst case is about 170 KiB per event, which
+the 1 MiB message limit holds; a typical error is 2 to 8 KiB.
+
+### 6.4 Host obligations
+
+A host (Kotlin, Swift, the React Native package) sends the message from its
+`captureException` and its hooks. Recording an error never throws to the app
+and never changes whether the app crashes.
+
+- **Causes.** Walk the cause chain (`Throwable.cause`, `NSUnderlyingErrorKey`,
+  JavaScript `Error.cause`) from the thrown exception, stopping at the 11th
+  entry or at an exception already in the list (a cycle). Sending the 11th lets
+  the engine count the cut.
+- **Elision (mandatory, so a message stays far below 1 MiB, and exact):** send
+  `value` cut to its first 1025 UTF-16 units, and `raw` cut first to its first
+  129 lines (up to and including the 129th `\n`), then to the complete
+  characters of its first 16388 UTF-8 bytes. Under `drop`, send no `value`.
+  Any prefix past the limit leaves the engine's cut, and its `truncated`,
+  unchanged.
+- **Properties** follow sections 4.1 to 4.4 with the `allow_all` rules.
+- **Fatal errors.** A host recording a `fatal` error is about to lose the
+  process. It writes the message to disk synchronously in its handler and sends
+  it on the next launch (ADR 0011). That persistence is host work; the engine
+  records the message like any other when it arrives.
+- **Build id.** Send the build identifier symbols are uploaded under, when the
+  host knows it.
