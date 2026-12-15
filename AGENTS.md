@@ -24,7 +24,7 @@ A mobile monorepo (Dart pub workspace + Melos 7), not a single package:
   `tugboat_dio` — Dio network evidence; `tugboat_build` — `build_runner`
   generator for the `widgetNames` map (not published yet); `example/` — demo
   app, not published.
-- `sdks/react-native` — `@tugboat-ai/react-native` 0.0.20, Android and iOS (0.0.19 and 0.0.20 are unreleased; npm has 0.0.18)
+- `sdks/react-native` — `@tugboat-ai/react-native` 0.0.20, Android and iOS (on npm)
   (a TurboModule over `tugboat-android` and the Swift host); `example/` — demo app.
 - `tool/ci` — host scripts for tests, builds, pins, API dumps, release checks.
 - `docs/` — public contracts; `docs/publishing.md` rules what belongs there.

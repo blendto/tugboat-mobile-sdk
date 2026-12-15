@@ -2,6 +2,9 @@
 
 ## 0.0.20
 
+Released 2026-12-15 on npm (`react-native-v0.0.20`, main at 9fa25a5). The tap identity gate ran on iOS only (GATE PASS); the
+Android half was not run because no Android device was connected.
+
 - **Breaking:** the collector base URL is now required, with no built-in default. `collector.baseUrl` is no longer
   optional in `Tugboat.start`: without it (missing, null or blank), `start` warns and does nothing. Pass your
   collector's URL. The native modules no longer fill in a default either.

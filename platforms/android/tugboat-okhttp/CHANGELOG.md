@@ -2,7 +2,7 @@
 
 ## 0.1.2
 
-Unreleased.
+Released 2026-11-30 on Maven Central (`tugboat-okhttp-v0.1.2`).
 
 - `TugboatOkHttpInterceptor(errorBodyDenyUrls, errorBodyUrls, routeResolver)` (BLE-623): choose which
   request URLs may keep an error body, with the rules of `tugboat_dio`'s `errorBodyDenyUrls` and

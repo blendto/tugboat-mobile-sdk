@@ -11,10 +11,9 @@ This guide gets an app from install to a verified session. The package
 [README](../../sdks/react-native/README.md) is the reference for every option
 and known gap.
 
-**Versions.** npm has `0.0.11`. This guide is written for `0.0.16`, which is
-not published yet. What is missing from `0.0.11` is marked *(0.0.12 or
-later)*. Check what is current in the
-[compatibility table](../releases/compatibility.md).
+**Versions.** This guide is written for `0.0.20`, the version on npm. Options
+marked *(0.0.12 or later)* are missing from older versions. Check what is
+current in the [compatibility table](../releases/compatibility.md).
 
 ## Requirements
 
