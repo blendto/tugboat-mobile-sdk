@@ -59,7 +59,7 @@ file is fine).
 import { Tugboat } from '@tugboat-ai/react-native';
 
 Tugboat.start({
-  collector: { apiKey: '<key>' }, // baseUrl defaults to https://collector.gettugboat.com
+  collector: { baseUrl: '<collector URL>', apiKey: '<key>' }, // both required: no default collector URL
   app: { name: 'My app' },
   enabled: true,
 });

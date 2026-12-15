@@ -83,7 +83,7 @@ final class ErrorTrackingTests: XCTestCase {
 
   func testWithoutErrorTrackingNothingIsRecorded() throws {
     XCTAssertNil(
-      TugboatConfig(collector: .init(apiKey: "key"), app: .init(name: "App", version: "1", buildNumber: "1", appId: "a"))
+      TugboatConfig(collector: .init(baseURL: URL(string: "https://collector.example.com")!, apiKey: "key"), app: .init(name: "App", version: "1", buildNumber: "1", appId: "a"))
         .errorTracking, "not set by default")
     let tracker = ErrorTracker(channel: channel, store: FatalErrorStore(root: root), buildId: { "BUILD-UUID" })
     tracker.configure(nil, installHook: false)

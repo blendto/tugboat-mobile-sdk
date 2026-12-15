@@ -21,7 +21,7 @@ against the in-repo SDKs" below.
 
 ```ts
 Tugboat.start({
-  collector: { apiKey }, // baseUrl defaults to https://collector.gettugboat.com
+  collector: { baseUrl, apiKey }, // both required: the SDK has no default collector URL
   app: { name },
   enabled: true, // default false: dormant until Tugboat.activate(id)
 });
@@ -137,7 +137,7 @@ import { Stack, useNavigationContainerRef } from 'expo-router';
 import { useEffect } from 'react';
 import { Tugboat } from '@tugboat-ai/react-native';
 
-Tugboat.start({ collector: { apiKey }, app: { name }, enabled: true });
+Tugboat.start({ collector: { baseUrl, apiKey }, app: { name }, enabled: true });
 
 export default function RootLayout() {
   const ref = useNavigationContainerRef();
@@ -352,7 +352,7 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
   and a `SceneDelegate` that creates the window. Expo 54 needs this too.
 - **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
-- **Android:** needs `tugboat-android` 0.1.11 and `tugboat-okhttp` 0.1.2 from Maven Central,
+- **Android:** needs `tugboat-android` 0.2.0 and `tugboat-okhttp` 0.1.2 from Maven Central,
   which this version pins (see "Android").
 
 ## iOS

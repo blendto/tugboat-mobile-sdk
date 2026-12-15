@@ -34,10 +34,8 @@ public final class TugboatRN: NSObject {
     installSeams()
     TugboatAdapters.setHostNamesScreens(true)
     let collector = config["collector"] as? [String: Any]
-    // Missing: Tugboat's collector (JavaScript fills it in too). Present but not a URL: refused.
-    let baseUrl: URL? =
-      (collector?["baseUrl"] as? String).map { URL(string: $0) }
-      ?? TugboatConfig.Collector.defaultBaseURL
+    // Required (JavaScript checks it): missing or not a URL, start is refused.
+    let baseUrl: URL? = (collector?["baseUrl"] as? String).flatMap { URL(string: $0) }
     guard let collector,
       let baseUrl,
       let apiKey = collector["apiKey"] as? String,

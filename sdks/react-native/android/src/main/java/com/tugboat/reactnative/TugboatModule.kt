@@ -61,8 +61,8 @@ class TugboatModule(reactContext: ReactApplicationContext) : NativeTugboatSpec(r
         val merged = farm.mergeInto(
             enabled = config.bool("enabled", false),
             emitSceneInventory = config.strictBool("emitSceneInventory"),
-            // Missing: Tugboat's collector (JavaScript fills it in too).
-            baseUrl = collector.string("baseUrl") ?: CollectorConfig.DEFAULT_BASE_URL,
+            // Required (JavaScript checks it); missing, `Tugboat.start` refuses the empty URL.
+            baseUrl = collector.string("baseUrl").orEmpty(),
             debuggable = debuggable,
         )
         // `errorTracking` (BLE-658), checked in JavaScript; absent, error tracking is off and nothing is

@@ -3,10 +3,11 @@
 The version is `TugboatVersion.current` in `TugboatVersion.swift`; the newest
 entry here must match it.
 
-## 0.1.7
+## 0.2.0
 
-Unreleased.
-
+- **Breaking:** the collector base URL is now required, with no built-in default. `Collector.defaultBaseURL` is
+  removed and `TugboatConfig.Collector.init(baseURL:apiKey:)` no longer defaults `baseURL`: pass your collector's URL.
+  The SDK never sends to an address the app did not give it.
 - Error tracking (BLE-653), off by default: do not use it until the collector accepts `error` events.
   `TugboatConfig.errorTracking` is nil by default: nothing is recorded until it is set (`ErrorTracking()`).
   `Tugboat.captureException(_:properties:)` records a handled `Error` or `NSException` as an `error` event
@@ -22,11 +23,6 @@ Unreleased.
   fatal one on the uncaught exception path (on disk, then the outbox); `setUncaughtExceptionFilter` passes an
   uncaught `NSException` on unrecorded (React Native's `RCTFatalException` for a JavaScript error it already
   recorded).
-
-## 0.1.6
-
-Unreleased.
-
 - A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
   `.tugboatNavigator`'s first push (a `NavigationStack` inside a presented screen or a tab shown for the first time)
   arrives while the change that showed its host `.tugboatScreen` still waits for its route capture, so the session

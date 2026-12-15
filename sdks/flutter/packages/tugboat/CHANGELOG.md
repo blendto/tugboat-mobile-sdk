@@ -1,4 +1,18 @@
-## 0.13.8
+## 0.14.0
+
+Also ships the changes listed under 0.13.5, 0.13.6 and 0.13.7, which were not
+published on pub.dev.
+
+### Breaking
+
+- The collector base URL is now required, with no built-in default.
+  `TugboatCollectorHost.fromPlatform` takes a required `baseUrl` (a blank one
+  throws `ArgumentError`), and its `productionProfile` parameter is gone.
+  `TugboatCollectorDefaults` (`productionBaseUrl`) is removed. Pass your
+  collector's URL. The SDK never sends to an address the app did not give it:
+  in a release build the configured URL is always used, and
+  `resolveTugboatCollectorBaseUrl` names it `configuredBaseUrl` (was
+  `productionBaseUrl`).
 
 ### Added
 

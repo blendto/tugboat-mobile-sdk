@@ -26,7 +26,7 @@ public class CaptureExceptionJavaTest {
         assertEquals(ErrorMessages.Keep, defaults.getMessages());
         ErrorTracking on = new ErrorTracking(true, ErrorMessages.Drop);
         TugboatConfig config = new TugboatConfig(
-            new CollectorConfig("key"),
+            new CollectorConfig("https://collector.example.com", "key"),
             new AppInfo("App", "1.0", "1", "com.example", ""),
             false
         );

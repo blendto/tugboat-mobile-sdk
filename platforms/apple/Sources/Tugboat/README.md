@@ -19,7 +19,7 @@ last pod. It mirrors the Android SDK in
 
 ```swift
 Tugboat.start(TugboatConfig(
-  collector: .init(apiKey: key),        // https://collector.gettugboat.com; .init(baseURL:apiKey:) for another
+  collector: .init(baseURL: url, apiKey: key),  // required: the app passes its collector URL; there is no default
   app: .init(name: name, version: version, buildNumber: build, appId: bundleId),  // installationId is optional: the SDK mints and keeps its own
   enabled: true,                        // record from launch; the default (false) stays dormant
   captureFocusChanges: true))           // optional; also captureDiagnostics, trackHostingControllers,

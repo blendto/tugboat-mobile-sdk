@@ -83,9 +83,8 @@ For the lowest-friction host metadata setup:
 
 ```dart
 final collector = await TugboatCollectorHost.fromPlatform(
+  baseUrl: collectorBaseUrl, // required: the app's own collector URL
   apiKey: apiKey,
-  baseUrl: TugboatCollectorDefaults.productionBaseUrl,
-  productionProfile: true,
   userId: currentUserId,
 );
 
@@ -125,6 +124,7 @@ wins:
 
 ```dart
 final collector = await TugboatCollectorHost.fromPlatform(
+  baseUrl: collectorBaseUrl,
   apiKey: apiKey,
   installationId: myInstallationId, // optional; SDK id when null or empty
 );
@@ -174,11 +174,10 @@ Each optional field is omitted independently when the platform cannot observe
 it. This is connection type only; HTTP request evidence remains separate via
 `TugboatReplay.beginNetworkCall`.
 
-With no explicit `baseUrl`, `fromPlatform` uses:
-
-- `https://collector.gettugboat.com` for a production profile;
-- `http://10.0.2.2:3000` for a local Android collector;
-- `http://127.0.0.1:3000` for other local platforms.
+`baseUrl` is required on every SDK: the app always passes its collector URL,
+and no SDK has a built-in address. For a local collector, pass a URL the device
+can reach, such as `http://10.0.2.2:3000` from the Android emulator or
+`http://127.0.0.1:3000` from the iOS simulator.
 
 The derived IP field is only a reachability placeholder (`10.0.2.2` or
 `127.0.0.1`); it is not public-IP discovery.

@@ -139,10 +139,9 @@ public struct TugboatConfig
     case keep
     case drop
   public struct Collector: CustomStringConvertible
-    public static let defaultBaseURL = URL(string: "https://collector.gettugboat.com")!
     public var baseURL: URL
     public var apiKey: String
-    public init(baseURL: URL = Collector.defaultBaseURL, apiKey: String)
+    public init(baseURL: URL, apiKey: String)
     public var description: String
   public struct App
     public var name: String

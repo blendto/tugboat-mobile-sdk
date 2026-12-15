@@ -159,20 +159,21 @@ abstract final class TugboatLaunchParsers {
 ///
 /// Precedence: validated runtime (Device Farm) URL > validated build-time
 /// (`--dart-define`) URL > [localFallbackBaseUrl] (e.g. `.env → local`
-/// mapping, already validated or null) > [productionBaseUrl].
-/// Release builds always return [productionBaseUrl].
+/// mapping, already validated or null) > [configuredBaseUrl], the app's own
+/// collector URL. Release builds always return [configuredBaseUrl]: nothing
+/// replaces the app's URL there, and the SDK has no URL of its own.
 String resolveTugboatCollectorBaseUrl({
   required bool isRelease,
-  required String productionBaseUrl,
+  required String configuredBaseUrl,
   String? runtimeBaseUrl,
   String? buildBaseUrl,
   String? localFallbackBaseUrl,
 }) {
-  if (isRelease) return productionBaseUrl;
+  if (isRelease) return configuredBaseUrl;
   return TugboatLaunchParsers.parseLocalCollectorUrl(runtimeBaseUrl) ??
       TugboatLaunchParsers.parseLocalCollectorUrl(buildBaseUrl) ??
       localFallbackBaseUrl ??
-      productionBaseUrl;
+      configuredBaseUrl;
 }
 
 /// Device Farm merge for [TugboatReplayConfig]. Additive only: enabling a
@@ -231,7 +232,7 @@ extension TugboatDeviceFarmConfig on TugboatReplayConfig {
     if (currentCollector != null) {
       final baseUrl = resolveTugboatCollectorBaseUrl(
         isRelease: release,
-        productionBaseUrl: currentCollector.baseUrl,
+        configuredBaseUrl: currentCollector.baseUrl,
         runtimeBaseUrl: launch.collectorBaseUrl,
         buildBaseUrl: buildCollectorBaseUrl,
         localFallbackBaseUrl: defaultLocalBaseUrl,

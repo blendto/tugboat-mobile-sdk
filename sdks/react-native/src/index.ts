@@ -28,7 +28,7 @@ import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
 import { explorationOptions } from './explorationOptions';
 import { readSinkHealth } from './health';
-import { withDefaultCollector } from './collector';
+import { collectorProblem } from './collector';
 import { installExpoFetchRecording, removeExpoFetchRecording, wrapDirectFetch } from './expoFetch';
 import type { FetchBridge } from './expoFetch';
 import type { TugboatSinkHealth } from './health';
@@ -47,8 +47,11 @@ export type { MaskLevel } from './maskLevel';
 export type { TugboatErrorTrackingConfig } from './errorTracking';
 
 export interface TugboatConfig {
-  /** `baseUrl` defaults to Tugboat's collector, `https://collector.gettugboat.com`. */
-  collector: { baseUrl?: string; apiKey: string };
+  /**
+   * Required. `baseUrl` is the collector the app sends to, for example `https://collector.example.com`:
+   * the SDK has no built-in collector address, and `start` does nothing without it.
+   */
+  collector: { baseUrl: string; apiKey: string };
   app: {
     name: string;
     /** Default: the app's package info. */
@@ -390,11 +393,15 @@ export const Tugboat = {
     }
     warnIfMasksUnverified();
     let safe: TugboatConfig = config;
+    let problem: string | null = null;
     try {
-      // A missing `collector.baseUrl` is Tugboat's collector; native defaults it too.
-      safe = withDefaultCollector(config);
+      problem = collectorProblem(config);
     } catch {
       // never throws into the app
+    }
+    if (problem != null) {
+      console.warn(problem);
+      return;
     }
     try {
       // A malformed error-body URL option keeps no error body (fail closed); native also checks.

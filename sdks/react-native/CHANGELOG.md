@@ -2,8 +2,9 @@
 
 ## 0.0.20
 
-Unreleased.
-
+- **Breaking:** the collector base URL is now required, with no built-in default. `collector.baseUrl` is no longer
+  optional in `Tugboat.start`: without it (missing, null or blank), `start` warns and does nothing. Pass your
+  collector's URL. The native modules no longer fill in a default either.
 - Error tracking (BLE-658), off by default: do not use it until the collector accepts `error` events.
   `Tugboat.captureException(error, properties?)` records a handled JavaScript error (`manual`), once
   `errorTracking` is set in `start` (without it, nothing is recorded), with its `error.cause` chain, each one's raw Hermes stack and its message. `errorTracking: { autocapture: {
@@ -12,12 +13,7 @@ Unreleased.
   (`unhandled_rejection`), always calling the handler and tracker that were there before, and turns on the native
   SDKs' uncaught exception capture. `buildId` (default `<appId>@<version>+<buildNumber>`) names the bundle the
   stacks are symbolicated against. A new synchronous native method, `captureException`. A contract change in
-  captured evidence when used. Needs `tugboat-android` 0.1.11.
-
-## 0.0.19
-
-Unreleased.
-
+  captured evidence when used. Needs `tugboat-android` 0.2.0.
 - A navigator that appears late folds into the route change that showed it (BLE-934). Its silent seed arrives
   while its host route's change still waits for its route capture, so the session engine names that change by the
   navigator's top screen: `navigatorId`, `routeInstanceId` and `routeStack` are the nested navigator's. The route
@@ -35,7 +31,7 @@ Unreleased.
   pushed: the parent's own `route_replace` or `route_push` already names the screen by its focused leaf, so the
   `(tabs)/index -> (tabs)/index` `route_push` that followed it is gone. A contract change in captured evidence.
 - Every `route_change` of a live navigation carries `causeOutcome` and the session schema is `11` (BLE-927).
-- Pins `tugboat-android` 0.1.10; iOS compiles the Swift host 0.1.6.
+- Pins `tugboat-android` 0.2.0; iOS compiles the Swift host 0.2.0.
 
 ## 0.0.18
 

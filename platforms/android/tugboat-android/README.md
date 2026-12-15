@@ -21,7 +21,7 @@ which `tugboat-okhttp` uses, are public but not app API; everything else is
 ```kotlin
 // Application.onCreate
 Tugboat.start(application, TugboatConfig(
-    collector = CollectorConfig(apiKey),     // https://collector.gettugboat.com; CollectorConfig(baseUrl, apiKey) for another
+    collector = CollectorConfig(baseUrl, apiKey), // required: the app passes its collector URL; there is no default
     app = AppInfo(name, version, buildNumber, appId), // installationId optional: the SDK mints and keeps its own
     enabled = false,                         // default: dormant until activate
     maskLevel = MaskLevel.AllTextAndMedia,   // default; AllText, SensitiveInputsOnly mask less (web views, surfaces, marks stay masked)

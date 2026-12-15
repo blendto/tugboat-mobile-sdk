@@ -218,18 +218,15 @@ public struct TugboatConfig {
     }
   }
 
-  /// The collector the SDK delivers to. `.init(apiKey:)` delivers to
-  /// Tugboat's collector, `defaultBaseURL`.
+  /// The collector the SDK delivers to. The app always passes its URL: the
+  /// SDK has no built-in collector address.
   public struct Collector: CustomStringConvertible {
-    /// Tugboat's collector, `https://collector.gettugboat.com`.
-    public static let defaultBaseURL = URL(string: "https://collector.gettugboat.com")!
-
     /// For example `https://collector.example.com`; request paths are
     /// resolved against it.
     public var baseURL: URL
     public var apiKey: String
 
-    public init(baseURL: URL = Collector.defaultBaseURL, apiKey: String) {
+    public init(baseURL: URL, apiKey: String) {
       self.baseURL = baseURL
       self.apiKey = apiKey
     }

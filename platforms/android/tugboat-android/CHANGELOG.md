@@ -1,9 +1,10 @@
 # tugboat-android
 
-## 0.1.11
+## 0.2.0
 
-Unreleased.
-
+- **Breaking:** the collector base URL is now required, with no built-in default. `CollectorConfig(apiKey)` and
+  `CollectorConfig.DEFAULT_BASE_URL` are removed: pass your collector's URL, `CollectorConfig(baseUrl, apiKey)`. The
+  SDK never sends to an address the app did not give it.
 - Error tracking (BLE-653), off until you opt in: the collector does not accept `error` events yet and rejects the
   whole batch that holds one, so do not use it before the collector release that does.
   `TugboatConfig.errorTracking` is null by default: nothing is recorded until it is set (`ErrorTracking()`).
@@ -21,11 +22,6 @@ Unreleased.
   records an error from its parts (type, message, raw stack per exception; mechanism, handled, fatal, build id),
   a fatal one on the uncaught exception path (on disk, then the outbox); `setUncaughtExceptionFilter` passes an
   uncaught exception on unrecorded (React Native's rethrow of a JavaScript error it already recorded).
-
-## 0.1.10
-
-Unreleased.
-
 - A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
   navigator's first push (a tab's stack mounted by a tab switch, a stack inside a pushed fragment) arrives while the
   change that showed its host still waits for its route capture, so the session engine folds it in: that change is

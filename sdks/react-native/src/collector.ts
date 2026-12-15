@@ -1,14 +1,16 @@
-/** Tugboat's collector: `collector.baseUrl` when it is left out. */
-export const DEFAULT_COLLECTOR_BASE_URL = 'https://collector.gettugboat.com';
-
 /**
- * The collector `Tugboat.start` sends to native: `baseUrl` is Tugboat's collector when it is missing or
- * null. Any other value, an empty string included, is passed on and native checks it.
+ * Why `Tugboat.start` cannot use `config.collector`, or null when it can. The app always passes
+ * `collector.baseUrl`: the SDK has no built-in collector address. Only a missing or blank URL is
+ * refused here; native checks that the URL is absolute `http` or `https` with a host.
  */
-export function withDefaultCollector<T extends { collector: { baseUrl?: string | null; apiKey: string } }>(
-  config: T,
-): T {
-  const collector = config?.collector;
-  if (collector == null || collector.baseUrl != null) return config;
-  return { ...config, collector: { ...collector, baseUrl: DEFAULT_COLLECTOR_BASE_URL } };
+export function collectorProblem(config: unknown): string | null {
+  const collector = (config as { collector?: unknown } | null | undefined)?.collector;
+  if (collector == null || typeof collector !== 'object') {
+    return 'Tugboat.start: `collector` ({ baseUrl, apiKey }) is required; Tugboat did not start.';
+  }
+  const baseUrl = (collector as { baseUrl?: unknown }).baseUrl;
+  if (typeof baseUrl !== 'string' || baseUrl.trim() === '') {
+    return 'Tugboat.start: `collector.baseUrl` is required (the SDK has no default collector); Tugboat did not start.';
+  }
+  return null;
 }

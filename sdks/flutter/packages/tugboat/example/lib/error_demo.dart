@@ -21,7 +21,6 @@ Future<TugboatCollectorConfig> errorDemoCollector() =>
     TugboatCollectorHost.fromPlatform(
       apiKey: 'error-demo',
       baseUrl: 'http://127.0.0.1:9',
-      productionProfile: false,
     );
 
 /// Stands in for Crashlytics or Sentry, installed before Tugboat: it logs

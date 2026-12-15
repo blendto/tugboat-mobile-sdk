@@ -66,6 +66,7 @@ the app and device metadata and build the config. Pass `config` to the
 
 ```dart
 final collector = await TugboatCollectorHost.fromPlatform(
+  baseUrl: collectorBaseUrl,
   apiKey: collectorToken,
 );
 
@@ -75,10 +76,10 @@ final config = TugboatReplayConfig(
 );
 ```
 
-Supply your app's client-visible collector token through your existing
-configuration. `fromPlatform` uses the Tugboat production collector by
-default. For local exploration, pass `productionProfile: false` or supply an
-explicit `baseUrl` reachable from the device. Delivery is best effort with
+Supply your app's collector URL and client-visible collector token through
+your existing configuration. `baseUrl` is required: the SDK has no built-in
+collector address. For local exploration, pass a `baseUrl` reachable from the
+device (`http://10.0.2.2:3000` from the Android emulator). Delivery is best effort with
 bounded in-memory queues. Pending data is lost when the process exits.
 [Collector setup and wire behavior](https://github.com/blendto/tugboat-flutter/blob/main/docs/integration/collector.md)
 

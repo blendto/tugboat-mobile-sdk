@@ -138,8 +138,11 @@ Build `tugboatConfig` once:
   `--dart-define`, remote config). Without one, ask the developer. If none
   comes, wire everything with capture off and put the missing token first
   in the report.
-- **Collector**: `await TugboatCollectorHost.fromPlatform(apiKey: token)`,
-  after `WidgetsFlutterBinding.ensureInitialized()`, inside `try`/`catch`.
+- **Collector**: `await TugboatCollectorHost.fromPlatform(baseUrl: url, apiKey: token)`;
+  the URL is required (the SDK has no default collector), so take it from the
+  same config as the token and treat a missing one like a missing token.
+  Call it after `WidgetsFlutterBinding.ensureInitialized()`, inside
+  `try`/`catch`.
   It reads local device info and writes an installation ID, with no network
   call, so await it with no timeout. Capture reads the config once, when the
   wrapped app mounts, and never picks up a collector that arrives later, so
