@@ -49,7 +49,10 @@ public enum Tugboat {
   static let driver = ActivationDriver<TugboatRuntime>(
     state: activation,
     begin: { config, activationRequestId in beginSession(config: config, activationRequestId: activationRequestId) },
-    open: { EvidenceChannel.shared.open($0.evidenceSink) },
+    open: { runtime in
+      EvidenceChannel.shared.open(runtime.evidenceSink, fatal: runtime.fatalSession)
+      ErrorTracker.shared.sendPendingFatalErrors()
+    },
     end: { runtime in
       EvidenceChannel.shared.close()
       runtime.stop()
@@ -132,6 +135,7 @@ public enum Tugboat {
         // Dormant or not: the age and size bounds hold on disk (no network).
         outbox?.sweepAtStart(bounds: OutboxPolicy.bounds(config))
       }
+      ErrorTracker.shared.configure(config.errorTracking)
       _ = driver.configure(config)
       launchCorrelation.startIfNeeded(parsed: launchOptions())
     }

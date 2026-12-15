@@ -14,6 +14,7 @@
 
 #include "evidence_value.h"
 #include "json.h"
+#include "models.h"
 
 namespace tugboat {
 namespace engine {
@@ -54,6 +55,20 @@ struct ParameterPolicy {
 // nullopt when empty after trimming.
 std::optional<std::string> bound_external_label(std::string_view value,
                                                 size_t max_units);
+
+// Dart `TugboatParameterSnapshot`: the listed keys, the kept values (nullopt
+// when none are kept), and the capture counts.
+struct ParameterSnapshot {
+  Value keys = Value::array();
+  std::optional<Value> parameters;
+  int64_t dropped = 0;
+  bool truncated = false;
+};
+
+// Dart `snapshotExternalParameters` (section 3.1 of evidence-messages.md).
+// `parameters` is the decoded parameters map, or nullptr.
+ParameterSnapshot snapshot_parameters(const ParameterPolicy& policy,
+                                      const EvidenceValue* parameters);
 
 // The `external_event` data (Dart `recordExternalEvent`), or nullopt when
 // the name is empty after trimming (nothing is recorded). `parameters` is
@@ -108,6 +123,61 @@ struct NetworkCall {
 // `method` and `route`. The body is read only for status >= 400.
 Value network_call_data(const NetworkCall& call, std::string method,
                         std::string route, int64_t duration_ms);
+
+// Dart `TugboatErrorLimits` (docs/evidence-messages.md section 6).
+struct ErrorLimits {
+  static constexpr size_t kMaxExceptions = 10;
+  static constexpr size_t kMaxTypeLength = 256;
+  static constexpr size_t kMaxValueLength = 1024;
+  static constexpr size_t kMaxMechanismTypeLength = 64;
+  static constexpr size_t kMaxStackLines = 128;
+  static constexpr size_t kMaxStackBytes = 16 * 1024;
+  static constexpr size_t kMaxBuildIdLength = 128;
+};
+
+// Dart `TugboatErrorLevel`: `error` (the app survived it) or `fatal` (it
+// ended the process).
+enum class ErrorLevel { kError, kFatal };
+
+std::optional<ErrorLevel> parse_error_level(const std::string& name);
+const char* error_level_name(ErrorLevel level);
+
+// Dart `TugboatErrorMessagePolicy`: `keep` cuts each message to
+// `kMaxValueLength`, `drop` sends none.
+enum class ErrorMessages { kKeep, kDrop };
+
+std::optional<ErrorMessages> parse_error_messages(const std::string& name);
+const char* error_messages_name(ErrorMessages messages);
+
+// One entry of `exceptions`, as the host sends it.
+struct ErrorException {
+  std::string type;
+  std::optional<std::string> value;
+  std::string mechanism_type;
+  bool handled = false;
+  std::optional<std::string> raw_stack;  // `stacktrace.raw`
+};
+
+// One `evidence.error` message, as the host sends it.
+struct ErrorReport {
+  ErrorLevel level = ErrorLevel::kError;
+  ErrorMessages messages = ErrorMessages::kKeep;
+  std::vector<ErrorException> exceptions;  // the thrown one, then its causes
+  std::optional<std::string> build_id;
+  std::optional<EvidenceValue> properties;  // a parameters `map` value
+};
+
+// Dart `boundRawStack`: the first `kMaxStackLines` lines (everything up to
+// and including the `kMaxStackLines`-th `\n`), then the longest prefix of
+// whole code points within `kMaxStackBytes` UTF-8 bytes. Sets `*truncated`
+// when anything was cut.
+std::string bound_raw_stack(std::string_view raw, bool* truncated);
+
+// The `error` data (Dart `snapshotErrorPayload`), or nullopt when no
+// exception with a type is left (nothing is recorded). `screen` is the
+// visible route when the error is recorded.
+std::optional<Value> error_data(const ErrorReport& report,
+                                const OptString& screen);
 
 }  // namespace engine
 }  // namespace tugboat

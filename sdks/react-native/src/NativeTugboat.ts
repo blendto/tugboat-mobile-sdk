@@ -34,6 +34,12 @@ export interface Spec extends TurboModule {
    */
   beginFetchCall(id: string, method: string, url: string): void;
   endFetchCall(id: string, outcome: string, statusCode: number): void;
+  /**
+   * Records an error from its parts (`errorTracking.ts`): `{exceptions: [{type, value?, stack?}],
+   * mechanism, handled, fatal, properties?}`. Synchronous: a fatal error is on disk when it returns,
+   * before React Native's own handler may end the process. True when native took it.
+   */
+  captureException(input: Object): boolean;
   setUserId(id: string | null): void;
   setTraits(traits: Object): void;
 }

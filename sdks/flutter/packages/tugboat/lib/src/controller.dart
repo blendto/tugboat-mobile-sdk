@@ -15,6 +15,8 @@ import 'collector_http_sink.dart';
 import 'controller_clock.dart';
 import 'coordinate_space.dart';
 import 'debug_logging.dart';
+import 'error_event.dart';
+import 'error_tracking.dart';
 import 'evidence_recorder.dart';
 import 'external_event.dart';
 import 'health.dart';
@@ -1335,6 +1337,9 @@ class TugboatReplayController extends ChangeNotifier {
   AnchorResolver? _anchorResolver;
   TugboatCaptureSinkHub? _sinkHub;
   CollectorHttpSink? _collectorHttpSink;
+
+  @visibleForTesting
+  CollectorHttpSink? get debugCollectorHttpSink => _collectorHttpSink;
   final TugboatScreenshotBudgetTracker _screenshotBudget =
       TugboatScreenshotBudgetTracker();
   final List<TugboatSanitizedFailure> _recentFailures = [];
@@ -1846,6 +1851,7 @@ class TugboatReplayController extends ChangeNotifier {
         initialUserId: userId,
       );
       sinks.add(_collectorHttpSink!);
+      if (config.errorTracking != null) _sendUnsentFatalErrors();
     }
     _builtinSinks
       ..clear()
@@ -7113,6 +7119,92 @@ class TugboatReplayController extends ChangeNotifier {
       source: source,
       parameters: parameters,
       parameterPolicy: parameterPolicy,
+    );
+  }
+
+  /// Records one `error` event for [error] in this session, on the visible
+  /// route, with this build's id. Never throws.
+  ///
+  /// Prefer [TugboatReplay.captureException] — it applies lifecycle and
+  /// config admission.
+  @internal
+  void recordError(
+    Object error,
+    StackTrace? stackTrace, {
+    required String mechanism,
+    required bool handled,
+    required TugboatErrorMessagePolicy messages,
+    Map<String, Object?>? properties,
+  }) {
+    try {
+      _evidence.recordError(
+        level: TugboatErrorLevel.error,
+        exceptions: tugboatExceptionChain(
+          error,
+          stackTrace,
+          mechanism: mechanism,
+          handled: handled,
+        ),
+        messages: messages,
+        buildId: tugboatErrorBuildIdFor(config.errorTracking),
+        properties: properties,
+        screen: _currentRoute,
+      );
+    } catch (_) {}
+  }
+
+  /// Writes [error] to disk synchronously as a `fatal` collector event of
+  /// this session, before an uncaught error's previous handler runs. The
+  /// caller clears it with [TugboatPendingFatalStore.clearSync] once that
+  /// handler returns; if the process dies first, the next launch sends it.
+  /// Needs the HTTP collector sink (the event is sent to the collector only).
+  /// Never throws.
+  @internal
+  void writePendingFatalError(
+    Object error,
+    StackTrace? stackTrace, {
+    required String mechanism,
+    required TugboatErrorMessagePolicy messages,
+    TugboatPendingFatalStore? store,
+  }) {
+    try {
+      final sink = _collectorHttpSink;
+      if (sink == null) return;
+      final event = _evidence.errorEvent(
+        level: TugboatErrorLevel.fatal,
+        exceptions: tugboatExceptionChain(
+          error,
+          stackTrace,
+          mechanism: mechanism,
+          handled: false,
+        ),
+        messages: messages,
+        buildId: tugboatErrorBuildIdFor(config.errorTracking),
+        screen: _currentRoute,
+      );
+      if (event == null) return;
+      final mapped = sink.collectorEventForPersistence(event);
+      if (mapped == null) return;
+      (store ?? TugboatPendingFatalStore.instance).writeSync(mapped);
+    } catch (_) {}
+  }
+
+  /// Hands the error a previous launch died on to the collector sink, which
+  /// sends it in its own request with that launch's session id.
+  void _sendUnsentFatalErrors() {
+    final store = TugboatPendingFatalStore.instance;
+    unawaited(
+      store.takeUnsent().then((events) {
+        final sink = _collectorHttpSink;
+        if (events.isEmpty || _disposed || sink == null) return;
+        if (!kReleaseMode) {
+          debugPrint(
+            '[tugboat] error: sending ${events.length} fatal error(s) '
+            'from the last launch',
+          );
+        }
+        sink.addPreviousLaunchEvents(events, onSettled: store.deleteUnsent);
+      }),
     );
   }
 

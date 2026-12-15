@@ -96,11 +96,20 @@ data class TugboatConfig @JvmOverloads constructor(
      * default, with a warning when a session starts.
      */
     val degradedCaptureScale: Double = 0.8,
+    /**
+     * Error tracking: [Tugboat.captureException] and the uncaught exception
+     * hook. Null (the default): off, and [Tugboat.captureException] records
+     * nothing. Set it, for example to `ErrorTracking()`, to record handled
+     * errors; automatic capture stays off until [ErrorTracking.autocapture].
+     * Do not set it until the collector accepts `error` events: today's
+     * collector rejects the whole batch that holds one.
+     */
+    val errorTracking: ErrorTracking? = null,
 )
 
 /**
- * The collector the SDK delivers to. `CollectorConfig(apiKey)` delivers to
- * Tugboat's collector, [DEFAULT_BASE_URL].
+ * The collector the SDK delivers to. The app always passes its URL: the SDK has
+ * no built-in collector address.
  */
 data class CollectorConfig(
     /**
@@ -111,14 +120,6 @@ data class CollectorConfig(
     val baseUrl: String,
     val apiKey: String,
 ) {
-    /** Delivers to Tugboat's collector, [DEFAULT_BASE_URL]. */
-    constructor(apiKey: String) : this(DEFAULT_BASE_URL, apiKey)
-
-    companion object {
-        /** Tugboat's collector, `https://collector.gettugboat.com`. */
-        const val DEFAULT_BASE_URL: String = "https://collector.gettugboat.com"
-    }
-
     /** Never prints the API key. */
     override fun toString(): String = "CollectorConfig(baseUrl=$baseUrl)"
 }

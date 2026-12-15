@@ -1,0 +1,76 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "handled-manual",
+  "description": "A handled error reported by the app: every field kept, key order pinned.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "Bad state: no element",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      CheckoutBloc._submit (package:shop/checkout/bloc.dart:88:7)\n#1      _rootRunUnary (dart:async/zone.dart:1538:47)\n#2      _CustomZone.runUnary (dart:async/zone.dart:1429:19)\n"
+        }
+      }
+    ],
+    "buildId": "5f2b8c1e9a7d4e3f",
+    "properties": {
+      "map": [
+        [
+          "orderId",
+          "o-123"
+        ],
+        [
+          "attempt",
+          2
+        ],
+        [
+          "retry",
+          true
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "value": "Bad state: no element",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      CheckoutBloc._submit (package:shop/checkout/bloc.dart:88:7)\n#1      _rootRunUnary (dart:async/zone.dart:1538:47)\n#2      _CustomZone.runUnary (dart:async/zone.dart:1429:19)\n"
+          }
+        }
+      ],
+      "buildId": "5f2b8c1e9a7d4e3f",
+      "properties": {
+        "orderId": "o-123",
+        "attempt": 2,
+        "retry": true
+      },
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

@@ -163,13 +163,10 @@ class TugboatCollectorLocaleInfo {
   };
 }
 
-/// Well-known defaults for the standalone HTTP collector (`tugboat-collector`).
-abstract final class TugboatCollectorDefaults {
-  /// Production collector base URL (no trailing slash).
-  static const productionBaseUrl = 'https://collector.gettugboat.com';
-}
-
 /// Configuration for the standalone HTTP collector (`tugboat-collector`).
+///
+/// [baseUrl] is always the app's own: the SDK has no built-in collector
+/// address.
 class TugboatCollectorConfig {
   const TugboatCollectorConfig({
     required this.baseUrl,

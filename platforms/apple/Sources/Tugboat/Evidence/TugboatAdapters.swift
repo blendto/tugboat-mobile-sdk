@@ -130,6 +130,59 @@ public enum TugboatHostMask {
   case wholeFrame
 }
 
+// MARK: - Errors from their parts (React Native)
+
+@_spi(TugboatAdapters)
+extension TugboatAdapters {
+  /// One exception of an error a host adapter records from its parts: the
+  /// runtime's `type` name (`TypeError`), its message (`value`, nil for none)
+  /// and its stack in the runtime's own text form (`rawStack`, sent as
+  /// `stacktrace.raw`; nil for none). Nothing is bounded here: the SDK cuts
+  /// the message and the stack as `Tugboat.captureException` does.
+  public struct ExceptionPart {
+    public let type: String
+    public let value: String?
+    public let rawStack: String?
+
+    public init(type: String, value: String?, rawStack: String?) {
+      self.type = type
+      self.value = value
+      self.rawStack = rawStack
+    }
+  }
+
+  /// Records an error from its parts, for a runtime whose errors are not
+  /// Swift errors or `NSException`s (React Native's JavaScript errors).
+  /// `exceptions` are the thrown one first, then its causes; only the first 11
+  /// are sent (the engine keeps 10 and counts the cut). Each carries
+  /// `mechanism` (`manual`, `js_global`, `unhandled_rejection`, ...) and
+  /// `handled`. `fatal`: the error ends the process (`level: fatal`); with
+  /// `errorTracking.autocapture` on it is written to disk synchronously and
+  /// goes through the durable outbox, as an uncaught `NSException` does,
+  /// before this returns, so call it before the runtime ends the process.
+  /// `buildId` nil or blank is the host's (the main executable's UUID).
+  /// Messages follow `errorTracking.messages`; `properties` are bounded as
+  /// `Tugboat.captureException`'s. Records nothing while no session runs.
+  /// Any thread; never throws.
+  public static func captureException(
+    _ exceptions: [ExceptionPart], mechanism: String, handled: Bool, fatal: Bool, buildId: String?,
+    properties: [String: Any]?
+  ) {
+    let entries = exceptions.prefix(ErrorMessages.maxExceptionsSent).map {
+      ErrorMessages.Exception(type: $0.type, value: $0.value, mechanism: mechanism, handled: handled, stack: $0.rawStack)
+    }
+    ErrorTracker.shared.capture(parts: Array(entries), fatal: fatal, buildId: buildId, properties: properties)
+  }
+
+  /// An uncaught `NSException` `filter` returns true for is passed on to the
+  /// handler before Tugboat's without being recorded: React Native raises a
+  /// fatal JavaScript error, which its adapter already recorded, as an
+  /// `RCTFatalException`. Nil clears it. Any thread.
+  public static func setUncaughtExceptionFilter(_ filter: ((NSException) -> Bool)?) {
+    ErrorTracker.shared.uncaughtFilter.withLock { $0 = filter }
+  }
+}
+
 #if canImport(UIKit)
 import UIKit
 

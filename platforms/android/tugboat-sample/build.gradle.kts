@@ -13,6 +13,14 @@ val collectorKey = providers.gradleProperty("tugboat.collectorKey").orElse("pmk_
 // session at launch so the device-test script records from the first screen.
 // `-Ptugboat.enabled=false` builds a dormant sample for activation scripts.
 val tugboatEnabled = providers.gradleProperty("tugboat.enabled").orElse("true").get().toBoolean()
+// `TugboatConfig.errorTracking` and `durableOutbox`, both off by default as in the SDK: the collector does
+// not accept `error` yet. `-Ptugboat.errorTracking=true` sets `errorTracking` (CAPTURE ERROR records);
+// `-Ptugboat.errorAutocapture=true` (which implies it) also turns on `autocapture`. Add
+// `-Ptugboat.durableOutbox=true` for the error-tracking device check (README).
+val errorAutocapture = providers.gradleProperty("tugboat.errorAutocapture").orElse("false").get().toBoolean()
+val errorTracking = errorAutocapture ||
+    providers.gradleProperty("tugboat.errorTracking").orElse("false").get().toBoolean()
+val durableOutbox = providers.gradleProperty("tugboat.durableOutbox").orElse("false").get().toBoolean()
 
 android {
     namespace = "com.tugboat.sample"
@@ -27,6 +35,9 @@ android {
         buildConfigField("String", "COLLECTOR_URL", "\"$collectorUrl\"")
         buildConfigField("String", "COLLECTOR_KEY", "\"$collectorKey\"")
         buildConfigField("boolean", "TUGBOAT_ENABLED", "$tugboatEnabled")
+        buildConfigField("boolean", "ERROR_TRACKING", "$errorTracking")
+        buildConfigField("boolean", "ERROR_AUTOCAPTURE", "$errorAutocapture")
+        buildConfigField("boolean", "DURABLE_OUTBOX", "$durableOutbox")
     }
 
     buildFeatures {

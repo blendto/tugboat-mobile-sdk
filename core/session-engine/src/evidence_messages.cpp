@@ -1,6 +1,6 @@
-// `evidence.externalEvent` and `evidence.networkCall` (docs/
-// evidence-messages.md): host evidence the engine bounds and normalizes
-// itself, as Flutter's `TugboatEvidenceRecorder` does.
+// `evidence.externalEvent`, `evidence.networkCall` and `evidence.error`
+// (docs/evidence-messages.md): host evidence the engine bounds and
+// normalizes itself, as Flutter's `TugboatEvidenceRecorder` does.
 #include <algorithm>
 #include <memory>
 #include <optional>
@@ -13,6 +13,7 @@
 #include "evidence_url_rules.h"
 #include "evidence_value.h"
 #include "modules.h"
+#include "navigation_view.h"
 #include "recorder.h"
 #include "result_frames.h"
 #include "turn.h"
@@ -99,15 +100,18 @@ bool decode_policy(const ObjectReader& r, ParameterPolicy* policy,
   return true;
 }
 
-bool decode_parameters(const ObjectReader& r, const ParameterPolicy& policy,
+// A parameters `map` value under `key` (`parameters`, or an error's
+// `properties`).
+bool decode_parameters(const ObjectReader& r, const char* key,
+                       const ParameterPolicy& policy,
                        std::optional<EvidenceValue>* out, Error* error) {
-  const Value* json = r.get("parameters");
+  const Value* json = r.get(key);
   if (json == nullptr) {
     return true;
   }
   EvidenceValue parameters;
   if (!decode_parameters_map(*json, policy.mode == ParameterMode::kTransform,
-                             r.child("parameters"), &parameters, error)) {
+                             r.child(key), &parameters, error)) {
     return false;
   }
   *out = std::move(parameters);
@@ -125,7 +129,7 @@ std::unique_ptr<Command> decode_external_event(const CommandInput& in,
   if (!r.check_keys({"name", "source", "policy", "parameters", "atMonoUs"}) ||
       !r.req_string("name", &name) || !r.opt_string("source", &source) ||
       !decode_policy(r, &policy, error) ||
-      !decode_parameters(r, policy, &parameters, error) ||
+      !decode_parameters(r, "parameters", policy, &parameters, error) ||
       !decode_mono_us(r, "atMonoUs", &fact_mono_us)) {
     return nullptr;
   }
@@ -324,6 +328,121 @@ std::unique_ptr<Command> decode_network_call(const CommandInput& in,
                                              end.value_or(in.at->mono_us));
 }
 
+// --------------------------------------------------------- evidence.error
+
+class RecordError final : public Command {
+ public:
+  RecordError(ErrorReport report, int64_t fact_mono_us)
+      : report_(std::move(report)), fact_mono_us_(fact_mono_us) {}
+
+  void apply(const ModuleRegistry&, EngineState* state,
+             Output* out) override {
+    // The screen is the visible route when the engine records the error.
+    std::optional<Value> data =
+        error_data(report_, current_route_stamp(*state).route);
+    if (!data) {
+      return;  // no exception with a type: nothing recorded
+    }
+    record_evidence(state, *state->live_session(), "error", fact_mono_us_,
+                    std::move(*data), out);
+  }
+
+ private:
+  ErrorReport report_;
+  int64_t fact_mono_us_;
+};
+
+// `{type, value?, mechanism {type, handled}, stacktrace? {type: raw, raw}}`.
+bool decode_exception(const Value& json, const std::string& path,
+                      ErrorException* out, Error* error) {
+  if (!json.is_object()) {
+    return invalid(error, path, "expected an object");
+  }
+  const ObjectReader r(json, path, error);
+  const Value* mechanism = nullptr;
+  const Value* stacktrace = nullptr;
+  if (!r.check_keys({"type", "value", "mechanism", "stacktrace"}) ||
+      !r.req_string("type", &out->type) ||
+      !r.opt_string("value", &out->value) ||
+      !r.req_object("mechanism", &mechanism) ||
+      !r.opt_object("stacktrace", &stacktrace)) {
+    return false;
+  }
+  const ObjectReader m(*mechanism, r.child("mechanism"), error);
+  std::optional<bool> handled;
+  if (!m.check_keys({"type", "handled"}) ||
+      !m.req_string("type", &out->mechanism_type) ||
+      !m.opt_bool("handled", &handled)) {
+    return false;
+  }
+  if (!handled) {
+    return m.reject("handled", "required");
+  }
+  out->handled = *handled;
+  if (stacktrace == nullptr) {
+    return true;
+  }
+  const ObjectReader st(*stacktrace, r.child("stacktrace"), error);
+  std::string type;
+  std::string raw;
+  if (!st.check_keys({"type", "raw"}) || !st.req_string("type", &type) ||
+      !st.req_string("raw", &raw)) {
+    return false;
+  }
+  if (type != "raw") {
+    return st.reject("type", "expected raw");
+  }
+  out->raw_stack = std::move(raw);
+  return true;
+}
+
+std::unique_ptr<Command> decode_error(const CommandInput& in, Error* error) {
+  const ObjectReader r(in.input, in.path, error);
+  ErrorReport report;
+  std::string level;
+  std::string messages;
+  const Value* exceptions = nullptr;
+  std::optional<int64_t> fact_mono_us;
+  if (!r.check_keys({"level", "messages", "exceptions", "buildId",
+                     "properties", "atMonoUs"}) ||
+      !r.req_string("level", &level) || !r.req_string("messages", &messages) ||
+      !r.req_array("exceptions", &exceptions) ||
+      !r.opt_string("buildId", &report.build_id) ||
+      !decode_mono_us(r, "atMonoUs", &fact_mono_us)) {
+    return nullptr;
+  }
+  const std::optional<ErrorLevel> parsed_level = parse_error_level(level);
+  if (!parsed_level) {
+    r.reject("level", "expected error or fatal");
+    return nullptr;
+  }
+  report.level = *parsed_level;
+  const std::optional<ErrorMessages> parsed_messages =
+      parse_error_messages(messages);
+  if (!parsed_messages) {
+    r.reject("messages", "expected keep or drop");
+    return nullptr;
+  }
+  report.messages = *parsed_messages;
+  size_t index = 0;
+  for (const Value& item : exceptions->items()) {
+    const std::string path =
+        r.child("exceptions") + "[" + std::to_string(index++) + "]";
+    ErrorException exception;
+    if (!decode_exception(item, path, &exception, error)) {
+      return nullptr;
+    }
+    report.exceptions.push_back(std::move(exception));
+  }
+  const ParameterPolicy allow_all;
+  if (!decode_parameters(r, "properties", allow_all, &report.properties,
+                         error)) {
+    return nullptr;
+  }
+  return std::make_unique<RecordError>(std::move(report),
+                                       fact_mono_us.value_or(in.at->mono_us));
+}
+
 }  // namespace
 
 void register_evidence_messages_module(ModuleRegistry* registry) {
@@ -333,6 +452,11 @@ void register_evidence_messages_module(ModuleRegistry* registry) {
   registry->add_command("evidence.networkCall",
                         {AtRule::kMono, SessionPolicy::kEventProducing,
                          decode_network_call});
+  registry->add_command("evidence.error",
+                        {AtRule::kMono, SessionPolicy::kEventProducing,
+                         decode_error});
+  // Only `evidence.error` records it, so its limits always apply.
+  registry->add_engine_event_type("error");
 }
 
 }  // namespace engine

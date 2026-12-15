@@ -13,6 +13,8 @@ import com.tugboat.android.sdk.SessionEndWatcher
  * `Tugboat-Delivery-Key`. An answer that ends the request (accepted or
  * dropped) queues the delete of its entries; a retried one keeps them. A
  * request whose key cannot be derived is sent as before, without an entry.
+ * Once the process is dying with a fatal error ([Outbox.holdFatalSends]),
+ * a batch holding it is written but not sent.
  */
 internal class OutboxSender(
     private val delegate: HttpSender,
@@ -28,13 +30,30 @@ internal class OutboxSender(
     private val registration = outbox.registerSender()
 
     override fun send(request: HttpRequest, onResult: (TransportOutcome) -> Unit) {
+        // The process is dying with a fatal error in this batch: it is not sent. The outbox entry, or else the
+        // error's own file, is the copy the next launch sends once. The engine gets a retryable failure, so
+        // nothing deletes the entry.
+        val held = outbox.holdsLiveSend(request)
         // After a wipe this sender's requests go out as before the outbox, without entries.
-        if (!outbox.records(registration)) return delegate.send(request, onResult)
+        if (!outbox.records(registration)) {
+            if (held) outbox.afterQueued { onResult(TransportOutcome.Error) } else delegate.send(request, onResult)
+            return
+        }
         val captures = OutboxKeys.capture(request, frameBytes)
         val attempts = captures?.takeIf { it.isNotEmpty() }?.let(::record)
         if (captures == null || attempts == null) {
             outbox.unkeyed.incrementAndGet()
-            delegate.send(request, onResult)
+            if (held) outbox.afterQueued { onResult(TransportOutcome.Error) } else delegate.send(request, onResult)
+            return
+        }
+        if (held) {
+            outbox.afterQueued {
+                try {
+                    onResult(TransportOutcome.Error)
+                } finally {
+                    settle(captures, attempts, TransportOutcome.Error)
+                }
+            }
             return
         }
         val keys = captures.joinToString(",") { it.key }

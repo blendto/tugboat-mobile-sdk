@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'anchors.dart' show tugboatCaptureRootKeyPrefix;
 import 'capture_boundary.dart';
 import 'controller.dart';
+import 'error_tracking.dart';
 import 'external_event.dart';
 import 'health.dart';
 import 'interaction_transaction.dart';
@@ -271,6 +272,96 @@ class TugboatReplay {
     } catch (_) {
       return const TugboatNoOpNetworkCall();
     }
+  }
+
+  /// Records [error] as a handled error (mechanism `manual`) in the current
+  /// session, with [stackTrace], the visible screen and this build's id.
+  ///
+  /// When [stackTrace] is null, the error's own stack is used if it is an
+  /// [Error] that was thrown, else the stack of this call. [properties] are
+  /// bounded like event parameters under [TugboatParameterPolicy.allowAll]
+  /// (64 keys, depth 4, 16 KiB). The message is cut to 1024 UTF-16 units, or
+  /// left out when [TugboatErrorTracking.messages] is
+  /// [TugboatErrorMessagePolicy.drop].
+  ///
+  /// Records nothing unless [TugboatReplayConfig.errorTracking] is set and a
+  /// session is accepting evidence ([isAcceptingEvidence]). Never throws.
+  /// Call it from the root isolate; in any other isolate there is no capture
+  /// session and the call is a no-op.
+  static void captureException(
+    Object error, {
+    StackTrace? stackTrace,
+    Map<String, Object?>? properties,
+  }) {
+    try {
+      final controller = _controller;
+      final tracking = controller?.config.errorTracking;
+      if (controller == null || tracking == null || !isAcceptingEvidence) {
+        return;
+      }
+      controller.recordError(
+        error,
+        stackTrace ?? _ownStackOrCurrent(error),
+        mechanism: TugboatErrorMechanisms.manual,
+        handled: true,
+        messages: tracking.messages,
+        properties: properties,
+      );
+    } catch (_) {
+      // Error reporting must never fail because of Tugboat.
+    }
+  }
+
+  static StackTrace _ownStackOrCurrent(Object error) {
+    if (error is Error) {
+      final own = error.stackTrace;
+      if (own != null) return own;
+    }
+    return StackTrace.current;
+  }
+
+  /// Installs the uncaught-error hooks as a mount with autocapture does.
+  @visibleForTesting
+  static void debugInstallErrorHooksForTest() => _installErrorHooks();
+
+  /// Installs the uncaught-error hooks (once per process).
+  static void _installErrorHooks() {
+    unawaited(TugboatPendingFatalStore.instance.prepare());
+    TugboatErrorHooks.install(
+      onCaught: _onUncaughtError,
+      afterChain: TugboatPendingFatalStore.instance.clearSync,
+    );
+  }
+
+  /// An error a hook caught, before the previous handler runs: kept on disk
+  /// as `fatal` in case that handler never returns, and recorded in the
+  /// session as an unhandled `error` (the process normally survives it).
+  static void _onUncaughtError(
+    Object error,
+    StackTrace? stackTrace,
+    String mechanism,
+  ) {
+    final controller = _controller;
+    final tracking = controller?.config.errorTracking;
+    if (controller == null ||
+        tracking == null ||
+        !tracking.autocapture ||
+        !isAcceptingEvidence) {
+      return;
+    }
+    controller.writePendingFatalError(
+      error,
+      stackTrace,
+      mechanism: mechanism,
+      messages: tracking.messages,
+    );
+    controller.recordError(
+      error,
+      stackTrace,
+      mechanism: mechanism,
+      handled: false,
+      messages: tracking.messages,
+    );
   }
 
   /// The launch inputs the capture gate reads instead of the platform's, in a
@@ -573,7 +664,8 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.captureFocusChanges != current.captureFocusChanges ||
       previous.captureSystemInput != current.captureSystemInput ||
       previous.capturePressDuration != current.capturePressDuration ||
-      previous.captureResultFrames != current.captureResultFrames;
+      previous.captureResultFrames != current.captureResultFrames ||
+      previous.errorTracking != current.errorTracking;
 
   @override
   void dispose() {
@@ -683,6 +775,9 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
       initialUserIdOverride: TugboatReplay.hasPendingUserIdOverride,
     );
     TugboatReplay._controller = controller;
+    if (widget.config.errorTracking?.autocapture ?? false) {
+      TugboatReplay._installErrorHooks();
+    }
     TugboatReplay.debugConfigureControllerForTest?.call(controller);
     inputCapture = InputCapture(
       controller: controller,

@@ -48,6 +48,7 @@ set(_tb_engine_sources
   src/engine.cpp
   src/engine_module.cpp
   src/event_queue.cpp
+  src/evidence_error.cpp
   src/evidence_messages.cpp
   src/evidence_module.cpp
   src/evidence_network.cpp

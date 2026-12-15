@@ -13,6 +13,11 @@ import com.tugboat.android.capture.RuntimeWindowCapturer
 import com.tugboat.android.capture.SurfaceReporter
 import com.tugboat.android.engine.EngineTransport
 import com.tugboat.android.engine.JniEngineTransport
+import com.tugboat.android.errors.ErrorEngine
+import com.tugboat.android.errors.FatalErrorRecorder
+import com.tugboat.android.errors.FatalErrorReplay
+import com.tugboat.android.errors.FatalErrors
+import com.tugboat.android.evidence.ErrorSettings
 import com.tugboat.android.evidence.EvidenceRecorder
 import com.tugboat.android.evidence.EngineEvidenceEncoder
 import com.tugboat.android.host.CaptureRequestSink
@@ -62,6 +67,8 @@ internal class TugboatRuntime private constructor(
     val captureSessionId: String,
     /** Coded events and network calls; any thread. */
     val evidence: EvidenceRecorder,
+    /** Records an uncaught exception for this session; null unless [TugboatConfig.errorTracking] autocaptures. */
+    val fatalErrors: FatalErrorRecorder?,
 ) {
     private var stopped = false
 
@@ -83,6 +90,7 @@ internal class TugboatRuntime private constructor(
         if (stopped) return
         stopped = true
         evidence.close()
+        fatalErrors?.close()
         detach()
         stopSequence.run(
             watcher = watcher,
@@ -330,16 +338,36 @@ internal class TugboatRuntime private constructor(
                 initial = device.locale,
                 post = { input -> host.post(SessionMessages.LOCALE_SET, input, clock.now()) },
             )
-            val evidence = EvidenceRecorder(clock, EngineEvidenceEncoder, hostRunning = { host.isRunning }, post = host::post)
+            val evidence = EvidenceRecorder(
+                clock,
+                EngineEvidenceEncoder,
+                hostRunning = { host.isRunning },
+                post = host::post,
+                errors = ErrorSettings.of(config),
+            )
+            // Fatal errors: recorded for this session by the uncaught exception hook, and those of earlier
+            // processes sent into it.
+            val errorEngine = ErrorEngine.of(host)
+            val errorSettings = evidence.errors
+            val fatalErrors = if (config.errorTracking?.autocapture == true && errorSettings != null) {
+                FatalErrorRecorder(FatalErrors.store(application), clock, errorSettings, errorEngine, outbox)
+            } else {
+                null
+            }
+            val fatalReplay = fatalErrors?.let { FatalErrorReplay(FatalErrors.store(application), errorEngine, clock, outbox) }
             adapter.start()
             foreground.start()
             lifecycle.start()
             localeBridge.start()
             // Last: if an earlier step throws, no drainer outlives the failed start.
-            drainer?.start()
+            if (drainer != null) {
+                drainer.start(beforeFirstPass = fatalReplay?.let { replay -> replay::run })
+            } else if (fatalReplay != null) {
+                FatalErrorReplay.runInBackground(fatalReplay)
+            }
             return TugboatRuntime(
                 host, adapter, lifecycle, localeBridge, foreground, captures, watcher, clock, stopSequence, drainer,
-                IdSeed.sessionId(idSeed), evidence,
+                IdSeed.sessionId(idSeed), evidence, fatalErrors,
             ).also { runtime = it }
         }
     }

@@ -67,16 +67,26 @@ abstract final class TugboatCollectorHost {
 
   /// Builds a collector config from the host platform.
   ///
+  /// [baseUrl] is the collector the app sends to, for example
+  /// `https://collector.example.com`. It is required: the SDK has no
+  /// built-in collector address. A blank one throws [ArgumentError].
+  ///
   /// [installationId] is the host's own installation id. When non-empty it
   /// is sent as `appInfo.installationId`; otherwise the SDK's persisted id
   /// ([TugboatCollectorHost.installationId]) is sent.
   static Future<TugboatCollectorConfig> fromPlatform({
+    required String baseUrl,
     required String apiKey,
-    String? baseUrl,
-    bool productionProfile = true,
     String? userId,
     String? installationId,
   }) async {
+    if (baseUrl.trim().isEmpty) {
+      throw ArgumentError.value(
+        baseUrl,
+        'baseUrl',
+        'is required: the SDK has no default collector',
+      );
+    }
     final device = await _resolveDeviceMetadata();
     final runtime = await TugboatDeviceRuntimeSnapshot.capture();
     final appInfo = await loadAppInfo(installationId: installationId);
@@ -84,12 +94,9 @@ abstract final class TugboatCollectorHost {
     final pixelRatio = view.devicePixelRatio;
     final logicalSize = view.physicalSize / pixelRatio;
     final locale = PlatformDispatcher.instance.locale;
-    final effectiveBaseUrl = baseUrl?.isNotEmpty == true
-        ? baseUrl!
-        : _defaultCollectorBaseUrl(productionProfile: productionProfile);
 
     return TugboatCollectorConfig(
-      baseUrl: effectiveBaseUrl,
+      baseUrl: baseUrl,
       apiKey: apiKey,
       userId: userId,
       appInfo: appInfo,
@@ -122,9 +129,6 @@ abstract final class TugboatCollectorHost {
     );
   }
 
-  static String defaultCollectorBaseUrl({required bool productionProfile}) =>
-      _defaultCollectorBaseUrl(productionProfile: productionProfile);
-
   static bool isLocalCollectorBaseUrl(String baseUrl) {
     final host = Uri.tryParse(baseUrl)?.host;
     return host == '127.0.0.1' || host == 'localhost' || host == '10.0.2.2';
@@ -136,16 +140,6 @@ abstract final class TugboatCollectorHost {
         ? device.id
         : null;
     return _installationIdStore.read(seed: iosVendorId);
-  }
-
-  static String _defaultCollectorBaseUrl({required bool productionProfile}) {
-    if (productionProfile) {
-      return TugboatCollectorDefaults.productionBaseUrl;
-    }
-    if (Platform.isAndroid) {
-      return 'http://10.0.2.2:3000';
-    }
-    return 'http://127.0.0.1:3000';
   }
 
   /// The exact iOS hardware identifier, such as `iPhone17,1`.

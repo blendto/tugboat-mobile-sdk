@@ -26,6 +26,8 @@ internal class EvidenceRecorder(
     private val encoder: EvidenceEncoder,
     /** `EngineHost.isRunning`: false once the host closed or disabled itself. */
     private val hostRunning: () -> Boolean,
+    /** The session config's error-tracking rules (the message policy and the build id); null: errors are not recorded. */
+    val errors: ErrorSettings? = null,
     private val post: (type: String, inputJson: String, at: HostTime) -> Unit,
 ) {
     @Volatile
@@ -88,6 +90,31 @@ internal class EvidenceRecorder(
         post(EvidenceMessages.NETWORK_CALL, encoder.networkCall(input), end)
     }
 
+    /**
+     * `Tugboat.captureException`: a handled error (`level: error`, mechanism
+     * `manual`). The cause chain, the message, the frames, and [properties]
+     * are read here, on the calling thread, before this returns.
+     */
+    fun recordError(throwable: Throwable, properties: Map<*, *>?) {
+        val at = clock.now()
+        val errors = errors ?: return
+        if (!isAccepting) return
+        val input = errors.input(throwable, ErrorLevel.Error, ErrorMechanisms.MANUAL, handled = true, properties, at.monoUs)
+        post(EvidenceMessages.ERROR, encoder.error(input), at)
+    }
+
+    /**
+     * An error a host adapter built from its parts (React Native's JavaScript
+     * errors): [exceptions] as given, the thrown one first. [buildId] null or
+     * blank is the config's. Read before this returns; any thread.
+     */
+    fun recordErrorParts(exceptions: List<ExceptionInput>, level: ErrorLevel, buildId: String?, properties: Map<*, *>?) {
+        val at = clock.now()
+        val errors = errors ?: return
+        if (!isAccepting || exceptions.isEmpty()) return
+        post(EvidenceMessages.ERROR, encoder.error(errors.input(exceptions, level, buildId, properties, at.monoUs)), at)
+    }
+
     /** What [beginNetworkCall] keeps until the call finishes. */
     class BegunCall(val method: String, val route: String, val startMonoUs: Long)
 }
@@ -96,4 +123,57 @@ internal class EvidenceRecorder(
 internal object EvidenceMessages {
     const val EXTERNAL_EVENT = "evidence.externalEvent"
     const val NETWORK_CALL = "evidence.networkCall"
+    const val ERROR = "evidence.error"
+}
+
+/** The error-tracking rules of one session's config ([com.tugboat.android.ErrorTracking]). */
+internal class ErrorSettings(val dropMessages: Boolean, val buildId: String?) {
+    /** An `evidence.error` input for [throwable] and its causes. */
+    fun input(
+        throwable: Throwable,
+        level: ErrorLevel,
+        mechanismType: String,
+        handled: Boolean,
+        properties: Map<*, *>?,
+        atMonoUs: Long?,
+    ) = ErrorInput(
+        level = level,
+        dropMessages = dropMessages,
+        exceptions = ThrowableExceptions.of(throwable, mechanismType, handled, dropMessages),
+        buildId = buildId,
+        properties = properties,
+        atMonoUs = atMonoUs,
+    )
+
+    /** An `evidence.error` input for [exceptions] built by a host adapter; [buildId] null or blank is the config's. */
+    fun input(
+        exceptions: List<ExceptionInput>,
+        level: ErrorLevel,
+        buildId: String?,
+        properties: Map<*, *>?,
+        atMonoUs: Long?,
+    ) = ErrorInput(
+        level = level,
+        dropMessages = dropMessages,
+        exceptions = exceptions.take(ThrowableExceptions.MAX_SENT),
+        buildId = buildId?.takeIf { it.isNotBlank() } ?: this.buildId,
+        properties = properties,
+        atMonoUs = atMonoUs,
+    )
+
+    companion object {
+        val DEFAULT = ErrorSettings(dropMessages = false, buildId = null)
+
+        /** Null when [com.tugboat.android.TugboatConfig.errorTracking] is not set: nothing is recorded. */
+        fun of(config: com.tugboat.android.TugboatConfig): ErrorSettings? {
+            val tracking = config.errorTracking ?: return null
+            return ErrorSettings(
+                dropMessages = tracking.messages == com.tugboat.android.ErrorMessages.Drop,
+                buildId = tracking.buildId?.takeIf { it.isNotBlank() } ?: defaultBuildId(config.app),
+            )
+        }
+
+        /** `<appId>@<version>+<buildNumber>`, the release a mapping is uploaded for. */
+        fun defaultBuildId(app: com.tugboat.android.AppInfo): String = "${app.appId}@${app.version}+${app.buildNumber}"
+    }
 }

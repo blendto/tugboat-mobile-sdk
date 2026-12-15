@@ -2,6 +2,9 @@ package com.tugboat.android.outbox
 
 import android.content.Context
 import android.util.Log
+import com.tugboat.android.host.HttpBody
+import com.tugboat.android.host.HttpRequest
+import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArraySet
@@ -10,6 +13,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
@@ -54,6 +58,12 @@ internal class Outbox(
     private val queuedBytes = AtomicLong()
 
     private val sessionListeners = CopyOnWriteArraySet<() -> Unit>()
+
+    /** Told each capture whose entry landed on disk, on the outbox executor. */
+    private val writeListeners = CopyOnWriteArraySet<(OutboxCapture) -> Unit>()
+
+    /** Set once an uncaught exception handler hands a fatal error to the outbox: the process is dying. */
+    private val dying = AtomicBoolean()
 
     /** Requests sent without an entry: no key could be derived. */
     val unkeyed = AtomicInteger()
@@ -111,6 +121,41 @@ internal class Outbox(
 
     fun removeSessionListener(listener: () -> Unit) = sessionListeners.remove(listener)
 
+    /** [listener] runs on the outbox executor for every capture written (created or updated); it must not block. */
+    fun addWriteListener(listener: (OutboxCapture) -> Unit) = writeListeners.add(listener)
+
+    fun removeWriteListener(listener: (OutboxCapture) -> Unit) = writeListeners.remove(listener)
+
+    /**
+     * Whether an events entry on disk holds the event [eventId] (a fatal
+     * error the crashed process sent through the outbox). Reads the disk on
+     * the calling thread.
+     */
+    fun holdsEvent(eventId: String): Boolean {
+        val quoted = "\"$eventId\""
+        return store.scan(wallMs(), settings.maxAgeMs).entries.any { entry ->
+            entry.lane == OutboxLane.EVENTS && (store.payload(entry) as? OutboxPayload.Json)?.text?.contains(quoted) == true
+        }
+    }
+
+    /**
+     * The uncaught exception handler is about to hand a fatal error to the
+     * engine: from now on, this process writes an events batch holding a
+     * fatal error to disk but never sends it ([holdsLiveSend]). The process
+     * dies before it could delete the entry after the collector accepts it,
+     * so a live send would be replayed by the next launch: a duplicate. The
+     * next launch's replay is the only send. Never cleared.
+     */
+    fun holdFatalSends() = dying.set(true)
+
+    /** Whether [request] must not go out from this process: it holds a fatal error and the process is dying. */
+    fun holdsLiveSend(request: HttpRequest): Boolean = dying.get() && FatalBatches.holdsFatalError(request)
+
+    /** Runs [block] on the outbox executor after the writes queued before it; on the caller when it cannot queue. */
+    fun afterQueued(block: () -> Unit) {
+        if (!submit("after queued", block)) guarded("after queued", block)
+    }
+
     /**
      * Queues the entry writes of one send for [sender]; a failure is counted,
      * never thrown, and never waited for. Dropped (and counted) when the
@@ -154,12 +199,18 @@ internal class Outbox(
                 OutboxStore.Written.CREATED -> {
                     approxEntries.incrementAndGet()
                     approxBytes.addAndGet((capture.body?.size ?: 0).toLong() + (capture.jpeg?.size ?: 0) + ENTRY_OVERHEAD)
+                    notifyWritten(capture)
                 }
-                OutboxStore.Written.UPDATED -> Unit
+                OutboxStore.Written.UPDATED -> notifyWritten(capture)
                 OutboxStore.Written.FAILED -> writeFailures.incrementAndGet()
             }
         }
         if (approxBytes.get() > settings.maxBytes || approxEntries.get() > settings.maxEntries) scanAndEvict()
+    }
+
+    private fun notifyWritten(capture: OutboxCapture) {
+        if (writeListeners.isEmpty()) return
+        writeListeners.forEach { listener -> guarded("write listener") { listener(capture) } }
     }
 
     /**
@@ -263,6 +314,26 @@ internal class Outbox(
             }
         }
     }
+}
+
+/** Events batches that hold a fatal `error` event. */
+internal object FatalBatches {
+    /** An events request with an `error` event whose payload level is `fatal`. */
+    fun holdsFatalError(request: HttpRequest): Boolean =
+        try {
+            val text = (request.body as? HttpBody.Json)?.text
+            if (OutboxLane.of(request.lane) != OutboxLane.EVENTS || text == null || "\"fatal\"" !in text) {
+                false
+            } else {
+                val events = JSONObject(text).optJSONArray("events")
+                events != null && (0 until events.length()).any { index ->
+                    val event = events.optJSONObject(index)
+                    event?.optString("eventType") == "error" && event.optJSONObject("payload")?.optString("level") == "fatal"
+                }
+            }
+        } catch (_: Throwable) {
+            false
+        }
 }
 
 /**

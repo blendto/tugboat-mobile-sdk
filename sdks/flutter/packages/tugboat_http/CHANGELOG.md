@@ -1,3 +1,11 @@
+## 0.14.0
+
+### Changed
+
+- Compatibility release for `tugboat` 0.14.0 (error tracking, off by
+  default; the collector base URL is required); its `tugboat` floor is now
+  `^0.14.0`. The HTTP adapter has no runtime behavior change.
+
 ## 0.13.7
 
 ### Changed

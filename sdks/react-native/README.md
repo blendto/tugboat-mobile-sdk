@@ -1,6 +1,6 @@
 # React Native adapter
 
-`@tugboat-ai/react-native` 0.0.19: Android and iOS. A thin TurboModule over
+`@tugboat-ai/react-native` 0.0.20: Android and iOS. A thin TurboModule over
 `tugboat-android` and the Swift host (`platforms/apple`). React Native draws real
 native views, so the host's adapter records frames, masks, taps and scrolls as in
 a native app. JavaScript starts the SDK and marks sensitive regions; events are
@@ -21,14 +21,14 @@ against the in-repo SDKs" below.
 
 ```ts
 Tugboat.start({
-  collector: { apiKey }, // baseUrl defaults to https://collector.gettugboat.com
+  collector: { baseUrl, apiKey }, // both required: the SDK has no default collector URL
   app: { name },
   enabled: true, // default false: dormant until Tugboat.activate(id)
 });
 <Tugboat.Sensitive>{/* card fields, ... */}</Tugboat.Sensitive>
 ```
 
-Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`, and `health()`, which returns a
+Also `activate`, `deactivate`, `stop`, `setUserId`, `setTraits`, `captureException` (see "Errors"), and `health()`, which returns a
 `Promise<{ pending, accepted, dropped }>`: the collector sink's counters (Flutter's `TugboatSinkHealth`,
 same names and meaning). They are native and for the whole app process, so they include earlier
 sessions and survive a new activation or a reload; they are zero before the first session. It never
@@ -137,7 +137,7 @@ import { Stack, useNavigationContainerRef } from 'expo-router';
 import { useEffect } from 'react';
 import { Tugboat } from '@tugboat-ai/react-native';
 
-Tugboat.start({ collector: { apiKey }, app: { name }, enabled: true });
+Tugboat.start({ collector: { baseUrl, apiKey }, app: { name }, enabled: true });
 
 export default function RootLayout() {
   const ref = useNavigationContainerRef();
@@ -352,7 +352,7 @@ a stock app without it fails the same way on Xcode 27 and iOS 27.
   until it adopts the UIScene lifecycle: a `UIApplicationSceneManifest` in `Info.plist`
   and a `SceneDelegate` that creates the window. Expo 54 needs this too.
 - **`react-native-screens`:** 4.30.x fails codegen on React Native 0.81; 4.16.x works.
-- **Android:** needs `tugboat-android` 0.1.10 and `tugboat-okhttp` 0.1.2 from Maven Central,
+- **Android:** needs `tugboat-android` 0.2.0 and `tugboat-okhttp` 0.1.2 from Maven Central,
   which this version pins (see "Android").
 
 ## iOS
@@ -412,7 +412,7 @@ How iOS differs from Android:
 
 The library takes `tugboat-android` and `tugboat-okhttp` from Maven Central.
 
-Known gaps in 0.0.19 (Android unless noted):
+Known gaps in 0.0.20 (Android unless noted):
 - Screens: `Tugboat.trackNavigation(navigationRef)` (React Navigation, Expo Router)
   or `Tugboat.setScreen(name, instanceId?)` (a custom navigator). A `testID` is the
   view's tag and fingerprint name. A content provider installs the observation
@@ -615,6 +615,70 @@ that first `start` (only `maskLevel` follows the newest one): restart the app to
 
 Flutter has the same options with no upper bound: there a ratio above the screen's renders more pixels than
 the screen has, and a value that is not positive is rejected only in debug builds.
+
+## Errors
+
+**Off by default. Do not set `errorTracking` until your collector accepts `error` events:** today's collector rejects a whole event batch that holds one, so the taps, screens and network calls
+in that batch would be lost too.
+
+Errors are `error` evidence events in the session's normal batch (`level`, `exceptions`, `buildId`,
+`properties`; `docs/integration/collector.md`, "Errors"). JavaScript reads an error into plain parts and
+native records them through the session engine, as `Tugboat.captureException` does in the Android and iOS
+SDKs. Android and iOS. Without `errorTracking` in `start` (the default), `captureException` records nothing;
+set it, even to `{}`, to record handled errors. Every automatic hook stays off until you turn it on.
+
+```ts
+try {
+  await submitOrder();
+} catch (e) {
+  Tugboat.captureException(e, { step: 'payment' }); // level error, mechanism manual, handled
+}
+
+Tugboat.start({
+  // ...
+  errorTracking: {
+    autocapture: { uncaughtExceptions: true, unhandledRejections: true }, // both default false
+    messages: 'keep', // default; 'drop' sends no messages
+    buildId: undefined, // default `<appId>@<version>+<buildNumber>`
+  },
+});
+```
+
+- `captureException(error, properties?)` records a handled error in the running session, and nothing without
+  `errorTracking` or while no session runs. It never throws. An `Error` is its `name` (`TypeError`) and `message`; its `cause` chain adds an
+  entry each (up to 10; a cycle stops it). A thrown value that is not an `Error` is type `Error` with the value
+  as text (a plain object: `Object with keys: a, b`). `properties` follow the event parameter rules (64 keys,
+  JSON-like values; a function, `undefined` or a cycle is left out).
+- `autocapture.uncaughtExceptions` chains `ErrorUtils.setGlobalHandler` once per JavaScript context: an
+  uncaught error is recorded (mechanism `js_global`, `handled: false`, `level: fatal` when React Native
+  reports it fatal, else `error`), then the handler installed before Tugboat's runs, so a red box, a crash or
+  your own handler behave exactly as before. A fatal error is recorded synchronously before that handler,
+  which may end the app: it is written to disk and, with `durableOutbox` on, into the outbox under the session
+  it happened in (else it is sent into the next launch's first session). It also turns on the native SDK's
+  uncaught exception capture (an Android uncaught `Throwable`, an iOS `NSException`): crashes in native code
+  are recorded too (mechanisms `uncaught_exception_handler` and `nsexception`). React Native's own native
+  rethrow of a fatal JavaScript error (`JavascriptException`, `RCTFatalException`) is not recorded a second
+  time.
+- `autocapture.unhandledRejections` records an unhandled promise rejection (mechanism `unhandled_rejection`,
+  `handled: false`, `level: error`) through Hermes' rejection tracker, then calls React Native's own tracker
+  (the development "Uncaught (in promise)" warning; a release build has none), so nothing changes for the app.
+  Hermes keeps one tracker: one another library installs before `Tugboat.start` is replaced, one installed
+  after replaces Tugboat's. Hermes only: on JavaScriptCore it logs one warning and records no rejections.
+- A later `start` with a hook off leaves it installed but recording nothing. A reload installs the hooks of the
+  new JavaScript context once.
+- `messages: 'drop'` sends no message (`value`); messages can hold user data. The stack never repeats the
+  message: its header line (`TypeError: ...`) is removed. Any value other than `'keep'` or `'drop'` drops
+  messages, with one warning. Messages are cut to 1024 UTF-16 units, stacks to 128 lines and 16 KiB.
+- Stacks are Hermes' raw text (`stacktrace.type: raw`), for example
+  `    at pay (address at index.android.bundle:1:886873)` on Android and `    at pay (main.jsbundle:58161:30)` on
+  iOS (where Hermes reports the bundle's path at build time). They are not symbolicated on the device.
+- `buildId` names the JavaScript bundle the stacks come from, so they can be symbolicated against its source
+  map later (symbol upload is not part of this release). The default is the app release,
+  `<appId>@<version>+<buildNumber>` from `app` or the native package info (`com.example.shop@2.4.0+240`): keep
+  the release build's source map (`index.android.bundle.map`, `main.jsbundle.map`) under it. If the bundle can
+  change without a new native build (an over-the-air update), pass that bundle's id (the update id). Errors
+  native code records keep the native SDK's build id (Android `<appId>@<version>+<buildNumber>`, iOS the main
+  executable's UUID).
 
 ## Building against the in-repo SDKs
 

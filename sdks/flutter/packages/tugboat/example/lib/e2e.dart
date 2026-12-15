@@ -22,7 +22,6 @@ Future<TugboatCollectorConfig?> loadE2eCollector() async {
   return TugboatCollectorHost.fromPlatform(
     apiKey: 'e2e-local-key',
     baseUrl: e2eCollectorUrl,
-    productionProfile: false,
   );
 }
 

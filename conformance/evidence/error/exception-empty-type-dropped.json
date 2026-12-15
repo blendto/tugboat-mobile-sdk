@@ -1,0 +1,82 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "exception-empty-type-dropped",
+  "description": "An exception whose type is empty after trimming is left out and counted; the others are kept.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "Bad state: no element",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      main (package:app/main.dart:10:3)\n"
+        }
+      },
+      {
+        "type": " \t\u00a0",
+        "value": "cause",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      main (package:app/main.dart:10:3)\n"
+        }
+      },
+      {
+        "type": "FormatException",
+        "value": "bad json",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "value": "Bad state: no element",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      main (package:app/main.dart:10:3)\n"
+          }
+        },
+        {
+          "type": "FormatException",
+          "value": "bad json",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": true,
+        "droppedExceptions": 1,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

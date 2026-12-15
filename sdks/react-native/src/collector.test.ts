@@ -1,25 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_COLLECTOR_BASE_URL, withDefaultCollector } from './collector.ts';
+import { collectorProblem } from './collector.ts';
 
-test('a missing or null baseUrl is Tugboat\'s collector', () => {
-  assert.equal(DEFAULT_COLLECTOR_BASE_URL, 'https://collector.gettugboat.com');
-  const missing = withDefaultCollector({ collector: { apiKey: 'k' }, app: { name: 'a' } });
-  assert.deepEqual(missing, {
-    collector: { apiKey: 'k', baseUrl: 'https://collector.gettugboat.com' },
-    app: { name: 'a' },
-  });
-  const nulled = withDefaultCollector({ collector: { apiKey: 'k', baseUrl: null } });
-  assert.equal(nulled.collector.baseUrl, 'https://collector.gettugboat.com');
+test('a given baseUrl is accepted', () => {
+  assert.equal(collectorProblem({ collector: { apiKey: 'k', baseUrl: 'http://127.0.0.1:3000' } }), null);
+  assert.equal(collectorProblem({ collector: { apiKey: 'k', baseUrl: 'https://collector.example.com' } }), null);
 });
 
-test('a given baseUrl is kept, an empty one too (native refuses it)', () => {
-  const own = { collector: { apiKey: 'k', baseUrl: 'http://127.0.0.1:3000' } };
-  assert.equal(withDefaultCollector(own), own);
-  assert.equal(withDefaultCollector({ collector: { apiKey: 'k', baseUrl: '' } }).collector.baseUrl, '');
+test('a missing, null, blank or non-string baseUrl is refused: there is no default collector', () => {
+  for (const baseUrl of [undefined, null, '', '   ', 42]) {
+    const problem = collectorProblem({ collector: { apiKey: 'k', baseUrl } });
+    assert.match(problem ?? '', /collector\.baseUrl` is required/, String(baseUrl));
+  }
+  assert.match(collectorProblem({ collector: { apiKey: 'k' } }) ?? '', /collector\.baseUrl` is required/);
 });
 
-test('a config without a collector is passed on unchanged', () => {
-  const config = {} as { collector: { apiKey: string } };
-  assert.equal(withDefaultCollector(config), config);
+test('a config without a collector is refused', () => {
+  for (const config of [{}, null, undefined, { collector: 'x' }]) {
+    assert.match(collectorProblem(config) ?? '', /`collector` \(\{ baseUrl, apiKey \}\) is required/);
+  }
 });

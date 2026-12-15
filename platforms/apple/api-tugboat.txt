@@ -19,6 +19,13 @@ public enum TugboatHostMask
   case wholeView
   case wholeFrame
 extension TugboatAdapters
+    public let type: String
+    public let value: String?
+    public let rawStack: String?
+    public init(type: String, value: String?, rawStack: String?)
+  public static func captureException( _ exceptions: [ExceptionPart], mechanism: String, handled: Bool, fatal: Bool, buildId: String?, properties: [String: Any]? )
+  public static func setUncaughtExceptionFilter(_ filter: ((NSException) -> Bool)?)
+extension TugboatAdapters
   public static func setScreen(name: String, instanceId: String)
   public static func reportNavigation(factsJSON: String, seedsJSON: String, focusedRoute: String?)
   public static func reportNavigation( factsJSON: String, seedsJSON: String, focusedRoute: String?, routePathsJSON: String? )
@@ -69,6 +76,11 @@ public enum SwiftUIAccessibilityIdentity: Equatable
   case sampled(rate: Double)
   case on
 
+## Public/Tugboat+Errors.swift
+extension Tugboat
+  public static func captureException(_ error: Error, properties: [String: Any]? = nil)
+  public static func captureException(_ exception: NSException, properties: [String: Any]? = nil)
+
 ## Public/Tugboat+URLSession.swift
 public typealias TugboatRouteResolver = (URLRequest) throws -> String?
 extension Tugboat
@@ -116,12 +128,20 @@ public struct TugboatConfig
   public var captureMaxWidth: Int?
   public var captureMaxHeight: Int?
   public var degradedCaptureScale: Double
-  public init( collector: Collector, app: App, enabled: Bool = false, maskLevel: MaskLevel = .allTextAndMedia, captureFocusChanges: Bool = false, captureDiagnostics: Bool = false, captureResultFrames: Bool = false, trackHostingControllers: Bool = true, swiftUIAccessibilityIdentity: SwiftUIAccessibilityIdentity = .off, explorationRunId: String? = nil, durableOutbox: Bool = false, outboxMaxBytes: Int = 20 * 1024 * 1024, outboxMaxEntries: Int = 1000, outboxMaxAgeMs: Int = 72 * 60 * 60 * 1000, outboxMaxAttempts: Int = 8, sdkVersion: String? = nil, capturePixelRatio: Double = 0.75, captureMaxWidth: Int? = nil, captureMaxHeight: Int? = nil, degradedCaptureScale: Double = 0.8 )
+  public var errorTracking: ErrorTracking?
+  public init( collector: Collector, app: App, enabled: Bool = false, maskLevel: MaskLevel = .allTextAndMedia, captureFocusChanges: Bool = false, captureDiagnostics: Bool = false, captureResultFrames: Bool = false, trackHostingControllers: Bool = true, swiftUIAccessibilityIdentity: SwiftUIAccessibilityIdentity = .off, explorationRunId: String? = nil, durableOutbox: Bool = false, outboxMaxBytes: Int = 20 * 1024 * 1024, outboxMaxEntries: Int = 1000, outboxMaxAgeMs: Int = 72 * 60 * 60 * 1000, outboxMaxAttempts: Int = 8, sdkVersion: String? = nil, capturePixelRatio: Double = 0.75, captureMaxWidth: Int? = nil, captureMaxHeight: Int? = nil, degradedCaptureScale: Double = 0.8, errorTracking: ErrorTracking? = nil )
+  public struct ErrorTracking
+    public var autocapture: Bool
+    public var messages: Messages
+    public var buildId: String?
+    public init(autocapture: Bool = false, messages: Messages = .keep, buildId: String? = nil)
+  public enum Messages
+    case keep
+    case drop
   public struct Collector: CustomStringConvertible
-    public static let defaultBaseURL = URL(string: "https://collector.gettugboat.com")!
     public var baseURL: URL
     public var apiKey: String
-    public init(baseURL: URL = Collector.defaultBaseURL, apiKey: String)
+    public init(baseURL: URL, apiKey: String)
     public var description: String
   public struct App
     public var name: String

@@ -1,3 +1,39 @@
+## 0.14.0
+
+Also ships the changes listed under 0.13.5, 0.13.6 and 0.13.7, which were not
+published on pub.dev.
+
+### Breaking
+
+- The collector base URL is now required, with no built-in default.
+  `TugboatCollectorHost.fromPlatform` takes a required `baseUrl` (a blank one
+  throws `ArgumentError`), and its `productionProfile` parameter is gone.
+  `TugboatCollectorDefaults` (`productionBaseUrl`) is removed. Pass your
+  collector's URL. The SDK never sends to an address the app did not give it:
+  in a release build the configured URL is always used, and
+  `resolveTugboatCollectorBaseUrl` names it `configuredBaseUrl` (was
+  `productionBaseUrl`).
+
+### Added
+
+- Error tracking (`captureException`, opt-in autocapture; BLE-652), off by
+  default: do not turn it on until the collector accepts `error` events (it
+  rejects a whole batch that holds one). `TugboatReplayConfig.errorTracking`
+  is null by default, and nothing is recorded until it is set
+  (`TugboatErrorTracking()`). `TugboatReplay.captureException(error,
+  stackTrace:, properties:)` records a handled error as an `error` event
+  (`level: error`, mechanism `manual`) with its raw stack, its message and
+  the visible screen. `TugboatErrorTracking(autocapture: true)` wraps
+  `FlutterError.onError` (`flutter_error`) and
+  `PlatformDispatcher.instance.onError` (`platform_dispatcher`), always
+  calling the handler set before it and returning its result; an uncaught
+  error is written to disk as `fatal` before that handler runs and sent on
+  the next launch if the process dies. `messages:
+  TugboatErrorMessagePolicy.drop` sends no messages; `buildId` defaults to the
+  Dart AOT build id (absent in debug builds). The event follows the session
+  engine's `evidence.error` limits and the shared `conformance/evidence/error`
+  fixtures. A contract change in captured evidence when used. New API.
+
 ## 0.13.7
 
 ### Changed

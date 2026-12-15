@@ -7,7 +7,11 @@ import Tugboat
 /// the simulator's loopback with the dev key. `-TugboatEnabled NO` starts
 /// dormant (default `YES`); `-TugboatCaptureDiagnostics YES` turns on
 /// `captureDiagnostics`; `-TugboatDurableOutbox YES` turns on
-/// `durableOutbox` (a launch without it wipes pending entries). App fields
+/// `durableOutbox` (a launch without it wipes pending entries);
+/// `-TugboatErrorTracking YES` sets `errorTracking` (nil by default, so a
+/// handled error records nothing), `-TugboatErrorAutocapture YES` sets it
+/// with `autocapture` on, and `-TugboatErrorMessages drop` sets it with
+/// `messages: .drop`. App fields
 /// come from the bundle; the SDK keeps the installation id.
 enum SampleConfiguration {
   static let defaultCollectorURL = "http://127.0.0.1:3000"
@@ -34,8 +38,17 @@ enum SampleConfiguration {
       captureDiagnostics: defaults.bool(forKey: "TugboatCaptureDiagnostics"),
       // The sample relies on `.tugboatScreen` alone (native SDK note 5).
       trackHostingControllers: false,
-      durableOutbox: defaults.bool(forKey: "TugboatDurableOutbox")
+      durableOutbox: defaults.bool(forKey: "TugboatDurableOutbox"),
+      // Not set by default: the collector does not accept `error` events yet.
+      errorTracking: errorTracking(defaults: defaults)
     )
+  }
+
+  static func errorTracking(defaults: UserDefaults) -> TugboatConfig.ErrorTracking? {
+    let autocapture = defaults.bool(forKey: "TugboatErrorAutocapture")
+    let messages = defaults.string(forKey: "TugboatErrorMessages")
+    guard defaults.bool(forKey: "TugboatErrorTracking") || autocapture || messages != nil else { return nil }
+    return .init(autocapture: autocapture, messages: messages == "drop" ? .drop : .keep)
   }
 
   /// `-TugboatActivationRequestId <id>`: activates at launch with that id.
@@ -45,7 +58,9 @@ enum SampleConfiguration {
 
   /// `tugboat-sample://activate?id=<id>`, `tugboat-sample://deactivate` and
   /// `tugboat-sample://clear-pending` (`xcrun simctl openurl booted …`) drive
-  /// activation and `clearPendingData` for device scripts.
+  /// activation and `clearPendingData` for device scripts;
+  /// `tugboat-sample://handled-error` and `tugboat-sample://crash` run the
+  /// error demo's two buttons.
   static func handle(_ url: URL) {
     guard url.scheme == "tugboat-sample" else { return }
     switch url.host {
@@ -57,6 +72,10 @@ enum SampleConfiguration {
       Tugboat.deactivate()
     case "clear-pending":
       Tugboat.clearPendingData()
+    case "handled-error":
+      ErrorDemo.captureHandledError()
+    case "crash":
+      ErrorDemo.crash()
     default:
       break
     }

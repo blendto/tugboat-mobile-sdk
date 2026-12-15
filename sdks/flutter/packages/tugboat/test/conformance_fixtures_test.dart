@@ -160,7 +160,8 @@ void _expectEvidenceKeyOrder(
   Map<String, Object?> actual,
 ) {
   if (fixture.kind != ConformanceKind.externalEvent &&
-      fixture.kind != ConformanceKind.networkCall) {
+      fixture.kind != ConformanceKind.networkCall &&
+      fixture.kind != ConformanceKind.error) {
     return;
   }
   expect(

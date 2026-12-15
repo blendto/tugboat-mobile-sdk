@@ -1,9 +1,27 @@
 # tugboat-android
 
-## 0.1.10
+## 0.2.0
 
-Unreleased.
-
+- **Breaking:** the collector base URL is now required, with no built-in default. `CollectorConfig(apiKey)` and
+  `CollectorConfig.DEFAULT_BASE_URL` are removed: pass your collector's URL, `CollectorConfig(baseUrl, apiKey)`. The
+  SDK never sends to an address the app did not give it.
+- Error tracking (BLE-653), off until you opt in: the collector does not accept `error` events yet and rejects the
+  whole batch that holds one, so do not use it before the collector release that does.
+  `TugboatConfig.errorTracking` is null by default: nothing is recorded until it is set (`ErrorTracking()`).
+  `Tugboat.captureException(throwable, properties)` records a handled exception as an `error` event (`level: error`,
+  mechanism `manual`) with its cause chain, each exception's frames as a raw stack, and its message.
+  `TugboatConfig.errorTracking = ErrorTracking(autocapture = true)` chains
+  `Thread.setDefaultUncaughtExceptionHandler` once per process: an uncaught exception is recorded as `level: fatal`
+  (mechanism `uncaught_exception_handler`, not handled), written to disk before the handler before Tugboat's runs,
+  and sent on the next launch (through the durable outbox under the crashed session when it is on; the dying process
+  never sends the batch that holds it, so it is not sent twice). `messages =
+  ErrorMessages.Drop` sends no exception messages; `buildId` defaults to `<appId>@<version>+<buildNumber>`. The
+  session engine bounds every event (`evidence.error`); the Kotlin host now runs the shared
+  `conformance/evidence/error` fixtures. A contract change in captured evidence when used.
+  For the React Native adapter (BLE-658), behind `@TugboatAdapterApi`: `TugboatAdapters.captureException`
+  records an error from its parts (type, message, raw stack per exception; mechanism, handled, fatal, build id),
+  a fatal one on the uncaught exception path (on disk, then the outbox); `setUncaughtExceptionFilter` passes an
+  uncaught exception on unrecorded (React Native's rethrow of a JavaScript error it already recorded).
 - A tap that opens a screen hosting a new nested navigator records one `route_change` (BLE-934). The nested
   navigator's first push (a tab's stack mounted by a tab switch, a stack inside a pushed fragment) arrives while the
   change that showed its host still waits for its route capture, so the session engine folds it in: that change is

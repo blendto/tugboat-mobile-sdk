@@ -66,6 +66,7 @@ the app and device metadata and build the config. Pass `config` to the
 
 ```dart
 final collector = await TugboatCollectorHost.fromPlatform(
+  baseUrl: collectorBaseUrl,
   apiKey: collectorToken,
 );
 
@@ -75,10 +76,10 @@ final config = TugboatReplayConfig(
 );
 ```
 
-Supply your app's client-visible collector token through your existing
-configuration. `fromPlatform` uses the Tugboat production collector by
-default. For local exploration, pass `productionProfile: false` or supply an
-explicit `baseUrl` reachable from the device. Delivery is best effort with
+Supply your app's collector URL and client-visible collector token through
+your existing configuration. `baseUrl` is required: the SDK has no built-in
+collector address. For local exploration, pass a `baseUrl` reachable from the
+device (`http://10.0.2.2:3000` from the Android emulator). Delivery is best effort with
 bounded in-memory queues. Pending data is lost when the process exits.
 [Collector setup and wire behavior](https://github.com/blendto/tugboat-flutter/blob/main/docs/integration/collector.md)
 
@@ -327,6 +328,66 @@ network metadata. The Dio adapter provides URL-based controls for body
 retention. Both APIs append to the active session's evidence stream. Calls
 with no active session are safe no-ops, and an in-flight token cannot append
 to a later session.
+
+### Errors
+
+> **Not ready to turn on.** The Tugboat collector does not accept the `error`
+> event yet, and it rejects a whole event batch that holds an event type it
+> does not know, so every tap, screen and network call in that batch would be
+> lost. Leave `errorTracking` unset until the collector release that accepts
+> `error` is deployed.
+
+Error tracking is off by default. Set `errorTracking` to record errors in the
+session, with the screen they happened on:
+
+```dart
+TugboatReplayConfig(
+  enabled: true,
+  collector: collector,
+  errorTracking: const TugboatErrorTracking(
+    autocapture: true, // also record uncaught Dart errors (default false)
+    messages: TugboatErrorMessagePolicy.keep, // or .drop
+    buildId: null, // default: the Dart AOT build id (absent in debug builds)
+  ),
+);
+
+try {
+  await checkout();
+} catch (error, stackTrace) {
+  TugboatReplay.captureException(
+    error,
+    stackTrace: stackTrace,
+    properties: {'orderId': orderId},
+  );
+}
+```
+
+- `captureException` records a handled error (mechanism `manual`). It never
+  throws, and records nothing without `errorTracking` or an active session.
+  Without `stackTrace` it uses the error's own stack, or the stack of the
+  call. Call it from the root isolate; elsewhere it is a no-op.
+- `autocapture: true` wraps `FlutterError.onError` (mechanism
+  `flutter_error`) and `PlatformDispatcher.instance.onError` (mechanism
+  `platform_dispatcher`) when capture first mounts. Install Sentry,
+  Crashlytics or your own handlers in any order: Tugboat always calls the
+  handler that was set before it and returns its result, so whether an error
+  counts as handled does not change. The hooks are installed once per
+  process. Errors Flutter marks as silent, and errors in other isolates, are
+  not recorded.
+- Messages can contain user data. `keep` (the default) cuts each message to
+  1024 characters; `drop` sends none. Type names and raw stacks (at most 128
+  lines, 16 KiB) are always sent.
+- `buildId` defaults to the Dart AOT build id (`NativeRuntime.buildId`), the
+  same id a release stack prints as `build_id` and that `flutter symbolize`
+  matches against `--split-debug-info` symbols. **The default is absent in
+  debug (JIT) builds**, so their errors carry no `buildId`. Set
+  `TugboatErrorTracking(buildId: ...)` to send your own id instead (for
+  example the one you upload symbols under); null or blank keeps the
+  default.
+- An uncaught error is also written to disk, as a `fatal` error of the current
+  session, before the earlier handler runs, and deleted when that handler
+  returns. If the process dies first, the next launch with `errorTracking` set
+  sends it to the collector with the session id and time it happened at.
 
 ### Record requests from an existing Dio client
 

@@ -132,6 +132,13 @@ public struct TugboatConfig {
   /// `degradedCaptureScale`. Default 0.8; a value outside (0, 1] is the
   /// default, with a warning when a session starts.
   public var degradedCaptureScale: Double
+  /// Error tracking (`Tugboat.captureException` and uncaught `NSException`
+  /// capture). Nil (the default): off, and `captureException` records
+  /// nothing. Set it, for example to `ErrorTracking()`, to record handled
+  /// errors; `autocapture` is still off by default. Do not set it until your
+  /// collector accepts `error` events: today's collector rejects a whole
+  /// event batch that holds one.
+  public var errorTracking: ErrorTracking?
 
   public init(
     collector: Collector,
@@ -153,7 +160,8 @@ public struct TugboatConfig {
     capturePixelRatio: Double = 0.75,
     captureMaxWidth: Int? = nil,
     captureMaxHeight: Int? = nil,
-    degradedCaptureScale: Double = 0.8
+    degradedCaptureScale: Double = 0.8,
+    errorTracking: ErrorTracking? = nil
   ) {
     self.collector = collector
     self.app = app
@@ -175,20 +183,50 @@ public struct TugboatConfig {
     self.captureMaxWidth = captureMaxWidth
     self.captureMaxHeight = captureMaxHeight
     self.degradedCaptureScale = degradedCaptureScale
+    self.errorTracking = errorTracking
   }
 
-  /// The collector the SDK delivers to. `.init(apiKey:)` delivers to
-  /// Tugboat's collector, `defaultBaseURL`.
-  public struct Collector: CustomStringConvertible {
-    /// Tugboat's collector, `https://collector.gettugboat.com`.
-    public static let defaultBaseURL = URL(string: "https://collector.gettugboat.com")!
+  /// How errors are recorded (`error` evidence events).
+  public struct ErrorTracking {
+    /// Records uncaught Objective-C exceptions (`NSException`) as fatal
+    /// errors: Tugboat chains `NSSetUncaughtExceptionHandler` (the handler
+    /// installed before it still runs, and the app still crashes), writes
+    /// the error to disk synchronously and sends it on the next launch. Off
+    /// by default. Swift runtime traps (`fatalError`, a force unwrap of nil)
+    /// and signals are not exceptions and are not recorded.
+    public var autocapture: Bool
+    /// Whether exception messages (`NSException.reason`, an error's
+    /// description) are sent. Messages can hold user data.
+    public var messages: Messages
+    /// The build id sent with every error: what its stacks are symbolicated
+    /// against later. Nil or blank (the default): the main executable's
+    /// Mach-O `LC_UUID`, as `dwarfdump --uuid` prints it for the app's dSYM.
+    /// Pass your own when you upload symbols under another id.
+    public var buildId: String?
 
+    public init(autocapture: Bool = false, messages: Messages = .keep, buildId: String? = nil) {
+      self.autocapture = autocapture
+      self.messages = messages
+      self.buildId = buildId
+    }
+
+    public enum Messages {
+      /// Sent, cut to 1024 UTF-16 units (the default).
+      case keep
+      /// Never sent.
+      case drop
+    }
+  }
+
+  /// The collector the SDK delivers to. The app always passes its URL: the
+  /// SDK has no built-in collector address.
+  public struct Collector: CustomStringConvertible {
     /// For example `https://collector.example.com`; request paths are
     /// resolved against it.
     public var baseURL: URL
     public var apiKey: String
 
-    public init(baseURL: URL = Collector.defaultBaseURL, apiKey: String) {
+    public init(baseURL: URL, apiKey: String) {
       self.baseURL = baseURL
       self.apiKey = apiKey
     }

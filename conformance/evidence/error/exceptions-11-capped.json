@@ -1,0 +1,198 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "exceptions-11-capped",
+  "description": "A chain of 11 keeps the first 10: droppedExceptions 1, truncated.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "E0",
+        "value": "cause 0",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E1",
+        "value": "cause 1",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E2",
+        "value": "cause 2",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E3",
+        "value": "cause 3",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E4",
+        "value": "cause 4",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E5",
+        "value": "cause 5",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E6",
+        "value": "cause 6",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E7",
+        "value": "cause 7",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E8",
+        "value": "cause 8",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E9",
+        "value": "cause 9",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E10",
+        "value": "cause 10",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "E0",
+          "value": "cause 0",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E1",
+          "value": "cause 1",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E2",
+          "value": "cause 2",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E3",
+          "value": "cause 3",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E4",
+          "value": "cause 4",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E5",
+          "value": "cause 5",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E6",
+          "value": "cause 6",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E7",
+          "value": "cause 7",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E8",
+          "value": "cause 8",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E9",
+          "value": "cause 9",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": true,
+        "droppedExceptions": 1,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

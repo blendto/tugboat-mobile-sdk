@@ -83,9 +83,8 @@ For the lowest-friction host metadata setup:
 
 ```dart
 final collector = await TugboatCollectorHost.fromPlatform(
+  baseUrl: collectorBaseUrl, // required: the app's own collector URL
   apiKey: apiKey,
-  baseUrl: TugboatCollectorDefaults.productionBaseUrl,
-  productionProfile: true,
   userId: currentUserId,
 );
 
@@ -125,6 +124,7 @@ wins:
 
 ```dart
 final collector = await TugboatCollectorHost.fromPlatform(
+  baseUrl: collectorBaseUrl,
   apiKey: apiKey,
   installationId: myInstallationId, // optional; SDK id when null or empty
 );
@@ -174,11 +174,10 @@ Each optional field is omitted independently when the platform cannot observe
 it. This is connection type only; HTTP request evidence remains separate via
 `TugboatReplay.beginNetworkCall`.
 
-With no explicit `baseUrl`, `fromPlatform` uses:
-
-- `https://collector.gettugboat.com` for a production profile;
-- `http://10.0.2.2:3000` for a local Android collector;
-- `http://127.0.0.1:3000` for other local platforms.
+`baseUrl` is required on every SDK: the app always passes its collector URL,
+and no SDK has a built-in address. For a local collector, pass a URL the device
+can reach, such as `http://10.0.2.2:3000` from the Android emulator or
+`http://127.0.0.1:3000` from the iOS simulator.
 
 The derived IP field is only a reachability placeholder (`10.0.2.2` or
 `127.0.0.1`); it is not public-IP discovery.
@@ -412,6 +411,100 @@ recorded event references (`beforeFrame` / `afterFrame`) first, keeps the
 newest frame, and drops a referenced frame only when nothing else is left.
 Both bounds cover frames waiting for upload: a flush takes one batch of up to
 20 frames from the queue at a time, so at most that batch is held beyond them.
+
+### Errors
+
+> **Not accepted by the collector yet. Off by default.** All four SDKs
+> (Android, Apple, Flutter, React Native) ship `captureException` and
+> automatic capture, and none sends an `error` until the app sets
+> `errorTracking` in its config: without it, `captureException` records
+> nothing, and automatic capture stays off until the app turns it on. Today's
+> collector rejects a whole `POST /v1/events/batch` that contains an event
+> type it does not know, and the SDK drops a rejected batch without retrying.
+> An app that sets `errorTracking` before the collector accepts `error` loses
+> every batch that holds an error, with all the taps, screens and network
+> calls in it. Do not enable it until the collector release that accepts
+> `error` is deployed.
+
+`error` records an exception the app reported (`captureException`) or a hook
+caught, with its chained causes (ADR 0011). Like `network_call`, it is one
+more evidence event in the session's normal batch, linked to the session by
+the `sessionId` every event already carries. There is no separate endpoint.
+It uses the generic envelope with `stream: evidence`, and never carries an
+action ID or target anchor. The `payload` is the event data as-is (fixture
+`conformance/collector/event/generic-error.json`). Every SDK sends the same `payload` and applies
+the same limits before anything leaves the device: Flutter in Dart, the
+native SDKs in the shared session engine, held to the same fixtures
+(`conformance/evidence/error/`).
+
+```json
+{
+  "id": "event-...",
+  "atMs": 48210,
+  "triggeredAt": "2026-12-15T10:00:48.210Z",
+  "sessionId": "collector-session-9",
+  "eventType": "error",
+  "stream": "evidence",
+  "enrichmentCandidate": false,
+  "payload": {
+    "level": "error",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "Bad state: no element",
+        "mechanism": {"type": "flutter_error", "handled": false},
+        "stacktrace": {"type": "raw", "raw": "#0      CheckoutBloc._submit (package:shop/checkout/bloc.dart:88:7)\n#1      ...\n"}
+      }
+    ],
+    "buildId": "5f2b8c1e9a7d4e3f",
+    "screen": "/checkout",
+    "properties": {"orderId": "o-123"},
+    "capture": {"messages": "keep", "truncated": false, "droppedExceptions": 0, "droppedProperties": 0}
+  },
+  "build": {"appId": "com.example.app", "platform": "android", "versionName": "2.4.0", "buildNumber": "240", "fingerprintSchemaVersion": 8}
+}
+```
+
+| `payload` field | Meaning |
+| --- | --- |
+| `level` | `error`: the app survived it. `fatal`: an uncaught exception that ended the process. A fatal error is written to disk before the process dies and sent on the next launch, so its batch arrives in a later session's upload. Which errors are `fatal`, and which `sessionId` and `atMs` they carry, differ per SDK: see [Fatal errors](#fatal-errors-delivery-level-and-sessionid). |
+| `exceptions` | At most 10 entries: the thrown exception first, then its cause, then the cause's cause. |
+| `exceptions[].type` | The runtime type name. At most 256 UTF-16 units. |
+| `exceptions[].value` | The message, optional. At most 1024 UTF-16 units. Absent when the app turned messages off (`capture.messages: "drop"`) or the exception had none. Messages can contain user data. |
+| `exceptions[].mechanism` | `type`: where the error came from: `manual`, `flutter_error`, `platform_dispatcher`, `uncaught_exception_handler`, `nsexception`, `js_global`, `unhandled_rejection`, or `generic` when the SDK did not say. The list is open: accept and store unknown values. At most 64 units. `handled`: whether the app handled it. |
+| `exceptions[].stacktrace` | Optional. `{"type": "raw", "raw": "..."}`: the stack in the runtime's own text form, at most 128 lines and 16 KiB of UTF-8. Release stacks are obfuscated or unsymbolicated until symbol upload exists. Later SDKs may send `{"type": "frames", ...}`; store `type` and treat an unknown one as opaque. |
+| `buildId` | Optional. The build identifier stacks are symbolicated against later. At most 128 units. |
+| `screen` | Optional. The visible screen (route) when the error was recorded, as in `interaction.route`. |
+| `properties` | Properties the app attached, bounded like `external_event` parameters (64 keys, depth 4, 16 KiB). `{}` when none. |
+| `capture` | What the SDK cut: `messages` (`keep` or `drop`), `truncated` (anything was cut or left out), `droppedExceptions`, `droppedProperties`. |
+
+#### Fatal errors: delivery, `level` and `sessionId`
+
+**Delivery is at least once, on every SDK. Deduplicate `error` events by
+their event `id`.** An event keeps its `id` across every retry and replay. The
+SDKs avoid the duplicates they can: a dying process never uploads a batch
+that holds its own fatal error, so only the next launch sends it. But a
+launch can still die between the collector accepting a request and the
+SDK deleting its copy on disk, and the next launch then sends the same
+events again, with the same `id`s. On Android this was seen for an ordinary
+batch uploaded about a second before an unrelated crash: it was sent again
+after the relaunch. That is the general behaviour of the durable outbox
+(`durableOutbox`), not specific to errors, so the same deduplication by `id`
+suits every event type.
+
+What `level: fatal` means, and which session a fatal error is filed under:
+
+| SDK | `level: fatal` | `sessionId` and `atMs` of a fatal error |
+| --- | --- | --- |
+| Android | An uncaught JVM exception (`uncaught_exception_handler`), with `errorTracking.autocapture` on. | With `durableOutbox` on: the crashed session's, sent by the next launch's outbox replay. **v1 limit:** with the outbox off, or when the outbox never wrote the batch before the process died, the error is sent into the next launch's first session and carries that session's `sessionId`, `atMs` and `screen`. |
+| Apple | An uncaught `NSException` (`nsexception`), with `errorTracking.autocapture` on. Swift runtime traps and signals are not recorded. | As on Android. **v1 limit:** with the outbox off, or when the outbox did not write the batch within 1 s of the crash, the error is sent into the next launch's first session, with that session's `sessionId`, `atMs` and `screen`. |
+| Flutter | Only the copy written to disk (`flutter_error`, `platform_dispatcher`), and only when the process died before the error's earlier handler returned. The same error is recorded in the session as `level: error`, `handled: false`, under another `id`: most uncaught Dart errors do not end the process. | Always the crashed session's: the copy on disk is a complete event, sent by the next launch in its own request. Only with the HTTP collector sink; with custom sinks only there is no fatal copy. If the session's batch with the `level: error` event was uploaded before the process died, a crash shows up as two events with different `id`s. |
+| React Native | `js_global` when React Native reports the JavaScript error as fatal, with `autocapture.uncaughtExceptions` on; native crashes as on Android and Apple. `unhandled_rejection` is always `level: error`. | As the native SDK it runs on (Android or Apple), including its v1 limit. |
+
+There are no breadcrumbs: the session's own events (taps, screens, network
+calls) before the error do that job. Grouping and fingerprinting are server
+work. Symbol upload, OS crash reports, and a `beforeSend` filter are not part
+of this version.
 
 ### Batching, retry, and backpressure
 

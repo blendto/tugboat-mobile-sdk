@@ -48,7 +48,8 @@ core/session-engine/
 | `evidence_module.cpp` | `event.record`, `locale.set`. |
 | `result_frames` | Result frames (design section 4.3.1a, BLE-782): which `network_call` a released pointer caused, holding it until `result.quiet`, the one `result` capture, and recording the held calls with `relatedEventId` and `afterFrame`. Wired from the pointer and evidence paths; its timer and teardown are registered by `interaction_module.cpp`. |
 | `scene_inventory`, `scene_inventory_module.cpp` | Native scene inventory (design section 4.3): the `scene.inventory` fact, its element bounds and cap (C20), the per-session dedupe, and recording `scene_inventory` (with the `truncatedFrom` diagnostic). |
-| `evidence_messages.cpp` | `evidence.externalEvent`, `evidence.networkCall` ([docs/evidence-messages.md](docs/evidence-messages.md)): decoding, the no-session and stale-call drops, duration, recording. |
+| `evidence_messages.cpp` | `evidence.externalEvent`, `evidence.networkCall`, `evidence.error` ([docs/evidence-messages.md](docs/evidence-messages.md)): decoding, the no-session and stale-call drops, duration, recording. |
+| `evidence_error.cpp` | The `error` data of `evidence.error` ([section 6](docs/evidence-messages.md)): the exception, message, stack, build id and properties limits, and the message policy (BLE-651). |
 | `evidence_url_rules.cpp` | The per-URL error-body rules of `evidence.networkCall` (`errorBodyDenyUrls`, `errorBodyUrls`, `requestUrls`; [section 5](docs/evidence-messages.md)): `tugboat_dio`'s glob syntax and deny/allow decision, once for every native host (BLE-623). |
 | `evidence.h`, `evidence_value`, `evidence_parameters`, `evidence_network` | The evidence entry points the module calls; the typed value encoding, decoded once into `EvidenceValue` (`jsonText` bodies convert into the same tree); Dart's parameter policy and limits; method, route, and error-body normalization (one pass that stops at the 4 KiB cap, then a single `encode_json`). |
 | `identity_module.cpp` | `identity.set`, `traits.set`: the runtime user id and the traits bag, with change detection. |
@@ -309,6 +310,7 @@ message `input`. The field-level vocabulary is in
 | `app.lifecycle` | mono | `{state}`: `paused`, `hidden`, `inactive`, `resumed`, `detached` | `paused`/`hidden`/`detached` tear down in-flight work. Records `app_backgrounded`, `app_foregrounded`, `app_inactive`, or `app_detached` with `data.state`, dropping consecutive duplicates by state or event type. `detached` then ends the session. |
 | `event.record` | mono | `{eventType, stream, attachActionContext, data?, targetAnchor?, atMonoUs?}` | Records a toolkit-produced event (`scene_inventory`, `network_call`, `external_event`, …). `atMonoUs` (default `at.monoUs`) is the fact time. `stream` is `semantic`, `evidence`, or `diagnostic` (session schema 10). Types the engine records itself are rejected. |
 | `evidence.externalEvent` | mono | `{name, source?, policy {mode, allowedKeys?}, parameters?, atMonoUs?}` | Records an `external_event` (evidence stream, no action context) after applying Flutter's parameter policy (`names_only`, `allow_list`, `transform` with host-run results, `allow_all`), parameter limits, and name/source bounding. `parameters` uses the typed value encoding of [docs/evidence-messages.md](docs/evidence-messages.md). An empty name records nothing. |
+| `evidence.error` | mono | `{level, messages, exceptions [{type, value?, mechanism {type, handled}, stacktrace? {type: raw, raw}}], buildId?, properties?, atMonoUs?}` | Records an `error` (evidence stream, no action context) after the error limits and the message policy ([docs/evidence-messages.md](docs/evidence-messages.md) section 6). `payload.screen` is the visible route. No exception with a type records nothing. Only this message records `error`: `event.record` cannot. Off by default in every SDK until the collector accepts `error`. |
 | `evidence.networkCall` | mono | `{method, route, startMonoUs, endMonoUs?, statusCode?, outcome, attemptCount?, errorResponseBody?, errorBodyDenyUrls?, errorBodyUrls?, requestUrls?}` | Records a `network_call` at its finish (`endMonoUs`, as Dart stamps it) with `durationMs` from the two monotonic times, after Flutter's method and route normalization and, for `statusCode` ≥ 400, error-body normalization (`errorResponseBody` is `{value}` or `{jsonText}`; the optional `errorBodyDenyUrls`, `errorBodyUrls`, and `requestUrls` drop the body for URLs the rules refuse, as `tugboat_dio` does). An invalid method or route, or a call that began before the live session, records nothing. |
 | `locale.set` | mono | `{locale}` | Dedupes against the current locale, updates it, and records `locale_changed` (evidence stream, `data.previousLocale?`, `data.locale`) while a session is live. |
 | `identity.set` | mono + wall | `{userId}` (string or null) | Sets the runtime user id stamped on later records. A change is posted to the collector after the identity debounce. |
@@ -343,7 +345,7 @@ host's `capture-N` request ids have their own counter. The exploration action wi
 not part of the engine; `actionId` passes through.
 
 Event-producing facts (`event.record`, `evidence.externalEvent`,
-`evidence.networkCall`, `app.lifecycle`, `navigation`,
+`evidence.networkCall`, `evidence.error`, `app.lifecycle`, `navigation`,
 `surface`, and the interaction facts except `focus`) without a live session, before
 the first session or after `session_end` (change C9), are accepted and
 dropped: no record, no id. `capture.result` without a live session releases
@@ -676,8 +678,8 @@ Highlights:
   so even overflowing inputs format like Dart. Values outside Dart's
   `DateTime` range are `invalid_message`, where Dart throws a `RangeError`.
   Years outside 0..9999 use `±YYYYYY`.
-- **Evidence.** `evidence.externalEvent` and `evidence.networkCall` data
-  equals `TugboatEvidenceRecorder`'s, byte for byte (the `conformance/
+- **Evidence.** `evidence.externalEvent`, `evidence.networkCall` and
+  `evidence.error` data equals `TugboatEvidenceRecorder`'s, byte for byte (the `conformance/
   evidence/` fixtures run on both runners). One difference is
   deliberate: a byte-reading adapter sends a JSON
   body over 64 KiB as text, so it is recorded as a `text` body where Dio

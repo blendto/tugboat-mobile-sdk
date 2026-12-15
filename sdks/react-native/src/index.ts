@@ -28,17 +28,30 @@ import { failClosedErrorBodyUrls } from './errorBodyUrls';
 import { failClosedNetworkRoutes } from './networkRoutes';
 import { explorationOptions } from './explorationOptions';
 import { readSinkHealth } from './health';
-import { withDefaultCollector } from './collector';
+import { collectorProblem } from './collector';
 import { installExpoFetchRecording, removeExpoFetchRecording, wrapDirectFetch } from './expoFetch';
 import type { FetchBridge } from './expoFetch';
 import type { TugboatSinkHealth } from './health';
+import {
+  bridgeableProperties,
+  ERROR_TRACKING_OFF,
+  exceptionsOf,
+  installErrorHooks,
+  parseErrorTracking,
+} from './errorTracking';
+import type { ErrorTrackingOptions, TugboatErrorTrackingConfig } from './errorTracking';
+import { reactNativeRejectionTracking } from './rejectionTracking';
 
 export type { TugboatSinkHealth } from './health';
 export type { MaskLevel } from './maskLevel';
+export type { TugboatErrorTrackingConfig } from './errorTracking';
 
 export interface TugboatConfig {
-  /** `baseUrl` defaults to Tugboat's collector, `https://collector.gettugboat.com`. */
-  collector: { baseUrl?: string; apiKey: string };
+  /**
+   * Required. `baseUrl` is the collector the app sends to, for example `https://collector.example.com`:
+   * the SDK has no built-in collector address, and `start` does nothing without it.
+   */
+  collector: { baseUrl: string; apiKey: string };
   app: {
     name: string;
     /** Default: the app's package info. */
@@ -169,6 +182,14 @@ export interface TugboatConfig {
    * warning. Android and iOS.
    */
   networkUnmatchedRoutes?: 'path' | 'drop';
+  /**
+   * Error tracking: `Tugboat.captureException` and automatic capture of uncaught JavaScript errors
+   * and unhandled promise rejections. Not set (the default): off, and `captureException` records
+   * nothing. Set it (`{}` is enough) to record handled errors; every hook is still off by default.
+   * Do not set it until your collector accepts `error` events: today's collector rejects a whole
+   * event batch that holds one. Android and iOS.
+   */
+  errorTracking?: TugboatErrorTrackingConfig;
 }
 
 // Where the native module has the fetch-recording methods (an older native build lacks them), the
@@ -182,6 +203,32 @@ function fetchBridge(): FetchBridge | null {
     begin: (id, method, url) => native.beginFetchCall(id, method, url),
     end: (id, outcome, statusCode) => native.endFetchCall(id, outcome, statusCode),
   };
+}
+
+// The error-tracking options of the last `start` (messages policy), null when not set (nothing is
+// recorded), and its one warning.
+let errorTracking: ErrorTrackingOptions | null = null;
+let warnedErrorTracking = false;
+
+/**
+ * Sends one error to native: never throws, and records nothing unless `errorTracking` is set, or
+ * where the native module (or an older build of it without `captureException`) is missing.
+ */
+function recordError(
+  error: unknown,
+  mechanism: string,
+  handled: boolean,
+  fatal: boolean,
+  properties?: Record<string, unknown>,
+): void {
+  const native = NativeTugboat;
+  if (errorTracking == null) return;
+  if (!supported || native == null || typeof native.captureException !== 'function') return;
+  const exceptions = exceptionsOf(error, errorTracking.messages === 'drop');
+  const input: Record<string, unknown> = { exceptions, mechanism, handled, fatal };
+  const bridged = bridgeableProperties(properties);
+  if (bridged !== undefined) input.properties = bridged;
+  native.captureException(input);
 }
 
 let warned = false;
@@ -346,11 +393,15 @@ export const Tugboat = {
     }
     warnIfMasksUnverified();
     let safe: TugboatConfig = config;
+    let problem: string | null = null;
     try {
-      // A missing `collector.baseUrl` is Tugboat's collector; native defaults it too.
-      safe = withDefaultCollector(config);
+      problem = collectorProblem(config);
     } catch {
       // never throws into the app
+    }
+    if (problem != null) {
+      console.warn(problem);
+      return;
     }
     try {
       // A malformed error-body URL option keeps no error body (fail closed); native also checks.
@@ -401,9 +452,40 @@ export const Tugboat = {
     }
     // Exactly typed (BLE-784); Android reads them, iOS ignores them.
     const exploration = explorationOptions(safe);
+    let tracking: ErrorTrackingOptions | null = null;
+    try {
+      // Only a boolean `true` turns a hook on; an unknown `messages` value drops messages.
+      const checked = parseErrorTracking(safe.errorTracking);
+      tracking = checked.options;
+      if (checked.warning != null && !warnedErrorTracking) {
+        warnedErrorTracking = true;
+        console.warn(checked.warning);
+      }
+    } catch {
+      // never throws into the app
+    }
+    errorTracking = tracking;
     call('start', () =>
-      NativeTugboat!.start({ ...safe, maskLevel, ...sizing, ...exploration, sdkVersion: SDK_VERSION }),
+      NativeTugboat!.start({
+        ...safe,
+        maskLevel,
+        ...sizing,
+        ...exploration,
+        // Not set: native error tracking is off too.
+        errorTracking: tracking ?? undefined,
+        sdkVersion: SDK_VERSION,
+      }),
     );
+    // After the native call, so native error tracking is configured before a hook records into it.
+    if (supported) {
+      installErrorHooks({
+        target: globalThis as unknown as Record<string, unknown>,
+        options: tracking ?? ERROR_TRACKING_OFF,
+        record: (error, fatal, mechanism) => recordError(error, mechanism, false, fatal),
+        previousRejectionTracking: reactNativeRejectionTracking,
+        warn: message => console.warn(message),
+      });
+    }
     // Expo's `fetch` on iOS has no native seam that leaves the request alone: wrap it here (never
     // throws; a no-op on Android, in a bare app and when the global is React Native's own `fetch`).
     installExpoFetchRecording({
@@ -503,6 +585,29 @@ export const Tugboat = {
     });
   },
   screenLayout,
+  /**
+   * Records a handled error as an `error` event in the running session (`level: error`, mechanism
+   * `manual`, handled), with its `cause` chain (up to 10 errors), each one's JavaScript stack as
+   * text, and its message unless `errorTracking.messages` is `'drop'`:
+   *
+   * ```ts
+   * try {
+   *   await submitOrder();
+   * } catch (e) {
+   *   Tugboat.captureException(e, { step: 'payment' });
+   * }
+   * ```
+   *
+   * Any value can be passed: a value that is not an `Error` is recorded as type `Error` with the value
+   * as its message. `properties` follow the event parameter rules (64 keys, JSON-like values; a
+   * function or a cycle is left out). Records nothing unless `errorTracking` is set in `start`, or
+   * while no session runs. Never throws. Do not
+   * call it until your collector accepts `error` events: today's collector rejects a whole event batch
+   * that holds one.
+   */
+  captureException(error: unknown, properties?: Record<string, unknown>): void {
+    call('captureException', () => recordError(error, 'manual', true, false, properties));
+  },
   setUserId(id: string | null): void {
     call('setUserId', () => NativeTugboat!.setUserId(id));
   },

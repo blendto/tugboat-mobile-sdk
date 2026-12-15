@@ -4,7 +4,9 @@ import 'package:tugboat/src/collector_config.dart';
 import 'package:tugboat/src/launch_options.dart';
 import 'package:tugboat/src/replay_config.dart';
 
-TugboatCollectorConfig _collector({String baseUrl = 'https://prod.example'}) {
+TugboatCollectorConfig _collector({
+  String baseUrl = 'https://collector.example.com',
+}) {
   return TugboatCollectorConfig(
     baseUrl: baseUrl,
     apiKey: 'key',
@@ -122,7 +124,7 @@ void main() {
     expect(
       resolveTugboatCollectorBaseUrl(
         isRelease: false,
-        productionBaseUrl: 'https://prod.example',
+        configuredBaseUrl: 'https://collector.example.com',
         runtimeBaseUrl: 'http://localhost:8787',
         buildBaseUrl: 'http://127.0.0.1:3000',
         localFallbackBaseUrl: 'http://10.0.2.2:3000',
@@ -132,7 +134,7 @@ void main() {
     expect(
       resolveTugboatCollectorBaseUrl(
         isRelease: false,
-        productionBaseUrl: 'https://prod.example',
+        configuredBaseUrl: 'https://collector.example.com',
         buildBaseUrl: 'http://127.0.0.1:3000',
       ),
       'http://127.0.0.1:3000',
@@ -140,9 +142,9 @@ void main() {
     expect(
       resolveTugboatCollectorBaseUrl(
         isRelease: false,
-        productionBaseUrl: 'https://prod.example',
+        configuredBaseUrl: 'https://collector.example.com',
       ),
-      'https://prod.example',
+      'https://collector.example.com',
     );
   });
 
@@ -150,23 +152,23 @@ void main() {
     expect(
       resolveTugboatCollectorBaseUrl(
         isRelease: false,
-        productionBaseUrl: 'https://prod.example',
+        configuredBaseUrl: 'https://collector.example.com',
         runtimeBaseUrl: 'https://evil.example',
       ),
-      'https://prod.example',
+      'https://collector.example.com',
     );
   });
 
-  test('resolve ignores overrides in release', () {
+  test('resolve keeps the app\'s own URL in release, overrides ignored', () {
     expect(
       resolveTugboatCollectorBaseUrl(
         isRelease: true,
-        productionBaseUrl: 'https://prod.example',
+        configuredBaseUrl: 'https://collector.example.com',
         runtimeBaseUrl: 'http://localhost:8787',
         buildBaseUrl: 'http://127.0.0.1:3000',
         localFallbackBaseUrl: 'http://10.0.2.2:3000',
       ),
-      'https://prod.example',
+      'https://collector.example.com',
     );
   });
 
@@ -201,7 +203,7 @@ void main() {
       logLaunch: false,
     );
     expect(merged.enabled, isFalse);
-    expect(merged.collector?.baseUrl, 'https://prod.example');
+    expect(merged.collector?.baseUrl, 'https://collector.example.com');
   });
 
   test('withDeviceFarmOverrides rewrites collector in debug only', () async {
@@ -223,7 +225,7 @@ void main() {
           isRelease: true,
           logLaunch: false,
         );
-    expect(release.collector?.baseUrl, 'https://prod.example');
+    expect(release.collector?.baseUrl, 'https://collector.example.com');
   });
 
   test('fromPlatform decodes the native launch payload', () async {

@@ -21,7 +21,7 @@ which `tugboat-okhttp` uses, are public but not app API; everything else is
 ```kotlin
 // Application.onCreate
 Tugboat.start(application, TugboatConfig(
-    collector = CollectorConfig(apiKey),     // https://collector.gettugboat.com; CollectorConfig(baseUrl, apiKey) for another
+    collector = CollectorConfig(baseUrl, apiKey), // required: the app passes its collector URL; there is no default
     app = AppInfo(name, version, buildNumber, appId), // installationId optional: the SDK mints and keeps its own
     enabled = false,                         // default: dormant until activate
     maskLevel = MaskLevel.AllTextAndMedia,   // default; AllText, SensitiveInputsOnly mask less (web views, surfaces, marks stay masked)
@@ -36,6 +36,7 @@ Tugboat.start(application, TugboatConfig(
     captureMaxWidth = null,                  // optional px limits that lower the ratio (Flutter's captureMaxWidth/Height)
     captureMaxHeight = null,
     degradedCaptureScale = 0.8,              // engine capture.degradedScale, while the screenshot budget is exceeded
+    errorTracking = null,                    // off; ErrorTracking() records captureException; see Error tracking
 ))
 Tugboat.activate(activationRequestId)        // start a session (or enabled = true above)
 Tugboat.deactivate()                         // back to dormant
@@ -46,6 +47,7 @@ Tugboat.health { h -> h.pending; h.accepted; h.dropped }  // sink health, see Si
 Tugboat.trackNavigation(navController)       // Jetpack Navigation, optional
 Tugboat.eventHook(source, parameterPolicy).record(name, parameters)
 Tugboat.beginNetworkCall(method, route).complete(statusCode)  // or fail(NetworkFailure)
+Tugboat.captureException(throwable, properties)  // a handled error; see Error tracking
 view.tugboatTag = "checkout"                  // developer alias
 view.tugboatSensitive()                       // always mask it and its subtree; no un-mark
 ```
@@ -406,6 +408,91 @@ is caused by that interaction; once the caused calls have been quiet for
 contract change (a new frame trigger value, new `network_call` fields), so turn
 it on only once the collector accepts them.
 
+## Error tracking
+
+`error` evidence (BLE-653; the event is in
+[collector.md](../../../docs/integration/collector.md#errors), the engine
+message in `core/session-engine/docs/evidence-messages.md` section 6).
+
+> **Do not use it yet.** The collector does not accept `error` events and
+> rejects the whole batch that holds one, with every tap, screen and network
+> call in it. Set `errorTracking` only once the collector release that
+> accepts `error` is deployed.
+
+Error tracking is off by default: `TugboatConfig.errorTracking` is `null`,
+and `captureException` records nothing. Set it, even to `ErrorTracking()`,
+to record handled exceptions; `autocapture` stays off until you turn it on.
+
+```kotlin
+Tugboat.captureException(throwable)                                 // Java: Tugboat.captureException(t)
+Tugboat.captureException(throwable, properties = mapOf("orderId" to id))
+
+TugboatConfig(
+    ...,
+    errorTracking = ErrorTracking(
+        autocapture = false,             // true: record uncaught exceptions (Thread.setDefaultUncaughtExceptionHandler)
+        messages = ErrorMessages.Keep,   // Drop: send no exception message
+        buildId = null,                  // default "<appId>@<version>+<buildNumber>"
+    ),
+)
+```
+
+- **`captureException`** records a handled exception: `level: error`,
+  mechanism `manual`, `handled: true`. Callable from any thread; the cause
+  chain, messages, frames and `properties` are read before it returns. It
+  records nothing without `errorTracking`, or while no session records
+  (dormant, deactivated, stopped), and never throws. `properties` follow the event-parameter rules under
+  `allowAll` (64 keys, JSON-like values, 1024-unit strings).
+- **What an event holds.** `exceptions`: the throwable, then its causes
+  (`Throwable.cause`), at most 10 (the walk stops at the 11th, which the
+  engine counts as dropped, or at a cycle). Each has `type` (the class's
+  binary name, `java.lang.IllegalStateException`), `value` (the message, cut
+  to 1024 UTF-16 units; none under `ErrorMessages.Drop` or when there is no
+  message), `mechanism`, and `stacktrace` `{type: raw, raw}`: the
+  throwable's own frames in `printStackTrace` form (`\tat <frame>` lines),
+  without the header line (type and message are their own fields, so a
+  dropped message never rides along in the stack) and without `Caused by:`
+  sections (each cause is its own entry). The engine keeps 128 lines and
+  16 KiB, and fills `screen` with the visible route.
+- **`buildId`** is what stacks will be symbolicated against (R8 mappings).
+  By default it is `<appId>@<version>+<buildNumber>` from `AppInfo`
+  (`com.example.shop@2.4.0+240`), the release a mapping is uploaded for. Pass
+  your own (the R8 map id, `-pg-map-id`) when you upload under it.
+- **`autocapture`** (off by default). The first `start` with it on makes
+  Tugboat's hook the default uncaught exception handler, chaining to the one
+  in place (an app's or another SDK's crash reporter, else Android's). It is
+  installed once per process: a later `start`, or one after another SDK
+  wrapped it, adds no second link. It records only while a session runs
+  whose config has `autocapture` on, then always hands the exception to the
+  previous handler, so the app crashes exactly as it would have. An app that
+  installs its own handler later and does not chain to the previous one cuts
+  Tugboat out.
+- **Fatal errors** (`level: fatal`, mechanism `uncaught_exception_handler`,
+  `handled: false`), on the crashing thread before the chain goes on:
+  1. The `evidence.error` input is written synchronously to
+     `noBackupFilesDir/tugboat/errors/v1/<id>.json` (temp file, `fsync`,
+     rename).
+  2. With `durableOutbox` on, it is also posted to the running engine with
+     `transport.flush`, and the handler waits up to 1 s for the outbox to
+     write the batch that holds it. The dying process never sends that
+     batch (it would die before deleting the entry, and the next launch would
+     send it again); the next launch's outbox replay sends it once, with the
+     crashed session's `sessionId` and time, and the file is deleted. When the wait ends first (the engine has one request in flight
+     at a time, or no collector session yet), the file keeps the event's id;
+     the next launch drops the file if the outbox holds that id. Nothing in
+     this path needs the main looper, and it never waits on the engine or
+     outbox thread itself.
+  3. **v1 limit:** a file left (outbox off, or the wait ended first) is sent
+     by the next launch's first session that has `autocapture` on, as
+     `evidence.error` at that moment: it carries the new session's
+     `sessionId`, `atMs` and `screen`, not the crashed session's. The
+     message, mechanism, stacks and `buildId` are the crashed process's.
+     Files of the running process are never sent by it; a file the engine
+     did not record is kept for a later session; files older than 72 h, and
+     all but the newest 10, are deleted unsent.
+- Native crashes (signals), ANRs and OS exit reports (`ApplicationExitInfo`)
+  are not captured in v1.
+
 ## What it contains
 
 | Piece | Where | Role |
@@ -418,7 +505,8 @@ it on only once the collector accepts them.
 | HTTP | `host/HttpExecutor`, `RequestDeadline`, `CollectorResponse`, `MultipartBody` | `HttpURLConnection` on one `tugboat-io` thread, with the Flutter collector headers and multipart layout. `jsonBody` is sent byte for byte. `timeoutMs` is a total deadline: a watchdog disconnects at it. Every answer is one the engine accepts: the body is cut to at most 64 KiB at a UTF-8 boundary, and a status outside 100–599 becomes `error`. The multipart bytes are pinned by `conformance/host/multipart-request.golden`, shared with the Apple host. |
 
 | Views adapter | `views/` | Turns activity windows into engine facts and computes masks (below). |
-| Evidence | `evidence/` | `EvidenceRecorder` (calling-thread timestamps, the transform, no-op and one-finish rules), `EvidenceEncoder` (typed values to the engine's input encoding), `evidence.externalEvent` / `evidence.networkCall`. |
+| Evidence | `evidence/` | `EvidenceRecorder` (calling-thread timestamps, the transform, no-op and one-finish rules), `EvidenceEncoder` (typed values to the engine's input encoding), `evidence.externalEvent` / `evidence.networkCall` / `evidence.error` (`ThrowableExceptions`: the cause walk and raw stacks). |
+| Errors | `errors/` | `UncaughtExceptionHook` (the chained default handler), `FatalErrorRecorder` (disk, then the outbox), `FatalErrorStore` (`noBackupFilesDir/tugboat/errors/v1`), `FatalErrorReplay` (the next launch). |
 | Facade | `Tugboat`, `TugboatConfig`, `TugboatLifecycleState`, `TugboatTag` | The public API above: the activation lifecycle (Flutter's notifier and gate), over one `sdk/TugboatRuntime` per session. |
 | Engine wiring | `sdk/` | `TugboatRuntime` (composition root: one engine, one session), `HostMetadata` + `DeviceSnapshot` (`engine.configure.host`, refused when incomplete), `EngineConfiguration`, `SessionMessages`, `AppLifecycleBridge` (`ProcessLifecycleOwner` to `app.lifecycle`), `LocaleBridge` (`locale.set` on locale change), `SessionEndWatcher` + `StopSequence` (stop order), `NavigationTracking`. |
 | Capture | `capture/` | `CaptureCoordinator` answers `capture.request`; `FrameMasks` (the copy-time mask supplier); `RuntimeOutcomes` maps `capture-runtime` results; `CaptureResultJson`; `ForegroundWindow` + `SurfaceReporter` (`surface` facts); `CaptureGeometry`. |
@@ -724,6 +812,8 @@ does not cross modules, and not app API.
 | `HttpErrorBody.jsonText(body)` / `HttpErrorBody.text(text)` | An error body read as bytes (section 4.5 of `evidence-messages.md`, "a byte-reading adapter"), passed as `errorResponseBody`. The encoder sends `{"jsonText": body}` (whole, for the engine to parse) or `{"value": text}` (cut to 4097 units, as a `String` body). Read only for status 400 or more, like every body. |
 | `TugboatAdapters.isAcceptingEvidence` | Whether a call begun now would be recorded, so the adapter runs the app's route resolver only then (as `tugboat_dio`). |
 | `TugboatAdapters.tapEvidenceForTesting(sink)` | Tests only: the evidence path's engine inputs go to `sink` until closed (the real recorder and encoder). |
+| `TugboatAdapters.captureException(exceptions, mechanism, handled, fatal, buildId, properties)` | The React Native adapter's JavaScript errors: an `error` event from its parts (`ExceptionPart(type, value, rawStack)`, the thrown one first). A `fatal` one takes the uncaught exception path (on disk, then the outbox) when `errorTracking.autocapture` is on. `buildId` null or blank is the config's. |
+| `TugboatAdapters.setUncaughtExceptionFilter(filter)` | An uncaught exception the filter returns true for is passed on unrecorded: React Native rethrows a fatal JavaScript error it already recorded as a `JavascriptException`. |
 
 ## Build and test
 
@@ -765,5 +855,10 @@ same rebuilt values encode to each fixture's engine input, except for a listed
 set where the encoder uses an exact elision (section 4.5 of
 `core/session-engine/docs/evidence-messages.md`); the device test covers those.
 The fixture reader (`src/testShared`) is shared by both source sets.
+`error` fixtures are rebuilt as the host's `ErrorInput` (what `captureException`
+and the uncaught exception hook build from a `Throwable`, field by field); the
+fixtures whose value or stack the host cuts first (section 6.4) are in the
+elided set. `errors/` tests cover the hook's chaining and second install, the
+fatal file, the outbox hand-off, and the next launch.
 `jsonText` fixtures (undecoded HTTP bodies) are rebuilt as
 `HttpErrorBody.jsonText`, the adapter body path below, and run in both.

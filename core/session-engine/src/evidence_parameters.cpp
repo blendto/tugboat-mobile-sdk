@@ -246,18 +246,8 @@ std::optional<std::string> bound_external_label(std::string_view value,
   return utf16_prefix(trimmed, max_units);
 }
 
-std::optional<Value> external_event_data(
-    std::string_view name, const std::optional<std::string>& source,
-    const ParameterPolicy& policy, const EvidenceValue* parameters) {
-  const std::optional<std::string> bounded_name =
-      bound_external_label(name, Limits::kMaxNameLength);
-  if (!bounded_name) {
-    return std::nullopt;
-  }
-  std::optional<std::string> bounded_source;
-  if (source) {
-    bounded_source = bound_external_label(*source, Limits::kMaxSourceLength);
-  }
+ParameterSnapshot snapshot_parameters(const ParameterPolicy& policy,
+                                      const EvidenceValue* parameters) {
   SnapshotState state;
   std::optional<Value> retained;
   if (parameters != nullptr) {
@@ -270,19 +260,40 @@ std::optional<Value> external_event_data(
     snapshot_entries(policy, *parameters, &state);
     retained = bounded_parameters(policy, &state);
   }
+  ParameterSnapshot snapshot;
+  snapshot.keys = std::move(state.keys);
+  snapshot.parameters = std::move(retained);
+  snapshot.dropped = state.dropped;
+  snapshot.truncated = state.truncated;
+  return snapshot;
+}
+
+std::optional<Value> external_event_data(
+    std::string_view name, const std::optional<std::string>& source,
+    const ParameterPolicy& policy, const EvidenceValue* parameters) {
+  const std::optional<std::string> bounded_name =
+      bound_external_label(name, Limits::kMaxNameLength);
+  if (!bounded_name) {
+    return std::nullopt;
+  }
+  std::optional<std::string> bounded_source;
+  if (source) {
+    bounded_source = bound_external_label(*source, Limits::kMaxSourceLength);
+  }
+  ParameterSnapshot snapshot = snapshot_parameters(policy, parameters);
   Value data = Value::object();
   if (bounded_source) {
     data.set("source", Value::string(*bounded_source));
   }
   data.set("name", Value::string(*bounded_name));
-  data.set("parameterKeys", std::move(state.keys));
-  if (retained) {
-    data.set("parameters", std::move(*retained));
+  data.set("parameterKeys", std::move(snapshot.keys));
+  if (snapshot.parameters) {
+    data.set("parameters", std::move(*snapshot.parameters));
   }
   Value capture = Value::object();
   capture.set("values", Value::string(parameter_mode_name(policy.mode)));
-  capture.set("truncated", Value::boolean(state.truncated));
-  capture.set("droppedCount", Value::integer(state.dropped));
+  capture.set("truncated", Value::boolean(snapshot.truncated));
+  capture.set("droppedCount", Value::integer(snapshot.dropped));
   data.set("capture", std::move(capture));
   return data;
 }

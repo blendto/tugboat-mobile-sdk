@@ -1,0 +1,142 @@
+{
+  "fixtureFormat": 1,
+  "kind": "collector.event",
+  "name": "generic-error",
+  "description": "error (BLE-651) uses the generic envelope: its data is the payload as-is, in the same key order, with no stream key added (unlike network_call). The collector does not accept error yet; this pins what the SDKs will send.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "host": {
+      "app": {
+        "name": "Example App",
+        "version": "2.4.0",
+        "buildNumber": "240",
+        "installationId": "inst-0001",
+        "appId": "com.example.app"
+      },
+      "device": {
+        "id": "device-0001",
+        "platform": "android",
+        "manufacturer": "Google",
+        "model": "Pixel 8",
+        "osVersion": "15",
+        "batteryPercent": 81,
+        "storageFreeMb": 20480,
+        "ramMb": 8192,
+        "networkType": "wifi",
+        "screenSize": {
+          "width": 412.0,
+          "height": 915.0
+        },
+        "screenDensity": 2.625,
+        "screenDpi": 420,
+        "screenPixelDensity": 2.625
+      },
+      "ip": {
+        "ip": "203.0.113.7",
+        "city": "Lisbon",
+        "region": "Lisbon",
+        "country": "PT",
+        "timezone": "Europe/Lisbon",
+        "isp": "Example ISP",
+        "org": "Example Org"
+      },
+      "locale": {
+        "language": "en",
+        "country": "US",
+        "timezone": "Europe/Lisbon"
+      },
+      "configuredUserId": "user-configured"
+    },
+    "session": {
+      "sessionId": "collector-session-9",
+      "startedAtEpochMs": 1781827200000,
+      "userId": "user-runtime",
+      "traitsId": "traits-123"
+    },
+    "event": {
+      "id": "event-120",
+      "atMs": 120000,
+      "type": "error",
+      "stream": "evidence",
+      "data": {
+        "level": "error",
+        "exceptions": [
+          {
+            "type": "StateError",
+            "value": "Bad state: no element",
+            "mechanism": {
+              "type": "flutter_error",
+              "handled": false
+            },
+            "stacktrace": {
+              "type": "raw",
+              "raw": "#0      CheckoutBloc._submit (package:shop/checkout/bloc.dart:88:7)\n"
+            }
+          }
+        ],
+        "buildId": "5f2b8c1e9a7d4e3f",
+        "screen": "/checkout",
+        "properties": {
+          "orderId": "o-123"
+        },
+        "capture": {
+          "messages": "keep",
+          "truncated": false,
+          "droppedExceptions": 0,
+          "droppedProperties": 0
+        }
+      }
+    }
+  },
+  "expected": {
+    "record": {
+      "id": "event-120",
+      "atMs": 120000,
+      "triggeredAt": "2026-06-19T00:02:00.000Z",
+      "sessionId": "collector-session-9",
+      "userId": "user-runtime",
+      "eventType": "error",
+      "stream": "evidence",
+      "enrichmentCandidate": false,
+      "traitsId": "traits-123",
+      "payload": {
+        "level": "error",
+        "exceptions": [
+          {
+            "type": "StateError",
+            "value": "Bad state: no element",
+            "mechanism": {
+              "type": "flutter_error",
+              "handled": false
+            },
+            "stacktrace": {
+              "type": "raw",
+              "raw": "#0      CheckoutBloc._submit (package:shop/checkout/bloc.dart:88:7)\n"
+            }
+          }
+        ],
+        "buildId": "5f2b8c1e9a7d4e3f",
+        "screen": "/checkout",
+        "properties": {
+          "orderId": "o-123"
+        },
+        "capture": {
+          "messages": "keep",
+          "truncated": false,
+          "droppedExceptions": 0,
+          "droppedProperties": 0
+        }
+      },
+      "build": {
+        "appId": "com.example.app",
+        "platform": "android",
+        "versionName": "2.4.0",
+        "buildNumber": "240",
+        "fingerprintSchemaVersion": 8
+      }
+    }
+  }
+}

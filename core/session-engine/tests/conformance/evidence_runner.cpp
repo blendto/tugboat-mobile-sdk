@@ -19,7 +19,7 @@ constexpr char kSessionStart[] =
     R"({"type":"session.start","at":{"monoUs":0,"wallUs":1781827200000000},"input":{"viewport":{"width":412.0,"height":915.0},"platform":"android","sessionEpoch":0,"idSeed":"1111111111111111111111111111111111111111111111111111111111111111"}})";
 
 // The message's `at.monoUs`: when a network call ends (default its start),
-// or when an external event happens (default 0).
+// or when an external event or error happens (default 0).
 std::string at_mono_us(const Json& input, const std::string& kind,
                        const std::string& source) {
   const char* key = kind == kNetworkCallKind ? "endMonoUs" : "atMonoUs";
@@ -83,8 +83,9 @@ bool recorded_data(const Json& response, const std::string& kind,
     return true;
   }
   const Json* event = records->items[0].find("event");
-  const char* type =
-      kind == kNetworkCallKind ? "network_call" : "external_event";
+  const char* type = kind == kNetworkCallKind ? "network_call"
+                     : kind == kErrorKind     ? "error"
+                                              : "external_event";
   if (event == nullptr || event->find("type") == nullptr ||
       event->find("type")->text != type) {
     *why = std::string("expected a ") + type + " event record";
@@ -97,7 +98,8 @@ bool recorded_data(const Json& response, const std::string& kind,
 }  // namespace
 
 bool is_evidence_kind(const std::string& kind) {
-  return kind == kExternalEventKind || kind == kNetworkCallKind;
+  return kind == kExternalEventKind || kind == kNetworkCallKind ||
+         kind == kErrorKind;
 }
 
 bool run_evidence(const Json& fixture, const std::string& source,

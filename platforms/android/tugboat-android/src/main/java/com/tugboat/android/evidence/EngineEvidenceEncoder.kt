@@ -58,6 +58,79 @@ internal object EngineEvidenceEncoder : EvidenceEncoder {
         return out.append('}').toString()
     }
 
+    /**
+     * The `evidence.error` input (evidence-messages.md section 6). The
+     * engine trims, bounds, and records it; this sends what 6.4 obliges a
+     * host to (the cause walk, [ThrowableExceptions], stops at 11 entries):
+     * each `value` cut to 1025 UTF-16 units
+     * (none under `drop`), each `raw` cut to 129 lines and then to the whole
+     * characters of 16388 UTF-8 bytes, and the properties as `allow_all`
+     * event parameters (4.1 to 4.4).
+     */
+    override fun error(input: ErrorInput): String {
+        val out = StringBuilder(256)
+        out.append("{\"level\":\"").append(input.level.wire).append('"')
+        out.append(",\"messages\":\"").append(if (input.dropMessages) "drop" else "keep").append('"')
+        out.append(",\"exceptions\":[")
+        input.exceptions.forEachIndexed { index, exception ->
+            if (index > 0) out.append(',')
+            out.append("{\"type\":").appendJsonString(exception.type)
+            val value = exception.value
+            if (!input.dropMessages && value != null) out.append(",\"value\":").appendJsonString(errorValuePrefix(value))
+            out.append(",\"mechanism\":{\"type\":").appendJsonString(exception.mechanismType)
+            out.append(",\"handled\":").append(exception.handled).append('}')
+            exception.raw?.let { raw ->
+                out.append(",\"stacktrace\":{\"type\":\"raw\",\"raw\":").appendJsonString(rawStackPrefix(raw)).append('}')
+            }
+            out.append('}')
+        }
+        out.append(']')
+        input.buildId?.let { out.append(",\"buildId\":").appendJsonString(it) }
+        val properties = input.properties
+        if (!properties.isNullOrEmpty()) {
+            out.append(",\"properties\":")
+            ParameterWriter(out, ParameterPolicy.allowAll).writeParameters(properties)
+        }
+        input.atMonoUs?.let { out.append(",\"atMonoUs\":").append(it) }
+        return out.append('}').toString()
+    }
+
+    /** The first 1025 UTF-16 units: the engine keeps 1024, so any longer prefix leaves its cut unchanged. */
+    internal fun errorValuePrefix(value: String): String =
+        if (value.length <= ERROR_VALUE_UNITS_SENT) value else value.substring(0, ERROR_VALUE_UNITS_SENT)
+
+    /**
+     * The first 129 lines (up to and including the 129th `\n`), then the
+     * longest prefix of whole characters within 16388 UTF-8 bytes, a lone
+     * surrogate counting 3 (as the engine counts it).
+     */
+    internal fun rawStackPrefix(raw: String): String {
+        var end = raw.length
+        var lines = 0
+        for (index in raw.indices) {
+            if (raw[index] == '\n' && ++lines == ERROR_RAW_LINES_SENT) {
+                end = index + 1
+                break
+            }
+        }
+        var bytes = 0
+        var index = 0
+        while (index < end) {
+            val c = raw[index]
+            val pair = c.isHighSurrogate() && index + 1 < end && raw[index + 1].isLowSurrogate()
+            val size = when {
+                c.code < 0x80 -> 1
+                c.code < 0x800 -> 2
+                pair -> 4
+                else -> 3
+            }
+            if (bytes + size > ERROR_RAW_BYTES_SENT) break
+            bytes += size
+            index += if (pair) 2 else 1
+        }
+        return if (index == raw.length) raw else raw.substring(0, index)
+    }
+
     /** BLE-623: the URL rules and the URLs they judge; the engine decides (evidence-messages.md section 5). */
     private fun writeUrlRules(out: StringBuilder, call: NetworkCallInput) {
         val rules = call.errorBodyUrlRules ?: return
@@ -154,6 +227,11 @@ internal object EngineEvidenceEncoder : EvidenceEncoder {
 
     /** The text budget: UTF-16 units of counted strings and their entries' keys. */
     const val BODY_TEXT_UNITS = 4096
+
+    // Section 6.4, errors.
+    const val ERROR_VALUE_UNITS_SENT = 1025
+    const val ERROR_RAW_LINES_SENT = 129
+    const val ERROR_RAW_BYTES_SENT = 16388
 }
 
 /**

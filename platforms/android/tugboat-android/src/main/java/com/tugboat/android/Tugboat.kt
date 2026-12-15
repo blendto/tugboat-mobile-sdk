@@ -7,7 +7,12 @@ import android.util.Log
 import androidx.navigation.NavController
 import com.tugboat.android.engine.EngineTransport
 import com.tugboat.android.engine.JniEngineTransport
+import com.tugboat.android.errors.FatalErrorRecorder
+import com.tugboat.android.errors.FatalErrors
+import com.tugboat.android.errors.UncaughtExceptionHook
+import com.tugboat.android.evidence.ErrorLevel
 import com.tugboat.android.evidence.EvidenceRecorder
+import com.tugboat.android.evidence.ExceptionInput
 import com.tugboat.android.host.SinkLedger
 import com.tugboat.android.outbox.OutboxPolicy
 import com.tugboat.android.outbox.OutboxSettings
@@ -110,6 +115,7 @@ object Tugboat {
             requestedId = null
             state = TugboatLifecycleState.DORMANT
             evidence = null
+            fatalErrors = null
         }
         runtime?.stop()
         runtime = null
@@ -124,6 +130,9 @@ object Tugboat {
         NavigationObservation.resetForTests()
         Outboxes.resetForTests()
         SinkLedger.process.resetForTests()
+        UncaughtExceptionHook.resetForTests()
+        uncaughtExceptionFilter = null
+        FatalErrors.resetForTests()
     }
 
     /** The level the next session starts with (tests only). */
@@ -135,6 +144,10 @@ object Tugboat {
     /** The running session's evidence path; written under [lock] (or on the main thread by tests), read from any. */
     @Volatile
     private var evidence: EvidenceRecorder? = null
+
+    /** The running session's fatal error path (autocapture on); written with [evidence], read by the uncaught exception hook. */
+    @Volatile
+    private var fatalErrors: FatalErrorRecorder? = null
 
     /**
      * The capture lifecycle state (Flutter `TugboatReplay.lifecycleState`).
@@ -206,6 +219,7 @@ object Tugboat {
         if (OutboxPolicy.wipeAtStart(config) || clearRequested) outbox.wipe()
         // Dormant included: age, corrupt entries, and the bounds hold without a session (disk only, no network).
         if (config.durableOutbox) outbox.sweepAtStart(OutboxSettings.of(config))
+        if (config.errorTracking?.autocapture == true) installUncaughtExceptionHook()
         NavigationObservation.ensureInstalled(application)
         NavigationObservation.onResumed = { activity ->
             launch.onActivityResumed(activity)
@@ -280,6 +294,8 @@ object Tugboat {
                 // Closed, not only unlinked: a call begun before finishes into nothing.
                 evidence?.close()
                 evidence = null
+                fatalErrors?.close()
+                fatalErrors = null
                 setState(TugboatLifecycleState.STARTING)
             }
             onMain("restart", ::reconcile)
@@ -305,6 +321,8 @@ object Tugboat {
                 // Closed, not only unlinked: a call begun before finishes into nothing.
                 evidence?.close()
                 evidence = null
+                fatalErrors?.close()
+                fatalErrors = null
                 requestedId = null
                 captureOverride = false
                 setState(TugboatLifecycleState.STOPPING)
@@ -390,6 +408,8 @@ object Tugboat {
                 pendingStops++
                 evidence?.close()
                 evidence = null
+                fatalErrors?.close()
+                fatalErrors = null
                 requestedId = null
                 captureOverride = null
                 if (state != TugboatLifecycleState.DORMANT) setState(TugboatLifecycleState.STOPPING)
@@ -494,6 +514,80 @@ object Tugboat {
         return guarded("beginNetworkCall") { evidence?.beginNetworkCall(method, route) } ?: NetworkCall.NOOP
     }
 
+    /**
+     * Records a handled exception as an `error` event (`level: error`,
+     * mechanism `manual`, handled) in the running session, with its cause
+     * chain (up to 10 exceptions), each one's frames as a raw stack, and its
+     * message unless [ErrorTracking.messages] is [ErrorMessages.Drop]:
+     *
+     * ```kotlin
+     * try {
+     *     checkout.submit()
+     * } catch (e: IOException) {
+     *     Tugboat.captureException(e, mapOf("orderId" to order.id))
+     * }
+     * ```
+     *
+     * [properties] are bounded like event parameters under
+     * [ParameterPolicy.allowAll] (64 keys, JSON-like values). Callable from
+     * any thread; everything is read before this returns. Records nothing
+     * unless [TugboatConfig.errorTracking] is set, or while no session is
+     * recording (dormant, deactivated, or stopped).
+     * Never throws. Recording never changes what the app does with [throwable].
+     *
+     * Do not call it until the collector accepts `error` events: today's
+     * collector rejects the whole batch that holds one.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun captureException(throwable: Throwable, properties: Map<String, Any?>? = null) {
+        guarded("captureException") { evidence?.recordError(throwable, properties) }
+    }
+
+    /**
+     * [com.tugboat.android.adapter.TugboatAdapters.captureException]: an error a
+     * host adapter built from its parts. A fatal one takes the uncaught
+     * exception path (on disk first) when autocapture is on, else the
+     * session's evidence. Never throws.
+     */
+    internal fun captureExceptionParts(
+        exceptions: List<ExceptionInput>,
+        fatal: Boolean,
+        buildId: String?,
+        properties: Map<*, *>?,
+    ) {
+        guarded("captureException") {
+            val recorder = if (fatal) fatalErrors else null
+            if (recorder != null) {
+                recorder.record(exceptions, buildId)
+            } else {
+                evidence?.recordErrorParts(exceptions, if (fatal) ErrorLevel.Fatal else ErrorLevel.Error, buildId, properties)
+            }
+        }
+    }
+
+    /** An uncaught exception this returns true for is passed on unrecorded ([com.tugboat.android.adapter.TugboatAdapters.setUncaughtExceptionFilter]). */
+    @Volatile
+    internal var uncaughtExceptionFilter: ((Throwable) -> Boolean)? = null
+
+    /**
+     * Main thread, from [start] with [ErrorTracking.autocapture]: chains the
+     * uncaught exception hook once per process. It records into whatever
+     * session runs when an exception reaches it, and only while that
+     * session's config autocaptures.
+     */
+    private fun installUncaughtExceptionHook() {
+        UncaughtExceptionHook.onUncaught = { throwable ->
+            val skip = try {
+                uncaughtExceptionFilter?.invoke(throwable) == true
+            } catch (_: Throwable) {
+                false
+            }
+            if (!skip) fatalErrors?.record(throwable)
+        }
+        if (UncaughtExceptionHook.install()) Log.i(TAG, "Tugboat: uncaught exceptions are recorded (errorTracking.autocapture)")
+    }
+
     /** Whether a call begun now would be recorded (`TugboatAdapters.isAcceptingEvidence`). */
     internal val isAcceptingEvidence: Boolean
         get() = evidence?.isAccepting == true
@@ -550,7 +644,12 @@ object Tugboat {
         runtimeEpoch = epoch
         // A deactivate or stop since [epoch] fenced evidence: keep it fenced
         // (its own reconcile ends this session next).
-        synchronized(lock) { if (requestEpoch == epoch) evidence = started.evidence }
+        synchronized(lock) {
+            if (requestEpoch == epoch) {
+                evidence = started.evidence
+                fatalErrors = started.fatalErrors
+            }
+        }
         // A new engine starts without a user id, so only a set one is sent.
         userId?.let(started::setUserId)
         traitsInput?.let(started::setTraits)
@@ -564,7 +663,10 @@ object Tugboat {
      */
     private fun endSession() {
         val ending = runtime ?: return
-        synchronized(lock) { evidence = null }
+        synchronized(lock) {
+            evidence = null
+            fatalErrors = null
+        }
         runtime = null
         ending.stop()
     }

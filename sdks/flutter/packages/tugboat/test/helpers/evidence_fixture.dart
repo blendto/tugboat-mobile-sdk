@@ -1,4 +1,5 @@
-// Evaluates `evidence.externalEvent` and `evidence.networkCall` fixtures
+// Evaluates `evidence.externalEvent`, `evidence.networkCall` and
+// `evidence.error` fixtures
 // against the shipped Dart `TugboatEvidenceRecorder` (see
 // `conformance/README.md` and `core/session-engine/docs/
 // evidence-messages.md`). The fixture input is the engine message input:
@@ -8,6 +9,7 @@
 import 'dart:collection';
 import 'dart:convert';
 
+import 'package:tugboat/src/error_event.dart';
 import 'package:tugboat/src/evidence_recorder.dart';
 import 'package:tugboat/src/external_event.dart';
 import 'package:tugboat/src/models.dart';
@@ -95,6 +97,55 @@ Map<String, Object?> evaluateNetworkCallFixture(Map<String, Object?> input) {
     );
   }
   return {'data': harness.data};
+}
+
+/// `{data}` for one `evidence.error` input. The fixture session has no
+/// visible route, so `screen` is never set.
+Map<String, Object?> evaluateErrorFixture(Map<String, Object?> input) {
+  _checkKeys(input, const {
+    'level',
+    'messages',
+    'exceptions',
+    'buildId',
+    'properties',
+    'atMonoUs',
+  });
+  final harness = _RecorderHarness();
+  harness.recorder.recordError(
+    level: TugboatErrorLevel.values.byName(input['level']! as String),
+    messages: TugboatErrorMessagePolicy.values.byName(
+      input['messages']! as String,
+    ),
+    exceptions: [
+      for (final raw in input['exceptions']! as List)
+        _errorException(raw as Map<String, Object?>),
+    ],
+    buildId: input['buildId'] as String?,
+    properties: _decodeParameters(input['properties'])?.raw,
+  );
+  return {'data': harness.data};
+}
+
+TugboatErrorException _errorException(Map<String, Object?> json) {
+  _checkKeys(json, const {'type', 'value', 'mechanism', 'stacktrace'});
+  final mechanism = json['mechanism']! as Map<String, Object?>;
+  _checkKeys(mechanism, const {'type', 'handled'});
+  final stacktrace = json['stacktrace'] as Map<String, Object?>?;
+  if (stacktrace != null) {
+    _checkKeys(stacktrace, const {'type', 'raw'});
+    if (stacktrace['type'] != 'raw') {
+      throw FormatException('stacktrace type ${stacktrace['type']}');
+    }
+  }
+  return TugboatErrorException(
+    type: json['type']! as String,
+    value: json['value'] as String?,
+    mechanism: TugboatErrorMechanism(
+      type: mechanism['type']! as String,
+      handled: mechanism['handled']! as bool,
+    ),
+    rawStack: stacktrace?['raw'] as String?,
+  );
 }
 
 class _RecorderHarness {

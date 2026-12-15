@@ -25,6 +25,8 @@ final class EvidenceConformanceTests: XCTestCase {
   private static let notExpressible: [String: String] = [
     "iterable-copied-as-list": "Swift has no ordered iterable other than Array",
     "json-body-root-iterable": "Swift has no ordered iterable other than Array",
+    // Section 6.4: a host stops the cause walk at the 11th entry, so the engine counts 1 dropped, not 20.
+    "exceptions-30-capped": "the Swift host sends at most 11 exceptions",
   ]
 
   private static let fixtures = URL(fileURLWithPath: #filePath)
@@ -180,6 +182,9 @@ final class EvidenceConformanceTests: XCTestCase {
 
   /// The input JSON the Swift host emits for the fixture, if any.
   private func emit(kind: String, input: [String: Any]) throws -> String? {
+    if kind == ErrorMessages.type {
+      return try emitError(input)
+    }
     let clock = FakeClock(monoUs: 0, wallUs: 1_791_712_345_678_901)
     let sink = RecordingEvidenceSink()
     let channel = EvidenceChannel(clock: clock, schedule: { $0() })
@@ -204,6 +209,28 @@ final class EvidenceConformanceTests: XCTestCase {
       }
     }
     return sink.posts.first?.inputJSON
+  }
+
+  /// The `evidence.error` input the Swift host's encoder (`ErrorMessages`:
+  /// elision, the 11-entry cap, the message policy, properties under
+  /// `.allowAll`) sends for the fixture's exceptions; its time is the
+  /// message's `at`.
+  private func emitError(_ input: [String: Any]) throws -> String {
+    let level = try XCTUnwrap(ErrorMessages.Level(rawValue: input["level"] as? String ?? ""))
+    let messages: TugboatConfig.ErrorTracking.Messages = input["messages"] as? String == "drop" ? .drop : .keep
+    let exceptions = (input["exceptions"] as? [[String: Any]] ?? []).map { entry -> ErrorMessages.Exception in
+      let mechanism = entry["mechanism"] as? [String: Any] ?? [:]
+      return ErrorMessages.Exception(
+        type: entry["type"] as? String ?? "", value: entry["value"] as? String,
+        mechanism: mechanism["type"] as? String ?? "", handled: mechanism["handled"] as? Bool ?? false,
+        stack: (entry["stacktrace"] as? [String: Any])?["raw"] as? String)
+    }
+    let properties = try (input["properties"]).map { encoded -> [String: Any] in
+      try XCTUnwrap(FixtureDecoder().value(encoded) as? [String: Any], "properties are a string-keyed map")
+    }
+    return ErrorMessages.input(
+      level: level, messages: messages, exceptions: exceptions, buildId: input["buildId"] as? String,
+      properties: properties)
   }
 
   /// The policy and the parameters an app would pass. Under `transform`
@@ -257,7 +284,7 @@ final class EvidenceConformanceTests: XCTestCase {
   }
 
   private func finishMonoUs(kind: String, input: [String: Any]) -> Int64 {
-    if kind == EvidenceMessages.externalEvent {
+    if kind == EvidenceMessages.externalEvent || kind == ErrorMessages.type {
       return Int64(input["atMonoUs"] as? Int ?? 0)
     }
     return Int64(input["endMonoUs"] as? Int ?? input["startMonoUs"] as? Int ?? 0)
@@ -290,7 +317,8 @@ final class EvidenceConformanceTests: XCTestCase {
 
   private func fixtureFiles() throws -> [URL] {
     guard let walker = FileManager.default.enumerator(at: Self.fixtures, includingPropertiesForKeys: nil) else { return [] }
-    return walker.compactMap { $0 as? URL }.filter { $0.pathExtension == "json" }
+    return walker.compactMap { $0 as? URL }
+      .filter { $0.pathExtension == "json" }
       .sorted { $0.path < $1.path }
   }
 
@@ -396,11 +424,14 @@ final class FixtureDecoder {
 enum SwiftOrder {
   static func apply(to input: [String: Any]) -> [String: Any] {
     var out = input
-    if var parameters = input["parameters"] as? [String: Any], let entries = parameters["map"] as? [Any] {
-      // Top level: the decoder stands omitted entries in as invalid keys,
-      // which the engine counts the same, so `omitted` stays as it is.
-      parameters["map"] = ordered(entries, parameters: true)
-      out["parameters"] = parameters
+    // `properties`: an error's (section 6.1), under the same parameter rules.
+    for field in ["parameters", "properties"] {
+      if var parameters = input[field] as? [String: Any], let entries = parameters["map"] as? [Any] {
+        // Top level: the decoder stands omitted entries in as invalid keys,
+        // which the engine counts the same, so `omitted` stays as it is.
+        parameters["map"] = ordered(entries, parameters: true)
+        out[field] = parameters
+      }
     }
     if var body = input["errorResponseBody"] as? [String: Any], let inner = body["value"] {
       body["value"] = value(inner, parameters: false)
