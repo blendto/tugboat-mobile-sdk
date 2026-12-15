@@ -230,7 +230,8 @@ class InteractionScript {
   }
 
   // Valid evidence messages (docs/evidence-messages.md): every policy, the
-  // value encoding's tags, cycles, elision counts, and both body forms.
+  // value encoding's tags, cycles, elision counts, both body forms, and
+  // errors over the exception cap.
   std::string evidence(uint8_t value) const {
     static const char* const kPolicy[] = {
         R"({"mode":"allow_all"})", R"({"mode":"names_only"})",
@@ -257,6 +258,20 @@ class InteractionScript {
                   "\"name\":\" e" + std::to_string(value % 5) +
                       " \",\"source\":\"s\",\"policy\":" + kPolicy[policy] +
                       ",\"parameters\":" + kParameters[parameters]);
+    }
+    if (value % 3 == 0) {  // odd multiples of 3: an error (section 6)
+      std::string exceptions;
+      for (int i = 0; i <= value % 13; ++i) {
+        exceptions += std::string(i == 0 ? "" : ",") +
+                      R"({"type":" E\ud800","value":"m\n","mechanism":{"type":"","handled":false},"stacktrace":{"type":"raw","raw":"#0\n#1\r\n\ud83d"}})";
+      }
+      return fact("evidence.error",
+                  std::string(R"("level":")") +
+                      (value % 4 == 1 ? "fatal" : "error") +
+                      R"(","messages":")" + (value % 5 == 0 ? "drop" : "keep") +
+                      R"(","exceptions":[)" + exceptions +
+                      R"(],"buildId":" b ","properties":)" +
+                      kParameters[value / 2 % 2]);
     }
     const int64_t start = mono_us_ > 3000 ? mono_us_ - 3000 : 0;
     return fact("evidence.networkCall",

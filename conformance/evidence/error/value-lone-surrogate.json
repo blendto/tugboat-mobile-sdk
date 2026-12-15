@@ -1,0 +1,54 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "value-lone-surrogate",
+  "description": "A message holding lone surrogates is kept and written with \\u escapes.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "bad \udc00 then \ud800",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      main (package:app/main.dart:10:3)\n"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "value": "bad \udc00 then \ud800",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      main (package:app/main.dart:10:3)\n"
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

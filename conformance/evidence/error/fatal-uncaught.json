@@ -1,0 +1,54 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "fatal-uncaught",
+  "description": "An uncaught Flutter error that ends the process: level fatal, handled false, no build id or properties.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "fatal",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "Bad state: no element",
+        "mechanism": {
+          "type": "flutter_error",
+          "handled": false
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      CheckoutBloc._submit (package:shop/checkout/bloc.dart:88:7)\n#1      _rootRunUnary (dart:async/zone.dart:1538:47)\n#2      _CustomZone.runUnary (dart:async/zone.dart:1429:19)\n"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "fatal",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "value": "Bad state: no element",
+          "mechanism": {
+            "type": "flutter_error",
+            "handled": false
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      CheckoutBloc._submit (package:shop/checkout/bloc.dart:88:7)\n#1      _rootRunUnary (dart:async/zone.dart:1538:47)\n#2      _CustomZone.runUnary (dart:async/zone.dart:1429:19)\n"
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

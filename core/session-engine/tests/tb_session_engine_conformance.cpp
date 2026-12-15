@@ -57,6 +57,7 @@ const std::map<std::string, std::string> kKindDirectories = {
     {kScenarioKind, "engine/scenario"},
     {conformance::kExternalEventKind, "evidence/external_event"},
     {conformance::kNetworkCallKind, "evidence/network_call"},
+    {conformance::kErrorKind, "evidence/error"},
     {conformance::kDeliveryRulesKind, "delivery/rules"},
 };
 

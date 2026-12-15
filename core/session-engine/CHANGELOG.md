@@ -12,6 +12,15 @@ Unreleased. Not on CocoaPods trunk (it turns read-only on 2 December 2026): 0.1.
 `TugboatSessionEngine` pod. Android and the React Native package compile these sources from
 the repository, so they get this change.
 
+- `evidence.error` records an `error` evidence event (BLE-651, ADR 0011). Input `{level, messages, exceptions
+  [{type, value?, mechanism {type, handled}, stacktrace? {type: raw, raw}}], buildId?, properties?, atMonoUs?}`;
+  data `{level, exceptions, buildId?, screen?, properties, capture {messages, truncated, droppedExceptions,
+  droppedProperties}}`. The engine applies the limits: 10 exceptions, `type` 256 units, `value` 1024 units (or none
+  under `messages: drop`), `mechanism.type` 64 units (`generic` when empty), raw stacks 128 lines then 16384 UTF-8
+  bytes, `buildId` 128 units, properties under the `allow_all` parameter rules. `screen` is the visible route.
+  `event.record` can no longer record type `error`. No host sends it yet, and none may until the collector accepts
+  `error`. Fixtures `conformance/evidence/error/` (both runners), scenario `evidence-error`, collector fixture
+  `generic-error`. `evidence-messages.md` section 6.
 - A late navigator's first screens fold into the route change that showed them (BLE-934). A seed, or a
   `push` onto a stack the engine has not seen, with `parentNavigatorId` and `hostRouteInstanceId`, while a live
   change on that parent whose route instance is the host still waits for its route capture: the engine registers

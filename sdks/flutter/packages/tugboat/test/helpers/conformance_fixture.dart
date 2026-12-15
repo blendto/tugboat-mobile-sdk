@@ -24,6 +24,7 @@ enum ConformanceKind {
   engineScenario('engine.scenario', 'engine/scenario'),
   externalEvent('evidence.externalEvent', 'evidence/external_event'),
   networkCall('evidence.networkCall', 'evidence/network_call'),
+  error('evidence.error', 'evidence/error'),
   deliveryRules('delivery.rules', 'delivery/rules');
 
   const ConformanceKind(this.wireName, this.directory);
@@ -378,6 +379,8 @@ Map<String, Object?> evaluateFixture(ConformanceFixture fixture) {
       return evaluateExternalEventFixture(input);
     case ConformanceKind.networkCall:
       return evaluateNetworkCallFixture(input);
+    case ConformanceKind.error:
+      return evaluateErrorFixture(input);
     case ConformanceKind.engineScenario:
       throw ArgumentError('scenarios run step by step (engine_scenario.dart)');
     case ConformanceKind.deliveryRules:

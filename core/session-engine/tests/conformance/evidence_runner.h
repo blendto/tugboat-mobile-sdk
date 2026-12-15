@@ -1,4 +1,5 @@
-// Runs `evidence.externalEvent` and `evidence.networkCall` fixtures
+// Runs `evidence.externalEvent`, `evidence.networkCall` and `evidence.error`
+// fixtures
 // (conformance/README.md): the fixture input is the message input, sent to
 // a fresh engine whose session started at monoUs 0, and `expected.data` is
 // the recorded event's `data` (null when nothing is recorded). Object key
@@ -14,6 +15,7 @@ namespace conformance {
 
 constexpr char kExternalEventKind[] = "evidence.externalEvent";
 constexpr char kNetworkCallKind[] = "evidence.networkCall";
+constexpr char kErrorKind[] = "evidence.error";
 
 bool is_evidence_kind(const std::string& kind);
 

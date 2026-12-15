@@ -1,0 +1,54 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "mechanism-empty-is-generic",
+  "description": "A mechanism type that is empty after trimming is recorded as generic.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "Bad state: no element",
+        "mechanism": {
+          "type": "  ",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      main (package:app/main.dart:10:3)\n"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "value": "Bad state: no element",
+          "mechanism": {
+            "type": "generic",
+            "handled": true
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      main (package:app/main.dart:10:3)\n"
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

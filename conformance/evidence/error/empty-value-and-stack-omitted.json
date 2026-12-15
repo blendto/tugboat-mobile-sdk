@@ -1,0 +1,49 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "empty-value-and-stack-omitted",
+  "description": "An empty message and an empty raw stack are omitted, as if absent.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": ""
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

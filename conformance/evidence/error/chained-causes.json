@@ -1,0 +1,92 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "chained-causes",
+  "description": "A thrown exception and two causes, in order: the thrown one first, then each cause.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "fatal",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "WrappedException",
+        "value": "checkout failed",
+        "mechanism": {
+          "type": "uncaught_exception_handler",
+          "handled": false
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "java.lang.RuntimeException: checkout failed\n\tat com.example.Checkout.submit(Checkout.kt:42)\n"
+        }
+      },
+      {
+        "type": "IllegalStateException",
+        "value": "cart is empty",
+        "mechanism": {
+          "type": "uncaught_exception_handler",
+          "handled": false
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "java.lang.IllegalStateException: cart is empty\n\tat com.example.Cart.total(Cart.kt:17)\n"
+        }
+      },
+      {
+        "type": "NullPointerException",
+        "mechanism": {
+          "type": "uncaught_exception_handler",
+          "handled": false
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "fatal",
+      "exceptions": [
+        {
+          "type": "WrappedException",
+          "value": "checkout failed",
+          "mechanism": {
+            "type": "uncaught_exception_handler",
+            "handled": false
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "java.lang.RuntimeException: checkout failed\n\tat com.example.Checkout.submit(Checkout.kt:42)\n"
+          }
+        },
+        {
+          "type": "IllegalStateException",
+          "value": "cart is empty",
+          "mechanism": {
+            "type": "uncaught_exception_handler",
+            "handled": false
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "java.lang.IllegalStateException: cart is empty\n\tat com.example.Cart.total(Cart.kt:17)\n"
+          }
+        },
+        {
+          "type": "NullPointerException",
+          "mechanism": {
+            "type": "uncaught_exception_handler",
+            "handled": false
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

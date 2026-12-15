@@ -1,0 +1,310 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "exceptions-30-capped",
+  "description": "A chain of 30 keeps the first 10: droppedExceptions 20.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "E0",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E1",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E2",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E3",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E4",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E5",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E6",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E7",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E8",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E9",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E10",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E11",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E12",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E13",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E14",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E15",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E16",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E17",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E18",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E19",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E20",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E21",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E22",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E23",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E24",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E25",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E26",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E27",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E28",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      },
+      {
+        "type": "E29",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        }
+      }
+    ]
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "E0",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E1",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E2",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E3",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E4",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E5",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E6",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E7",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E8",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        },
+        {
+          "type": "E9",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          }
+        }
+      ],
+      "properties": {},
+      "capture": {
+        "messages": "keep",
+        "truncated": true,
+        "droppedExceptions": 20,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

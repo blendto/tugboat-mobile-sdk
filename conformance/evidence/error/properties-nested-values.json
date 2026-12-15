@@ -1,0 +1,93 @@
+{
+  "fixtureFormat": 1,
+  "kind": "evidence.error",
+  "name": "properties-nested-values",
+  "description": "Properties keep nested lists and maps and doubles, under the parameter limits.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "level": "error",
+    "messages": "keep",
+    "exceptions": [
+      {
+        "type": "StateError",
+        "value": "Bad state: no element",
+        "mechanism": {
+          "type": "manual",
+          "handled": true
+        },
+        "stacktrace": {
+          "type": "raw",
+          "raw": "#0      main (package:app/main.dart:10:3)\n"
+        }
+      }
+    ],
+    "properties": {
+      "map": [
+        [
+          "cart",
+          {
+            "map": [
+              [
+                "items",
+                [
+                  1,
+                  2,
+                  3
+                ]
+              ],
+              [
+                "total",
+                {
+                  "double": 12.5
+                }
+              ]
+            ]
+          }
+        ],
+        [
+          "coupon",
+          null
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "data": {
+      "level": "error",
+      "exceptions": [
+        {
+          "type": "StateError",
+          "value": "Bad state: no element",
+          "mechanism": {
+            "type": "manual",
+            "handled": true
+          },
+          "stacktrace": {
+            "type": "raw",
+            "raw": "#0      main (package:app/main.dart:10:3)\n"
+          }
+        }
+      ],
+      "properties": {
+        "cart": {
+          "items": [
+            1,
+            2,
+            3
+          ],
+          "total": 12.5
+        },
+        "coupon": null
+      },
+      "capture": {
+        "messages": "keep",
+        "truncated": false,
+        "droppedExceptions": 0,
+        "droppedProperties": 0
+      }
+    }
+  }
+}

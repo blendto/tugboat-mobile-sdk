@@ -1,11 +1,13 @@
+import 'error_event.dart';
 import 'external_event.dart';
 import 'health.dart';
 import 'models.dart';
 import 'network_observer.dart';
 
-enum _EvidenceKind { external, network }
+enum _EvidenceKind { external, network, error }
 
-/// Records `external_event` / `network_call` evidence for one capture session.
+/// Records `external_event` / `network_call` / `error` evidence for one
+/// capture session.
 ///
 /// Owns admission, health counters, and network tokens. The host controller
 /// supplies identity stamping + sink append via [appendEvidence].
@@ -120,6 +122,61 @@ class TugboatEvidenceRecorder {
     }
   }
 
+  /// Records one `error` event (BLE-651). Never throws.
+  ///
+  /// [exceptions] lists the thrown exception first, then each cause.
+  /// [screen] is the visible route now. Limits and the message policy are
+  /// applied by [snapshotErrorPayload]; when no exception with a type is left,
+  /// nothing is recorded. Errors have no health counters yet: a drop only
+  /// sets [TugboatEvidenceHealth.lastDropReason].
+  void recordError({
+    required TugboatErrorLevel level,
+    required List<TugboatErrorException> exceptions,
+    TugboatErrorMessagePolicy messages = TugboatErrorMessagePolicy.keep,
+    String? buildId,
+    Map<String, Object?>? properties,
+    String? screen,
+  }) {
+    try {
+      final admittedSessionId = _session?.id;
+      if (!accepting || admittedSessionId == null) {
+        _noteDrop(_EvidenceKind.error, 'no_active_session');
+        return;
+      }
+      final data = snapshotErrorPayload(
+        level: level,
+        exceptions: exceptions,
+        messages: messages,
+        buildId: buildId,
+        properties: properties,
+        screen: screen,
+      );
+      if (data == null) {
+        _noteDrop(_EvidenceKind.error, 'invalid_error');
+        return;
+      }
+      if (!accepting) {
+        _noteDrop(_EvidenceKind.error, 'no_active_session');
+        return;
+      }
+      if (_session?.id != admittedSessionId) {
+        _noteDrop(_EvidenceKind.error, 'stale_session');
+        return;
+      }
+      appendEvidence(
+        TugboatEvent(
+          id: nextEventId('event'),
+          atMs: nowMs(),
+          type: 'error',
+          stream: TugboatEventStream.evidence,
+          data: data,
+        ),
+      );
+    } catch (_) {
+      _noteDrop(_EvidenceKind.error, 'record_failed');
+    }
+  }
+
   /// Begins observation of one logical network call.
   ///
   /// [route] must be a bounded absolute path. Dynamic identifier segments are
@@ -214,6 +271,8 @@ class TugboatEvidenceRecorder {
         _externalDropped = _clamp(_externalDropped + 1);
       case _EvidenceKind.network:
         _networkDropped = _clamp(_networkDropped + 1);
+      case _EvidenceKind.error:
+        break;
     }
     _lastDropReason = reason;
   }

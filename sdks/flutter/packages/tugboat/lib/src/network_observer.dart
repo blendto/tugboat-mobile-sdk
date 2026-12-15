@@ -111,7 +111,7 @@ TugboatNetworkErrorBodySnapshot? snapshotNetworkErrorResponseBody(Object? raw) {
   }
 
   if (raw is String) {
-    final bounded = _boundedUtf8Prefix(
+    final bounded = boundedUtf8Prefix(
       raw,
       TugboatNetworkLimits.maxErrorResponseBodyBytes,
     );
@@ -134,7 +134,7 @@ TugboatNetworkErrorBodySnapshot? snapshotNetworkErrorResponseBody(Object? raw) {
     );
   }
 
-  final bounded = _boundedUtf8Prefix(
+  final bounded = boundedUtf8Prefix(
     encoded,
     TugboatNetworkLimits.maxErrorResponseBodyBytes,
   );
@@ -146,10 +146,9 @@ TugboatNetworkErrorBodySnapshot? snapshotNetworkErrorResponseBody(Object? raw) {
   );
 }
 
-({String value, bool truncated}) _boundedUtf8Prefix(
-  String value,
-  int maxBytes,
-) {
+/// The longest prefix of whole code points of [value] within [maxBytes]
+/// UTF-8 bytes (a lone surrogate counts 3, as `utf8.encode` writes U+FFFD).
+({String value, bool truncated}) boundedUtf8Prefix(String value, int maxBytes) {
   if (utf8.encode(value).length <= maxBytes) {
     return (value: value, truncated: false);
   }
