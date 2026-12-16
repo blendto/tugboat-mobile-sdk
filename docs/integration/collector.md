@@ -418,17 +418,20 @@ Both bounds cover frames waiting for upload: a flush takes one batch of up to
 
 ### Errors
 
-> **Not accepted by the collector yet. Off by default.** All four SDKs
-> (Android, Apple, Flutter, React Native) ship `captureException` and
-> automatic capture, and none sends an `error` until the app sets
-> `errorTracking` in its config: without it, `captureException` records
-> nothing, and automatic capture stays off until the app turns it on. Today's
-> collector rejects a whole `POST /v1/events/batch` that contains an event
-> type it does not know, and the SDK drops a rejected batch without retrying.
-> An app that sets `errorTracking` before the collector accepts `error` loses
-> every batch that holds an error, with all the taps, screens and network
-> calls in it. Do not enable it until the collector release that accepts
-> `error` is deployed.
+> **Off by default.** All four SDKs (Android, Apple, Flutter, React Native)
+> ship `captureException` and automatic capture, and none sends an `error`
+> until the app sets `errorTracking` in its config: without it,
+> `captureException` records nothing, and automatic capture stays off until
+> the app turns it on.
+>
+> **Collector support.** The collector accepts `error`, and checks it against
+> the limits below, from the release that adds error events (BLE-651,
+> pmkit-collector#93). Turn `errorTracking` on only once your collector runs
+> that release. An older collector does not reject the batch: it accepts any
+> `eventType`, so it stores an `error` as a generic event, without checking its
+> payload. It also stores lone surrogates as they are (see
+> [What the collector requires](#what-the-collector-requires)), and storage
+> rejects them, so one such event can hold up the events stored after it.
 
 `error` records an exception the app reported (`captureException`) or a hook
 caught, with its chained causes (ADR 0011). Like `network_call`, it is one
@@ -481,6 +484,30 @@ native SDKs in the shared session engine, held to the same fixtures
 | `screen` | Optional. The visible screen (route) when the error was recorded, as in `interaction.route`. |
 | `properties` | Properties the app attached, bounded like `external_event` parameters (64 keys, depth 4, 16 KiB). `{}` when none. |
 | `capture` | What the SDK cut: `messages` (`keep` or `drop`), `truncated` (anything was cut or left out), `droppedExceptions`, `droppedProperties`. |
+
+#### What the collector requires
+
+- **An `id`.** The collector rejects an `error` without an event `id` with
+  `400`. Every SDK sends one. The `id` keeps a replay from the durable outbox
+  deduplicated: a replayed event keeps its `id`, so the collector derives the
+  same stored `id` and sort key, and the copy collapses into the first (see
+  [Fatal errors](#fatal-errors-delivery-level-and-sessionid)). A copy that
+  lands in another month's partition is kept twice, so readers still
+  deduplicate by `id`.
+- **The limits above.** A payload that breaks one, or is larger than 512 KiB,
+  is rejected with `400`. `screen` is checked at 1024 units. The SDKs apply the
+  same limits before sending, so only a contract break hits this. Unknown
+  keys, and unknown `mechanism.type` and `stacktrace.type` values, are stored
+  as they are.
+- **Lone surrogates are stored as U+FFFD.** The SDKs keep a lone UTF-16
+  surrogate in a message (fixture
+  `conformance/evidence/error/value-lone-surrogate.json`), and the collector
+  replaces each one in an `error` payload with U+FFFD before storing it. The
+  SDKs already count a lone surrogate as 3 bytes of UTF-8, the same as U+FFFD,
+  so no limit changes.
+
+A `400` rejects the whole `POST /v1/events/batch`, and the SDK drops a
+rejected batch without retrying, with the other events in it.
 
 #### Fatal errors: delivery, `level` and `sessionId`
 
