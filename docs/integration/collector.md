@@ -495,10 +495,13 @@ native SDKs in the shared session engine, held to the same fixtures
   lands in another month's partition is kept twice, so readers still
   deduplicate by `id`.
 - **The limits above.** A payload that breaks one, or is larger than 512 KiB,
-  is rejected with `400`. `screen` is checked at 1024 units. The SDKs apply the
-  same limits before sending, so only a contract break hits this. Unknown
-  keys, and unknown `mechanism.type` and `stacktrace.type` values, are stored
-  as they are.
+  is rejected with `400`. The SDKs apply these limits before sending, so only
+  a contract break hits them. Unknown keys, and unknown `mechanism.type` and
+  `stacktrace.type` values, are stored as they are.
+- **`screen`, at most 1024 UTF-16 units.** This is the one limit the SDKs do
+  not apply: they send the route name as it is. The collector checks it on
+  `error` events only. An `error` whose `screen` is longer than 1024 units, or
+  empty, gets a `400`, which rejects its whole batch.
 - **Lone surrogates are stored as U+FFFD.** The SDKs keep a lone UTF-16
   surrogate in a message (fixture
   `conformance/evidence/error/value-lone-surrogate.json`), and the collector
