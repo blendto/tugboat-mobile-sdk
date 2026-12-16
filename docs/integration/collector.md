@@ -424,12 +424,12 @@ Both bounds cover frames waiting for upload: a flush takes one batch of up to
 > `captureException` records nothing, and automatic capture stays off until
 > the app turns it on.
 >
-> **Collector support.** The collector accepts `error`, and checks it against
-> the limits below, from the release that adds error events (BLE-651,
-> pmkit-collector#93). Turn `errorTracking` on only once your collector runs
-> that release. An older collector does not reject the batch: it accepts any
-> `eventType`, so it stores an `error` as a generic event, without checking its
-> payload. It also stores lone surrogates as they are (see
+> **Collector support.** The collector release that accepts error events
+> (BLE-651) also checks each one against the limits below. Turn
+> `errorTracking` on only once your collector runs that release. An older
+> collector does not reject the batch: it accepts any `eventType`, so it stores
+> an `error` as a generic event, without checking its payload. It also stores
+> lone surrogates as they are (see
 > [What the collector requires](#what-the-collector-requires)), and storage
 > rejects them, so one such event can hold up the events stored after it.
 
