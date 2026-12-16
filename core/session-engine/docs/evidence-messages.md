@@ -483,9 +483,10 @@ and the message policy below. Flutter applies the same rules in Dart
 `TugboatEvidenceRecorder.recordError`). `conformance/evidence/error/` pins
 both, and both runners run it.
 
-**Off by default.** The collector does not accept `error` yet, and it rejects a
-whole batch that holds an unknown event type. No SDK sends this message until
-the collector accepts `error`
+**Off by default.** No SDK sends this message until the app sets
+`errorTracking`. The collector accepts `error` from the release that adds
+error events (BLE-651); an older collector stores it as a generic event
+without checking it
 ([collector contract](../../../docs/integration/collector.md#errors)).
 
 ### 6.1 Message
