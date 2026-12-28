@@ -19,7 +19,12 @@ import 'package:tugboat_example/main.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('orientation and memory events are delivered', (tester) async {
+  // `flutter test` on the package also loads this folder on the host, which has
+  // no plugins and nothing to rotate.
+  final onDevice = Platform.isAndroid || Platform.isIOS;
+  testWidgets('orientation and memory events are delivered', skip: !onDevice, (
+    tester,
+  ) async {
     final received = <Map<String, dynamic>>[];
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
