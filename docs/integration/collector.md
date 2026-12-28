@@ -332,6 +332,45 @@ The observed frame, when present, is the envelope's `afterFrame`. Deploy
 collector acceptance for these event types before enabling either capability
 in production: a non-retryable rejection drops the whole batch.
 
+### Orientation and memory
+
+Flutter `tugboat` 0.15.0 and later send two more evidence events in the generic
+envelope with `stream: evidence`. The other SDKs do not send them. Neither
+carries an action ID or a frame.
+
+`orientation_changed` (on by default, `captureOrientationChanges`):
+
+| `payload` key | Value |
+| --- | --- |
+| `previousOrientation`, `orientation` | `portrait` or `landscape`, from the aspect of the app's view |
+| `screenSize` | `{width, height}` of the view after the flip, in logical pixels |
+| `route` | The visible route, when known |
+
+`atMs` is when the flip was first seen. The event is sent 300 ms after the
+view's last resize, so it can follow events with a later `atMs`. A flip that is
+undone within that time sends nothing. Resizing a split-screen or foldable
+window past square counts as a flip. Flips in the background are not recorded;
+one still in place when the app returns is.
+
+`memory_sample` (off by default, `captureMemorySamples`):
+
+| `payload` key | Value |
+| --- | --- |
+| `trigger` | `session_start`, `interval`, `route_change`, `app_backgrounded` or `app_foregrounded` |
+| `rssBytes` | Resident memory of the whole app process now, in bytes |
+| `maxRssBytes` | Peak resident memory since the process started, in bytes |
+| `route` | The visible route, when known |
+
+Interval samples come every `memorySampleInterval` (default 30 s, minimum 5 s)
+and only in the foreground. Resident memory includes shared pages, so compare
+samples within one session, not across platforms. The SDK sends readings only
+and makes no leak judgement.
+
+The collector accepts and stores both types as generic events. It counts every
+event as session activity, so interval samples keep an unattended foreground
+session from reaching the collector's idle timeout. That is why memory sampling
+is opt-in.
+
 ### Network calls and external events
 
 `network_call` and `external_event` use the generic envelope with

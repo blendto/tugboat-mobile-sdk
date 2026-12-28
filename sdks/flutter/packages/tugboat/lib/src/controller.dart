@@ -22,6 +22,7 @@ import 'external_event.dart';
 import 'health.dart';
 import 'input_context_capture.dart';
 import 'interaction_transaction.dart';
+import 'memory_sampling.dart';
 import 'models.dart';
 import 'uuid.dart';
 import 'navigator_observer_registry.dart';
@@ -1310,11 +1311,20 @@ class TugboatReplayController extends ChangeNotifier {
       nextEventId: generateTugboatCaptureId,
       nowMs: () => atMs,
     );
+    if (config.captureMemorySamples) {
+      _memorySampler = MemorySampler(
+        interval: config.memorySampleInterval,
+        onSample: _recordMemorySample,
+      );
+    }
   }
 
   final TugboatReplayConfig config;
   final GlobalKey _boundaryKey;
   late final TugboatEvidenceRecorder _evidence;
+
+  /// Null unless [TugboatReplayConfig.captureMemorySamples] is set.
+  MemorySampler? _memorySampler;
 
   /// Host-supplied activation / request correlation ID (distinct from capture).
   final String? activationRequestId;
@@ -1956,6 +1966,7 @@ class TugboatReplayController extends ChangeNotifier {
     // Fence evidence before publishing the terminal event — sink delivery is
     // synchronous and may re-enter the controller.
     _evidence.close();
+    _memorySampler?.stop();
 
     _cancelActiveTapSettles(cancellationReason);
     _cancelActiveRouteCapture(cancellationReason);
@@ -2082,6 +2093,9 @@ class TugboatReplayController extends ChangeNotifier {
         type: 'session_start',
       ),
     );
+    _memorySampler
+      ?..sample(TugboatMemorySampleTrigger.sessionStart)
+      ..start();
     seedSessionStartRoute();
     unawaited(
       _requestCapture(
@@ -2179,6 +2193,58 @@ class TugboatReplayController extends ChangeNotifier {
           'locale': locale.toJson(),
         },
       ),
+    );
+  }
+
+  /// Records one settled portrait/landscape flip as evidence.
+  void recordOrientationChange({
+    required Orientation previous,
+    required Orientation orientation,
+    required Size screenSize,
+    required int changedAtMs,
+  }) {
+    if (!_evidence.accepting) return;
+    final now = atMs;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        // A session restarted during the debounce has a younger clock.
+        atMs: changedAtMs < now ? changedAtMs : now,
+        type: 'orientation_changed',
+        stream: TugboatEventStream.evidence,
+        data: {
+          'previousOrientation': previous.name,
+          'orientation': orientation.name,
+          'screenSize': {
+            'width': screenSize.width,
+            'height': screenSize.height,
+          },
+          if (_currentRoute != null) 'route': _currentRoute,
+        },
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  void _recordMemorySample(
+    TugboatMemorySampleTrigger trigger,
+    TugboatMemoryReading reading,
+  ) {
+    if (!_evidence.accepting) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: 'memory_sample',
+        stream: TugboatEventStream.evidence,
+        data: {
+          'trigger': trigger.wireName,
+          'rssBytes': reading.rssBytes,
+          'maxRssBytes': reading.maxRssBytes,
+          if (_currentRoute != null) 'route': _currentRoute,
+        },
+      ),
+      attachActionContext: false,
     );
   }
 
@@ -5670,6 +5736,11 @@ class TugboatReplayController extends ChangeNotifier {
         },
       ),
     );
+    // Not for a route finalized because the app went to the background: that
+    // transition takes its own sample.
+    if (_captureLifecycleActive) {
+      _memorySampler?.sample(TugboatMemorySampleTrigger.routeChange);
+    }
   }
 
   Map<String, Object?> _liveRouteCauseFingerprint(_VisibleRouteChange change) {
@@ -6234,6 +6305,15 @@ class TugboatReplayController extends ChangeNotifier {
         data: {'state': state.name},
       ),
     );
+    if (eventType == 'app_backgrounded') {
+      _memorySampler
+        ?..stop()
+        ..sample(TugboatMemorySampleTrigger.appBackgrounded);
+    } else if (eventType == 'app_foregrounded' && _evidence.accepting) {
+      _memorySampler
+        ?..sample(TugboatMemorySampleTrigger.appForegrounded)
+        ..start();
+    }
   }
 
   String _appLifecycleEventType(AppLifecycleState state) {

@@ -1,3 +1,20 @@
+## 0.15.0
+
+### Added
+
+- An `orientation_changed` evidence event when the app's view flips between
+  portrait and landscape: `previousOrientation`, `orientation`, `screenSize`
+  (logical pixels) and `route`. One event per flip, once the new orientation
+  has held for 300 ms. On by default; set
+  `TugboatReplayConfig.captureOrientationChanges` to false to turn it off.
+- Opt-in `memory_sample` evidence events (`captureMemorySamples: true`): the
+  process's resident memory (`rssBytes`) and its peak (`maxRssBytes`), with the
+  `trigger` and `route`. Taken at session start, every `memorySampleInterval`
+  (default 30 s, minimum 5 s) in the foreground, after each `route_change`, and
+  when the app goes to the background or returns. Off by default: interval
+  samples keep an unattended open session from reaching the collector's idle
+  timeout.
+
 ## 0.14.1
 
 ### Changed

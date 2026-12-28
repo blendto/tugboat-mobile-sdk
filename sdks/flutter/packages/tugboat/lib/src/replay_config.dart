@@ -95,6 +95,9 @@ class TugboatReplayConfig {
     this.captureSystemInput = false,
     this.capturePressDuration = false,
     this.captureResultFrames = false,
+    this.captureOrientationChanges = true,
+    this.captureMemorySamples = false,
+    this.memorySampleInterval = const Duration(seconds: 30),
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -201,6 +204,25 @@ class TugboatReplayConfig {
   /// `result` frame trigger.
   final bool captureResultFrames;
 
+  /// Records `orientation_changed` evidence when the app's view flips between
+  /// portrait and landscape, with both orientations and the new screen size.
+  /// One event per flip, however many resizes it takes. On by default.
+  final bool captureOrientationChanges;
+
+  /// Records `memory_sample` evidence: the app process's current and peak
+  /// resident memory, at session start, every [memorySampleInterval] in the
+  /// foreground, after each `route_change`, and when the app goes to the
+  /// background or returns. Raw readings only; the SDK draws no conclusion.
+  ///
+  /// Off by default: the interval samples are events too, so a session left
+  /// open with nobody using the app no longer reaches the collector's idle
+  /// timeout.
+  final bool captureMemorySamples;
+
+  /// Time between interval samples while [captureMemorySamples] is on. Values
+  /// under 5 seconds are raised to 5 seconds.
+  final Duration memorySampleInterval;
+
   final String? explorationRunId;
   final String? userId;
   final TugboatCollectorAppInfo? appInfo;
@@ -276,6 +298,9 @@ class TugboatReplayConfig {
     bool? captureSystemInput,
     bool? capturePressDuration,
     bool? captureResultFrames,
+    bool? captureOrientationChanges,
+    bool? captureMemorySamples,
+    Duration? memorySampleInterval,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -351,6 +376,18 @@ class TugboatReplayConfig {
         this.capturePressDuration,
       ),
       captureResultFrames: _or(captureResultFrames, this.captureResultFrames),
+      captureOrientationChanges: _or(
+        captureOrientationChanges,
+        this.captureOrientationChanges,
+      ),
+      captureMemorySamples: _or(
+        captureMemorySamples,
+        this.captureMemorySamples,
+      ),
+      memorySampleInterval: _or(
+        memorySampleInterval,
+        this.memorySampleInterval,
+      ),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),
       appInfo: _or(appInfo, this.appInfo),
