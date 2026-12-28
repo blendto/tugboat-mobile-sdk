@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'app_start.dart';
 import 'collector_config.dart';
 import 'device_runtime_snapshot.dart';
 import 'installation_id.dart';
@@ -80,6 +81,7 @@ abstract final class TugboatCollectorHost {
     String? userId,
     String? installationId,
   }) async {
+    TugboatColdStartTracker.instance.markSdkInit();
     if (baseUrl.trim().isEmpty) {
       throw ArgumentError.value(
         baseUrl,

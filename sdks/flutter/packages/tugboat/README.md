@@ -258,6 +258,7 @@ Enable capabilities individually in `TugboatReplayConfig`.
 | Capture diagnostics as session events | `emitCaptureDiagnostics: true`. Health counters are available by default. |
 | Text-field focus, system input, or tap press duration | `captureFocusChanges`, `captureSystemInput`, or `capturePressDuration` |
 | Process memory readings | `captureMemorySamples: true`, `memorySampleInterval` |
+| No frame timing or app start events (both are on by default) | `captureFrameTiming: false`, `captureAppStart: false` |
 | Scroll samples or in-motion screenshots | `captureScrollSamples` or `captureScrollScreenshots` |
 
 ### Device Farm launch options

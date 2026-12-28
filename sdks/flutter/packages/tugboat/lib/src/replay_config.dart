@@ -98,6 +98,8 @@ class TugboatReplayConfig {
     this.captureOrientationChanges = true,
     this.captureMemorySamples = false,
     this.memorySampleInterval = const Duration(seconds: 30),
+    this.captureFrameTiming = true,
+    this.captureAppStart = true,
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -223,6 +225,20 @@ class TugboatReplayConfig {
   /// under 5 seconds are raised to 5 seconds.
   final Duration memorySampleInterval;
 
+  /// Records `frame_timing` evidence: per screen, how many frames were drawn
+  /// and how long they took to build and raster (sum, maximum, duration
+  /// buckets and the slowest frame). One event when the screen
+  /// changes, the app goes to the background or the session ends, never on a
+  /// timer. Measurements only: the SDK does not judge a frame. On by default;
+  /// it runs only while frames are drawn.
+  final bool captureFrameTiming;
+
+  /// Records `app_start` evidence: the cold start (process start to the first
+  /// rasterized frame, once per process) and each warm start (resumed after
+  /// the background to the next frame). On by default. The cold start is
+  /// measured only when capture is enabled before the app's first frame.
+  final bool captureAppStart;
+
   final String? explorationRunId;
   final String? userId;
   final TugboatCollectorAppInfo? appInfo;
@@ -301,6 +317,8 @@ class TugboatReplayConfig {
     bool? captureOrientationChanges,
     bool? captureMemorySamples,
     Duration? memorySampleInterval,
+    bool? captureFrameTiming,
+    bool? captureAppStart,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -388,6 +406,8 @@ class TugboatReplayConfig {
         memorySampleInterval,
         this.memorySampleInterval,
       ),
+      captureFrameTiming: _or(captureFrameTiming, this.captureFrameTiming),
+      captureAppStart: _or(captureAppStart, this.captureAppStart),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),
       appInfo: _or(appInfo, this.appInfo),

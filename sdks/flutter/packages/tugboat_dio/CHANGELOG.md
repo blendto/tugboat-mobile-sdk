@@ -2,9 +2,9 @@
 
 ### Changed
 
-- Compatibility release for `tugboat` 0.15.0 (orientation changes and memory
-  samples); its `tugboat` floor is now `^0.15.0`. The Dio adapter has no
-  runtime behavior change.
+- Compatibility release for `tugboat` 0.15.0 (orientation changes, memory
+  samples, frame timing and app start); its `tugboat` floor is now `^0.15.0`.
+  The Dio adapter has no runtime behavior change.
 
 ## 0.14.1
 

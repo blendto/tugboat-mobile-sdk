@@ -10,6 +10,7 @@ public class TugboatPlugin: NSObject, FlutterPlugin, NativeCaptureHostApi {
   private var hierarchyRuntime: CaptureRuntime?
   private weak var registrar: FlutterPluginRegistrar?
   private var launchChannel: FlutterMethodChannel?
+  private var appStartChannel: FlutterMethodChannel?
   private let callbackQueue = DispatchQueue.main
   private let stateLock = NSLock()
   private var disposed = false
@@ -62,7 +63,36 @@ public class TugboatPlugin: NSObject, FlutterPlugin, NativeCaptureHostApi {
         ),
       ])
     }
+    // Read now: iOS removes the variable once the app has launched.
+    let prewarmed = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1"
+    let appStartChannel = FlutterMethodChannel(
+      name: "tugboat/app_start",
+      binaryMessenger: registrar.messenger()
+    )
+    instance.appStartChannel = appStartChannel
+    appStartChannel.setMethodCallHandler { call, result in
+      guard call.method == "getProcessStart" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let epochUs = Self.processStartEpochUs() else {
+        result(nil)
+        return
+      }
+      result(["epochUs": NSNumber(value: epochUs), "prewarmed": prewarmed])
+    }
     NativeCaptureHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
+  }
+
+  /// When the kernel started this process (wall clock, microseconds).
+  private static func processStartEpochUs() -> Int64? {
+    var info = kinfo_proc()
+    var size = MemoryLayout<kinfo_proc>.stride
+    var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+    guard sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0) == 0 else { return nil }
+    let started = info.kp_proc.p_un.__p_starttime
+    guard started.tv_sec > 0 else { return nil }
+    return Int64(started.tv_sec) * 1_000_000 + Int64(started.tv_usec)
   }
 
   /// Merges one raw launch value. The process environment wins when both
