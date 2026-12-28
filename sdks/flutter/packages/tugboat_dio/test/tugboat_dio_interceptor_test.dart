@@ -15,11 +15,14 @@ const _testConfig = TugboatReplayConfig(
   capturePixelRatio: 1.0,
 );
 
-Future<void> _pumpCapture(WidgetTester tester) async {
+Future<void> _pumpCapture(
+  WidgetTester tester, {
+  TugboatReplayConfig config = _testConfig,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       builder: (context, child) =>
-          TugboatReplay.wrapApp(config: _testConfig, child: child!),
+          TugboatReplay.wrapApp(config: config, child: child!),
       home: const SizedBox.expand(),
     ),
   );
@@ -135,6 +138,175 @@ void main() {
     expect(data.toString().contains('example.test'), isFalse);
     expect(data.containsKey('headers'), isFalse);
     expect(data.containsKey('errorResponseBody'), isFalse);
+  });
+
+  group('body sizes', () {
+    final on = _testConfig.copyWith(captureNetworkBytes: true);
+
+    Map<String, Object?> sizes() {
+      final data = TugboatReplay.controller!.session!.events
+          .lastWhere((e) => e.type == 'network_call')
+          .data;
+      return {
+        for (final entry in data.entries)
+          if (entry.key.contains('Bytes')) entry.key: entry.value,
+      };
+    }
+
+    Dio scripted(Future<ResponseBody> Function(RequestOptions) handler) {
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+      dio.httpClientAdapter = _ScriptedAdapter(handler);
+      TugboatDioInterceptor.install(dio, routeResolver: (_) => '/r');
+      return dio;
+    }
+
+    _testCapture('are absent, and the request untouched, by default', (
+      tester,
+    ) async {
+      await _pumpCapture(tester);
+      ProgressCallback? seen;
+      final dio = scripted((options) async {
+        seen = options.onReceiveProgress;
+        return ResponseBody.fromString('ok', 200);
+      });
+      await _runAsync(tester, () => dio.post<dynamic>('/r', data: 'body'));
+      expect(sizes(), isEmpty);
+      expect(seen, isNull);
+    });
+
+    _testCapture('use Content-Length when present', (tester) async {
+      await _pumpCapture(tester, config: on);
+      final dio = scripted(
+        (_) async => ResponseBody.fromString(
+          '{"ok":true}',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+            Headers.contentLengthHeader: ['11'],
+          },
+        ),
+      );
+      // 11 bytes of UTF-8 JSON: {"a":"é"} is 10 characters.
+      await _runAsync(
+        tester,
+        () => dio.post<dynamic>('/r', data: {'a': '\u00e9'}),
+      );
+      expect(sizes(), {
+        'requestBytes': 10,
+        'requestBytesSource': 'content_length',
+        'responseBytes': 11,
+        'responseBytesSource': 'content_length',
+      });
+    });
+
+    _testCapture('count received bytes when no length is declared', (
+      tester,
+    ) async {
+      await _pumpCapture(tester, config: on);
+      final dio = scripted(
+        (_) async => ResponseBody(
+          Stream.fromIterable([Uint8List(700), Uint8List(300)]),
+          500,
+        ),
+      );
+      final hostProgress = <int>[];
+      void onProgress(int received, int total) => hostProgress.add(received);
+      final error = await _runAsync(tester, () async {
+        try {
+          await dio.get<dynamic>('/r', onReceiveProgress: onProgress);
+        } on DioException catch (error) {
+          return error;
+        }
+        throw StateError('expected an HTTP error');
+      });
+      expect(sizes(), {
+        'requestBytes': 0,
+        'requestBytesSource': 'measured',
+        'responseBytes': 1000,
+        'responseBytesSource': 'measured',
+      });
+      expect(hostProgress, [700, 1000]);
+      expect(error.requestOptions.onReceiveProgress, same(onProgress));
+    });
+
+    _testCapture('count only the last attempt of a retried call', (
+      tester,
+    ) async {
+      await _pumpCapture(tester, config: on);
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+      var attempts = 0;
+      dio.httpClientAdapter = _ScriptedAdapter((_) async {
+        attempts += 1;
+        return attempts == 1
+            ? ResponseBody.fromString('x' * 90, 401)
+            : ResponseBody.fromString('ok', 200);
+      });
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onError: (error, handler) async =>
+              handler.resolve(await dio.fetch<dynamic>(error.requestOptions)),
+        ),
+      );
+      TugboatDioInterceptor.install(dio, routeResolver: (_) => '/r');
+      final response = await _runAsync(tester, () => dio.get<dynamic>('/r'));
+      expect(sizes()['responseBytes'], 2);
+      expect(response.requestOptions.onReceiveProgress, isNull);
+    });
+
+    _testCapture('leave out a streamed response of unknown length', (
+      tester,
+    ) async {
+      await _pumpCapture(tester, config: on);
+      final dio = scripted((_) async => ResponseBody.fromString('ok', 200));
+      await _runAsync(
+        tester,
+        () => dio.get<dynamic>(
+          '/r',
+          options: Options(responseType: ResponseType.stream),
+        ),
+      );
+      expect(sizes().keys, ['requestBytes', 'requestBytesSource']);
+    });
+
+    _testCapture('a HEAD response has no body whatever it declares', (
+      tester,
+    ) async {
+      await _pumpCapture(tester, config: on);
+      final dio = scripted(
+        (_) async => ResponseBody.fromString(
+          '',
+          200,
+          headers: {
+            Headers.contentLengthHeader: ['5000'],
+          },
+        ),
+      );
+      await _runAsync(tester, () => dio.head<dynamic>('/r'));
+      expect(sizes()['responseBytes'], 0);
+      expect(sizes()['responseBytesSource'], 'measured');
+    });
+
+    _testCapture('a failed call keeps the request size only', (tester) async {
+      await _pumpCapture(tester, config: on);
+      final dio = scripted(
+        (options) async => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'offline',
+        ),
+      );
+      await _runAsync(tester, () async {
+        try {
+          await dio.post<dynamic>('/r', data: Uint8List(64));
+        } on DioException {
+          // Expected.
+        }
+        return true;
+      });
+      expect(sizes(), {
+        'requestBytes': 64,
+        'requestBytesSource': 'content_length',
+      });
+    });
   });
 
   _testCapture('resolver can preserve a dynamic route path', (tester) async {

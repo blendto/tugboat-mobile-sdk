@@ -169,6 +169,12 @@ Map<String, Object?> _networkCallCollectorPayload(
     if (data['durationMs'] is int) 'durationMs': data['durationMs'],
     if (data['attemptCount'] is int && (data['attemptCount'] as int) > 0)
       'attemptCount': data['attemptCount'],
+    for (final side in const ['request', 'response'])
+      if (data['${side}Bytes'] is int &&
+          data['${side}BytesSource'] is String) ...{
+        '${side}Bytes': data['${side}Bytes'],
+        '${side}BytesSource': data['${side}BytesSource'],
+      },
     // Error bodies cross the wire only for API error responses
     // (outcome `response` with a 4xx/5xx status). Successes, transport
     // failures, and cancellations never carry one.

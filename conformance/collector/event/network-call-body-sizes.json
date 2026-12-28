@@ -1,0 +1,113 @@
+{
+  "fixtureFormat": 1,
+  "kind": "collector.event",
+  "name": "network-call-body-sizes",
+  "description": "network_call with body sizes (Flutter captureNetworkBytes). A size crosses only together with its source; the response size here has none and is dropped.",
+  "contract": {
+    "sessionSchemaVersion": 11,
+    "fingerprintSchemaVersion": 8
+  },
+  "input": {
+    "host": {
+      "app": {
+        "name": "Example App",
+        "version": "2.4.0",
+        "buildNumber": "240",
+        "installationId": "inst-0001",
+        "appId": "com.example.app"
+      },
+      "device": {
+        "id": "device-0001",
+        "platform": "android",
+        "manufacturer": "Google",
+        "model": "Pixel 8",
+        "osVersion": "15",
+        "batteryPercent": 81,
+        "storageFreeMb": 20480,
+        "ramMb": 8192,
+        "networkType": "wifi",
+        "screenSize": {
+          "width": 412.0,
+          "height": 915.0
+        },
+        "screenDensity": 2.625,
+        "screenDpi": 420,
+        "screenPixelDensity": 2.625
+      },
+      "ip": {
+        "ip": "203.0.113.7",
+        "city": "Lisbon",
+        "region": "Lisbon",
+        "country": "PT",
+        "timezone": "Europe/Lisbon",
+        "isp": "Example ISP",
+        "org": "Example Org"
+      },
+      "locale": {
+        "language": "en",
+        "country": "US",
+        "timezone": "Europe/Lisbon"
+      },
+      "configuredUserId": "user-configured"
+    },
+    "session": {
+      "sessionId": "collector-session-9",
+      "startedAtEpochMs": 1781827200000,
+      "userId": "user-runtime",
+      "traitsId": "traits-123"
+    },
+    "event": {
+      "id": "event-100",
+      "atMs": 100000,
+      "type": "network_call",
+      "stream": "evidence",
+      "relatedEventId": "event-41",
+      "data": {
+        "method": "POST",
+        "route": "/v1/orders/{id}",
+        "statusCode": 200,
+        "outcome": "response",
+        "durationMs": 182,
+        "attemptCount": 2,
+        "requestBytes": 57,
+        "requestBytesSource": "content_length",
+        "responseBytes": 2048
+      },
+      "explorationRunId": "run-7",
+      "actionId": "action-3"
+    }
+  },
+  "expected": {
+    "record": {
+      "id": "event-100",
+      "atMs": 100000,
+      "triggeredAt": "2026-06-19T00:01:40.000Z",
+      "sessionId": "collector-session-9",
+      "userId": "user-runtime",
+      "eventType": "network_call",
+      "stream": "evidence",
+      "enrichmentCandidate": false,
+      "explorationRunId": "run-7",
+      "actionId": "action-3",
+      "traitsId": "traits-123",
+      "payload": {
+        "method": "POST",
+        "route": "/v1/orders/{id}",
+        "statusCode": 200,
+        "outcome": "response",
+        "durationMs": 182,
+        "attemptCount": 2,
+        "requestBytes": 57,
+        "requestBytesSource": "content_length",
+        "stream": "evidence"
+      },
+      "build": {
+        "appId": "com.example.app",
+        "platform": "android",
+        "versionName": "2.4.0",
+        "buildNumber": "240",
+        "fingerprintSchemaVersion": 8
+      }
+    }
+  }
+}

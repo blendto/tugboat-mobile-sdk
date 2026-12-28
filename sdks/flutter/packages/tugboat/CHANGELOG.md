@@ -27,6 +27,20 @@
   (Android 6 and older, or when the platform does not tell) or `app_resumed`.
 - A contract change in captured evidence: two new event types on the evidence
   stream, in the generic envelope. The collector accepts them as they are.
+- `connectivity_changed` evidence event when the device's connection type
+  changes, with `networkType` and `previousNetworkType` (the values of
+  `device.networkType`). On by default;
+  `TugboatReplayConfig.captureConnectivityChanges: false` turns it off. Uses
+  the `connectivity_plus` dependency the SDK already has.
+- `TugboatReplayConfig.captureNetworkBytes` (default off) adds `requestBytes`,
+  `requestBytesSource`, `responseBytes` and `responseBytesSource` to
+  `network_call` events. Do not turn it on until the collector accepts these
+  fields: it rejects the whole event batch otherwise.
+- `TugboatNetworkCall.complete` and `.fail` take optional `requestSize` and
+  `responseSize` (`TugboatNetworkBodySize`). A class that implements
+  `TugboatNetworkCall`, such as a test fake, must add the two parameters.
+  `TugboatReplay.isCapturingNetworkBytes` tells an adapter whether to work
+  them out.
 
 ## 0.14.1
 

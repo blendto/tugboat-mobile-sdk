@@ -413,6 +413,20 @@ these moments is lost if the process is killed in the foreground.
 | `foregroundToFirstFrameMs` | Warm only: from the first lifecycle change out of the background to the first frame after it |
 | `route` | The visible screen when the event was recorded |
 
+### Connectivity
+
+Flutter records `connectivity_changed` when the device's connection type
+changes (`TugboatReplayConfig.captureConnectivityChanges`, on by default). It
+uses the generic envelope with `stream: evidence`. Its `payload` is
+`networkType` and `previousNetworkType`, in the vocabulary of
+`session_start`'s `device.networkType`: `wifi`, `cellular`, `ethernet`, `vpn`,
+`none`, `other`. The cellular generation is not known. The first event's
+`previousNetworkType` is what `session_start` reported, so a session that
+starts on another connection than its configuration names records the change at
+once. A change while the app is suspended is recorded when the app runs again.
+The collector stores event types it does not know, so this needs no collector
+change.
+
 ### Network calls and external events
 
 `network_call` and `external_event` use the generic envelope with
@@ -424,6 +438,25 @@ fixtures (`conformance/evidence/`). So the collector treats the two kinds of
 SDK the same. Query strings, headers, request bodies, and transport error text
 are never captured. An error body is captured only for HTTP status 400 or
 more, and it is bounded to 4 KiB.
+
+With `TugboatReplayConfig.captureNetworkBytes` on, Flutter adds body sizes to
+the `network_call` `payload`, in bytes and without headers:
+
+| Field | Meaning |
+| --- | --- |
+| `requestBytes` | Size of the request body, also when the call failed. |
+| `responseBytes` | Size of the response body. |
+| `requestBytesSource`, `responseBytesSource` | `content_length`: the message's `Content-Length` (the compressed size of a compressed response). `measured`: bytes the adapter counted (the decompressed size, when the HTTP client decompresses). |
+
+A size comes only with its source, and is left out when it is not known
+without reading or re-encoding a body: a streamed upload of undeclared
+length, a `tugboat_dio` response with `ResponseType.stream` and no
+`Content-Length`, and every `tugboat_http` response with no `Content-Length`.
+A response to `HEAD`, or with status 1xx, 204 or 304, is `measured` 0.
+
+**Off by default.** The collector accepts only the `network_call` payload keys
+it knows. Until it knows these four, it rejects the whole batch with HTTP
+`400`, and the SDK drops that batch.
 
 | | Coded events (`external_event`) | Manual network calls (`network_call`) | Automatic network capture |
 | --- | --- | --- | --- |

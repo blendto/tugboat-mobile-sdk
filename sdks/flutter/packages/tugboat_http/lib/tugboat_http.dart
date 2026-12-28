@@ -48,6 +48,7 @@ class TugboatHttpClient extends http.BaseClient {
           failure: error is http.RequestAbortedException
               ? TugboatNetworkFailure.cancelled
               : TugboatNetworkFailure.networkError,
+          requestSize: _requestSize(request),
         );
       } catch (_) {
         // Preserve the transport's original failure.
@@ -55,11 +56,41 @@ class TugboatHttpClient extends http.BaseClient {
       rethrow;
     }
     try {
-      call?.complete(statusCode: response.statusCode);
+      call?.complete(
+        statusCode: response.statusCode,
+        requestSize: _requestSize(request),
+        responseSize: _responseSize(request, response),
+      );
     } catch (_) {
       // Evidence failures must never prevent delivery of a response.
     }
     return response;
+  }
+
+  TugboatNetworkBodySize? _requestSize(http.BaseRequest request) {
+    if (!TugboatReplay.isCapturingNetworkBytes) return null;
+    try {
+      final length = request.contentLength;
+      return length == null
+          ? null
+          : TugboatNetworkBodySize.contentLength(length);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The call finishes at the headers, so a body of undeclared length has no
+  /// size: counting it would mean reading the caller's stream.
+  TugboatNetworkBodySize? _responseSize(
+    http.BaseRequest request,
+    http.StreamedResponse response,
+  ) {
+    if (!TugboatReplay.isCapturingNetworkBytes) return null;
+    return TugboatNetworkBodySize.ofResponse(
+      method: request.method,
+      statusCode: response.statusCode,
+      contentLength: response.contentLength,
+    );
   }
 
   /// True while an outer [TugboatHttpClient] is recording this same call.
