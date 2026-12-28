@@ -177,8 +177,9 @@ class TugboatWarmStartTracker {
     enteringForeground();
     if (!_listening || _resumedUs != null) return;
     _resumedUs = nowUs();
-    // The frame Flutter draws on coming back may already be out. Ask for one, so that the measured frame is not the first one
-    // the user happens to cause later.
+    // The frame Flutter draws on coming back may already be out. Ask for one,
+    // so that the measured frame is not the first one the user happens to
+    // cause later.
     SchedulerBinding.instance.scheduleFrame();
   }
 
