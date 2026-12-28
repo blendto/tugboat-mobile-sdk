@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:tugboat/tugboat.dart';
 
@@ -16,8 +18,10 @@ typedef TugboatDioRouteResolver = String? Function(RequestOptions request);
 /// finishes the token. Prefer [install], which appends and rejects duplicate
 /// installation on the same [Dio] instance.
 ///
-/// Never inspects request bodies, successful response bodies, headers, cookies,
-/// query parameters, or raw transport error text. Bounded JSON/text response
+/// Never records request bodies, successful response bodies, headers, cookies,
+/// query parameters, or raw transport error text. With
+/// [TugboatReplayConfig.captureNetworkBytes] it reads `Content-Length` and
+/// counts received bytes to report body sizes. Bounded JSON/text response
 /// bodies are retained only for HTTP error statuses.
 ///
 /// By default every HTTP error body is retained. [errorBodyDenyUrls] and
@@ -116,6 +120,8 @@ class TugboatDioInterceptor extends Interceptor {
         errorResponseBody: _isHttpError(statusCode)
             ? _retainedErrorBody(options, response.data, response)
             : null,
+        requestSize: _requestSize(options),
+        responseSize: _responseSize(options, response),
       );
     } catch (_) {
     } finally {
@@ -137,6 +143,7 @@ class TugboatDioInterceptor extends Interceptor {
           call.fail(
             failure: TugboatNetworkFailure.cancelled,
             attemptCount: attempts,
+            requestSize: _requestSize(options),
           );
         } else if (err.response != null) {
           // Logical HTTP response was available; retain status without error
@@ -149,12 +156,15 @@ class TugboatDioInterceptor extends Interceptor {
               err.response?.data,
               err.response,
             ),
+            requestSize: _requestSize(options),
+            responseSize: _responseSize(options, err.response),
           );
         } else {
           call.fail(
             failure: TugboatNetworkFailure.networkError,
             statusCode: statusCode,
             attemptCount: attempts,
+            requestSize: _requestSize(options),
           );
         }
       }
@@ -201,9 +211,10 @@ class TugboatDioInterceptor extends Interceptor {
 
   void _ensureToken(RequestOptions options) {
     if (!TugboatReplay.isAcceptingEvidence) return;
-    final existing = _existingCallState(options);
+    final existing = _stateOf(options);
     if (existing != null) {
       existing.attemptCount += 1;
+      _countReceivedBytes(options, existing);
       return;
     }
     if (!_mayStartCall(options)) {
@@ -220,15 +231,80 @@ class TugboatDioInterceptor extends Interceptor {
     }
 
     final trimmed = route?.trim();
-    options.extra[_extraCallKey] = _TugboatDioCallState(
+    final state = _TugboatDioCallState(
       TugboatReplay.beginNetworkCall(
         method: options.method,
         route: (trimmed == null || trimmed.isEmpty) ? null : trimmed,
       ),
     );
+    options.extra[_extraCallKey] = state;
+    _countReceivedBytes(options, state);
   }
 
-  _TugboatDioCallState? _existingCallState(RequestOptions options) {
+  /// Counts the response body of this attempt as Dio receives it, through the
+  /// request's progress callback, so a response with no `Content-Length`
+  /// (chunked, or decompressed by the client) still has a size. No body is
+  /// kept or re-encoded. A streamed response finishes its call before its body
+  /// is read, so it is not counted.
+  void _countReceivedBytes(RequestOptions options, _TugboatDioCallState state) {
+    state.receivedBytes = null;
+    if (!TugboatReplay.isCapturingNetworkBytes ||
+        options.responseType == ResponseType.stream) {
+      return;
+    }
+    final hostCallback = options.onReceiveProgress;
+    // A retry can reuse options that already count.
+    if (state.progress != null && identical(hostCallback, state.progress)) {
+      return;
+    }
+    state.hostProgress = hostCallback;
+    options.onReceiveProgress = state.progress = (received, total) {
+      state.receivedBytes = received;
+      hostCallback?.call(received, total);
+    };
+  }
+
+  /// Dio sets `Content-Length` on the options once it has encoded the body.
+  TugboatNetworkBodySize? _requestSize(RequestOptions options) {
+    if (!TugboatReplay.isCapturingNetworkBytes) return null;
+    try {
+      final data = options.data;
+      if (data == null) return const TugboatNetworkBodySize.measured(0);
+      final declared = int.tryParse(
+        '${options.headers[Headers.contentLengthHeader]}',
+      );
+      if (declared != null) {
+        return TugboatNetworkBodySize.contentLength(declared);
+      }
+      return data is Uint8List
+          ? TugboatNetworkBodySize.measured(data.length)
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  TugboatNetworkBodySize? _responseSize(
+    RequestOptions options,
+    Response<dynamic>? response,
+  ) {
+    if (!TugboatReplay.isCapturingNetworkBytes || response == null) return null;
+    try {
+      final declared = response.headers[Headers.contentLengthHeader];
+      return TugboatNetworkBodySize.ofResponse(
+        method: options.method,
+        statusCode: response.statusCode,
+        contentLength: declared == null || declared.isEmpty
+            ? null
+            : int.tryParse(declared.first),
+        measuredBytes: _stateOf(options)?.receivedBytes,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  _TugboatDioCallState? _stateOf(RequestOptions options) {
     final existing = options.extra[_extraCallKey];
     return existing is _TugboatDioCallState ? existing : null;
   }
@@ -262,8 +338,12 @@ class TugboatDioInterceptor extends Interceptor {
 
   void _clearToken(RequestOptions options) {
     try {
-      if (options.extra[_extraCallKey] is _TugboatDioCallState) {
-        options.extra.remove(_extraCallKey);
+      final state = _stateOf(options);
+      if (state == null) return;
+      options.extra.remove(_extraCallKey);
+      if (state.progress != null &&
+          identical(options.onReceiveProgress, state.progress)) {
+        options.onReceiveProgress = state.hostProgress;
       }
     } catch (_) {
       // Cleanup must never affect host networking.
@@ -276,4 +356,11 @@ class _TugboatDioCallState {
 
   final TugboatNetworkCall call;
   int attemptCount = 1;
+
+  /// Body bytes received by the current attempt, null when none were counted.
+  int? receivedBytes;
+
+  /// The counting callback on the request, and the host's callback under it.
+  ProgressCallback? progress;
+  ProgressCallback? hostProgress;
 }

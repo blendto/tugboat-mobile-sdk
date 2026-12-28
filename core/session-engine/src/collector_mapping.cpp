@@ -248,6 +248,18 @@ Value network_call_payload(const Value& data, const std::string& stream) {
   if (attempts != nullptr && attempts->is_int() && attempts->as_int() > 0) {
     payload.set("attemptCount", *attempts);
   }
+  // Body sizes, only with their source. Today only Flutter records them.
+  for (const auto& [bytes_key, source_key] :
+       {std::pair{"requestBytes", "requestBytesSource"},
+        std::pair{"responseBytes", "responseBytesSource"}}) {
+    const Value* bytes = data.find(bytes_key);
+    const Value* source = data.find(source_key);
+    if (bytes != nullptr && bytes->is_int() && source != nullptr &&
+        source->is_string()) {
+      payload.set(bytes_key, *bytes);
+      payload.set(source_key, *source);
+    }
+  }
   // _isWireErrorBody: any non-null JSON value.
   if (is_api_error && error_body != nullptr && !error_body->is_null()) {
     payload.set("errorResponseBody", *error_body);

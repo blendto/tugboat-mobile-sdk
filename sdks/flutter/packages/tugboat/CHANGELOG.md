@@ -1,3 +1,51 @@
+## 0.15.0
+
+### Added
+
+- An `orientation_changed` evidence event when the app's view flips between
+  portrait and landscape: `previousOrientation`, `orientation`, `screenSize`
+  (logical pixels) and `route`. One event per flip, once the new orientation
+  has held for 300 ms. On by default; set
+  `TugboatReplayConfig.captureOrientationChanges` to false to turn it off.
+- Opt-in `memory_sample` evidence events (`captureMemorySamples: true`): the
+  process's resident memory (`rssBytes`) and its peak (`maxRssBytes`), with the
+  `trigger` and `route`. Taken at session start, every `memorySampleInterval`
+  (default 30 s, minimum 5 s) in the foreground, after each `route_change`, and
+  when the app goes to the background or returns. Off by default: interval
+  samples keep an unattended open session from reaching the collector's idle
+  timeout.
+- `frame_timing` events (`TugboatReplayConfig.captureFrameTiming`, on by
+  default): per screen, how many frames were drawn and how long they took to
+  build, raster and in total, as sums, maxima, duration buckets and the slowest
+  frame. One event when the screen changes, the app goes to the background or the
+  session ends, never on a timer. Frames the engine reports after the app went
+  to the background count in the next window. The SDK does not judge a
+  frame: there is no jank or frozen-frame flag.
+- `app_start` events (`TugboatReplayConfig.captureAppStart`, on by default):
+  the cold start, from the process start to the first rasterized frame, once
+  per process, and each warm start, from `resumed` after the background to the
+  next frame. `startPoint` names the exact start: `process_start`, `sdk_init`
+  (Android 6 and older, or when the platform does not tell) or `app_resumed`.
+  For a warm start, use `foregroundToFirstFrameMs`: it starts when the app
+  leaves the background, while iOS reports `resumed` only after its foreground
+  animation, so `durationMs` is much shorter than the wait.
+- A contract change in captured evidence: two new event types on the evidence
+  stream, in the generic envelope. The collector accepts them as they are.
+- `connectivity_changed` evidence event when the device's connection type
+  changes, with `networkType` and `previousNetworkType` (the values of
+  `device.networkType`). On by default;
+  `TugboatReplayConfig.captureConnectivityChanges: false` turns it off. Uses
+  the `connectivity_plus` dependency the SDK already has.
+- `TugboatReplayConfig.captureNetworkBytes` (default off) adds `requestBytes`,
+  `requestBytesSource`, `responseBytes` and `responseBytesSource` to
+  `network_call` events. Do not turn it on until the collector accepts these
+  fields: it rejects the whole event batch otherwise.
+- `TugboatNetworkCall.complete` and `.fail` take optional `requestSize` and
+  `responseSize` (`TugboatNetworkBodySize`). A class that implements
+  `TugboatNetworkCall`, such as a test fake, must add the two parameters.
+  `TugboatReplay.isCapturingNetworkBytes` tells an adapter whether to work
+  them out.
+
 ## 0.14.1
 
 ### Changed

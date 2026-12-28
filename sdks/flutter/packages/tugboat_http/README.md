@@ -39,6 +39,11 @@ An aborted send records cancellation. Headers and bodies, including HTTP
 error bodies, stay out of evidence. The caller receives the original response
 stream and handles any errors that occur while reading it.
 
+With `captureNetworkBytes: true` in `TugboatReplayConfig`, each call also
+carries `requestBytes` and `responseBytes` from the declared content length,
+once your collector accepts the fields. A response that declares none has no
+size, because counting it would mean reading your stream.
+
 ## Releasing
 
 `tugboat_http` is released in lockstep with `tugboat` and `tugboat_dio`:

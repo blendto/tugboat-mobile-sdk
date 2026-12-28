@@ -95,6 +95,13 @@ class TugboatReplayConfig {
     this.captureSystemInput = false,
     this.capturePressDuration = false,
     this.captureResultFrames = false,
+    this.captureOrientationChanges = true,
+    this.captureMemorySamples = false,
+    this.memorySampleInterval = const Duration(seconds: 30),
+    this.captureFrameTiming = true,
+    this.captureAppStart = true,
+    this.captureNetworkBytes = false,
+    this.captureConnectivityChanges = true,
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -201,6 +208,52 @@ class TugboatReplayConfig {
   /// `result` frame trigger.
   final bool captureResultFrames;
 
+  /// Records `orientation_changed` evidence when the app's view flips between
+  /// portrait and landscape, with both orientations and the new screen size.
+  /// One event per flip, however many resizes it takes. On by default.
+  final bool captureOrientationChanges;
+
+  /// Records `memory_sample` evidence: the app process's current and peak
+  /// resident memory, at session start, every [memorySampleInterval] in the
+  /// foreground, after each `route_change`, and when the app goes to the
+  /// background or returns. Raw readings only; the SDK draws no conclusion.
+  ///
+  /// Off by default: the interval samples are events too, so a session left
+  /// open with nobody using the app no longer reaches the collector's idle
+  /// timeout.
+  final bool captureMemorySamples;
+
+  /// Time between interval samples while [captureMemorySamples] is on. Values
+  /// under 5 seconds are raised to 5 seconds.
+  final Duration memorySampleInterval;
+
+  /// Records `frame_timing` evidence: per screen, how many frames were drawn
+  /// and how long they took to build and raster (sum, maximum, duration
+  /// buckets and the slowest frame). One event when the screen
+  /// changes, the app goes to the background or the session ends, never on a
+  /// timer. Measurements only: the SDK does not judge a frame. On by default;
+  /// it runs only while frames are drawn.
+  final bool captureFrameTiming;
+
+  /// Records `app_start` evidence: the cold start (process start to the first
+  /// rasterized frame, once per process) and each warm start (resumed after
+  /// the background to the next frame; read `foregroundToFirstFrameMs` for how
+  /// long the user waited). On by default. The cold start is measured only when
+  /// capture is enabled before the app's first frame.
+  final bool captureAppStart;
+
+  /// Adds request and response body sizes to `network_call` events:
+  /// `requestBytes` / `responseBytes`, each with a `...BytesSource` of
+  /// `content_length` or `measured`. A size that is not known without reading
+  /// or re-encoding a body is left out. Off by default: a collector that does
+  /// not know these fields rejects the whole event batch.
+  final bool captureNetworkBytes;
+
+  /// Records a `connectivity_changed` event when the device's connection type
+  /// changes, with `networkType` and `previousNetworkType` in the vocabulary
+  /// of [TugboatCollectorNetworkType]. On by default.
+  final bool captureConnectivityChanges;
+
   final String? explorationRunId;
   final String? userId;
   final TugboatCollectorAppInfo? appInfo;
@@ -276,6 +329,13 @@ class TugboatReplayConfig {
     bool? captureSystemInput,
     bool? capturePressDuration,
     bool? captureResultFrames,
+    bool? captureOrientationChanges,
+    bool? captureMemorySamples,
+    Duration? memorySampleInterval,
+    bool? captureFrameTiming,
+    bool? captureAppStart,
+    bool? captureNetworkBytes,
+    bool? captureConnectivityChanges,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -351,6 +411,25 @@ class TugboatReplayConfig {
         this.capturePressDuration,
       ),
       captureResultFrames: _or(captureResultFrames, this.captureResultFrames),
+      captureOrientationChanges: _or(
+        captureOrientationChanges,
+        this.captureOrientationChanges,
+      ),
+      captureMemorySamples: _or(
+        captureMemorySamples,
+        this.captureMemorySamples,
+      ),
+      memorySampleInterval: _or(
+        memorySampleInterval,
+        this.memorySampleInterval,
+      ),
+      captureFrameTiming: _or(captureFrameTiming, this.captureFrameTiming),
+      captureAppStart: _or(captureAppStart, this.captureAppStart),
+      captureNetworkBytes: _or(captureNetworkBytes, this.captureNetworkBytes),
+      captureConnectivityChanges: _or(
+        captureConnectivityChanges,
+        this.captureConnectivityChanges,
+      ),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),
       appInfo: _or(appInfo, this.appInfo),

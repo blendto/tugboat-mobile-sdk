@@ -332,6 +332,106 @@ The observed frame, when present, is the envelope's `afterFrame`. Deploy
 collector acceptance for these event types before enabling either capability
 in production: a non-retryable rejection drops the whole batch.
 
+### Orientation and memory
+
+Flutter `tugboat` 0.15.0 and later send two more evidence events in the generic
+envelope with `stream: evidence`. The other SDKs do not send them. Neither
+carries an action ID or a frame.
+
+`orientation_changed` (on by default, `captureOrientationChanges`):
+
+| `payload` key | Value |
+| --- | --- |
+| `previousOrientation`, `orientation` | `portrait` or `landscape`, from the aspect of the app's view |
+| `screenSize` | `{width, height}` of the view after the flip, in logical pixels |
+| `route` | The visible route, when known |
+
+`atMs` is when the flip was first seen. The event is sent 300 ms after the
+view's last resize, so it can follow events with a later `atMs`. A flip that is
+undone within that time sends nothing. Resizing a split-screen or foldable
+window past square counts as a flip. Flips in the background are not recorded;
+one still in place when the app returns is.
+
+`memory_sample` (off by default, `captureMemorySamples`):
+
+| `payload` key | Value |
+| --- | --- |
+| `trigger` | `session_start`, `interval`, `route_change`, `app_backgrounded` or `app_foregrounded` |
+| `rssBytes` | Resident memory of the whole app process now, in bytes |
+| `maxRssBytes` | Peak resident memory since the process started, in bytes |
+| `route` | The visible route, when known |
+
+Interval samples come every `memorySampleInterval` (default 30 s, minimum 5 s)
+and only in the foreground. Resident memory includes shared pages, so compare
+samples within one session, not across platforms. The SDK sends readings only
+and makes no leak judgement.
+
+The collector accepts and stores both types as generic events. It counts every
+event as session activity, so interval samples keep an unattended foreground
+session from reaching the collector's idle timeout. That is why memory sampling
+is opt-in.
+
+### Frame timing and app start
+
+Flutter `tugboat` 0.15.0 and later sends `frame_timing` and `app_start`, both
+on by default (`TugboatReplayConfig.captureFrameTiming` / `captureAppStart`).
+They use the generic envelope with `stream: evidence`; the collector validates
+no field of their `payload`. All values are measurements. The SDK applies no
+threshold and never says that a frame or a start was slow. See
+[Capture and fingerprint](../design/capture-and-fingerprint.md#frame-timing-and-app-start)
+for how they are measured. The native and React Native SDKs do not send them.
+
+`frame_timing` payload, one event per stay on a screen, split when the
+app goes to the background:
+
+| Field | Meaning |
+| --- | --- |
+| `route` | The screen the frames belong to, as in `route_change.route`. Absent when unknown. |
+| `reason` | What closed the window: `route_change`, `app_backgrounded` or `session_end` |
+| `startAtMs`, `endAtMs` | Build start of the first frame and raster end of the last, on the event `atMs` clock. The event's own `atMs` is when the window was closed, which is later by however long the screen stood still. Frames drawn just before the app went to the background can be reported too late for that window; they count in the next one, whose `startAtMs` is then before the `app_backgrounded` event. |
+| `frameCount` | Frames drawn. A window without frames is not sent. |
+| `refreshRateHz` | The display's refresh rate, when known |
+| `bucketBoundsUs` | Inclusive upper bounds of the buckets, in microseconds |
+| `build`, `raster`, `total` | `{sumUs, maxUs, buckets}`. `total` is vsync to raster end. `buckets` has one count per bound and a last one for everything above. |
+| `worstFrame` | The frame with the longest `total`: `{atMs, buildUs, rasterUs, vsyncOverheadUs, totalUs}` |
+
+It is never sent on a timer. The collector counts every event as session
+activity, so a screen left open with a running animation sends nothing and its
+session can still reach the idle timeout. What was counted after the last of
+these moments is lost if the process is killed in the foreground.
+
+`app_start` payload:
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `cold` (at most once per process) or `warm` |
+| `startPoint` | Where `durationMs` starts: `process_start` (the OS started the process), `sdk_init` (the app's first use of the SDK, when the process start is unknown) or `app_resumed` |
+| `endPoint` | `first_frame_rasterized` |
+| `durationMs` | From `startPoint` to `endPoint`. The value to use for a cold start; for a warm start use `foregroundToFirstFrameMs`. |
+| `sdkInitToFirstFrameMs` | Cold only: from the app's first use of the SDK |
+| `prewarmed` | Cold only, `true` when iOS says it prewarmed the process |
+| `foregroundToFirstFrameMs` | Warm only, and the value to use for a warm start: from the first lifecycle change out of the background to the first frame after it |
+| `route` | The visible screen when the event was recorded |
+
+For a warm start `durationMs` covers only the part after `resumed`. iOS reports
+`resumed` once its foreground animation is over, so there `durationMs` is short
+(10 to 18 ms on an iPhone 12) while the user waited
+`foregroundToFirstFrameMs` (269 to 276 ms in the same events).
+
+### Connectivity
+
+Flutter records `connectivity_changed` when the device's connection type
+changes (`TugboatReplayConfig.captureConnectivityChanges`, on by default). It
+uses the generic envelope with `stream: evidence`. Its `payload` is
+`networkType` and `previousNetworkType`, in the vocabulary of
+`session_start`'s `device.networkType`: `wifi`, `cellular`, `ethernet`, `vpn`,
+`none`, `other`. The cellular generation is not known. The first event's
+`previousNetworkType` is what `session_start` reported, so a session that
+starts on another connection than its configuration names records the change at
+once. A change while the app is suspended is recorded when the app runs again.
+The collector stores event types it does not know, so this needs no collector
+change.
+
 ### Network calls and external events
 
 `network_call` and `external_event` use the generic envelope with
@@ -343,6 +443,25 @@ fixtures (`conformance/evidence/`). So the collector treats the two kinds of
 SDK the same. Query strings, headers, request bodies, and transport error text
 are never captured. An error body is captured only for HTTP status 400 or
 more, and it is bounded to 4 KiB.
+
+With `TugboatReplayConfig.captureNetworkBytes` on, Flutter adds body sizes to
+the `network_call` `payload`, in bytes and without headers:
+
+| Field | Meaning |
+| --- | --- |
+| `requestBytes` | Size of the request body, also when the call failed. |
+| `responseBytes` | Size of the response body. |
+| `requestBytesSource`, `responseBytesSource` | `content_length`: the message's `Content-Length` (the compressed size of a compressed response). `measured`: bytes the adapter counted (the decompressed size, when the HTTP client decompresses). |
+
+A size comes only with its source, and is left out when it is not known
+without reading or re-encoding a body: a streamed upload of undeclared
+length, a `tugboat_dio` response with `ResponseType.stream` and no
+`Content-Length`, and every `tugboat_http` response with no `Content-Length`.
+A response to `HEAD`, or with status 1xx, 204 or 304, is `measured` 0.
+
+**Off by default.** The collector accepts only the `network_call` payload keys
+it knows. Until it knows these four, it rejects the whole batch with HTTP
+`400`, and the SDK drops that batch.
 
 | | Coded events (`external_event`) | Manual network calls (`network_call`) | Automatic network capture |
 | --- | --- | --- | --- |

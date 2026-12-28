@@ -214,7 +214,8 @@ The event stream currently includes:
   `action_window_cleared`;
 - optional semantic evidence: `viewport_semantic_map`,
   `scroll_semantic_snapshot`;
-- optional input-context evidence: `focus_changed` and `system_input`.
+- optional input-context evidence: `focus_changed` and `system_input`;
+- performance evidence (Flutter): `frame_timing` and `app_start`.
 
 Events may carry `beforeFrame`, `afterFrame`, `targetAnchor`,
 `relatedEventId`, `explorationRunId`, `actionId`, and type-specific `data`.
@@ -334,6 +335,48 @@ waiting events without a frame. Frames keep the `manual` trigger.
   `volume_mute`, `power`, `media_play_pause`, key-down only) are observed
   without consuming them. iOS does not deliver hardware volume buttons to
   Flutter. Character, editing, and navigation keys are never recorded.
+
+### Frame timing and app start
+
+Flutter only, on by default (`captureFrameTiming`, `captureAppStart`). Both
+record measurements; whether a frame or a start was slow is decided
+downstream. The payload fields are in
+[the collector contract](../integration/collector.md#frame-timing-and-app-start).
+
+`frame_timing` adds up the engine's `FrameTiming`s
+(`SchedulerBinding.addTimingsCallback`) in fixed counters. The engine reports
+them in batches, about once a second in release builds. A route change
+therefore marks a time, and each frame goes to the screen visible when its
+build started. That time is the navigation itself, while `route_change.atMs` is
+later, when the new screen's capture settled. A window is sent when the app
+enters the background, and none on the way back. Frames the engine had not
+reported by then count towards the next window, so that window can start before
+the time in the background; those missing at session end are lost. Frames built before the session started are not counted. Nothing runs
+while no frame is drawn. The SDK's own screenshot work is part of what is
+measured.
+
+`app_start` with `kind: cold` ends at the raster end of the app's first frame.
+It starts at the process start: `Process.getStartElapsedRealtime()` on Android
+7 and later, the kernel's process start time on iOS. When neither is known it
+starts at the app's first use of the SDK in Dart
+(`TugboatCollectorHost.fromPlatform`, a navigator observer or `wrapApp`), and
+`startPoint` says `sdk_init`. A process can start long before the user opens
+the app (iOS prewarming, an Android push or service), and `durationMs` then
+includes that wait; `sdkInitToFirstFrameMs` does not. The cold start is
+recorded in the process's first session, and only when capture is enabled
+before the first frame.
+
+`kind: warm` has two durations. Use `foregroundToFirstFrameMs` for how long the
+user waited: it runs from the first lifecycle change out of the background to
+the first frame after it. `durationMs` runs from Flutter's `resumed` to the
+first frame built after that; the SDK asks for one frame on `resumed`, so there
+always is one. When no frame was drawn before `resumed`, both end at the same
+frame and differ only in where they start. That was the case on an iPhone 12:
+iOS reported `resumed` about 260 ms after the app left the background, when its
+foreground animation was over, and the first frame followed 10 to 18 ms later.
+When a frame was already drawn before `resumed`, `foregroundToFirstFrameMs` ends
+at that one and `durationMs` at a later one. Neither includes the time the OS
+took before it told the app. Going back to the background first records nothing.
 
 ### Navigator and modal routes
 

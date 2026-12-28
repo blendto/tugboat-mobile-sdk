@@ -105,6 +105,8 @@ export 'src/external_event.dart'
         TugboatParameterDrop;
 export 'src/network_observer.dart'
     show
+        TugboatNetworkBodySize,
+        TugboatNetworkBodySizeSource,
         TugboatNetworkCall,
         TugboatNetworkOutcome,
         TugboatNetworkFailure,

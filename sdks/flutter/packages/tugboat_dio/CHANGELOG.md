@@ -1,3 +1,17 @@
+## 0.15.0
+
+### Changed
+
+- Released with `tugboat` 0.15.0 (orientation changes, memory samples, frame
+  timing, app start and connectivity changes).
+
+### Added
+
+- Request and response body sizes on `network_call` events when
+  `TugboatReplayConfig.captureNetworkBytes` is on (default off): from
+  `Content-Length`, else counted as Dio receives the response. The `tugboat`
+  floor is now `^0.15.0`.
+
 ## 0.14.1
 
 ### Changed

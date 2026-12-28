@@ -97,6 +97,16 @@ cookies, raw transport errors, and stack traces are omitted.
   pattern suppresses all bodies. Only valid allow patterns can permit a body.
   An unparseable URL suppresses its body whenever a filter is configured.
 
+## Record body sizes
+
+Set `captureNetworkBytes: true` in `TugboatReplayConfig` to add
+`requestBytes` and `responseBytes` to each call, once your collector accepts
+the fields. Sizes come from `Content-Length` (`requestBytesSource` /
+`responseBytesSource` is `content_length`). A response without one is counted
+as Dio receives it (`measured`), through `RequestOptions.onReceiveProgress`;
+your own callback still runs. A `ResponseType.stream` response without a
+`Content-Length` has no size.
+
 ## Retries, caches, and missing events
 
 | Symptom | What to check |

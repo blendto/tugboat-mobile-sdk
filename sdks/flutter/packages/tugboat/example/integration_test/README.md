@@ -4,6 +4,8 @@
   pass.
 - `device_checklist_test.dart`: one independent row per capture feature.
   A failing row is recorded with its reason and does not fail the run.
+- `orientation_memory_test.dart`: rotates the app and checks that
+  `orientation_changed` and `memory_sample` reach a loopback collector.
 - `capture_profile_test.dart`: capture backend benchmark (below).
 
 The device suite workflow (`.github/workflows/device-suite.yml`) runs the

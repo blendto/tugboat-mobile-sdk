@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'anchors.dart' show tugboatCaptureRootKeyPrefix;
+import 'app_start.dart';
 import 'capture_boundary.dart';
+import 'connectivity_capture.dart';
 import 'controller.dart';
 import 'error_tracking.dart';
 import 'external_event.dart';
@@ -18,6 +20,7 @@ import 'lifecycle.dart';
 import 'models.dart';
 import 'navigator_observer_registry.dart';
 import 'network_observer.dart';
+import 'orientation_capture.dart';
 import 'sink_ledger.dart';
 import 'walk_picture.dart';
 
@@ -235,6 +238,7 @@ class TugboatReplay {
     if (_lifecycle.disabled) {
       return child;
     }
+    TugboatColdStartTracker.instance.markSdkInit();
     return _TugboatActivationGate(config: config, child: child);
   }
 
@@ -254,6 +258,12 @@ class TugboatReplay {
   }) {
     return _TugboatEventHook(source: source, parameterPolicy: parameterPolicy);
   }
+
+  /// Whether `network_call` events of the current session keep body sizes
+  /// ([TugboatReplayConfig.captureNetworkBytes]). Adapters check it before
+  /// they work out a size.
+  static bool get isCapturingNetworkBytes =>
+      isAcceptingEvidence && (_controller?.config.captureNetworkBytes ?? false);
 
   /// Begins observation of one logical network call.
   ///
@@ -383,6 +393,7 @@ class TugboatReplay {
     navigatorObserver.debugClearRetainedRouteStack();
     _lifecycle.resetForTest();
     TugboatSinkLedger.instance.resetForTest();
+    TugboatColdStartTracker.resetForTest();
     _pendingTraits = null;
     _pendingTraitsId = null;
     _pendingUserId = null;
@@ -436,6 +447,7 @@ class _PendingPop {
 class TugboatNavigatorObserver extends NavigatorObserver
     implements TugboatObservedNavigatorSource {
   TugboatNavigatorObserver() {
+    TugboatColdStartTracker.instance.markSdkInit();
     TugboatNavigatorObserverRegistry.register(this);
     TugboatReplay._systemBackObserver.ensureRegistered();
   }
@@ -616,6 +628,13 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
     super.initState();
     _listener = _onLifecycle;
     TugboatReplay._lifecycle.addListener(_listener);
+    // Before the launch inputs are read: they may still turn capture on, and
+    // the first frame does not wait for them.
+    if (_config.captureAppStart &&
+        (!_launchRead ||
+            TugboatReplay._lifecycle.shouldCapture(_config.enabled))) {
+      TugboatColdStartTracker.instance.arm();
+    }
     if (!_launchRead) unawaited(_readLaunch());
     _syncCaptureFlag();
   }
@@ -665,6 +684,14 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.captureSystemInput != current.captureSystemInput ||
       previous.capturePressDuration != current.capturePressDuration ||
       previous.captureResultFrames != current.captureResultFrames ||
+      previous.captureOrientationChanges != current.captureOrientationChanges ||
+      previous.captureMemorySamples != current.captureMemorySamples ||
+      previous.memorySampleInterval != current.memorySampleInterval ||
+      previous.captureFrameTiming != current.captureFrameTiming ||
+      previous.captureAppStart != current.captureAppStart ||
+      previous.captureNetworkBytes != current.captureNetworkBytes ||
+      previous.captureConnectivityChanges !=
+          current.captureConnectivityChanges ||
       previous.errorTracking != current.errorTracking;
 
   @override
@@ -756,6 +783,8 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
   InputCapture? inputCapture;
   FocusChangeCapture? _focusCapture;
   SystemKeyCapture? _systemKeyCapture;
+  OrientationCapture? _orientationCapture;
+  ConnectivityCapture? _connectivityCapture;
   Timer? _backgroundFlushTimer;
   bool _started = false;
   TugboatLocaleInfo? _observedLocale;
@@ -795,9 +824,11 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
         inputCapture?.reset();
+        _orientationCapture?.pause();
         _scheduleBackgroundFlush();
       case AppLifecycleState.resumed:
         _cancelBackgroundFlush();
+        _orientationCapture?.resume();
       case AppLifecycleState.detached:
         inputCapture?.reset();
         _cancelBackgroundFlush();
@@ -818,6 +849,17 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _observeLocale();
     });
+  }
+
+  @override
+  void didChangeMetrics() => _orientationCapture?.handleMetricsChange();
+
+  /// The whole view in logical pixels, not the capture boundary: a host may
+  /// wrap only part of the screen.
+  Size? _screenSize() {
+    if (!mounted) return null;
+    final view = View.maybeOf(context);
+    return view == null ? null : view.physicalSize / view.devicePixelRatio;
   }
 
   TugboatLocaleInfo _activeLocale() {
@@ -871,11 +913,27 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
         locale: locale,
       );
       _started = true;
+      if (widget.config.captureAppStart) {
+        final coldStart = TugboatColdStartTracker.instance.take();
+        if (coldStart != null) controller.recordColdStart(coldStart);
+      }
       TugboatReplay._lifecycle.markActive(widget.sessionEpoch);
       if (widget.config.enableGlobalPointerCapture) {
         inputCapture?.install();
       }
       _installInputContextCapture();
+      if (widget.config.captureOrientationChanges) {
+        _orientationCapture = OrientationCapture(
+          readScreenSize: _screenSize,
+          nowMs: () => controller.atMs,
+          onChange: controller.recordOrientationChange,
+        )..install();
+      }
+      if (widget.config.captureConnectivityChanges) {
+        _connectivityCapture = ConnectivityCapture(
+          onNetworkType: controller.recordNetworkType,
+        )..install();
+      }
     });
   }
 
@@ -920,6 +978,8 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
     inputCapture?.dispose();
     _focusCapture?.dispose();
     _systemKeyCapture?.dispose();
+    _orientationCapture?.dispose();
+    _connectivityCapture?.dispose();
     if (identical(TugboatReplay._controller, controller)) {
       TugboatReplay._syncIdentityFromController();
       TugboatReplay._controller = null;

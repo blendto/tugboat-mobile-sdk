@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import 'anchors.dart';
+import 'app_start.dart';
 import 'inventory_novelty.dart';
 import 'settled_inventory_watch.dart';
 import 'sink_ledger.dart';
@@ -19,9 +20,11 @@ import 'error_event.dart';
 import 'error_tracking.dart';
 import 'evidence_recorder.dart';
 import 'external_event.dart';
+import 'frame_timing.dart';
 import 'health.dart';
 import 'input_context_capture.dart';
 import 'interaction_transaction.dart';
+import 'memory_sampling.dart';
 import 'models.dart';
 import 'uuid.dart';
 import 'navigator_observer_registry.dart';
@@ -1309,12 +1312,40 @@ class TugboatReplayController extends ChangeNotifier {
       appendEvidence: _appendEvidence,
       nextEventId: generateTugboatCaptureId,
       nowMs: () => atMs,
+      captureNetworkBytes: config.captureNetworkBytes,
     );
+    if (config.captureMemorySamples) {
+      _memorySampler = MemorySampler(
+        interval: config.memorySampleInterval,
+        onSample: _recordMemorySample,
+      );
+    }
+    if (config.captureFrameTiming) {
+      _frameTiming = TugboatFrameTimingRecorder(
+        emit: (data) => _recordPerformanceEvent('frame_timing', data),
+        nowUs: tugboatFrameClockUs,
+      );
+    }
+    if (config.captureAppStart) {
+      _warmStart = TugboatWarmStartTracker(
+        emit: _recordAppStart,
+        nowUs: tugboatFrameClockUs,
+      );
+    }
   }
 
   final TugboatReplayConfig config;
   final GlobalKey _boundaryKey;
   late final TugboatEvidenceRecorder _evidence;
+
+  /// Null unless [TugboatReplayConfig.captureMemorySamples] is set.
+  MemorySampler? _memorySampler;
+
+  /// Null unless [TugboatReplayConfig.captureFrameTiming] is set.
+  TugboatFrameTimingRecorder? _frameTiming;
+
+  /// Null unless [TugboatReplayConfig.captureAppStart] is set.
+  TugboatWarmStartTracker? _warmStart;
 
   /// Host-supplied activation / request correlation ID (distinct from capture).
   final String? activationRequestId;
@@ -1922,6 +1953,8 @@ class TugboatReplayController extends ChangeNotifier {
     _semanticsHandle = null;
     _sinkHub = null;
     _session = null;
+    _frameTiming?.stop();
+    _warmStart?.stop();
     _cancelScheduledCaptureWaiters('dispose');
     if (hub != null) {
       final disposed = ending.whenComplete(hub.dispose);
@@ -1953,9 +1986,13 @@ class TugboatReplayController extends ChangeNotifier {
     final done = Completer<void>();
     _endSessionFuture = done.future;
 
+    _frameTiming?.end();
+    _warmStart?.stop();
+
     // Fence evidence before publishing the terminal event — sink delivery is
     // synchronous and may re-enter the controller.
     _evidence.close();
+    _memorySampler?.stop();
 
     _cancelActiveTapSettles(cancellationReason);
     _cancelActiveRouteCapture(cancellationReason);
@@ -1999,6 +2036,9 @@ class TugboatReplayController extends ChangeNotifier {
   }
 
   void start(Size viewport, String platform, {TugboatLocaleInfo? locale}) {
+    // Into the session this one replaces, if any.
+    _frameTiming?.end();
+    _warmStart?.stop();
     _cancelActiveTapSettles('session_replacement');
     _cancelActiveRouteCapture('session_replacement');
     _invalidateCaptureWork('session_replacement');
@@ -2082,7 +2122,13 @@ class TugboatReplayController extends ChangeNotifier {
         type: 'session_start',
       ),
     );
+    _memorySampler
+      ?..sample(TugboatMemorySampleTrigger.sessionStart)
+      ..start();
+    _frameTiming?.begin(atMs: atMs);
     seedSessionStartRoute();
+    _sessionNetworkType = config.collector?.deviceInfo.networkType;
+    if (_observedNetworkType case final type?) recordNetworkType(type);
     unawaited(
       _requestCapture(
         trigger: TugboatFrameTrigger.initial,
@@ -2179,6 +2225,87 @@ class TugboatReplayController extends ChangeNotifier {
           'locale': locale.toJson(),
         },
       ),
+    );
+  }
+
+  /// Records one settled portrait/landscape flip as evidence.
+  void recordOrientationChange({
+    required Orientation previous,
+    required Orientation orientation,
+    required Size screenSize,
+    required int changedAtMs,
+  }) {
+    if (!_evidence.accepting) return;
+    final now = atMs;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        // A session restarted during the debounce has a younger clock.
+        atMs: changedAtMs < now ? changedAtMs : now,
+        type: 'orientation_changed',
+        stream: TugboatEventStream.evidence,
+        data: {
+          'previousOrientation': previous.name,
+          'orientation': orientation.name,
+          'screenSize': {
+            'width': screenSize.width,
+            'height': screenSize.height,
+          },
+          if (_currentRoute != null) 'route': _currentRoute,
+        },
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  void _recordMemorySample(
+    TugboatMemorySampleTrigger trigger,
+    TugboatMemoryReading reading,
+  ) {
+    if (!_evidence.accepting) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: 'memory_sample',
+        stream: TugboatEventStream.evidence,
+        data: {
+          'trigger': trigger.wireName,
+          'rssBytes': reading.rssBytes,
+          'maxRssBytes': reading.maxRssBytes,
+          if (_currentRoute != null) 'route': _currentRoute,
+        },
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  /// The connection type last observed on the device.
+  String? _observedNetworkType;
+
+  /// The connection type this session's events last stated: `session_start`'s
+  /// `device.networkType`, then each `connectivity_changed`.
+  String? _sessionNetworkType;
+
+  /// Records `connectivity_changed` when [type] (a
+  /// [TugboatCollectorNetworkType] value) differs from what the session last
+  /// stated. The first type of a session that stated none is only remembered.
+  void recordNetworkType(String type) {
+    _observedNetworkType = type;
+    // Open while the app is in the background; closed once the session ends.
+    if (_disposed || !_evidence.accepting) return;
+    final previous = _sessionNetworkType;
+    _sessionNetworkType = type;
+    if (previous == null || previous == type) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: 'connectivity_changed',
+        stream: TugboatEventStream.evidence,
+        data: {'previousNetworkType': previous, 'networkType': type},
+      ),
+      attachActionContext: false,
     );
   }
 
@@ -5467,6 +5594,10 @@ class TugboatReplayController extends ChangeNotifier {
     if (!change.updatesRoute) return;
     // A new route epoch follows; the armed watch belongs to the old one.
     _stopSettledWatch();
+    if (_currentRoute != change.destinationRoute ||
+        _currentRouteInstanceId != change.routeInstanceId) {
+      _frameTiming?.routeChanged(change.destinationRoute);
+    }
     _currentRoute = change.destinationRoute;
     _currentRouteIdentity = TugboatRouteIdentity(
       route: change.destinationRoute,
@@ -5670,6 +5801,11 @@ class TugboatReplayController extends ChangeNotifier {
         },
       ),
     );
+    // Not for a route finalized because the app went to the background: that
+    // transition takes its own sample.
+    if (_captureLifecycleActive) {
+      _memorySampler?.sample(TugboatMemorySampleTrigger.routeChange);
+    }
   }
 
   Map<String, Object?> _liveRouteCauseFingerprint(_VisibleRouteChange change) {
@@ -6206,8 +6342,15 @@ class TugboatReplayController extends ChangeNotifier {
         _flushResultFrames();
         _captureLifecycleActive = false;
         _stopSettledWatch();
+        // Only on the way out. Flutter passes through hidden again on the way
+        // back, and a frame reported after this flush would be sent then.
+        if (!_isBackground(_lastLifecycleState)) {
+          _frameTiming?.flush(TugboatFrameWindowReason.appBackgrounded);
+        }
+        _warmStart?.backgrounded();
         break;
       case AppLifecycleState.resumed:
+        _warmStart?.resumed();
         _captureLifecycleActive = true;
         unawaited(
           _requestCapture(
@@ -6218,6 +6361,7 @@ class TugboatReplayController extends ChangeNotifier {
         );
         break;
       case AppLifecycleState.inactive:
+        _warmStart?.enteringForeground();
         break;
     }
     _lastLifecycleState = state;
@@ -6232,6 +6376,51 @@ class TugboatReplayController extends ChangeNotifier {
         atMs: atMs,
         type: eventType,
         data: {'state': state.name},
+      ),
+    );
+    if (eventType == 'app_backgrounded') {
+      _memorySampler
+        ?..stop()
+        ..sample(TugboatMemorySampleTrigger.appBackgrounded);
+    } else if (eventType == 'app_foregrounded' && _evidence.accepting) {
+      _memorySampler
+        ?..sample(TugboatMemorySampleTrigger.appForegrounded)
+        ..start();
+    }
+  }
+
+  static bool _isBackground(AppLifecycleState? state) => switch (state) {
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => true,
+    AppLifecycleState.resumed || AppLifecycleState.inactive || null => false,
+  };
+
+  /// Records the process's cold start in the current session once
+  /// [measured] completes. Never throws.
+  void recordColdStart(Future<Map<String, Object?>?> measured) {
+    final session = _session;
+    unawaited(
+      measured.then((data) {
+        if (data != null && identical(session, _session)) _recordAppStart(data);
+      }, onError: (Object _) {}),
+    );
+  }
+
+  void _recordAppStart(Map<String, Object?> data) => _recordPerformanceEvent(
+    'app_start',
+    {...data, if (_currentRoute != null) 'route': _currentRoute},
+  );
+
+  void _recordPerformanceEvent(String type, Map<String, Object?> data) {
+    if (!acceptingEvidence) return;
+    _appendEvidence(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: type,
+        stream: TugboatEventStream.evidence,
+        data: data,
       ),
     );
   }
