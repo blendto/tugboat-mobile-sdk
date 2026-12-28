@@ -305,6 +305,58 @@ void main() {
     ]);
   });
 
+  final endings = <String, Future<void> Function(WidgetTester)>{
+    'deactivate()': (_) async => TugboatReplay.deactivate(),
+    'disabled = true': (_) async => TugboatReplay.disabled = true,
+    'a new activation': (_) async =>
+        TugboatReplay.activate(activationRequestId: 'next'),
+    'unmounting': (tester) => tester.pumpWidget(const SizedBox()),
+    'the detached state': (tester) async =>
+        _lifecycle(tester, [..._toBackground, AppLifecycleState.detached]),
+  };
+  for (final MapEntry(key: name, value: end) in endings.entries) {
+    testWidgets('$name records the last frame_timing window once', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      final session = TugboatReplay.controller!.session!;
+      // The detached path enters the background first, which closes its window.
+      final reason = name == 'the detached state'
+          ? 'app_backgrounded'
+          : 'session_end';
+      _report(tester, [_frame(tugboatFrameClockUs())]);
+
+      await end(tester);
+      await tester.pump();
+      await tester.pump();
+
+      final types = session.events.map((e) => e.type).toList();
+      final windows = session.events.where((e) => e.type == 'frame_timing');
+      expect(windows.map((e) => [e.data['reason'], e.data['frameCount']]), [
+        [reason, 1],
+      ]);
+      expect(types.where((type) => type == 'session_end'), hasLength(1));
+      expect(
+        types.indexOf('frame_timing'),
+        lessThan(types.indexOf('session_end')),
+      );
+    });
+  }
+
+  testWidgets('deactivate() still fences evidence in the same turn', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    final session = TugboatReplay.controller!.session!;
+    _report(tester, [_frame(tugboatFrameClockUs())]);
+
+    TugboatReplay.deactivate();
+
+    expect(session.events.last.type, 'frame_timing');
+    expect(TugboatReplay.isAcceptingEvidence, isFalse);
+    expect(TugboatReplay.controller!.acceptingEvidence, isFalse);
+  });
+
   group('cold start', () {
     testWidgets('runs from the process start to the first frame, once', (
       tester,

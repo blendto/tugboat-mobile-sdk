@@ -1,3 +1,11 @@
+## 0.15.1
+
+### Fixed
+
+- `TugboatReplay.deactivate()` records the last `frame_timing` window (`reason:
+  session_end`) before it stops accepting evidence. In 0.15.0 that window was
+  dropped. The other ways a session ends already sent it.
+
 ## 0.15.0
 
 ### Added
