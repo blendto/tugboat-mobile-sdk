@@ -6342,7 +6342,11 @@ class TugboatReplayController extends ChangeNotifier {
         _flushResultFrames();
         _captureLifecycleActive = false;
         _stopSettledWatch();
-        _frameTiming?.flush(TugboatFrameWindowReason.appBackgrounded);
+        // Only on the way out. Flutter passes through hidden again on the way
+        // back, and a frame reported after this flush would be sent then.
+        if (!_isBackground(_lastLifecycleState)) {
+          _frameTiming?.flush(TugboatFrameWindowReason.appBackgrounded);
+        }
         _warmStart?.backgrounded();
         break;
       case AppLifecycleState.resumed:
@@ -6384,6 +6388,13 @@ class TugboatReplayController extends ChangeNotifier {
         ..start();
     }
   }
+
+  static bool _isBackground(AppLifecycleState? state) => switch (state) {
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => true,
+    AppLifecycleState.resumed || AppLifecycleState.inactive || null => false,
+  };
 
   /// Records the process's cold start in the current session once
   /// [measured] completes. Never throws.

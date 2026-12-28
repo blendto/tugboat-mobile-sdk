@@ -348,9 +348,10 @@ downstream. The payload fields are in
 them in batches, about once a second in release builds. A route change
 therefore marks a time, and each frame goes to the screen visible when its
 build started. That time is the navigation itself, while `route_change.atMs` is
-later, when the new screen's capture settled. Frames the engine had not reported when the app went to the
-background count towards the next window; those missing at session end are
-lost. Frames built before the session started are not counted. Nothing runs
+later, when the new screen's capture settled. A window is sent when the app
+enters the background, and none on the way back. Frames the engine had not
+reported by then count towards the next window, so that window can start before
+the time in the background; those missing at session end are lost. Frames built before the session started are not counted. Nothing runs
 while no frame is drawn. The SDK's own screenshot work is part of what is
 measured.
 
@@ -365,12 +366,17 @@ includes that wait; `sdkInitToFirstFrameMs` does not. The cold start is
 recorded in the process's first session, and only when capture is enabled
 before the first frame.
 
-`kind: warm` starts when Flutter reports `resumed` after the app was in the
-background and ends at the first frame built after that. iOS draws while the
-app is still `inactive`, so the SDK asks for one frame on `resumed`, and
-`foregroundToFirstFrameMs` gives the time from the first lifecycle change out
-of the background to the first frame after it. Going back to the background
-first records nothing.
+`kind: warm` has two durations. Use `foregroundToFirstFrameMs` for how long the
+user waited: it runs from the first lifecycle change out of the background to
+the first frame after it. `durationMs` runs from Flutter's `resumed` to the
+first frame built after that; the SDK asks for one frame on `resumed`, so there
+always is one. When no frame was drawn before `resumed`, both end at the same
+frame and differ only in where they start. That was the case on an iPhone 12:
+iOS reported `resumed` about 260 ms after the app left the background, when its
+foreground animation was over, and the first frame followed 10 to 18 ms later.
+When a frame was already drawn before `resumed`, `foregroundToFirstFrameMs` ends
+at that one and `durationMs` at a later one. Neither includes the time the OS
+took before it told the app. Going back to the background first records nothing.
 
 ### Navigator and modal routes
 

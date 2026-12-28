@@ -248,6 +248,50 @@ void main() {
     },
   );
 
+  testWidgets('a frame reported after the background flush counts in the next '
+      'window', (tester) async {
+    await _pumpApp(tester);
+    _report(tester, [_frame(tugboatFrameClockUs())]);
+    _lifecycle(tester, [AppLifecycleState.inactive]);
+    // Drawn before the app is hidden, reported by the engine afterwards.
+    final late = _frame(tugboatFrameClockUs());
+    _lifecycle(tester, [AppLifecycleState.hidden, AppLifecycleState.paused]);
+    expect(_events('frame_timing'), hasLength(1));
+    _report(tester, [late]);
+
+    // Flutter passes through hidden again on the way back.
+    _lifecycle(tester, [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    expect(_events('frame_timing'), hasLength(1));
+
+    _report(tester, [_frame(tugboatFrameClockUs())]);
+    _lifecycle(tester, _toBackground);
+    expect(
+      _events(
+        'frame_timing',
+      ).map((e) => [e.data['reason'], e.data['frameCount']]),
+      [
+        ['app_backgrounded', 1],
+        ['app_backgrounded', 2],
+      ],
+    );
+
+    // Back to the background without a resume in between: still a new window.
+    _lifecycle(tester, [AppLifecycleState.hidden, AppLifecycleState.inactive]);
+    _report(tester, [_frame(tugboatFrameClockUs())]);
+    _lifecycle(tester, [AppLifecycleState.hidden, AppLifecycleState.paused]);
+    expect(_events('frame_timing'), hasLength(3));
+    _lifecycle(tester, [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('session end records the last window before session_end', (
     tester,
   ) async {
@@ -327,7 +371,7 @@ void main() {
     _lifecycle(tester, _toBackground);
     _lifecycle(tester, [AppLifecycleState.hidden, AppLifecycleState.inactive]);
     final foreground = tugboatFrameClockUs();
-    // iOS draws while still inactive.
+    // A frame can be drawn while still inactive.
     _report(tester, [_frame(foreground, rasterUs: 100000)]);
     expect(_events('app_start'), isEmpty);
     _lifecycle(tester, [AppLifecycleState.resumed]);
@@ -345,6 +389,26 @@ void main() {
     expect(data['durationMs'], inInclusiveRange(407, 500));
     expect(data['foregroundToFirstFrameMs'], inInclusiveRange(102, 200));
     expect(data['route'], '/');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('warm start: both durations end at the same frame when none was '
+      'drawn before resumed', (tester) async {
+    await _pumpApp(tester);
+    _lifecycle(tester, _toBackground);
+    final before = tugboatFrameClockUs();
+    _lifecycle(tester, [AppLifecycleState.hidden, AppLifecycleState.inactive]);
+    // iOS reports resumed only after its foreground animation.
+    while (tugboatFrameClockUs() - before < 50000) {}
+    _lifecycle(tester, [AppLifecycleState.resumed]);
+    _report(tester, [_frame(tugboatFrameClockUs())]);
+
+    final data = _events('app_start').single.data;
+    final sinceForeground = data['foregroundToFirstFrameMs']! as int;
+    expect(
+      sinceForeground - (data['durationMs']! as int),
+      inInclusiveRange(45, 100),
+    );
     await tester.pumpAndSettle();
   });
 

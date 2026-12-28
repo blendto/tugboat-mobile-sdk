@@ -133,8 +133,15 @@ class TugboatColdStartTracker {
   }
 }
 
-/// Measures warm starts: the app is resumed after it was in the background,
-/// to the first frame built after that.
+/// Measures warm starts, from two points:
+///
+/// - `foregroundToFirstFrameMs`: from the first lifecycle change out of the
+///   background to the first frame after it. This is the wait for the app.
+/// - `durationMs`: from `resumed` to the first frame built after `resumed`.
+///   iOS reports `resumed` only after its foreground animation (about 260 ms
+///   on an iPhone 12), so this leaves most of the wait out there.
+///
+/// Both end at the same frame unless one was drawn before `resumed`.
 class TugboatWarmStartTracker {
   TugboatWarmStartTracker({required this.emit, required this.nowUs});
 
@@ -170,9 +177,9 @@ class TugboatWarmStartTracker {
     enteringForeground();
     if (!_listening || _resumedUs != null) return;
     _resumedUs = nowUs();
-    // The frame Flutter draws on coming back may already be out (iOS resumes
-    // after it). Ask for one, so that the measured frame is not the first one
-    // the user happens to cause later.
+    // The frame Flutter draws on coming back may already be out. Ask for one,
+    // so that the measured frame is not the first one the user happens to
+    // cause later.
     SchedulerBinding.instance.scheduleFrame();
   }
 
