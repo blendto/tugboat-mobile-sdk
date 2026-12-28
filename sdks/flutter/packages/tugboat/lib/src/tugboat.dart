@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'anchors.dart' show tugboatCaptureRootKeyPrefix;
 import 'app_start.dart';
 import 'capture_boundary.dart';
+import 'connectivity_capture.dart';
 import 'controller.dart';
 import 'error_tracking.dart';
 import 'external_event.dart';
@@ -257,6 +258,12 @@ class TugboatReplay {
   }) {
     return _TugboatEventHook(source: source, parameterPolicy: parameterPolicy);
   }
+
+  /// Whether `network_call` events of the current session keep body sizes
+  /// ([TugboatReplayConfig.captureNetworkBytes]). Adapters check it before
+  /// they work out a size.
+  static bool get isCapturingNetworkBytes =>
+      isAcceptingEvidence && (_controller?.config.captureNetworkBytes ?? false);
 
   /// Begins observation of one logical network call.
   ///
@@ -682,6 +689,9 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.memorySampleInterval != current.memorySampleInterval ||
       previous.captureFrameTiming != current.captureFrameTiming ||
       previous.captureAppStart != current.captureAppStart ||
+      previous.captureNetworkBytes != current.captureNetworkBytes ||
+      previous.captureConnectivityChanges !=
+          current.captureConnectivityChanges ||
       previous.errorTracking != current.errorTracking;
 
   @override
@@ -774,6 +784,7 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
   FocusChangeCapture? _focusCapture;
   SystemKeyCapture? _systemKeyCapture;
   OrientationCapture? _orientationCapture;
+  ConnectivityCapture? _connectivityCapture;
   Timer? _backgroundFlushTimer;
   bool _started = false;
   TugboatLocaleInfo? _observedLocale;
@@ -918,6 +929,11 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
           onChange: controller.recordOrientationChange,
         )..install();
       }
+      if (widget.config.captureConnectivityChanges) {
+        _connectivityCapture = ConnectivityCapture(
+          onNetworkType: controller.recordNetworkType,
+        )..install();
+      }
     });
   }
 
@@ -963,6 +979,7 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
     _focusCapture?.dispose();
     _systemKeyCapture?.dispose();
     _orientationCapture?.dispose();
+    _connectivityCapture?.dispose();
     if (identical(TugboatReplay._controller, controller)) {
       TugboatReplay._syncIdentityFromController();
       TugboatReplay._controller = null;

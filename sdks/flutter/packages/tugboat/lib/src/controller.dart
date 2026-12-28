@@ -1312,6 +1312,7 @@ class TugboatReplayController extends ChangeNotifier {
       appendEvidence: _appendEvidence,
       nextEventId: generateTugboatCaptureId,
       nowMs: () => atMs,
+      captureNetworkBytes: config.captureNetworkBytes,
     );
     if (config.captureMemorySamples) {
       _memorySampler = MemorySampler(
@@ -2126,6 +2127,8 @@ class TugboatReplayController extends ChangeNotifier {
       ..start();
     _frameTiming?.begin(atMs: atMs);
     seedSessionStartRoute();
+    _sessionNetworkType = config.collector?.deviceInfo.networkType;
+    if (_observedNetworkType case final type?) recordNetworkType(type);
     unawaited(
       _requestCapture(
         trigger: TugboatFrameTrigger.initial,
@@ -2272,6 +2275,35 @@ class TugboatReplayController extends ChangeNotifier {
           'maxRssBytes': reading.maxRssBytes,
           if (_currentRoute != null) 'route': _currentRoute,
         },
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  /// The connection type last observed on the device.
+  String? _observedNetworkType;
+
+  /// The connection type this session's events last stated: `session_start`'s
+  /// `device.networkType`, then each `connectivity_changed`.
+  String? _sessionNetworkType;
+
+  /// Records `connectivity_changed` when [type] (a
+  /// [TugboatCollectorNetworkType] value) differs from what the session last
+  /// stated. The first type of a session that stated none is only remembered.
+  void recordNetworkType(String type) {
+    _observedNetworkType = type;
+    // Open while the app is in the background; closed once the session ends.
+    if (_disposed || !_evidence.accepting) return;
+    final previous = _sessionNetworkType;
+    _sessionNetworkType = type;
+    if (previous == null || previous == type) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: 'connectivity_changed',
+        stream: TugboatEventStream.evidence,
+        data: {'previousNetworkType': previous, 'networkType': type},
       ),
       attachActionContext: false,
     );

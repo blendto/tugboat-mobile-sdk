@@ -16,11 +16,15 @@ class TugboatEvidenceRecorder {
     required this.appendEvidence,
     required this.nextEventId,
     required this.nowMs,
+    this.captureNetworkBytes = false,
   });
 
   final void Function(TugboatEvent event) appendEvidence;
   final String Function(String prefix) nextEventId;
   final int Function() nowMs;
+
+  /// Keeps the body sizes adapters report (`TugboatReplayConfig.captureNetworkBytes`).
+  final bool captureNetworkBytes;
 
   static const int _maxCount = 10000;
 
@@ -246,6 +250,8 @@ class TugboatEvidenceRecorder {
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   }) {
     try {
       if (!accepting) {
@@ -274,6 +280,8 @@ class TugboatEvidenceRecorder {
             'durationMs': durationMs,
             if (attemptCount != null && attemptCount > 0)
               'attemptCount': attemptCount,
+            ..._sizeData('request', requestSize),
+            ..._sizeData('response', responseSize),
             if (errorBody != null) 'errorResponseBody': errorBody.value,
             if (errorBody != null)
               'errorResponseBodyCapture': errorBody.toCaptureMetadata(),
@@ -284,6 +292,14 @@ class TugboatEvidenceRecorder {
     } catch (_) {
       _noteDrop(_EvidenceKind.network, 'finish_failed');
     }
+  }
+
+  Map<String, Object?> _sizeData(String side, TugboatNetworkBodySize? size) {
+    if (!captureNetworkBytes || size == null || size.bytes < 0) return const {};
+    return {
+      '${side}Bytes': size.bytes,
+      '${side}BytesSource': size.source.wireName,
+    };
   }
 
   void _noteDuplicateFinish(String sessionId) {
@@ -327,12 +343,16 @@ class _ActiveNetworkCall implements TugboatNetworkCall {
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   }) {
     _finish(
       outcome: TugboatNetworkOutcome.response,
       statusCode: statusCode,
       attemptCount: attemptCount,
       errorResponseBody: errorResponseBody,
+      requestSize: requestSize,
+      responseSize: responseSize,
     );
   }
 
@@ -342,12 +362,16 @@ class _ActiveNetworkCall implements TugboatNetworkCall {
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   }) {
     _finish(
       outcome: failure.outcome,
       statusCode: statusCode,
       attemptCount: attemptCount,
       errorResponseBody: errorResponseBody,
+      requestSize: requestSize,
+      responseSize: responseSize,
     );
   }
 
@@ -356,6 +380,8 @@ class _ActiveNetworkCall implements TugboatNetworkCall {
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   }) {
     if (_finished) {
       _recorder._noteDuplicateFinish(sessionId);
@@ -371,6 +397,8 @@ class _ActiveNetworkCall implements TugboatNetworkCall {
       statusCode: statusCode,
       attemptCount: attemptCount,
       errorResponseBody: errorResponseBody,
+      requestSize: requestSize,
+      responseSize: responseSize,
     );
   }
 }

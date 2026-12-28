@@ -67,13 +67,14 @@ Future<int?> _loadRamMb() async {
 Future<String?> _loadNetworkType() async {
   try {
     final results = await Connectivity().checkConnectivity();
-    return _mapConnectivity(results);
+    return tugboatNetworkTypeOf(results);
   } on Object {
     return null;
   }
 }
 
-String _mapConnectivity(List<ConnectivityResult> results) {
+/// The one [TugboatCollectorNetworkType] value for a set of active connections.
+String tugboatNetworkTypeOf(List<ConnectivityResult> results) {
   if (results.isEmpty ||
       results.every((result) => result == ConnectivityResult.none)) {
     return TugboatCollectorNetworkType.none;

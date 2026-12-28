@@ -259,7 +259,12 @@ Enable capabilities individually in `TugboatReplayConfig`.
 | Text-field focus, system input, or tap press duration | `captureFocusChanges`, `captureSystemInput`, or `capturePressDuration` |
 | Process memory readings | `captureMemorySamples: true`, `memorySampleInterval` |
 | No frame timing or app start events (both are on by default) | `captureFrameTiming: false`, `captureAppStart: false` |
+| Request and response body sizes on `network_call` events | `captureNetworkBytes: true`, once your collector accepts the fields |
 | Scroll samples or in-motion screenshots | `captureScrollSamples` or `captureScrollScreenshots` |
+
+Changes of connection type (Wi-Fi, cellular, none and so on) are recorded as
+`connectivity_changed` events by default. Set
+`captureConnectivityChanges: false` to turn them off.
 
 ### Device Farm launch options
 

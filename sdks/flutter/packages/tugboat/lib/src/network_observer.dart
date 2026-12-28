@@ -59,15 +59,72 @@ class TugboatNetworkErrorBodySnapshot {
   };
 }
 
+/// Where a [TugboatNetworkBodySize] came from.
+enum TugboatNetworkBodySizeSource {
+  /// The message's `Content-Length`. For a compressed response this is the
+  /// compressed size.
+  contentLength('content_length'),
+
+  /// Body bytes the adapter counted. For a compressed response this is the
+  /// size after the HTTP client decompressed it.
+  measured('measured');
+
+  const TugboatNetworkBodySizeSource(this.wireName);
+
+  final String wireName;
+}
+
+/// Size in bytes of one request or response body, without headers.
+class TugboatNetworkBodySize {
+  const TugboatNetworkBodySize.contentLength(this.bytes)
+    : source = TugboatNetworkBodySizeSource.contentLength;
+
+  const TugboatNetworkBodySize.measured(this.bytes)
+    : source = TugboatNetworkBodySizeSource.measured;
+
+  final int bytes;
+  final TugboatNetworkBodySizeSource source;
+
+  /// Size of a response body from its [contentLength], else from
+  /// [measuredBytes], else null. A response that never has a body (to `HEAD`,
+  /// or status 1xx, 204 or 304) is 0: its `Content-Length`, if any, describes
+  /// a body that was not sent.
+  static TugboatNetworkBodySize? ofResponse({
+    required String method,
+    required int? statusCode,
+    int? contentLength,
+    int? measuredBytes,
+  }) {
+    final hasNoBody =
+        method.toUpperCase() == 'HEAD' ||
+        statusCode == 204 ||
+        statusCode == 304 ||
+        (statusCode != null && statusCode >= 100 && statusCode < 200);
+    if (hasNoBody) return const TugboatNetworkBodySize.measured(0);
+    if (contentLength != null && contentLength >= 0) {
+      return TugboatNetworkBodySize.contentLength(contentLength);
+    }
+    if (measuredBytes != null) {
+      return TugboatNetworkBodySize.measured(measuredBytes);
+    }
+    return null;
+  }
+}
+
 /// Exactly-once observation token for one logical HTTP request.
 ///
 /// Adapters call [complete] or [fail] when response headers/status are
 /// available. Further terminal calls are no-ops.
+///
+/// `requestSize` and `responseSize` are recorded only when
+/// `TugboatReplayConfig.captureNetworkBytes` is set.
 abstract interface class TugboatNetworkCall {
   void complete({
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   });
 
   void fail({
@@ -75,6 +132,8 @@ abstract interface class TugboatNetworkCall {
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   });
 }
 
@@ -87,6 +146,8 @@ class TugboatNoOpNetworkCall implements TugboatNetworkCall {
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   }) {}
 
   @override
@@ -95,6 +156,8 @@ class TugboatNoOpNetworkCall implements TugboatNetworkCall {
     int? statusCode,
     int? attemptCount,
     Object? errorResponseBody,
+    TugboatNetworkBodySize? requestSize,
+    TugboatNetworkBodySize? responseSize,
   }) {}
 }
 

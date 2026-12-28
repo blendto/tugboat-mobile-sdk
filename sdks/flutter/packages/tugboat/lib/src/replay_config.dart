@@ -100,6 +100,8 @@ class TugboatReplayConfig {
     this.memorySampleInterval = const Duration(seconds: 30),
     this.captureFrameTiming = true,
     this.captureAppStart = true,
+    this.captureNetworkBytes = false,
+    this.captureConnectivityChanges = true,
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -239,6 +241,18 @@ class TugboatReplayConfig {
   /// measured only when capture is enabled before the app's first frame.
   final bool captureAppStart;
 
+  /// Adds request and response body sizes to `network_call` events:
+  /// `requestBytes` / `responseBytes`, each with a `...BytesSource` of
+  /// `content_length` or `measured`. A size that is not known without reading
+  /// or re-encoding a body is left out. Off by default: a collector that does
+  /// not know these fields rejects the whole event batch.
+  final bool captureNetworkBytes;
+
+  /// Records a `connectivity_changed` event when the device's connection type
+  /// changes, with `networkType` and `previousNetworkType` in the vocabulary
+  /// of [TugboatCollectorNetworkType]. On by default.
+  final bool captureConnectivityChanges;
+
   final String? explorationRunId;
   final String? userId;
   final TugboatCollectorAppInfo? appInfo;
@@ -319,6 +333,8 @@ class TugboatReplayConfig {
     Duration? memorySampleInterval,
     bool? captureFrameTiming,
     bool? captureAppStart,
+    bool? captureNetworkBytes,
+    bool? captureConnectivityChanges,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -408,6 +424,11 @@ class TugboatReplayConfig {
       ),
       captureFrameTiming: _or(captureFrameTiming, this.captureFrameTiming),
       captureAppStart: _or(captureAppStart, this.captureAppStart),
+      captureNetworkBytes: _or(captureNetworkBytes, this.captureNetworkBytes),
+      captureConnectivityChanges: _or(
+        captureConnectivityChanges,
+        this.captureConnectivityChanges,
+      ),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),
       appInfo: _or(appInfo, this.appInfo),

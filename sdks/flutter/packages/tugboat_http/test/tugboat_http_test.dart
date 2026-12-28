@@ -174,4 +174,69 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     }
   });
+
+  for (final enabled in [true, false]) {
+    testWidgets('body sizes with captureNetworkBytes: $enabled', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: TugboatReplay.wrapApp(
+            config: TugboatReplayConfig(
+              enabled: true,
+              captureNetworkBytes: enabled,
+            ),
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      );
+      await tester.pump();
+      try {
+        Future<Map<String, Object?>> sizesOf(
+          http.BaseRequest request, {
+          int? contentLength,
+        }) async {
+          await TugboatHttpClient(
+            _Transport(
+              (_) async => http.StreamedResponse(
+                const Stream.empty(),
+                200,
+                contentLength: contentLength,
+              ),
+            ),
+            routeResolver: (_) => '/r',
+          ).send(request);
+          final data = TugboatReplay.controller!.session!.events
+              .lastWhere((event) => event.type == 'network_call')
+              .data;
+          return {
+            for (final entry in data.entries)
+              if (entry.key.contains('Bytes')) entry.key: entry.value,
+          };
+        }
+
+        expect(
+          await sizesOf(
+            http.Request('POST', url)..body = 'é',
+            contentLength: 9,
+          ),
+          enabled
+              ? {
+                  'requestBytes': 2,
+                  'requestBytesSource': 'content_length',
+                  'responseBytes': 9,
+                  'responseBytesSource': 'content_length',
+                }
+              : isEmpty,
+        );
+        // Unknown on both sides: nothing is read to find out.
+        expect(await sizesOf(http.StreamedRequest('POST', url)), isEmpty);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        TugboatReplay.resetForTest();
+        await tester.pump(const Duration(seconds: 10));
+      }
+    });
+  }
 }

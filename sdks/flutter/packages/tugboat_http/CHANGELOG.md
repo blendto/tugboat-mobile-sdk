@@ -2,9 +2,14 @@
 
 ### Changed
 
-- Compatibility release for `tugboat` 0.15.0 (orientation changes, memory
-  samples, frame timing and app start); its `tugboat` floor is now `^0.15.0`.
-  The HTTP adapter has no runtime behavior change.
+- Released with `tugboat` 0.15.0 (orientation changes, memory samples, frame
+  timing, app start and connectivity changes).
+
+### Added
+
+- Request and response body sizes on `network_call` events when
+  `TugboatReplayConfig.captureNetworkBytes` is on (default off), from the
+  declared content length. The `tugboat` floor is now `^0.15.0`.
 
 ## 0.14.1
 
