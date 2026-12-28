@@ -7289,9 +7289,14 @@ class TugboatReplayController extends ChangeNotifier {
   /// Same-turn fence for [TugboatReplay.deactivate] without full session end.
   ///
   /// The activation gate still owns `session_end` on teardown; this only stops
-  /// evidence admission for in-flight host callbacks.
+  /// evidence admission for in-flight host callbacks. The last `frame_timing`
+  /// window is evidence too, so it is recorded first; [endSession] comes after
+  /// the fence and would drop it.
   @internal
-  void fenceEvidence() => _evidence.close();
+  void fenceEvidence() {
+    _frameTiming?.end();
+    _evidence.close();
+  }
 
   /// Records one logical host app/analytics event onto the evidence stream.
   ///

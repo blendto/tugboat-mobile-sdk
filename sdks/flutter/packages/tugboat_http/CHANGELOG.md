@@ -1,3 +1,11 @@
+## 0.15.1
+
+### Changed
+
+- Compatibility release for `tugboat` 0.15.1 (the last `frame_timing` window is
+  sent when `deactivate()` ends the session). The `tugboat` floor is now
+  `^0.15.1`.
+
 ## 0.15.0
 
 ### Changed
