@@ -18,6 +18,7 @@ import 'lifecycle.dart';
 import 'models.dart';
 import 'navigator_observer_registry.dart';
 import 'network_observer.dart';
+import 'orientation_capture.dart';
 import 'sink_ledger.dart';
 import 'walk_picture.dart';
 
@@ -665,6 +666,9 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.captureSystemInput != current.captureSystemInput ||
       previous.capturePressDuration != current.capturePressDuration ||
       previous.captureResultFrames != current.captureResultFrames ||
+      previous.captureOrientationChanges != current.captureOrientationChanges ||
+      previous.captureMemorySamples != current.captureMemorySamples ||
+      previous.memorySampleInterval != current.memorySampleInterval ||
       previous.errorTracking != current.errorTracking;
 
   @override
@@ -756,6 +760,7 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
   InputCapture? inputCapture;
   FocusChangeCapture? _focusCapture;
   SystemKeyCapture? _systemKeyCapture;
+  OrientationCapture? _orientationCapture;
   Timer? _backgroundFlushTimer;
   bool _started = false;
   TugboatLocaleInfo? _observedLocale;
@@ -795,9 +800,11 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
         inputCapture?.reset();
+        _orientationCapture?.pause();
         _scheduleBackgroundFlush();
       case AppLifecycleState.resumed:
         _cancelBackgroundFlush();
+        _orientationCapture?.resume();
       case AppLifecycleState.detached:
         inputCapture?.reset();
         _cancelBackgroundFlush();
@@ -818,6 +825,17 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _observeLocale();
     });
+  }
+
+  @override
+  void didChangeMetrics() => _orientationCapture?.handleMetricsChange();
+
+  /// The whole view in logical pixels, not the capture boundary: a host may
+  /// wrap only part of the screen.
+  Size? _screenSize() {
+    if (!mounted) return null;
+    final view = View.maybeOf(context);
+    return view == null ? null : view.physicalSize / view.devicePixelRatio;
   }
 
   TugboatLocaleInfo _activeLocale() {
@@ -876,6 +894,13 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
         inputCapture?.install();
       }
       _installInputContextCapture();
+      if (widget.config.captureOrientationChanges) {
+        _orientationCapture = OrientationCapture(
+          readScreenSize: _screenSize,
+          nowMs: () => controller.atMs,
+          onChange: controller.recordOrientationChange,
+        )..install();
+      }
     });
   }
 
@@ -920,6 +945,7 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
     inputCapture?.dispose();
     _focusCapture?.dispose();
     _systemKeyCapture?.dispose();
+    _orientationCapture?.dispose();
     if (identical(TugboatReplay._controller, controller)) {
       TugboatReplay._syncIdentityFromController();
       TugboatReplay._controller = null;

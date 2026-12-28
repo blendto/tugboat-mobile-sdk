@@ -1,3 +1,11 @@
+## 0.15.0
+
+### Changed
+
+- Compatibility release for `tugboat` 0.15.0 (orientation changes and memory
+  samples); its `tugboat` floor is now `^0.15.0`. The HTTP adapter has no
+  runtime behavior change.
+
 ## 0.14.1
 
 ### Changed

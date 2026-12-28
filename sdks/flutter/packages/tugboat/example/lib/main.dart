@@ -22,15 +22,23 @@ Future<void> main() async {
       collector:
           e2eCollector ??
           (errorDemoEnabled ? await errorDemoCollector() : null),
+      captureMemorySamples: e2eCollector != null,
     ),
   );
 }
 
 class ReplayDemoApp extends StatelessWidget {
-  const ReplayDemoApp({this.collector, super.key});
+  const ReplayDemoApp({
+    this.collector,
+    this.captureMemorySamples = false,
+    this.memorySampleInterval = const Duration(seconds: 30),
+    super.key,
+  });
 
   /// Overrides the (unset) production collector. Null keeps the default.
   final TugboatCollectorConfig? collector;
+  final bool captureMemorySamples;
+  final Duration memorySampleInterval;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +64,8 @@ class ReplayDemoApp extends StatelessWidget {
           enabled: profilingEnabled || collector != null,
           screenshotCaptureBackend: profileBackend,
           emitCaptureDiagnostics: profilingEnabled,
+          captureMemorySamples: captureMemorySamples,
+          memorySampleInterval: memorySampleInterval,
           sinkFactories: [
             if (profilingEnabled) CaptureProfiler.instance,
             if (errorDemoEnabled) const ErrorDemoLogSink(),
