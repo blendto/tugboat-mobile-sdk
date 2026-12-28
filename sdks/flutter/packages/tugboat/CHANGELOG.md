@@ -18,13 +18,17 @@
   default): per screen, how many frames were drawn and how long they took to
   build, raster and in total, as sums, maxima, duration buckets and the slowest
   frame. One event when the screen changes, the app goes to the background or the
-  session ends, never on a timer. The SDK does not judge a
+  session ends, never on a timer. Frames the engine reports after the app went
+  to the background count in the next window. The SDK does not judge a
   frame: there is no jank or frozen-frame flag.
 - `app_start` events (`TugboatReplayConfig.captureAppStart`, on by default):
   the cold start, from the process start to the first rasterized frame, once
   per process, and each warm start, from `resumed` after the background to the
   next frame. `startPoint` names the exact start: `process_start`, `sdk_init`
   (Android 6 and older, or when the platform does not tell) or `app_resumed`.
+  For a warm start, use `foregroundToFirstFrameMs`: it starts when the app
+  leaves the background, while iOS reports `resumed` only after its foreground
+  animation, so `durationMs` is much shorter than the wait.
 - A contract change in captured evidence: two new event types on the evidence
   stream, in the generic envelope. The collector accepts them as they are.
 - `connectivity_changed` evidence event when the device's connection type

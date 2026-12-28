@@ -388,7 +388,7 @@ app goes to the background:
 | --- | --- |
 | `route` | The screen the frames belong to, as in `route_change.route`. Absent when unknown. |
 | `reason` | What closed the window: `route_change`, `app_backgrounded` or `session_end` |
-| `startAtMs`, `endAtMs` | Build start of the first frame and raster end of the last, on the event `atMs` clock. The event's own `atMs` is when it was recorded, up to about a second later. |
+| `startAtMs`, `endAtMs` | Build start of the first frame and raster end of the last, on the event `atMs` clock. The event's own `atMs` is when the window was closed, which is later by however long the screen stood still. Frames drawn just before the app went to the background can be reported too late for that window; they count in the next one, whose `startAtMs` is then before the `app_backgrounded` event. |
 | `frameCount` | Frames drawn. A window without frames is not sent. |
 | `refreshRateHz` | The display's refresh rate, when known |
 | `bucketBoundsUs` | Inclusive upper bounds of the buckets, in microseconds |
@@ -407,11 +407,16 @@ these moments is lost if the process is killed in the foreground.
 | `kind` | `cold` (at most once per process) or `warm` |
 | `startPoint` | Where `durationMs` starts: `process_start` (the OS started the process), `sdk_init` (the app's first use of the SDK, when the process start is unknown) or `app_resumed` |
 | `endPoint` | `first_frame_rasterized` |
-| `durationMs` | From `startPoint` to `endPoint` |
+| `durationMs` | From `startPoint` to `endPoint`. The value to use for a cold start; for a warm start use `foregroundToFirstFrameMs`. |
 | `sdkInitToFirstFrameMs` | Cold only: from the app's first use of the SDK |
 | `prewarmed` | Cold only, `true` when iOS says it prewarmed the process |
-| `foregroundToFirstFrameMs` | Warm only: from the first lifecycle change out of the background to the first frame after it |
+| `foregroundToFirstFrameMs` | Warm only, and the value to use for a warm start: from the first lifecycle change out of the background to the first frame after it |
 | `route` | The visible screen when the event was recorded |
+
+For a warm start `durationMs` covers only the part after `resumed`. iOS reports
+`resumed` once its foreground animation is over, so there `durationMs` is short
+(10 to 18 ms on an iPhone 12) while the user waited
+`foregroundToFirstFrameMs` (269 to 276 ms in the same events).
 
 ### Connectivity
 
