@@ -1,9 +1,12 @@
 package com.tugboat.flutter
 
 import android.app.Activity
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import com.tugboat.capture.CaptureCapabilities
@@ -38,6 +41,7 @@ class TugboatPlugin :
     private var activity: Activity? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var launchChannel: MethodChannel? = null
+    private var appStartChannel: MethodChannel? = null
     private var walkPictureChannel: MethodChannel? = null
     private var walkPictures: WalkPictureListener? = null
 
@@ -48,6 +52,15 @@ class TugboatPlugin :
             channel.setMethodCallHandler { call, result ->
                 if (call.method == "getLaunchOptions") {
                     result.success(launchOptions())
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
+        appStartChannel = MethodChannel(binding.binaryMessenger, "tugboat/app_start").also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                if (call.method == "getProcessStart") {
+                    result.success(processStart())
                 } else {
                     result.notImplemented()
                 }
@@ -71,6 +84,8 @@ class TugboatPlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         launchChannel?.setMethodCallHandler(null)
         launchChannel = null
+        appStartChannel?.setMethodCallHandler(null)
+        appStartChannel = null
         walkPictureChannel?.setMethodCallHandler(null)
         walkPictureChannel = null
         walkPictures?.stop()
@@ -132,6 +147,13 @@ class TugboatPlugin :
     private fun flutterView(): View? {
         val root = activity?.window?.decorView?.rootView ?: return null
         return findFlutterView(root)
+    }
+
+    /** When the OS started this process (wall clock, microseconds); null before Android 7. */
+    private fun processStart(): Map<String, Any?>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
+        val ageMs = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()
+        return mapOf("epochUs" to (System.currentTimeMillis() - ageMs) * 1000)
     }
 
     private fun launchOptions(): Map<String, Any?> {

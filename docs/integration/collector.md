@@ -371,6 +371,48 @@ event as session activity, so interval samples keep an unattended foreground
 session from reaching the collector's idle timeout. That is why memory sampling
 is opt-in.
 
+### Frame timing and app start
+
+Flutter `tugboat` 0.15.0 and later sends `frame_timing` and `app_start`, both
+on by default (`TugboatReplayConfig.captureFrameTiming` / `captureAppStart`).
+They use the generic envelope with `stream: evidence`; the collector validates
+no field of their `payload`. All values are measurements. The SDK applies no
+threshold and never says that a frame or a start was slow. See
+[Capture and fingerprint](../design/capture-and-fingerprint.md#frame-timing-and-app-start)
+for how they are measured. The native and React Native SDKs do not send them.
+
+`frame_timing` payload, one event per stay on a screen, split when the
+app goes to the background:
+
+| Field | Meaning |
+| --- | --- |
+| `route` | The screen the frames belong to, as in `route_change.route`. Absent when unknown. |
+| `reason` | What closed the window: `route_change`, `app_backgrounded` or `session_end` |
+| `startAtMs`, `endAtMs` | Build start of the first frame and raster end of the last, on the event `atMs` clock. The event's own `atMs` is when it was recorded, up to about a second later. |
+| `frameCount` | Frames drawn. A window without frames is not sent. |
+| `refreshRateHz` | The display's refresh rate, when known |
+| `bucketBoundsUs` | Inclusive upper bounds of the buckets, in microseconds |
+| `build`, `raster`, `total` | `{sumUs, maxUs, buckets}`. `total` is vsync to raster end. `buckets` has one count per bound and a last one for everything above. |
+| `worstFrame` | The frame with the longest `total`: `{atMs, buildUs, rasterUs, vsyncOverheadUs, totalUs}` |
+
+It is never sent on a timer. The collector counts every event as session
+activity, so a screen left open with a running animation sends nothing and its
+session can still reach the idle timeout. What was counted after the last of
+these moments is lost if the process is killed in the foreground.
+
+`app_start` payload:
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `cold` (at most once per process) or `warm` |
+| `startPoint` | Where `durationMs` starts: `process_start` (the OS started the process), `sdk_init` (the app's first use of the SDK, when the process start is unknown) or `app_resumed` |
+| `endPoint` | `first_frame_rasterized` |
+| `durationMs` | From `startPoint` to `endPoint` |
+| `sdkInitToFirstFrameMs` | Cold only: from the app's first use of the SDK |
+| `prewarmed` | Cold only, `true` when iOS says it prewarmed the process |
+| `foregroundToFirstFrameMs` | Warm only: from the first lifecycle change out of the background to the first frame after it |
+| `route` | The visible screen when the event was recorded |
+
 ### Network calls and external events
 
 `network_call` and `external_event` use the generic envelope with

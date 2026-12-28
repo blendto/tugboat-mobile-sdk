@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import 'anchors.dart';
+import 'app_start.dart';
 import 'inventory_novelty.dart';
 import 'settled_inventory_watch.dart';
 import 'sink_ledger.dart';
@@ -19,6 +20,7 @@ import 'error_event.dart';
 import 'error_tracking.dart';
 import 'evidence_recorder.dart';
 import 'external_event.dart';
+import 'frame_timing.dart';
 import 'health.dart';
 import 'input_context_capture.dart';
 import 'interaction_transaction.dart';
@@ -1317,6 +1319,18 @@ class TugboatReplayController extends ChangeNotifier {
         onSample: _recordMemorySample,
       );
     }
+    if (config.captureFrameTiming) {
+      _frameTiming = TugboatFrameTimingRecorder(
+        emit: (data) => _recordPerformanceEvent('frame_timing', data),
+        nowUs: tugboatFrameClockUs,
+      );
+    }
+    if (config.captureAppStart) {
+      _warmStart = TugboatWarmStartTracker(
+        emit: _recordAppStart,
+        nowUs: tugboatFrameClockUs,
+      );
+    }
   }
 
   final TugboatReplayConfig config;
@@ -1325,6 +1339,12 @@ class TugboatReplayController extends ChangeNotifier {
 
   /// Null unless [TugboatReplayConfig.captureMemorySamples] is set.
   MemorySampler? _memorySampler;
+
+  /// Null unless [TugboatReplayConfig.captureFrameTiming] is set.
+  TugboatFrameTimingRecorder? _frameTiming;
+
+  /// Null unless [TugboatReplayConfig.captureAppStart] is set.
+  TugboatWarmStartTracker? _warmStart;
 
   /// Host-supplied activation / request correlation ID (distinct from capture).
   final String? activationRequestId;
@@ -1932,6 +1952,8 @@ class TugboatReplayController extends ChangeNotifier {
     _semanticsHandle = null;
     _sinkHub = null;
     _session = null;
+    _frameTiming?.stop();
+    _warmStart?.stop();
     _cancelScheduledCaptureWaiters('dispose');
     if (hub != null) {
       final disposed = ending.whenComplete(hub.dispose);
@@ -1962,6 +1984,9 @@ class TugboatReplayController extends ChangeNotifier {
     // a single in-flight end and cannot race a null future.
     final done = Completer<void>();
     _endSessionFuture = done.future;
+
+    _frameTiming?.end();
+    _warmStart?.stop();
 
     // Fence evidence before publishing the terminal event — sink delivery is
     // synchronous and may re-enter the controller.
@@ -2010,6 +2035,9 @@ class TugboatReplayController extends ChangeNotifier {
   }
 
   void start(Size viewport, String platform, {TugboatLocaleInfo? locale}) {
+    // Into the session this one replaces, if any.
+    _frameTiming?.end();
+    _warmStart?.stop();
     _cancelActiveTapSettles('session_replacement');
     _cancelActiveRouteCapture('session_replacement');
     _invalidateCaptureWork('session_replacement');
@@ -2096,6 +2124,7 @@ class TugboatReplayController extends ChangeNotifier {
     _memorySampler
       ?..sample(TugboatMemorySampleTrigger.sessionStart)
       ..start();
+    _frameTiming?.begin(atMs: atMs);
     seedSessionStartRoute();
     unawaited(
       _requestCapture(
@@ -5533,6 +5562,10 @@ class TugboatReplayController extends ChangeNotifier {
     if (!change.updatesRoute) return;
     // A new route epoch follows; the armed watch belongs to the old one.
     _stopSettledWatch();
+    if (_currentRoute != change.destinationRoute ||
+        _currentRouteInstanceId != change.routeInstanceId) {
+      _frameTiming?.routeChanged(change.destinationRoute);
+    }
     _currentRoute = change.destinationRoute;
     _currentRouteIdentity = TugboatRouteIdentity(
       route: change.destinationRoute,
@@ -6277,8 +6310,11 @@ class TugboatReplayController extends ChangeNotifier {
         _flushResultFrames();
         _captureLifecycleActive = false;
         _stopSettledWatch();
+        _frameTiming?.flush(TugboatFrameWindowReason.appBackgrounded);
+        _warmStart?.backgrounded();
         break;
       case AppLifecycleState.resumed:
+        _warmStart?.resumed();
         _captureLifecycleActive = true;
         unawaited(
           _requestCapture(
@@ -6289,6 +6325,7 @@ class TugboatReplayController extends ChangeNotifier {
         );
         break;
       case AppLifecycleState.inactive:
+        _warmStart?.enteringForeground();
         break;
     }
     _lastLifecycleState = state;
@@ -6314,6 +6351,35 @@ class TugboatReplayController extends ChangeNotifier {
         ?..sample(TugboatMemorySampleTrigger.appForegrounded)
         ..start();
     }
+  }
+
+  /// Records the process's cold start in the current session once
+  /// [measured] completes. Never throws.
+  void recordColdStart(Future<Map<String, Object?>?> measured) {
+    final session = _session;
+    unawaited(
+      measured.then((data) {
+        if (data != null && identical(session, _session)) _recordAppStart(data);
+      }, onError: (Object _) {}),
+    );
+  }
+
+  void _recordAppStart(Map<String, Object?> data) => _recordPerformanceEvent(
+    'app_start',
+    {...data, if (_currentRoute != null) 'route': _currentRoute},
+  );
+
+  void _recordPerformanceEvent(String type, Map<String, Object?> data) {
+    if (!acceptingEvidence) return;
+    _appendEvidence(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: type,
+        stream: TugboatEventStream.evidence,
+        data: data,
+      ),
+    );
   }
 
   String _appLifecycleEventType(AppLifecycleState state) {
