@@ -215,7 +215,8 @@ The event stream currently includes:
 - optional semantic evidence: `viewport_semantic_map`,
   `scroll_semantic_snapshot`;
 - optional input-context evidence: `focus_changed` and `system_input`;
-- performance evidence (Flutter): `frame_timing` and `app_start`.
+- performance evidence (Flutter): `frame_timing` and `app_start`;
+- unfinished network calls (Flutter): `unfinished_requests`.
 
 Events may carry `beforeFrame`, `afterFrame`, `targetAnchor`,
 `relatedEventId`, `explorationRunId`, `actionId`, and type-specific `data`.

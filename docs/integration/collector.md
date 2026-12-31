@@ -461,6 +461,33 @@ once. A change while the app is suspended is recorded when the app runs again.
 The collector stores event types it does not know, so this needs no collector
 change.
 
+### Unfinished requests
+
+Flutter records `unfinished_requests` when the visible route changes, the app
+goes to the background or the session ends, if network calls have started and
+not finished (`TugboatReplayConfig.captureUnfinishedRequests`, on by default).
+It uses the generic envelope with `stream: evidence`. There is one event per
+such moment and none when no call is in flight. The native and React Native
+SDKs do not send it. `payload`:
+
+| Field | Meaning |
+| --- | --- |
+| `reason` | `route_change`, `app_backgrounded` or `session_end` |
+| `screen` | The visible route until that moment, as in `route_change.route`. For a route change, the screen being left. Absent when unknown. |
+| `inFlightCount` | Calls in flight, also those the list has no room for. At most 256. |
+| `requests` | The calls in flight the longest, oldest first: at most 20, and at most 8 KiB of JSON |
+| `requests[].method` | HTTP method, as in `network_call` |
+| `requests[].route` | The host's bounded path, exactly the value the call's `network_call.route` has. Never a query string. |
+| `requests[].inFlightMs` | Time since the call started |
+| `requests[].startedOnScreen` | The visible route when the call started. Absent when unknown. |
+
+A call is in flight until its `network_call` is recorded: for `tugboat_http`,
+and for a streamed Dio response, that is when the headers arrive, not the end
+of the body. A retried call counts once, from its first attempt. A call that
+finishes later still sends its `network_call`, unless the session has ended.
+The same call is listed again at each later moment it is still in flight. For a
+route change, `atMs` is the navigation itself, before the `route_change` event.
+
 ### Network calls and external events
 
 `network_call` and `external_event` use the generic envelope with

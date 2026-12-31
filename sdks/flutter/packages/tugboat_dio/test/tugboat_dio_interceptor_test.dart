@@ -101,6 +101,57 @@ class _ScriptedAdapter implements HttpClientAdapter {
 void main() {
   tearDown(TugboatReplay.resetForTest);
 
+  _testCapture('a pending request is unfinished until it completes', (
+    tester,
+  ) async {
+    await _pumpCapture(tester);
+    final session = TugboatReplay.controller!.session!;
+    List<TugboatEvent> events(String type) =>
+        session.events.where((event) => event.type == type).toList();
+    // Sync, because they complete outside the fake-async test zone.
+    final started = Completer<void>.sync();
+    final pending = Completer<ResponseBody>.sync();
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+    dio.httpClientAdapter = _ScriptedAdapter((options) async {
+      if (options.path == '/done') return ResponseBody.fromString('', 204);
+      started.complete();
+      return pending.future;
+    });
+    TugboatDioInterceptor.install(
+      dio,
+      routeResolver: (request) =>
+          request.path == '/done' ? '/done' : '/users/:id',
+    );
+    await _runAsync(tester, () => dio.get<dynamic>('/done'));
+    late final Future<Response<dynamic>> response;
+    await _runAsync(tester, () {
+      response = dio.post<dynamic>('/users/secret?token=private');
+      return started.future;
+    });
+
+    TugboatReplay.controller!.recordAppLifecycleState(AppLifecycleState.paused);
+    final data = events('unfinished_requests').single.data;
+    expect(data['reason'], 'app_backgrounded');
+    expect(data['inFlightCount'], 1);
+    final request = (data['requests']! as List).single as Map;
+    expect(request['method'], 'POST');
+    expect(request['route'], '/users/:id');
+    expect(request['inFlightMs'], isA<int>());
+    expect(data.toString(), isNot(contains('secret')));
+    expect(data.toString(), isNot(contains('private')));
+
+    await _runAsync(tester, () {
+      pending.complete(ResponseBody.fromString('', 204));
+      return response;
+    });
+    expect(events('network_call').last.data['route'], '/users/:id');
+    TugboatReplay.controller!.recordAppLifecycleState(
+      AppLifecycleState.resumed,
+    );
+    TugboatReplay.controller!.recordAppLifecycleState(AppLifecycleState.paused);
+    expect(events('unfinished_requests'), hasLength(1));
+  });
+
   _testCapture('200 response emits one network_call', (tester) async {
     await _pumpCapture(tester);
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
