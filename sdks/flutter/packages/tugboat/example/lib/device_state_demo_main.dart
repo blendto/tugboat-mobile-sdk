@@ -6,6 +6,9 @@
 // The app runs its own collector on loopback, so the check needs no network and
 // no host machine. Every event of these types that the collector receives is
 // shown on screen, newest first, and printed as one `DEVICE_STATE <json>` line.
+// Events are also appended to `device_state.jsonl` in the app's temporary
+// directory as they are captured: unplugging a phone can end its console, and
+// iOS can close the loopback server while the app is suspended.
 // Heat the device, toggle battery saver or Low Power Mode, and send the app to
 // the background and back.
 import 'dart:async';
@@ -21,6 +24,8 @@ const _types = {
   'battery_sample',
   'storage_sample',
 };
+
+final _log = File('${Directory.systemTemp.path}/device_state.jsonl');
 
 final _received = ValueNotifier<List<String>>(const []);
 
@@ -75,6 +80,39 @@ Future<void> _serve(HttpRequest request) async {
   await request.response.close();
 }
 
+/// Writes device-state and app lifecycle events to [_log] at capture time.
+class _FileSink
+    implements TugboatCaptureSinkFactory, TugboatSessionCaptureSink {
+  const _FileSink();
+
+  @override
+  TugboatSessionCaptureSink create(TugboatSinkSessionContext context) => this;
+
+  @override
+  void accept(TugboatCaptureEnvelope envelope) {
+    final event = envelope.event;
+    if (event == null) return;
+    if (!_types.contains(event.type) && !event.type.startsWith('app_')) return;
+    _log.writeAsStringSync(
+      '${jsonEncode(event.toJson())}\n',
+      mode: FileMode.append,
+      flush: true,
+    );
+  }
+
+  @override
+  Future<void> start(TugboatSinkSessionContext context) async {}
+
+  @override
+  Future<void> flush() async {}
+
+  @override
+  Future<void> finish() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
 class _DeviceStateDemoApp extends StatelessWidget {
   const _DeviceStateDemoApp({required this.collector});
 
@@ -87,6 +125,7 @@ class _DeviceStateDemoApp extends StatelessWidget {
       config: TugboatReplayConfig(
         enabled: true,
         collector: collector,
+        sinkFactories: const [_FileSink()],
         captureMemorySamples: true,
         memorySampleInterval: const Duration(seconds: 15),
       ),
