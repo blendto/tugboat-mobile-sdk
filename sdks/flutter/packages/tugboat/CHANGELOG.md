@@ -25,6 +25,25 @@
   installed version or build number changed, with the previous and new values
   (Android and iOS). On by default; set `captureAppVersionChanges` to false to
   turn it off.
+- Four device-state evidence events, each on by default with its own
+  `TugboatReplayConfig` flag. They are readings only: the SDK never says that a
+  device is hot, low on battery or low on storage.
+  - `thermal_state` (`captureThermalState`), at session start and on each
+    change: the platform's own level (`platformLevel`) and one on a scale both
+    platforms share (`level`: `nominal`, `fair`, `serious`, `critical`).
+    Android 10 and later, and iOS.
+  - `low_power_mode` (`captureLowPowerMode`), at session start and on each
+    change: whether Android's battery saver or iOS's Low Power Mode is
+    `enabled`.
+  - `battery_sample` (`captureBatterySamples`), at session start and when the
+    app goes to the background or returns: `batteryPercent` and
+    `chargingState`. With `captureMemorySamples` on, also every
+    `memorySampleInterval`.
+  - `storage_sample` (`captureStorageSamples`), when the app goes to the
+    background or returns: `freeBytes`.
+- A contract change in captured evidence: a collector that does not know these
+  event types can reject the batch that carries them. Deploy its support first,
+  or turn the four flags off.
 
 ## 0.15.2
 

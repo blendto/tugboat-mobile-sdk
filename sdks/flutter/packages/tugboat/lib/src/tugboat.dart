@@ -722,6 +722,10 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
           current.captureConnectivityChanges ||
       previous.captureDeepLinks != current.captureDeepLinks ||
       previous.captureTextShortening != current.captureTextShortening ||
+      previous.captureThermalState != current.captureThermalState ||
+      previous.captureLowPowerMode != current.captureLowPowerMode ||
+      previous.captureBatterySamples != current.captureBatterySamples ||
+      previous.captureStorageSamples != current.captureStorageSamples ||
       previous.errorTracking != current.errorTracking;
 
   @override
