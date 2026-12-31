@@ -1,3 +1,12 @@
+## Unreleased
+
+### Added
+
+- Requests still in flight when the screen changes, the app goes to the
+  background or the session ends are listed in one `unfinished_requests` event.
+  Needs no change in the host app;
+  `TugboatReplayConfig.captureUnfinishedRequests` turns it off.
+
 ## 0.15.2
 
 ### Changed

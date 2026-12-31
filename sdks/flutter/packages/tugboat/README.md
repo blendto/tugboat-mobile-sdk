@@ -268,6 +268,12 @@ Changes of connection type (Wi-Fi, cellular, none and so on) are recorded as
 `connectivity_changed` events by default. Set
 `captureConnectivityChanges: false` to turn them off.
 
+Network calls that have started and not finished are recorded as one
+`unfinished_requests` event when the screen changes, the app goes to the
+background or the session ends. It needs `tugboat_dio`, `tugboat_http` or your
+own `TugboatReplay.beginNetworkCall`. Set `captureUnfinishedRequests: false` to
+turn it off.
+
 ### Device Farm launch options
 
 In a debug or profile build, `TugboatReplay.wrapApp` reads the following

@@ -10,6 +10,12 @@
   emptied a text field or removed at least half of it. Carries the field's
   `targetAnchor`, `lengthBefore`, `lengthAfter` and `route`, never the text.
   Password fields and fields under `TugboatSensitive` are skipped.
+- An `unfinished_requests` evidence event with the network calls that have
+  started and not finished when the screen changes, the app goes to the
+  background or the session ends: method, `route` (as in `network_call`),
+  `inFlightMs` and `startedOnScreen`, at most 20 calls. Nothing is sent when no
+  call is in flight. On by default; set
+  `TugboatReplayConfig.captureUnfinishedRequests` to false to turn it off.
 
 ## 0.15.2
 

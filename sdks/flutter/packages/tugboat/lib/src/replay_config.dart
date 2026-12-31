@@ -101,6 +101,7 @@ class TugboatReplayConfig {
     this.captureFrameTiming = true,
     this.captureAppStart = true,
     this.captureNetworkBytes = false,
+    this.captureUnfinishedRequests = true,
     this.captureConnectivityChanges = true,
     this.captureDeepLinks = false,
     this.captureTextShortening = false,
@@ -252,6 +253,13 @@ class TugboatReplayConfig {
   /// not know these fields rejects the whole event batch.
   final bool captureNetworkBytes;
 
+  /// Records an `unfinished_requests` event with the network calls that have
+  /// started and not finished, each time the screen changes, the app goes to
+  /// the background or the session ends. Each has its method, the `route` its
+  /// `network_call` carries, how long it has been in flight and the screen it
+  /// started on. Nothing is sent when no call is in flight. On by default.
+  final bool captureUnfinishedRequests;
+
   /// Records a `connectivity_changed` event when the device's connection type
   /// changes, with `networkType` and `previousNetworkType` in the vocabulary
   /// of [TugboatCollectorNetworkType]. On by default.
@@ -354,6 +362,7 @@ class TugboatReplayConfig {
     bool? captureFrameTiming,
     bool? captureAppStart,
     bool? captureNetworkBytes,
+    bool? captureUnfinishedRequests,
     bool? captureConnectivityChanges,
     bool? captureDeepLinks,
     bool? captureTextShortening,
@@ -447,6 +456,10 @@ class TugboatReplayConfig {
       captureFrameTiming: _or(captureFrameTiming, this.captureFrameTiming),
       captureAppStart: _or(captureAppStart, this.captureAppStart),
       captureNetworkBytes: _or(captureNetworkBytes, this.captureNetworkBytes),
+      captureUnfinishedRequests: _or(
+        captureUnfinishedRequests,
+        this.captureUnfinishedRequests,
+      ),
       captureConnectivityChanges: _or(
         captureConnectivityChanges,
         this.captureConnectivityChanges,

@@ -713,6 +713,7 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.captureFrameTiming != current.captureFrameTiming ||
       previous.captureAppStart != current.captureAppStart ||
       previous.captureNetworkBytes != current.captureNetworkBytes ||
+      previous.captureUnfinishedRequests != current.captureUnfinishedRequests ||
       previous.captureConnectivityChanges !=
           current.captureConnectivityChanges ||
       previous.captureDeepLinks != current.captureDeepLinks ||

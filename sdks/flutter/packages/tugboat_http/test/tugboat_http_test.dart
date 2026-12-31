@@ -114,6 +114,58 @@ void main() {
     }
   });
 
+  testWidgets('a pending request is unfinished until its headers arrive', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: TugboatReplay.wrapApp(
+          config: const TugboatReplayConfig(enabled: true),
+          child: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await tester.pump();
+    try {
+      final controller = TugboatReplay.controller!;
+      List<TugboatEvent> events(String type) => controller.session!.events
+          .where((event) => event.type == type)
+          .toList();
+      final pending = Completer<http.StreamedResponse>();
+      // Two adapters in one stack still list the call once.
+      final client = TugboatHttpClient(
+        TugboatHttpClient(
+          _Transport((_) => pending.future),
+          routeResolver: (_) => '/inner',
+        ),
+        routeResolver: (_) => '/users/:id',
+      );
+      final response = client.send(http.Request('GET', url));
+
+      controller.recordAppLifecycleState(AppLifecycleState.paused);
+      final data = events('unfinished_requests').single.data;
+      expect(data['reason'], 'app_backgrounded');
+      expect(data['inFlightCount'], 1);
+      final request = (data['requests']! as List).single as Map;
+      expect(request['method'], 'GET');
+      expect(request['route'], '/users/:id');
+      expect(data.toString(), isNot(contains('secret')));
+      expect(data.toString(), isNot(contains('private')));
+
+      pending.complete(http.StreamedResponse(const Stream.empty(), 204));
+      await response;
+      expect(events('network_call').single.data['route'], '/users/:id');
+      controller.recordAppLifecycleState(AppLifecycleState.resumed);
+      controller.recordAppLifecycleState(AppLifecycleState.paused);
+      expect(events('unfinished_requests'), hasLength(1));
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      TugboatReplay.resetForTest();
+      await tester.pump(const Duration(seconds: 10));
+    }
+  });
+
   testWidgets('a client wrapped in another records each call once', (
     tester,
   ) async {
