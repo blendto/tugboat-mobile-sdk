@@ -26,6 +26,7 @@ import 'health.dart';
 import 'input_context_capture.dart';
 import 'interaction_transaction.dart';
 import 'markers.dart';
+import 'device_state_capture.dart';
 import 'memory_sampling.dart';
 import 'models.dart';
 import 'unfinished_requests.dart';
@@ -1350,6 +1351,15 @@ class TugboatReplayController extends ChangeNotifier {
   /// Null unless [TugboatReplayConfig.captureMemorySamples] is set.
   MemorySampler? _memorySampler;
 
+  late final DeviceStateCapture _deviceState = DeviceStateCapture(
+    thermalState: config.captureThermalState,
+    lowPowerMode: config.captureLowPowerMode,
+    battery: config.captureBatterySamples,
+    storage: config.captureStorageSamples,
+    nowMs: () => atMs,
+    emit: _recordDeviceState,
+  );
+
   /// Null unless [TugboatReplayConfig.captureFrameTiming] is set.
   TugboatFrameTimingRecorder? _frameTiming;
 
@@ -2009,6 +2019,7 @@ class TugboatReplayController extends ChangeNotifier {
     // synchronous and may re-enter the controller.
     _evidence.close();
     _memorySampler?.stop();
+    _deviceState.stop();
 
     _cancelActiveTapSettles(cancellationReason);
     _cancelActiveRouteCapture(cancellationReason);
@@ -2145,6 +2156,7 @@ class TugboatReplayController extends ChangeNotifier {
     _memorySampler
       ?..sample(TugboatMemorySampleTrigger.sessionStart)
       ..start();
+    _deviceState.start();
     _frameTiming?.begin(atMs: atMs);
     // Before the route it opened. Taken even when unused: only the process's
     // first session is the one the link launched.
@@ -2285,6 +2297,9 @@ class TugboatReplayController extends ChangeNotifier {
     TugboatMemorySampleTrigger trigger,
     TugboatMemoryReading reading,
   ) {
+    if (trigger == TugboatMemorySampleTrigger.interval) {
+      _deviceState.intervalElapsed();
+    }
     if (!_evidence.accepting) return;
     _addEvent(
       TugboatEvent(
@@ -2298,6 +2313,21 @@ class TugboatReplayController extends ChangeNotifier {
           'maxRssBytes': reading.maxRssBytes,
           if (_currentRoute != null) 'route': _currentRoute,
         },
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  void _recordDeviceState(String type, Map<String, Object?> data, int atMs) {
+    // Open while the app is in the background; closed once the session ends.
+    if (_disposed || !_evidence.accepting) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: type,
+        stream: TugboatEventStream.evidence,
+        data: data,
       ),
       attachActionContext: false,
     );
@@ -6484,10 +6514,12 @@ class TugboatReplayController extends ChangeNotifier {
       _memorySampler
         ?..stop()
         ..sample(TugboatMemorySampleTrigger.appBackgrounded);
+      _deviceState.appBackgrounded();
     } else if (eventType == 'app_foregrounded' && _evidence.accepting) {
       _memorySampler
         ?..sample(TugboatMemorySampleTrigger.appForegrounded)
         ..start();
+      _deviceState.appForegrounded();
     }
   }
 

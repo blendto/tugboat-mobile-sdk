@@ -279,6 +279,12 @@ ended (`app_exit`, Android 11 and later: ANR, crash, low memory and so on) and
 whether the app's version changed since (`app_version_changed`). Set
 `captureAppExits: false` or `captureAppVersionChanges: false` to turn them off.
 
+Device state is recorded by default too: `thermal_state` and `low_power_mode`
+at session start and on change, `battery_sample` and `storage_sample` when the
+app goes to the background or returns. Turn each off with
+`captureThermalState`, `captureLowPowerMode`, `captureBatterySamples` or
+`captureStorageSamples: false`.
+
 ### Device Farm launch options
 
 In a debug or profile build, `TugboatReplay.wrapApp` reads the following

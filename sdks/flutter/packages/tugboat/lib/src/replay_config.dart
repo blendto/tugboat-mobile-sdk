@@ -107,6 +107,10 @@ class TugboatReplayConfig {
     this.captureConnectivityChanges = true,
     this.captureDeepLinks = false,
     this.captureTextShortening = false,
+    this.captureThermalState = true,
+    this.captureLowPowerMode = true,
+    this.captureBatterySamples = true,
+    this.captureStorageSamples = true,
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -297,6 +301,25 @@ class TugboatReplayConfig {
   /// Off by default: the collector must accept the event type.
   final bool captureTextShortening;
 
+  /// Records `thermal_state` at session start and when it changes: the
+  /// platform's own level and one on a scale both platforms share. Android 10
+  /// and later, and iOS. On by default.
+  final bool captureThermalState;
+
+  /// Records `low_power_mode` at session start and when it changes: Android's
+  /// battery saver or iOS's Low Power Mode. On by default.
+  final bool captureLowPowerMode;
+
+  /// Records `battery_sample` (level and charging state) at session start and
+  /// when the app goes to the background or returns. With
+  /// [captureMemorySamples] on, also every [memorySampleInterval] in the
+  /// foreground. On by default.
+  final bool captureBatterySamples;
+
+  /// Records `storage_sample` (free storage in bytes) when the app goes to the
+  /// background or returns. On by default.
+  final bool captureStorageSamples;
+
   final String? explorationRunId;
   final String? userId;
   final TugboatCollectorAppInfo? appInfo;
@@ -384,6 +407,10 @@ class TugboatReplayConfig {
     bool? captureConnectivityChanges,
     bool? captureDeepLinks,
     bool? captureTextShortening,
+    bool? captureThermalState,
+    bool? captureLowPowerMode,
+    bool? captureBatterySamples,
+    bool? captureStorageSamples,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -491,6 +518,16 @@ class TugboatReplayConfig {
       captureTextShortening: _or(
         captureTextShortening,
         this.captureTextShortening,
+      ),
+      captureThermalState: _or(captureThermalState, this.captureThermalState),
+      captureLowPowerMode: _or(captureLowPowerMode, this.captureLowPowerMode),
+      captureBatterySamples: _or(
+        captureBatterySamples,
+        this.captureBatterySamples,
+      ),
+      captureStorageSamples: _or(
+        captureStorageSamples,
+        this.captureStorageSamples,
       ),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),

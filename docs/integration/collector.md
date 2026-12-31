@@ -527,6 +527,43 @@ finishes later still sends its `network_call`, unless the session has ended.
 The same call is listed again at each later moment it is still in flight. For a
 route change, `atMs` is the navigation itself, before the `route_change` event.
 
+### Device state
+
+Flutter records four events about the device, each on by default with its own
+`TugboatReplayConfig` flag. They use the generic envelope with
+`stream: evidence` and carry no action ID, frame or route. The collector must
+accept these event types and `payload` keys before an app sends them. The other
+SDKs do not send them.
+
+| Event | Flag | Recorded |
+| --- | --- | --- |
+| `thermal_state` | `captureThermalState` | At session start and on each change of the platform's level |
+| `low_power_mode` | `captureLowPowerMode` | At session start and on each change |
+| `battery_sample` | `captureBatterySamples` | At session start and on `app_backgrounded` / `app_foregrounded`; with `captureMemorySamples` on, also every `memorySampleInterval` in the foreground |
+| `storage_sample` | `captureStorageSamples` | On `app_backgrounded` / `app_foregrounded`; `session_start` has the first reading in `device.storageFreeMb` |
+
+| Event | `payload` key | Value |
+| --- | --- | --- |
+| `thermal_state` | `trigger` | `session_start` or `changed` |
+| | `platformLevel` | Android: `none`, `light`, `moderate`, `severe`, `critical`, `emergency` or `shutdown` (`PowerManager.THERMAL_STATUS_*`). iOS: `nominal`, `fair`, `serious` or `critical` (`ProcessInfo.ThermalState`). `unknown` for a level newer than the SDK. |
+| | `level` | `nominal`, `fair`, `serious`, `critical` or `unknown`: the iOS scale, onto which Android's levels are mapped below |
+| `low_power_mode` | `trigger` | `session_start` or `changed` |
+| | `enabled` | Whether Android's battery saver or iOS's Low Power Mode is on |
+| `battery_sample` | `trigger` | `session_start`, `interval`, `app_backgrounded` or `app_foregrounded` |
+| | `batteryPercent` | 0 to 100. Absent when unknown. |
+| | `chargingState` | `charging`, `discharging`, `full` or `connected_not_charging` (Android only). Absent when unknown. |
+| `storage_sample` | `trigger` | `app_backgrounded` or `app_foregrounded` |
+| | `freeBytes` | Free bytes on the volume that `device.storageFreeMb` measures. On iOS this includes space the system can free by purging. |
+
+Android `none` is `nominal`; `light` and `moderate` are `fair`; `severe` is
+`serious`; `critical`, `emergency` and `shutdown` are `critical`. A change
+between two Android levels with one `level` is still recorded.
+
+`atMs` is when the reading was asked for, or when the change arrived. A change
+while the app is suspended is recorded when the app returns. What the platform
+cannot tell is not sent: Android has no thermal status before Android 10, and an
+iOS simulator has no battery.
+
 ### Network calls and external events
 
 `network_call` and `external_event` use the generic envelope with
