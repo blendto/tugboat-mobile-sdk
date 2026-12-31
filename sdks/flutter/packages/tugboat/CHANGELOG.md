@@ -1,3 +1,14 @@
+## 0.15.2
+
+### Fixed
+
+- The cold `app_start` is recorded when the host starts the SDK after the app's
+  first frame, for example behind a splash screen that waits for remote config
+  or a login. Before, the SDK could only measure a first frame that was still to
+  come, so such an app never sent one. The event still ends at the app's first
+  frame, not at the SDK's start.
+- In that case `sdkInitToFirstFrameMs` is absent: the SDK was not in use yet.
+
 ## 0.15.1
 
 ### Fixed

@@ -1,3 +1,11 @@
+## 0.15.2
+
+### Changed
+
+- Compatibility release for `tugboat` 0.15.2 (the cold `app_start` is recorded
+  when the host starts the SDK after its first frame). The `tugboat` floor is
+  now `^0.15.2`.
+
 ## 0.15.1
 
 ### Changed

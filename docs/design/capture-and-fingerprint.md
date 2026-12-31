@@ -363,8 +363,13 @@ starts at the app's first use of the SDK in Dart
 `startPoint` says `sdk_init`. A process can start long before the user opens
 the app (iOS prewarming, an Android push or service), and `durationMs` then
 includes that wait; `sdkInitToFirstFrameMs` does not. The cold start is
-recorded in the process's first session, and only when capture is enabled
-before the first frame.
+recorded in the process's first session, however late the host starts the SDK
+(after a splash screen, remote config or login). For that the plugin's Dart
+registrant, which Flutter runs before `main()`, notes the timing of the first
+frame in every app that includes the SDK, also while capture is off; it leaves
+the device only as part of this event. When the host first uses the SDK after
+the first frame, `sdkInitToFirstFrameMs` is absent, and nothing is recorded if
+the process start is unknown too.
 
 `kind: warm` has two durations. Use `foregroundToFirstFrameMs` for how long the
 user waited: it runs from the first lifecycle change out of the background to

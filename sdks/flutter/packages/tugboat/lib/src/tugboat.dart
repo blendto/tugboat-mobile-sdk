@@ -914,7 +914,8 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
       );
       _started = true;
       if (widget.config.captureAppStart) {
-        final coldStart = TugboatColdStartTracker.instance.take();
+        // Capture may have been enabled only after the gate mounted.
+        final coldStart = (TugboatColdStartTracker.instance..arm()).take();
         if (coldStart != null) controller.recordColdStart(coldStart);
       }
       TugboatReplay._lifecycle.markActive(widget.sessionEpoch);
