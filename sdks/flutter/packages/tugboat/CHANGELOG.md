@@ -1,3 +1,16 @@
+## Unreleased
+
+### Added
+
+- Opt-in `deep_link` events (`captureDeepLinks: true`): a route or link the app
+  receives from the platform, before the `route_change` it causes, with
+  `scheme`, `host`, `path` and `arrival` (`launch` or `running`). The query and
+  fragment are dropped and path segments that look like ids become `:id`.
+- Opt-in `text_field_shortened` events (`captureTextShortening: true`): one edit
+  emptied a text field or removed at least half of it. Carries the field's
+  `targetAnchor`, `lengthBefore`, `lengthAfter` and `route`, never the text.
+  Password fields and fields under `TugboatSensitive` are skipped.
+
 ## 0.15.2
 
 ### Fixed

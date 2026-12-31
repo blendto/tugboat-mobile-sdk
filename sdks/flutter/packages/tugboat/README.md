@@ -257,6 +257,8 @@ Enable capabilities individually in `TugboatReplayConfig`.
 | External action context | `acceptActionContext: true` |
 | Capture diagnostics as session events | `emitCaptureDiagnostics: true`. Health counters are available by default. |
 | Text-field focus, system input, or tap press duration | `captureFocusChanges`, `captureSystemInput`, or `capturePressDuration` |
+| Links that open the app, without query or ids | `captureDeepLinks: true`, once your collector accepts `deep_link` |
+| Text fields that are cleared or cut by half or more (lengths only) | `captureTextShortening: true`, once your collector accepts `text_field_shortened` |
 | Process memory readings | `captureMemorySamples: true`, `memorySampleInterval` |
 | No frame timing or app start events (both are on by default) | `captureFrameTiming: false`, `captureAppStart: false` |
 | Request and response body sizes on `network_call` events | `captureNetworkBytes: true`, once your collector accepts the fields |

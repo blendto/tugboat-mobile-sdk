@@ -418,6 +418,35 @@ For a warm start `durationMs` covers only the part after `resumed`. iOS reports
 (10 to 18 ms on an iPhone 12) while the user waited
 `foregroundToFirstFrameMs` (269 to 276 ms in the same events).
 
+### Deep links and shortened text fields
+
+Flutter sends `deep_link` and `text_field_shortened` when the host turns them on
+(`TugboatReplayConfig.captureDeepLinks`, `captureTextShortening`). Both use the
+generic envelope with `stream: evidence` and carry no frame. Turn them on once
+your collector accepts the event types. See
+[Capture and fingerprint](../design/capture-and-fingerprint.md#deep-links-and-shortened-text-fields)
+for when each is recorded.
+
+`deep_link` payload:
+
+| Field | Meaning |
+| --- | --- |
+| `arrival` | `launch` (the link launched the app) or `running` |
+| `scheme` | Such as `https` or the app's own scheme. Absent when the platform sent a bare path. |
+| `host` | Without user info or port. Absent when the link has none. |
+| `path` | Segments that do not read as plain words are `:id`; `/…` ends a path of more than 12 segments. Absent when empty. |
+
+The query and the fragment are never sent, nor is the fact that there was one.
+
+`text_field_shortened` names the field in the envelope's `targetAnchor`, as an
+interaction does; it is absent when the field was removed at the same moment. Its
+payload:
+
+| Field | Meaning |
+| --- | --- |
+| `lengthBefore`, `lengthAfter` | Characters in the field before and after the edit, as the user sees them (an emoji is one) |
+| `route` | The visible route, when known |
+
 ### Connectivity
 
 Flutter records `connectivity_changed` when the device's connection type

@@ -106,6 +106,16 @@ class TugboatColdStartTracker {
     if (frame != null) unawaited(_complete(frame));
   }
 
+  /// Whether the app's first frame is still to come, or was drawn less than
+  /// [window] ago. False when this process's first frame was not observed.
+  bool firstFrameWithin(Duration window) {
+    final frame = _firstFrame;
+    // Frame timings are reported late: a missing one is a frame just drawn.
+    if (frame == null) return _listening;
+    final finishedUs = frame.timestampInMicroseconds(FramePhase.rasterFinish);
+    return tugboatFrameClockUs() - finishedUs <= window.inMicroseconds;
+  }
+
   /// The `data` of this process's cold `app_start` event, once: null when it
   /// was never armed or already taken. Completes with null when neither the
   /// process start nor an earlier use of the SDK is known.

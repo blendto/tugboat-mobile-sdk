@@ -16,6 +16,7 @@ import 'collector_http_sink.dart';
 import 'controller_clock.dart';
 import 'coordinate_space.dart';
 import 'debug_logging.dart';
+import 'deep_link_capture.dart';
 import 'error_event.dart';
 import 'error_tracking.dart';
 import 'evidence_recorder.dart';
@@ -24,6 +25,7 @@ import 'frame_timing.dart';
 import 'health.dart';
 import 'input_context_capture.dart';
 import 'interaction_transaction.dart';
+import 'markers.dart';
 import 'memory_sampling.dart';
 import 'models.dart';
 import 'uuid.dart';
@@ -2126,6 +2128,9 @@ class TugboatReplayController extends ChangeNotifier {
       ?..sample(TugboatMemorySampleTrigger.sessionStart)
       ..start();
     _frameTiming?.begin(atMs: atMs);
+    // Before the route it opened. Taken even when unused: only the process's
+    // first session is the one the link launched.
+    TugboatLaunchLinks.instance.take().forEach(recordDeepLink);
     seedSessionStartRoute();
     _sessionNetworkType = config.collector?.deviceInfo.networkType;
     if (_observedNetworkType case final type?) recordNetworkType(type);
@@ -2307,6 +2312,68 @@ class TugboatReplayController extends ChangeNotifier {
       ),
       attachActionContext: false,
     );
+  }
+
+  /// Records `deep_link` with [data] from `tugboatDeepLinkData`. No-op unless
+  /// [TugboatReplayConfig.captureDeepLinks] is set.
+  void recordDeepLink(Map<String, Object?> data) {
+    // Open while the app is in the background: a link can arrive before the
+    // app is resumed for it.
+    if (!config.captureDeepLinks || !acceptingEvidence) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: 'deep_link',
+        stream: TugboatEventStream.evidence,
+        data: data,
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  /// Records `text_field_shortened` for [field]. No-op unless
+  /// [TugboatReplayConfig.captureTextShortening] is set.
+  void recordTextFieldShortened(
+    EditableTextState field, {
+    required int lengthBefore,
+    required int lengthAfter,
+  }) {
+    if (!config.captureTextShortening || !acceptingEvidence) return;
+    final context = field.context;
+    if (context.findAncestorWidgetOfExactType<TugboatSensitive>() != null ||
+        context.findAncestorWidgetOfExactType<TugboatInternal>() != null) {
+      return;
+    }
+    final session = _session;
+    final route = _currentRoute;
+    final event = TugboatEvent(
+      id: generateTugboatCaptureId('event'),
+      atMs: atMs,
+      type: 'text_field_shortened',
+      stream: TugboatEventStream.evidence,
+      data: {
+        'lengthBefore': lengthBefore,
+        'lengthAfter': lengthAfter,
+        'route': ?route,
+      },
+    );
+    // A host may edit the text while it builds, when the tree cannot be walked.
+    scheduleMicrotask(() {
+      if (!acceptingEvidence || !identical(session, _session)) return;
+      TugboatTargetAnchor? anchor;
+      try {
+        if (field.mounted) {
+          anchor = _anchorResolver?.textFieldAnchorFor(
+            field.renderEditable,
+            route: route,
+          );
+        }
+      } catch (error, stackTrace) {
+        debugPrint('[tugboat] text field anchor failed: $error\n$stackTrace');
+      }
+      _addEvent(event.copyWith(targetAnchor: anchor));
+    });
   }
 
   _CaptureRequestContext _captureContext(
