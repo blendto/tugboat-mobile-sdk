@@ -43,7 +43,14 @@ class TugboatColdStartTracker {
     debugFirstFrameRasterized = null;
   }
 
+  /// How often, and for how long, [observeFirstFrame] looks for the binding.
+  static const Duration _bindingPoll = Duration(milliseconds: 5);
+  static const int _maxBindingPolls = 1000;
+
+  int? _observedUs;
   int? _sdkInitUs;
+  Timer? _bindingTimer;
+  FrameTiming? _firstFrame;
   bool _armed = false;
   bool _listening = false;
   bool _taken = false;
@@ -53,23 +60,55 @@ class TugboatColdStartTracker {
   /// Notes the first use of the SDK in this process. Only reads a clock.
   void markSdkInit() => _sdkInitUs ??= tugboatFrameClockUs();
 
-  /// Waits for the app's first frame. Does nothing when that frame was already
-  /// drawn: the start cannot be measured any more.
+  /// Keeps the timing of the app's first frame, so that a host that starts the
+  /// SDK only after that frame still gets its cold start. Runs before `main()`:
+  /// the host creates the binding, so this waits for it and never creates one.
+  /// Gives up after a while, for an isolate that has no binding.
+  void observeFirstFrame() {
+    if (_observedUs != null) return;
+    _observedUs = tugboatFrameClockUs();
+    var polls = 0;
+    void poll() {
+      if (_listenForFirstFrame() || ++polls >= _maxBindingPolls) return;
+      _bindingTimer = Timer(_bindingPoll, poll);
+    }
+
+    _bindingTimer = Timer(Duration.zero, poll);
+  }
+
+  /// False when there is no binding yet.
+  bool _listenForFirstFrame() {
+    if (_listening || _firstFrame != null) return true;
+    final WidgetsBinding binding;
+    try {
+      binding = WidgetsBinding.instance;
+    } catch (_) {
+      return false;
+    }
+    if (!(debugFirstFrameRasterized ?? binding.firstFrameRasterized)) {
+      _listening = true;
+      binding.addTimingsCallback(_onTimings);
+    }
+    return true;
+  }
+
+  /// Asks for the cold start, whether the app's first frame is still to come or
+  /// was seen by [observeFirstFrame]. Does nothing when that frame was drawn
+  /// unseen: the start cannot be measured any more.
   void arm() {
     if (_armed) return;
     markSdkInit();
-    if (debugFirstFrameRasterized ??
-        WidgetsBinding.instance.firstFrameRasterized) {
-      return;
-    }
+    _listenForFirstFrame();
+    final frame = _firstFrame;
+    if (!_listening && frame == null) return;
     _armed = true;
-    _listening = true;
     _processStart = _processStartOrNull();
-    SchedulerBinding.instance.addTimingsCallback(_onTimings);
+    if (frame != null) unawaited(_complete(frame));
   }
 
   /// The `data` of this process's cold `app_start` event, once: null when it
-  /// was never armed or already taken.
+  /// was never armed or already taken. Completes with null when neither the
+  /// process start nor an earlier use of the SDK is known.
   Future<Map<String, Object?>?>? take() {
     if (!_armed || _taken) return null;
     _taken = true;
@@ -77,6 +116,7 @@ class TugboatColdStartTracker {
   }
 
   void _stopListening() {
+    _bindingTimer?.cancel();
     if (!_listening) return;
     _listening = false;
     SchedulerBinding.instance.removeTimingsCallback(_onTimings);
@@ -85,29 +125,39 @@ class TugboatColdStartTracker {
   void _onTimings(List<FrameTiming> timings) {
     if (!_listening || timings.isEmpty) return;
     _stopListening();
-    unawaited(_complete(timings.first));
+    final frame = _firstFrame = timings.first;
+    if (_armed) unawaited(_complete(frame));
   }
 
   Future<void> _complete(FrameTiming frame) async {
     final process = await _processStart;
-    final sdkInitMs = _elapsedMs(
-      _sdkInitUs!,
-      frame.timestampInMicroseconds(FramePhase.rasterFinish),
-    );
+    final finishedUs = frame.timestampInMicroseconds(FramePhase.rasterFinish);
+    final sdkInitUs = _sdkInitUs!;
+    // Null when the host first used the SDK after its first frame.
+    final sdkInitMs = sdkInitUs <= finishedUs
+        ? _elapsedMs(sdkInitUs, finishedUs)
+        : null;
     final processMs = process == null
         ? null
         : _elapsedMs(
             process.epochUs,
             frame.timestampInMicroseconds(FramePhase.rasterFinishWallTime),
           );
-    // A wall clock that was changed during the start gives a time before it.
-    final fromProcess = processMs != null && processMs >= sdkInitMs;
+    // The process started before any Dart code ran. A wall clock that was
+    // changed during the start can say otherwise.
+    final sinceDartMs = _elapsedMs(_observedUs ?? sdkInitUs, finishedUs);
+    final fromProcess = processMs != null && processMs >= sinceDartMs;
+    final durationMs = fromProcess ? processMs : sdkInitMs;
+    if (durationMs == null) {
+      _result.complete(null);
+      return;
+    }
     _result.complete({
       'kind': 'cold',
       'startPoint': fromProcess ? 'process_start' : 'sdk_init',
       'endPoint': _firstFrameRasterized,
-      'durationMs': fromProcess ? processMs : sdkInitMs,
-      'sdkInitToFirstFrameMs': sdkInitMs,
+      'durationMs': durationMs,
+      'sdkInitToFirstFrameMs': ?sdkInitMs,
       if (process?.prewarmed ?? false) 'prewarmed': true,
     });
   }
@@ -131,6 +181,13 @@ class TugboatColdStartTracker {
     if (epochUs is! int || epochUs <= 0) return null;
     return (epochUs: epochUs, prewarmed: values?['prewarmed'] == true);
   }
+}
+
+/// The plugin's `dartPluginClass`: Flutter's generated registrant calls
+/// [registerWith] before the host's `main()`.
+class TugboatFirstFrameObserver {
+  static void registerWith() =>
+      TugboatColdStartTracker.instance.observeFirstFrame();
 }
 
 /// Measures warm starts, from two points:

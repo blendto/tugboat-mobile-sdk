@@ -408,7 +408,7 @@ these moments is lost if the process is killed in the foreground.
 | `startPoint` | Where `durationMs` starts: `process_start` (the OS started the process), `sdk_init` (the app's first use of the SDK, when the process start is unknown) or `app_resumed` |
 | `endPoint` | `first_frame_rasterized` |
 | `durationMs` | From `startPoint` to `endPoint`. The value to use for a cold start; for a warm start use `foregroundToFirstFrameMs`. |
-| `sdkInitToFirstFrameMs` | Cold only: from the app's first use of the SDK |
+| `sdkInitToFirstFrameMs` | Cold only: from the app's first use of the SDK. Absent when that came after the first frame. |
 | `prewarmed` | Cold only, `true` when iOS says it prewarmed the process |
 | `foregroundToFirstFrameMs` | Warm only, and the value to use for a warm start: from the first lifecycle change out of the background to the first frame after it |
 | `route` | The visible screen when the event was recorded |

@@ -238,8 +238,9 @@ class TugboatReplayConfig {
   /// Records `app_start` evidence: the cold start (process start to the first
   /// rasterized frame, once per process) and each warm start (resumed after
   /// the background to the next frame; read `foregroundToFirstFrameMs` for how
-  /// long the user waited). On by default. The cold start is measured only when
-  /// capture is enabled before the app's first frame.
+  /// long the user waited). On by default. The cold start is recorded in the
+  /// process's first session, also when capture starts after the app's first
+  /// frame.
   final bool captureAppStart;
 
   /// Adds request and response body sizes to `network_call` events:

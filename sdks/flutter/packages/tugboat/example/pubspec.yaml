@@ -32,10 +32,10 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  tugboat: ^0.15.1
+  tugboat: ^0.15.2
   # lib/network_demo_main.dart
-  tugboat_dio: ^0.15.1
-  tugboat_http: ^0.15.1
+  tugboat_dio: ^0.15.2
+  tugboat_http: ^0.15.2
   dio: ^5.4.0
   http: ^1.2.0
 

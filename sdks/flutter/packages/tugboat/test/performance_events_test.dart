@@ -416,6 +416,79 @@ void main() {
     });
   });
 
+  group('SDK started after the first frame', () {
+    /// The registrant's observer sees the first frame before the SDK is used.
+    Future<void> drawFirstFrame(WidgetTester tester) async {
+      TugboatColdStartTracker.debugFirstFrameRasterized = false;
+      TugboatFirstFrameObserver.registerWith();
+      await tester.pump(Duration.zero);
+      final now = tugboatFrameClockUs();
+      _report(tester, [_frame(now, rasterFinishWallUs: 5000000 + 60000000)]);
+      TugboatColdStartTracker.debugFirstFrameRasterized = true;
+      while (tugboatFrameClockUs() < now + 10000) {}
+      // Later frames are not the first one.
+      _report(tester, [
+        _frame(now + 9000000, rasterFinishWallUs: 5000000 + 69000000),
+      ]);
+    }
+
+    testWidgets('still records the cold start, once', (tester) async {
+      TugboatColdStartTracker.debugProcessStart = () async =>
+          (epochUs: 5000000, prewarmed: false);
+      await drawFirstFrame(tester);
+      await _pumpApp(tester);
+      await tester.pump();
+      expect(_events('app_start').single.data, {
+        'kind': 'cold',
+        'startPoint': 'process_start',
+        'endPoint': 'first_frame_rasterized',
+        'durationMs': 60000,
+        'route': '/',
+      });
+      expect(TugboatColdStartTracker.instance.take(), isNull);
+    });
+
+    testWidgets('also when a mounted gate is enabled later', (tester) async {
+      TugboatColdStartTracker.debugProcessStart = () async =>
+          (epochUs: 5000000, prewarmed: false);
+      await drawFirstFrame(tester);
+      Widget app({required bool enabled}) => MaterialApp(
+        navigatorObservers: [TugboatReplay.navigatorObserver],
+        builder: (context, child) => TugboatReplay.wrapApp(
+          config: _config.copyWith(enabled: enabled),
+          child: child!,
+        ),
+        home: const SizedBox(),
+      );
+      await tester.pumpWidget(app(enabled: false));
+      expect(TugboatReplay.controller, isNull);
+      await tester.pumpWidget(app(enabled: true));
+      await tester.pumpAndSettle();
+      await tester.pump();
+      expect(_events('app_start').single.data['durationMs'], 60000);
+    });
+
+    testWidgets('records nothing when the process start is unknown', (
+      tester,
+    ) async {
+      TugboatColdStartTracker.debugProcessStart = () async => null;
+      await drawFirstFrame(tester);
+      await _pumpApp(tester);
+      await tester.pump();
+      expect(_events('app_start'), isEmpty);
+    });
+
+    testWidgets('records nothing when nobody saw the first frame', (
+      tester,
+    ) async {
+      TugboatColdStartTracker.debugFirstFrameRasterized = true;
+      await _pumpApp(tester);
+      _report(tester, [_frame(tugboatFrameClockUs())]);
+      await tester.pump();
+      expect(_events('app_start'), isEmpty);
+    });
+  });
+
   testWidgets('warm start runs from resumed to the next built frame', (
     tester,
   ) async {
