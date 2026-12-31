@@ -22,6 +22,7 @@ import 'models.dart';
 import 'navigator_observer_registry.dart';
 import 'network_observer.dart';
 import 'orientation_capture.dart';
+import 'previous_run.dart';
 import 'sink_ledger.dart';
 import 'text_shortening_capture.dart';
 import 'walk_picture.dart';
@@ -416,6 +417,7 @@ class TugboatReplay {
     TugboatSinkLedger.instance.resetForTest();
     TugboatColdStartTracker.resetForTest();
     TugboatLaunchLinks.resetForTest();
+    TugboatPreviousRun.resetForTest();
     _pendingTraits = null;
     _pendingTraitsId = null;
     _pendingUserId = null;
@@ -712,6 +714,8 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.memorySampleInterval != current.memorySampleInterval ||
       previous.captureFrameTiming != current.captureFrameTiming ||
       previous.captureAppStart != current.captureAppStart ||
+      previous.captureAppExits != current.captureAppExits ||
+      previous.captureAppVersionChanges != current.captureAppVersionChanges ||
       previous.captureNetworkBytes != current.captureNetworkBytes ||
       previous.captureUnfinishedRequests != current.captureUnfinishedRequests ||
       previous.captureConnectivityChanges !=
@@ -944,6 +948,10 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
         // Capture may have been enabled only after the gate mounted.
         final coldStart = (TugboatColdStartTracker.instance..arm()).take();
         if (coldStart != null) controller.recordColdStart(coldStart);
+      }
+      if (widget.config.captureAppExits ||
+          widget.config.captureAppVersionChanges) {
+        controller.recordPreviousRun(TugboatPreviousRun.instance);
       }
       TugboatReplay._lifecycle.markActive(widget.sessionEpoch);
       if (widget.config.enableGlobalPointerCapture) {

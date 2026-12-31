@@ -32,6 +32,7 @@ import 'unfinished_requests.dart';
 import 'uuid.dart';
 import 'navigator_observer_registry.dart';
 import 'network_observer.dart';
+import 'previous_run.dart';
 import 'replay_config.dart';
 import 'screenshot_capture_backend.dart';
 import 'screenshot_capturer.dart';
@@ -6537,6 +6538,29 @@ class TugboatReplayController extends ChangeNotifier {
         stream: TugboatEventStream.evidence,
         data: data,
       ),
+    );
+  }
+
+  /// Records how earlier runs of the app ended and whether its version changed
+  /// since, in the process's first session. Never throws.
+  void recordPreviousRun(TugboatPreviousRun previousRun) {
+    final session = _session;
+    if (session == null) return;
+    _collectorHttpSink?.onSessionIdAssigned = (id) =>
+        unawaited(previousRun.sessionRenamed(id));
+    unawaited(
+      previousRun
+          .sessionStarted(
+            sessionId: session.id,
+            startedAt: session.startedAt,
+            exits: config.captureAppExits,
+            versionChanges: config.captureAppVersionChanges,
+          )
+          .then((events) {
+            for (final event in events) {
+              _recordPerformanceEvent(event.type, event.data);
+            }
+          }, onError: (Object _) {}),
     );
   }
 

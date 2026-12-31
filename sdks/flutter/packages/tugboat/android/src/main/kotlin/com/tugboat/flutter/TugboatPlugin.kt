@@ -42,6 +42,7 @@ class TugboatPlugin :
     private val mainHandler = Handler(Looper.getMainLooper())
     private var launchChannel: MethodChannel? = null
     private var appStartChannel: MethodChannel? = null
+    private var appExitChannel: MethodChannel? = null
     private var walkPictureChannel: MethodChannel? = null
     private var walkPictures: WalkPictureListener? = null
 
@@ -66,6 +67,7 @@ class TugboatPlugin :
                 }
             }
         }
+        appExitChannel = appExitChannel(binding.applicationContext, binding.binaryMessenger)
         // Started only when Dart read a walk's `tugboat_walk_pictures` launch input (never in a release build).
         walkPictureChannel = MethodChannel(binding.binaryMessenger, "tugboat/walk_picture").also { channel ->
             val listener = WalkPictureListener(binding.applicationContext, channel, mainHandler)
@@ -86,6 +88,8 @@ class TugboatPlugin :
         launchChannel = null
         appStartChannel?.setMethodCallHandler(null)
         appStartChannel = null
+        appExitChannel?.setMethodCallHandler(null)
+        appExitChannel = null
         walkPictureChannel?.setMethodCallHandler(null)
         walkPictureChannel = null
         walkPictures?.stop()

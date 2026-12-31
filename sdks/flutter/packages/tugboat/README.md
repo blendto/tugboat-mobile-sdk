@@ -274,6 +274,11 @@ background or the session ends. It needs `tugboat_dio`, `tugboat_http` or your
 own `TugboatReplay.beginNetworkCall`. Set `captureUnfinishedRequests: false` to
 turn it off.
 
+The first session of a process also records how the app's earlier processes
+ended (`app_exit`, Android 11 and later: ANR, crash, low memory and so on) and
+whether the app's version changed since (`app_version_changed`). Set
+`captureAppExits: false` or `captureAppVersionChanges: false` to turn them off.
+
 ### Device Farm launch options
 
 In a debug or profile build, `TugboatReplay.wrapApp` reads the following
