@@ -9,6 +9,7 @@ import 'app_start.dart';
 import 'capture_boundary.dart';
 import 'connectivity_capture.dart';
 import 'controller.dart';
+import 'deep_link_capture.dart';
 import 'error_tracking.dart';
 import 'external_event.dart';
 import 'health.dart';
@@ -22,6 +23,7 @@ import 'navigator_observer_registry.dart';
 import 'network_observer.dart';
 import 'orientation_capture.dart';
 import 'sink_ledger.dart';
+import 'text_shortening_capture.dart';
 import 'walk_picture.dart';
 
 export 'input_context_capture.dart' show TugboatFocusKind, TugboatSystemInput;
@@ -86,6 +88,25 @@ class TugboatReplay {
   static void _recordSystemBack() {
     if (!isAcceptingEvidence) return;
     _controller?.recordSystemInput(TugboatSystemInput.back);
+  }
+
+  /// Process-wide link observer, registered with [_systemBackObserver] and for
+  /// the same reason. It records nothing unless the active capture enables
+  /// [TugboatReplayConfig.captureDeepLinks].
+  static final DeepLinkObserver _deepLinkObserver = DeepLinkObserver(
+    onLink: _recordDeepLink,
+  );
+
+  static void _recordDeepLink(
+    TugboatLinkArrival arrival,
+    Map<String, Object?> data,
+  ) {
+    if (_lifecycle.disabled) return;
+    if (isAcceptingEvidence) {
+      _controller?.recordDeepLink(data);
+    } else if (arrival == TugboatLinkArrival.launch) {
+      TugboatLaunchLinks.instance.hold(data);
+    }
   }
 
   /// Installs deterministic controller seams before its first post-frame
@@ -394,6 +415,7 @@ class TugboatReplay {
     _lifecycle.resetForTest();
     TugboatSinkLedger.instance.resetForTest();
     TugboatColdStartTracker.resetForTest();
+    TugboatLaunchLinks.resetForTest();
     _pendingTraits = null;
     _pendingTraitsId = null;
     _pendingUserId = null;
@@ -450,6 +472,7 @@ class TugboatNavigatorObserver extends NavigatorObserver
     TugboatColdStartTracker.instance.markSdkInit();
     TugboatNavigatorObserverRegistry.register(this);
     TugboatReplay._systemBackObserver.ensureRegistered();
+    TugboatReplay._deepLinkObserver.ensureRegistered();
   }
 
   final List<Route<dynamic>> _retainedRouteStack = <Route<dynamic>>[];
@@ -692,6 +715,8 @@ class _TugboatActivationGateState extends State<_TugboatActivationGate> {
       previous.captureNetworkBytes != current.captureNetworkBytes ||
       previous.captureConnectivityChanges !=
           current.captureConnectivityChanges ||
+      previous.captureDeepLinks != current.captureDeepLinks ||
+      previous.captureTextShortening != current.captureTextShortening ||
       previous.errorTracking != current.errorTracking;
 
   @override
@@ -783,6 +808,7 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
   InputCapture? inputCapture;
   FocusChangeCapture? _focusCapture;
   SystemKeyCapture? _systemKeyCapture;
+  TextShorteningCapture? _textShorteningCapture;
   OrientationCapture? _orientationCapture;
   ConnectivityCapture? _connectivityCapture;
   Timer? _backgroundFlushTimer;
@@ -945,6 +971,19 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
             controller.recordFocusChange(focus: focus, previousFocus: previous),
       )..install();
     }
+    if (widget.config.captureTextShortening) {
+      _textShorteningCapture = TextShorteningCapture(
+        onShortened: (field, before, after) =>
+            controller.recordTextFieldShortened(
+              field,
+              lengthBefore: before,
+              lengthAfter: after,
+            ),
+      )..install();
+    }
+    if (widget.config.captureDeepLinks) {
+      TugboatReplay._deepLinkObserver.ensureRegistered();
+    }
     if (widget.config.captureSystemInput) {
       _systemKeyCapture = SystemKeyCapture(
         onSystemInput: controller.recordSystemInput,
@@ -979,6 +1018,7 @@ class _TugboatReplayRootState extends State<_TugboatReplayRoot>
     inputCapture?.dispose();
     _focusCapture?.dispose();
     _systemKeyCapture?.dispose();
+    _textShorteningCapture?.dispose();
     _orientationCapture?.dispose();
     _connectivityCapture?.dispose();
     if (identical(TugboatReplay._controller, controller)) {

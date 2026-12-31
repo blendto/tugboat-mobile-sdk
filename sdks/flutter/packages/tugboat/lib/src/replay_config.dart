@@ -102,6 +102,8 @@ class TugboatReplayConfig {
     this.captureAppStart = true,
     this.captureNetworkBytes = false,
     this.captureConnectivityChanges = true,
+    this.captureDeepLinks = false,
+    this.captureTextShortening = false,
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -255,6 +257,22 @@ class TugboatReplayConfig {
   /// of [TugboatCollectorNetworkType]. On by default.
   final bool captureConnectivityChanges;
 
+  /// Records a `deep_link` event when the app receives a route or link from
+  /// the platform, before the `route_change` it causes: `scheme`, `host`,
+  /// `path` and `arrival` (`launch` or `running`). The query and fragment are
+  /// dropped, and a path segment that does not read as plain words becomes
+  /// `:id`. Links that a plugin such as app_links takes before Flutter are not
+  /// seen. Off by default: a path word can still name a person (`/u/jane`), and
+  /// the collector must accept the event type.
+  final bool captureDeepLinks;
+
+  /// Records a `text_field_shortened` event when one edit empties a text field
+  /// or removes at least half of it: the field's `targetAnchor`, `lengthBefore`,
+  /// `lengthAfter` and `route`, never the text. Covers fields that have held
+  /// focus; password fields and fields under `TugboatSensitive` are skipped.
+  /// Off by default: the collector must accept the event type.
+  final bool captureTextShortening;
+
   final String? explorationRunId;
   final String? userId;
   final TugboatCollectorAppInfo? appInfo;
@@ -337,6 +355,8 @@ class TugboatReplayConfig {
     bool? captureAppStart,
     bool? captureNetworkBytes,
     bool? captureConnectivityChanges,
+    bool? captureDeepLinks,
+    bool? captureTextShortening,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -430,6 +450,11 @@ class TugboatReplayConfig {
       captureConnectivityChanges: _or(
         captureConnectivityChanges,
         this.captureConnectivityChanges,
+      ),
+      captureDeepLinks: _or(captureDeepLinks, this.captureDeepLinks),
+      captureTextShortening: _or(
+        captureTextShortening,
+        this.captureTextShortening,
       ),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),

@@ -336,6 +336,37 @@ waiting events without a frame. Frames keep the `manual` trigger.
   without consuming them. iOS does not deliver hardware volume buttons to
   Flutter. Character, editing, and navigation keys are never recorded.
 
+### Deep links and shortened text fields
+
+Flutter only, both opt-in. The payload fields are in
+[the collector contract](../integration/collector.md#deep-links-and-shortened-text-fields).
+
+`deep_link` (`captureDeepLinks`) records a route or link the platform sends to
+Flutter, before the `route_change` it causes. A binding observer sees it without
+claiming it, and registers early for the same reason as the system back one
+(see above); registered late, it only sees links the app does not handle. A link
+that launched the app is Android's initial route. iOS instead pushes it once the
+first frame is out, so a link pushed within 2 seconds of the first frame also
+counts as `launch`. Launch links are recorded in the process's first session,
+right after `session_start`; other links that arrive while no session is running
+are not recorded. Links that native code or a plugin such as app_links handles
+before Flutter does are not seen.
+
+Only the scheme, host and path are read. A path segment is kept when it reads as
+plain words (ASCII letters in `lower`, `Capitalized` or `camelCase`, joined by
+`-`, `_` or `.`, at most 40 characters) or is a version such as `v2`. Any other
+segment becomes `:id`, as does such a host of a custom scheme. A name made only
+of letters (`/u/jane`) still passes, which is why this is opt-in.
+
+`text_field_shortened` (`captureTextShortening`) compares a field's length before
+and after each edit. It fires when one edit empties the field, or removes at
+least half of its characters and more than one. Deleting a word one key at a time
+therefore gives one event, for the last character. A field is watched from the
+first time it holds focus until it is unmounted, so a clear button counts. A
+keyboard converting composed text into fewer characters does not. The
+`targetAnchor` is the one a tap on the field's text gets. Password fields (also
+while the password is shown) and fields under `TugboatSensitive` are skipped.
+
 ### Frame timing and app start
 
 Flutter only, on by default (`captureFrameTiming`, `captureAppStart`). Both
