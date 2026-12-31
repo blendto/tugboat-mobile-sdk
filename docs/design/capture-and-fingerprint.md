@@ -216,7 +216,9 @@ The event stream currently includes:
   `scroll_semantic_snapshot`;
 - optional input-context evidence: `focus_changed` and `system_input`;
 - performance evidence (Flutter): `frame_timing` and `app_start`;
-- unfinished network calls (Flutter): `unfinished_requests`.
+- unfinished network calls (Flutter): `unfinished_requests`;
+- evidence about earlier runs (Flutter): `app_exit` (Android 11 and later) and
+  `app_version_changed`.
 
 Events may carry `beforeFrame`, `afterFrame`, `targetAnchor`,
 `relatedEventId`, `explorationRunId`, `actionId`, and type-specific `data`.

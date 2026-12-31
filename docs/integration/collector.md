@@ -447,6 +447,45 @@ payload:
 | `lengthBefore`, `lengthAfter` | Characters in the field before and after the edit, as the user sees them (an emoji is one) |
 | `route` | The visible route, when known |
 
+### Earlier runs of the app
+
+In the first session of a process, Flutter can record what happened to the app
+before it. Both events use the generic envelope with `stream: evidence` and are
+on by default. `atMs` is when they were recorded, not when the exit or update
+happened.
+
+`app_exit` (`TugboatReplayConfig.captureAppExits`), Android 11 (API 30) and
+later: one event for each process of the app that ended since the last one
+reported, oldest first, from Android's `ApplicationExitInfo`. Nothing is sent
+on iOS or older Android.
+
+| `payload` key | Value |
+| --- | --- |
+| `exitedAt` | When the process ended, ISO 8601 in UTC, on the device's wall clock |
+| `reason` | Android's reason: `unknown`, `exit_self`, `signaled`, `low_memory`, `crash`, `crash_native`, `anr`, `initialization_failure`, `permission_change`, `excessive_resource_usage`, `user_requested`, `user_stopped`, `dependency_died`, `other`, `freezer`, `package_state_change` or `package_updated`. A code this SDK has no name for is `unknown`. |
+| `reasonCode` | The `ApplicationExitInfo.REASON_*` value |
+| `status` | The exit code for `exit_self`, the signal number for `signaled` and `crash_native`, otherwise 0 |
+| `importance` | How important the process was when it ended: `foreground`, `foreground_service`, `visible`, `perceptible`, `service`, `top_sleeping`, `cant_save_state`, `cached`, `gone` or `unknown` |
+| `importanceCode` | The `RunningAppProcessInfo.IMPORTANCE_*` value |
+| `processName` | The process: the package name, with a `:suffix` for an extra process |
+| `pssBytes`, `rssBytes` | Android's last memory readings of the process. Absent when it took none. |
+| `description` | Android's own sentence, at most 256 characters, without intent data, URLs and email addresses. Often absent. |
+| `mainThreadStack` | `anr` only, when Android kept the trace: state, frames and lock lines of the main thread, at most 40 lines and 4096 characters |
+| `previousSessionId` | The last session recorded in the process that ended, when there was one |
+
+Each exit is sent at most once. The SDK stores the time of the last one before
+it sends, so an exit is lost when the app dies again before the upload. On the
+first launch with this on, or after the app's data was cleared, the exits
+already on record are marked as seen and not sent.
+
+`app_version_changed` (`captureAppVersionChanges`), Android and iOS: the first
+session after the installed version or build number changed, up or down.
+
+| `payload` key | Value |
+| --- | --- |
+| `previousVersion`, `previousBuildNumber` | What was installed when the SDK last recorded a session |
+| `version`, `buildNumber` | What is installed now, as the platform reports it |
+
 ### Connectivity
 
 Flutter records `connectivity_changed` when the device's connection type

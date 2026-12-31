@@ -135,6 +135,9 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
 
   /// Collector-issued id; null until session_start is accepted.
   String? _collectorSessionId;
+
+  /// Called with the id the collector gave a session on `session_start`.
+  void Function(String sessionId)? onSessionIdAssigned;
   int _sessionEpoch = 0;
   Timer? _flushTimer;
   Future<void>? _flushInFlight;
@@ -847,6 +850,7 @@ class CollectorHttpSink implements TugboatCaptureSink, TugboatSinkBacklog {
       _collectorSessionId = serverId != null && serverId.isNotEmpty
           ? serverId
           : localSessionId;
+      onSessionIdAssigned?.call(_collectorSessionId!);
     }
     final responseTraitsId = decoded['traitsId'] as String?;
     if (responseTraitsId != null && responseTraitsId.isNotEmpty) {

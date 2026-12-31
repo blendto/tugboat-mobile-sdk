@@ -100,6 +100,8 @@ class TugboatReplayConfig {
     this.memorySampleInterval = const Duration(seconds: 30),
     this.captureFrameTiming = true,
     this.captureAppStart = true,
+    this.captureAppExits = true,
+    this.captureAppVersionChanges = true,
     this.captureNetworkBytes = false,
     this.captureUnfinishedRequests = true,
     this.captureConnectivityChanges = true,
@@ -246,6 +248,20 @@ class TugboatReplayConfig {
   /// frame.
   final bool captureAppStart;
 
+  /// Records an `app_exit` event for each earlier process of the app that has
+  /// ended since the last one reported: when and why Android says it ended
+  /// (`ApplicationExitInfo`), its importance, memory, exit status and
+  /// description, and for an ANR the first lines of the main thread's stack.
+  /// Read once per process, in its first session. Each exit is sent at most
+  /// once. The first launch with this on only marks what is already there as
+  /// seen. Android 11 (API 30) and later; nothing on iOS. On by default.
+  final bool captureAppExits;
+
+  /// Records an `app_version_changed` event in the first session after the
+  /// installed version or build number changed, with the previous and the new
+  /// pair. Android and iOS. On by default.
+  final bool captureAppVersionChanges;
+
   /// Adds request and response body sizes to `network_call` events:
   /// `requestBytes` / `responseBytes`, each with a `...BytesSource` of
   /// `content_length` or `measured`. A size that is not known without reading
@@ -361,6 +377,8 @@ class TugboatReplayConfig {
     Duration? memorySampleInterval,
     bool? captureFrameTiming,
     bool? captureAppStart,
+    bool? captureAppExits,
+    bool? captureAppVersionChanges,
     bool? captureNetworkBytes,
     bool? captureUnfinishedRequests,
     bool? captureConnectivityChanges,
@@ -455,6 +473,11 @@ class TugboatReplayConfig {
       ),
       captureFrameTiming: _or(captureFrameTiming, this.captureFrameTiming),
       captureAppStart: _or(captureAppStart, this.captureAppStart),
+      captureAppExits: _or(captureAppExits, this.captureAppExits),
+      captureAppVersionChanges: _or(
+        captureAppVersionChanges,
+        this.captureAppVersionChanges,
+      ),
       captureNetworkBytes: _or(captureNetworkBytes, this.captureNetworkBytes),
       captureUnfinishedRequests: _or(
         captureUnfinishedRequests,

@@ -16,6 +16,15 @@
   `inFlightMs` and `startedOnScreen`, at most 20 calls. Nothing is sent when no
   call is in flight. On by default; set
   `TugboatReplayConfig.captureUnfinishedRequests` to false to turn it off.
+- An `app_exit` evidence event for each earlier process of the app that ended
+  since the last one reported (Android 11 and later): Android's reason, exit
+  status, importance, memory and description, the main thread's stack for an
+  ANR, and the session it ended. Each exit is sent at most once. On by default;
+  set `TugboatReplayConfig.captureAppExits` to false to turn it off.
+- An `app_version_changed` evidence event in the first session after the
+  installed version or build number changed, with the previous and new values
+  (Android and iOS). On by default; set `captureAppVersionChanges` to false to
+  turn it off.
 
 ## 0.15.2
 
