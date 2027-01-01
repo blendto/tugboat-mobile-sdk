@@ -44,6 +44,12 @@
 - A contract change in captured evidence: a collector that does not know these
   event types can reject the batch that carries them. Deploy its support first,
   or turn the four flags off.
+- iOS: the plugin's privacy manifest declares what the SDK collects: device ID,
+  user ID, product interaction, other user content (masked screenshots), crash
+  data, performance data and other diagnostic data. All are linked to the user
+  or device, for analytics, and none is used for tracking. Xcode adds them to
+  the app's privacy report, so check that your App Store privacy answers match.
+  Traits and event parameters are your own data: declare those in your app.
 - iOS: the plugin ships a privacy manifest that declares its one required-reason
   API, disk space (`NSPrivacyAccessedAPICategoryDiskSpace`, reason `7D9E.1`).
   Apple's wording for that reason covers a report the user chooses to submit;
