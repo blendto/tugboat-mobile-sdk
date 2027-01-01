@@ -26,8 +26,8 @@ its lints and checks.
 
 ## The upload contract
 
-- **Key.** An org **build upload key**, `tbu_…`, sent as `Authorization: Bearer`. An org admin or owner creates it on the Tugboat console's **Connections** page, and the raw key is shown once. It belongs to the org, not the person who made it. It is a different key from the in-app collector key, which belongs in the build, never in the upload. Store it as `TUGBOAT_BUILD_UPLOAD_KEY` in the CI's secret store.
-- **App id.** Tugboat's own app id (`app_…`, listed on Connections), not the package name or bundle id. Pass `--app-id` once per app the binary serves (up to 50).
+- **Key.** An org **build upload key**, `tbu_…`, sent as `Authorization: Bearer`. An org admin or owner creates it on the Tugboat console's **Apps** page (Customise › Apps, https://console.gettugboat.com/settings/apps), and the raw key is shown once. It belongs to the org, not the person who made it. It is a different key from the in-app collector key, which belongs in the build, never in the upload. Store it as `TUGBOAT_BUILD_UPLOAD_KEY` in the CI's secret store.
+- **App id.** Tugboat's own app id (`app_…`, listed on Apps), not the package name or bundle id. Pass `--app-id` once per app the binary serves (up to 50).
 - **Slot.** One binary per app + platform + `versionName` + `buildNumber`. A second upload to the same slot replaces the first, silently.
 - **Values match the binary.** Let the script read version and build from the APK/IPA; pass flags only to override.
 - **Binary.** Android: an APK (an `.aab` needs `bundletool build-apks --mode=universal` first). iOS: an IPA. The iOS path has not been exercised in a real pipeline: confirm with Tugboat which export method (development / ad-hoc / enterprise) its devices can install before relying on it.
@@ -130,7 +130,7 @@ Done when each platform has a concrete build command the user has agreed to.
 
 ### 4. Get the key and app ids
 
-Ask the user (an org admin) to create a build upload key on Connections and add
+Ask the user (an org admin) to create a build upload key on Apps (Customise › Apps) and add
 it to the CI's secret store as `TUGBOAT_BUILD_UPLOAD_KEY`, and to read you each
 app's `app_…` id from the same page. You can't read the secret back.
 

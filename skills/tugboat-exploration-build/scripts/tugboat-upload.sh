@@ -8,7 +8,7 @@
 #     [--app-id app_...] [--platform android|ios] [--version-name X.Y.Z] \
 #     [--build-number N] [--api-base URL] [--dry-run]
 #
-# --app-id is Tugboat's app id (console -> Connections), not the package name;
+# --app-id is Tugboat's app id (console -> Customise › Apps), not the package name;
 # repeat it to register one binary for several apps. Platform, version and build
 # are read from the binary when omitted (APK: aapt2/aapt from the Android SDK
 # build-tools; IPA: unzip + python3), so they always match what gets installed.
@@ -40,7 +40,7 @@ done
 
 [[ -n "$file" ]] || die "--file is required"
 [[ -f "$file" ]] || die "no such file: $file"
-[[ ${#app_ids[@]} -gt 0 ]] || die "--app-id is required: Tugboat's app id (app_...), from the console's Connections page"
+[[ ${#app_ids[@]} -gt 0 ]] || die "--app-id is required: Tugboat's app id (app_...), from the console's Apps page"
 [[ ${#app_ids[@]} -le 50 ]] || die "at most 50 --app-id values per upload"
 command -v curl >/dev/null || die "curl is required"
 command -v jq >/dev/null || die "jq is required"
