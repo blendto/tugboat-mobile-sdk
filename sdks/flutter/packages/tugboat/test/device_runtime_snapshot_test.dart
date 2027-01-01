@@ -22,10 +22,13 @@ void main() {
     return (await TugboatDeviceRuntimeSnapshot.capture()).storageFreeMb;
   }
 
-  test('storageFreeMb comes from the plugin\'s own free-storage call', () async {
-    expect(await storageFreeMb(() => 48512 * _mb), 48512);
-    expect(await storageFreeMb(() => 0), 0);
-  });
+  test(
+    'storageFreeMb comes from the plugin\'s own free-storage call',
+    () async {
+      expect(await storageFreeMb(() => 48512 * _mb), 48512);
+      expect(await storageFreeMb(() => 0), 0);
+    },
+  );
 
   test('storageFreeMb is left out when the platform cannot tell', () async {
     expect(await storageFreeMb(() => null), isNull);
