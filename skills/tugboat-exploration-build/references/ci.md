@@ -1,6 +1,6 @@
 # Wiring per CI
 
-Each snippet: the secret, a default-branch gate inside the job, and the upload step. Swap `main`, the binary path, `app_YOURAPPID` (Tugboat's app id from Connections) and the script path for the project's. All assume the script is vendored at `ci/tugboat-upload.sh`.
+Each snippet: the secret, a default-branch gate inside the job, and the upload step. Swap `main`, the binary path, `app_YOURAPPID` (Tugboat's app id from Customise › Apps) and the script path for the project's. All assume the script is vendored at `ci/tugboat-upload.sh`.
 
 ## GitHub Actions
 
