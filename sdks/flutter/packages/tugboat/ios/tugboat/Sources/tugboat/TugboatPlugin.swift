@@ -384,7 +384,7 @@ private final class DeviceStateMonitor {
     }
   }
 
-  /// The capacity `session_start`'s `device.storageFreeMb` measures.
+  /// For `storage_sample` and `session_start`'s `device.storageFreeMb`.
   private static func freeStorageBytes() -> Int64? {
     let home = URL(fileURLWithPath: NSHomeDirectory())
     let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])

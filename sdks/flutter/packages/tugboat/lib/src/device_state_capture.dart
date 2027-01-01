@@ -187,13 +187,18 @@ class DeviceStateCapture {
     if (!storage) return;
     final session = _session;
     final atMs = nowMs();
-    // Not disk_space_plus, which rounds to megabytes.
-    final freeBytes = await _invoke<int>('getFreeStorageBytes');
-    if (session != _session || freeBytes == null || freeBytes < 0) return;
+    final freeBytes = await readFreeStorageBytes();
+    if (session != _session || freeBytes == null) return;
     emit('storage_sample', {
       'trigger': trigger.wireName,
       'freeBytes': freeBytes,
     }, atMs);
+  }
+
+  /// Free bytes on the device's storage volume; null when unknown.
+  static Future<int?> readFreeStorageBytes() async {
+    final bytes = await _invoke<int>('getFreeStorageBytes');
+    return bytes == null || bytes < 0 ? null : bytes;
   }
 
   static Future<T?> _invoke<T>(String method, [Object? arguments]) =>
