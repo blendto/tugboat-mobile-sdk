@@ -16,6 +16,7 @@ import 'collector_http_sink.dart';
 import 'controller_clock.dart';
 import 'coordinate_space.dart';
 import 'debug_logging.dart';
+import 'deep_link_capture.dart';
 import 'error_event.dart';
 import 'error_tracking.dart';
 import 'evidence_recorder.dart';
@@ -24,11 +25,15 @@ import 'frame_timing.dart';
 import 'health.dart';
 import 'input_context_capture.dart';
 import 'interaction_transaction.dart';
+import 'markers.dart';
+import 'device_state_capture.dart';
 import 'memory_sampling.dart';
 import 'models.dart';
+import 'unfinished_requests.dart';
 import 'uuid.dart';
 import 'navigator_observer_registry.dart';
 import 'network_observer.dart';
+import 'previous_run.dart';
 import 'replay_config.dart';
 import 'screenshot_capture_backend.dart';
 import 'screenshot_capturer.dart';
@@ -1308,11 +1313,16 @@ class TugboatReplayController extends ChangeNotifier {
        _initialTraitsId = initialTraitsId,
        _initialUserId = initialUserId,
        _initialUserIdOverride = initialUserIdOverride {
+    if (config.captureUnfinishedRequests) {
+      _unfinishedRequests = TugboatUnfinishedRequests();
+    }
     _evidence = TugboatEvidenceRecorder(
       appendEvidence: _appendEvidence,
       nextEventId: generateTugboatCaptureId,
       nowMs: () => atMs,
       captureNetworkBytes: config.captureNetworkBytes,
+      unfinishedRequests: _unfinishedRequests,
+      currentScreen: () => _currentRoute,
     );
     if (config.captureMemorySamples) {
       _memorySampler = MemorySampler(
@@ -1341,8 +1351,20 @@ class TugboatReplayController extends ChangeNotifier {
   /// Null unless [TugboatReplayConfig.captureMemorySamples] is set.
   MemorySampler? _memorySampler;
 
+  late final DeviceStateCapture _deviceState = DeviceStateCapture(
+    thermalState: config.captureThermalState,
+    lowPowerMode: config.captureLowPowerMode,
+    battery: config.captureBatterySamples,
+    storage: config.captureStorageSamples,
+    nowMs: () => atMs,
+    emit: _recordDeviceState,
+  );
+
   /// Null unless [TugboatReplayConfig.captureFrameTiming] is set.
   TugboatFrameTimingRecorder? _frameTiming;
+
+  /// Null unless [TugboatReplayConfig.captureUnfinishedRequests] is set.
+  TugboatUnfinishedRequests? _unfinishedRequests;
 
   /// Null unless [TugboatReplayConfig.captureAppStart] is set.
   TugboatWarmStartTracker? _warmStart;
@@ -1987,12 +2009,17 @@ class TugboatReplayController extends ChangeNotifier {
     _endSessionFuture = done.future;
 
     _frameTiming?.end();
+    _recordUnfinishedRequests(
+      TugboatUnfinishedRequestsReason.sessionEnd,
+      screen: _currentRoute,
+    );
     _warmStart?.stop();
 
     // Fence evidence before publishing the terminal event — sink delivery is
     // synchronous and may re-enter the controller.
     _evidence.close();
     _memorySampler?.stop();
+    _deviceState.stop();
 
     _cancelActiveTapSettles(cancellationReason);
     _cancelActiveRouteCapture(cancellationReason);
@@ -2038,6 +2065,10 @@ class TugboatReplayController extends ChangeNotifier {
   void start(Size viewport, String platform, {TugboatLocaleInfo? locale}) {
     // Into the session this one replaces, if any.
     _frameTiming?.end();
+    _recordUnfinishedRequests(
+      TugboatUnfinishedRequestsReason.sessionEnd,
+      screen: _currentRoute,
+    );
     _warmStart?.stop();
     _cancelActiveTapSettles('session_replacement');
     _cancelActiveRouteCapture('session_replacement');
@@ -2125,7 +2156,11 @@ class TugboatReplayController extends ChangeNotifier {
     _memorySampler
       ?..sample(TugboatMemorySampleTrigger.sessionStart)
       ..start();
+    _deviceState.start();
     _frameTiming?.begin(atMs: atMs);
+    // Before the route it opened. Taken even when unused: only the process's
+    // first session is the one the link launched.
+    TugboatLaunchLinks.instance.take().forEach(recordDeepLink);
     seedSessionStartRoute();
     _sessionNetworkType = config.collector?.deviceInfo.networkType;
     if (_observedNetworkType case final type?) recordNetworkType(type);
@@ -2262,6 +2297,9 @@ class TugboatReplayController extends ChangeNotifier {
     TugboatMemorySampleTrigger trigger,
     TugboatMemoryReading reading,
   ) {
+    if (trigger == TugboatMemorySampleTrigger.interval) {
+      _deviceState.intervalElapsed();
+    }
     if (!_evidence.accepting) return;
     _addEvent(
       TugboatEvent(
@@ -2275,6 +2313,21 @@ class TugboatReplayController extends ChangeNotifier {
           'maxRssBytes': reading.maxRssBytes,
           if (_currentRoute != null) 'route': _currentRoute,
         },
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  void _recordDeviceState(String type, Map<String, Object?> data, int atMs) {
+    // Open while the app is in the background; closed once the session ends.
+    if (_disposed || !_evidence.accepting) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: type,
+        stream: TugboatEventStream.evidence,
+        data: data,
       ),
       attachActionContext: false,
     );
@@ -2307,6 +2360,68 @@ class TugboatReplayController extends ChangeNotifier {
       ),
       attachActionContext: false,
     );
+  }
+
+  /// Records `deep_link` with [data] from `tugboatDeepLinkData`. No-op unless
+  /// [TugboatReplayConfig.captureDeepLinks] is set.
+  void recordDeepLink(Map<String, Object?> data) {
+    // Open while the app is in the background: a link can arrive before the
+    // app is resumed for it.
+    if (!config.captureDeepLinks || !acceptingEvidence) return;
+    _addEvent(
+      TugboatEvent(
+        id: generateTugboatCaptureId('event'),
+        atMs: atMs,
+        type: 'deep_link',
+        stream: TugboatEventStream.evidence,
+        data: data,
+      ),
+      attachActionContext: false,
+    );
+  }
+
+  /// Records `text_field_shortened` for [field]. No-op unless
+  /// [TugboatReplayConfig.captureTextShortening] is set.
+  void recordTextFieldShortened(
+    EditableTextState field, {
+    required int lengthBefore,
+    required int lengthAfter,
+  }) {
+    if (!config.captureTextShortening || !acceptingEvidence) return;
+    final context = field.context;
+    if (context.findAncestorWidgetOfExactType<TugboatSensitive>() != null ||
+        context.findAncestorWidgetOfExactType<TugboatInternal>() != null) {
+      return;
+    }
+    final session = _session;
+    final route = _currentRoute;
+    final event = TugboatEvent(
+      id: generateTugboatCaptureId('event'),
+      atMs: atMs,
+      type: 'text_field_shortened',
+      stream: TugboatEventStream.evidence,
+      data: {
+        'lengthBefore': lengthBefore,
+        'lengthAfter': lengthAfter,
+        'route': ?route,
+      },
+    );
+    // A host may edit the text while it builds, when the tree cannot be walked.
+    scheduleMicrotask(() {
+      if (!acceptingEvidence || !identical(session, _session)) return;
+      TugboatTargetAnchor? anchor;
+      try {
+        if (field.mounted) {
+          anchor = _anchorResolver?.textFieldAnchorFor(
+            field.renderEditable,
+            route: route,
+          );
+        }
+      } catch (error, stackTrace) {
+        debugPrint('[tugboat] text field anchor failed: $error\n$stackTrace');
+      }
+      _addEvent(event.copyWith(targetAnchor: anchor));
+    });
   }
 
   _CaptureRequestContext _captureContext(
@@ -5583,21 +5698,28 @@ class TugboatReplayController extends ChangeNotifier {
     );
     waiting.change = waiting.change.foldedInto(screen);
     waiting.folded.add(navigatorId);
-    if (shown) _applyVisibleRouteChange(waiting.change);
+    // Still the same route change: its unfinished requests are recorded.
+    if (shown) _applyVisibleRouteChange(waiting.change, folded: true);
     return waiting;
   }
 
   bool get _routeCaptureIsUnavailable =>
       _disposed || _session == null || _endSessionFuture != null;
 
-  void _applyVisibleRouteChange(_VisibleRouteChange change) {
+  void _applyVisibleRouteChange(
+    _VisibleRouteChange change, {
+    bool folded = false,
+  }) {
     if (!change.updatesRoute) return;
+    var changed = false;
     // A new route epoch follows; the armed watch belongs to the old one.
     _stopSettledWatch();
     if (_currentRoute != change.destinationRoute ||
         _currentRouteInstanceId != change.routeInstanceId) {
       _frameTiming?.routeChanged(change.destinationRoute);
+      changed = true;
     }
+    final leaving = _currentRoute;
     _currentRoute = change.destinationRoute;
     _currentRouteIdentity = TugboatRouteIdentity(
       route: change.destinationRoute,
@@ -5608,6 +5730,12 @@ class TugboatReplayController extends ChangeNotifier {
     _currentNavigatorId = change.navigatorId;
     _currentRouteInstanceId = change.routeInstanceId;
     _currentSurfaceKind = change.surfaceKind;
+    if (changed && !folded) {
+      _recordUnfinishedRequests(
+        TugboatUnfinishedRequestsReason.routeChange,
+        screen: leaving,
+      );
+    }
   }
 
   void _replacePriorRouteCapture(String key, _RouteCaptureWork? prior) {
@@ -6346,6 +6474,10 @@ class TugboatReplayController extends ChangeNotifier {
         // back, and a frame reported after this flush would be sent then.
         if (!_isBackground(_lastLifecycleState)) {
           _frameTiming?.flush(TugboatFrameWindowReason.appBackgrounded);
+          _recordUnfinishedRequests(
+            TugboatUnfinishedRequestsReason.appBackgrounded,
+            screen: _currentRoute,
+          );
         }
         _warmStart?.backgrounded();
         break;
@@ -6382,10 +6514,12 @@ class TugboatReplayController extends ChangeNotifier {
       _memorySampler
         ?..stop()
         ..sample(TugboatMemorySampleTrigger.appBackgrounded);
+      _deviceState.appBackgrounded();
     } else if (eventType == 'app_foregrounded' && _evidence.accepting) {
       _memorySampler
         ?..sample(TugboatMemorySampleTrigger.appForegrounded)
         ..start();
+      _deviceState.appForegrounded();
     }
   }
 
@@ -6412,6 +6546,20 @@ class TugboatReplayController extends ChangeNotifier {
     {...data, if (_currentRoute != null) 'route': _currentRoute},
   );
 
+  /// Records the network calls in flight now, if any. [screen] is the route
+  /// visible until now: for a route change, the one being left.
+  void _recordUnfinishedRequests(
+    TugboatUnfinishedRequestsReason reason, {
+    required String? screen,
+  }) {
+    final data = _unfinishedRequests?.snapshot(
+      reason: reason,
+      nowMs: atMs,
+      screen: screen,
+    );
+    if (data != null) _recordPerformanceEvent('unfinished_requests', data);
+  }
+
   void _recordPerformanceEvent(String type, Map<String, Object?> data) {
     if (!acceptingEvidence) return;
     _appendEvidence(
@@ -6422,6 +6570,29 @@ class TugboatReplayController extends ChangeNotifier {
         stream: TugboatEventStream.evidence,
         data: data,
       ),
+    );
+  }
+
+  /// Records how earlier runs of the app ended and whether its version changed
+  /// since, in the process's first session. Never throws.
+  void recordPreviousRun(TugboatPreviousRun previousRun) {
+    final session = _session;
+    if (session == null) return;
+    _collectorHttpSink?.onSessionIdAssigned = (id) =>
+        unawaited(previousRun.sessionRenamed(id));
+    unawaited(
+      previousRun
+          .sessionStarted(
+            sessionId: session.id,
+            startedAt: session.startedAt,
+            exits: config.captureAppExits,
+            versionChanges: config.captureAppVersionChanges,
+          )
+          .then((events) {
+            for (final event in events) {
+              _recordPerformanceEvent(event.type, event.data);
+            }
+          }, onError: (Object _) {}),
     );
   }
 
@@ -7290,11 +7461,15 @@ class TugboatReplayController extends ChangeNotifier {
   ///
   /// The activation gate still owns `session_end` on teardown; this only stops
   /// evidence admission for in-flight host callbacks. The last `frame_timing`
-  /// window is evidence too, so it is recorded first; [endSession] comes after
-  /// the fence and would drop it.
+  /// window and the unfinished requests are evidence too, so they are recorded
+  /// first; [endSession] comes after the fence and would drop them.
   @internal
   void fenceEvidence() {
     _frameTiming?.end();
+    _recordUnfinishedRequests(
+      TugboatUnfinishedRequestsReason.sessionEnd,
+      screen: _currentRoute,
+    );
     _evidence.close();
   }
 

@@ -3,6 +3,7 @@ import 'external_event.dart';
 import 'health.dart';
 import 'models.dart';
 import 'network_observer.dart';
+import 'unfinished_requests.dart';
 
 enum _EvidenceKind { external, network, error }
 
@@ -17,6 +18,8 @@ class TugboatEvidenceRecorder {
     required this.nextEventId,
     required this.nowMs,
     this.captureNetworkBytes = false,
+    this.unfinishedRequests,
+    this.currentScreen,
   });
 
   final void Function(TugboatEvent event) appendEvidence;
@@ -25,6 +28,13 @@ class TugboatEvidenceRecorder {
 
   /// Keeps the body sizes adapters report (`TugboatReplayConfig.captureNetworkBytes`).
   final bool captureNetworkBytes;
+
+  /// Told about each network call, or null when unfinished ones are not
+  /// recorded.
+  final TugboatUnfinishedRequests? unfinishedRequests;
+
+  /// The visible route, for the calls [unfinishedRequests] keeps.
+  final String? Function()? currentScreen;
 
   static const int _maxCount = 10000;
 
@@ -58,6 +68,7 @@ class TugboatEvidenceRecorder {
     _networkDropped = 0;
     _networkDuplicateFinishes = 0;
     _lastDropReason = null;
+    unfinishedRequests?.clear();
   }
 
   /// Fences further evidence (session ending / dispose).
@@ -228,12 +239,19 @@ class TugboatEvidenceRecorder {
         _noteDrop(_EvidenceKind.network, 'no_active_session');
         return const TugboatNoOpNetworkCall();
       }
+      final startedAtMs = nowMs();
       return _ActiveNetworkCall(
         recorder: this,
         sessionId: session.id,
         method: normalizedMethod,
         route: normalizedRoute,
-        startedAtMs: nowMs(),
+        startedAtMs: startedAtMs,
+        unfinished: unfinishedRequests?.start(
+          method: normalizedMethod,
+          route: normalizedRoute,
+          startedAtMs: startedAtMs,
+          startedOnScreen: currentScreen?.call(),
+        ),
       );
     } catch (_) {
       _noteDrop(_EvidenceKind.network, 'begin_failed');
@@ -329,6 +347,7 @@ class _ActiveNetworkCall implements TugboatNetworkCall {
     required this.method,
     required this.route,
     required this.startedAtMs,
+    this.unfinished,
   }) : _recorder = recorder;
 
   final TugboatEvidenceRecorder _recorder;
@@ -336,6 +355,7 @@ class _ActiveNetworkCall implements TugboatNetworkCall {
   final String method;
   final String route;
   final int startedAtMs;
+  final TugboatUnfinishedRequest? unfinished;
   bool _finished = false;
 
   @override
@@ -388,6 +408,7 @@ class _ActiveNetworkCall implements TugboatNetworkCall {
       return;
     }
     _finished = true;
+    unfinished?.finish();
     _recorder._finishNetworkCall(
       sessionId: sessionId,
       method: method,

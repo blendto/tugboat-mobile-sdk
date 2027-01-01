@@ -257,6 +257,8 @@ Enable capabilities individually in `TugboatReplayConfig`.
 | External action context | `acceptActionContext: true` |
 | Capture diagnostics as session events | `emitCaptureDiagnostics: true`. Health counters are available by default. |
 | Text-field focus, system input, or tap press duration | `captureFocusChanges`, `captureSystemInput`, or `capturePressDuration` |
+| Links that open the app, without query or ids | `captureDeepLinks: true`, once your collector accepts `deep_link` |
+| Text fields that are cleared or cut by half or more (lengths only) | `captureTextShortening: true`, once your collector accepts `text_field_shortened` |
 | Process memory readings | `captureMemorySamples: true`, `memorySampleInterval` |
 | No frame timing or app start events (both are on by default) | `captureFrameTiming: false`, `captureAppStart: false` |
 | Request and response body sizes on `network_call` events | `captureNetworkBytes: true`, once your collector accepts the fields |
@@ -265,6 +267,23 @@ Enable capabilities individually in `TugboatReplayConfig`.
 Changes of connection type (Wi-Fi, cellular, none and so on) are recorded as
 `connectivity_changed` events by default. Set
 `captureConnectivityChanges: false` to turn them off.
+
+Network calls that have started and not finished are recorded as one
+`unfinished_requests` event when the screen changes, the app goes to the
+background or the session ends. It needs `tugboat_dio`, `tugboat_http` or your
+own `TugboatReplay.beginNetworkCall`. Set `captureUnfinishedRequests: false` to
+turn it off.
+
+The first session of a process also records how the app's earlier processes
+ended (`app_exit`, Android 11 and later: ANR, crash, low memory and so on) and
+whether the app's version changed since (`app_version_changed`). Set
+`captureAppExits: false` or `captureAppVersionChanges: false` to turn them off.
+
+Device state is recorded by default too: `thermal_state` and `low_power_mode`
+at session start and on change, `battery_sample` and `storage_sample` when the
+app goes to the background or returns. Turn each off with
+`captureThermalState`, `captureLowPowerMode`, `captureBatterySamples` or
+`captureStorageSamples: false`.
 
 ### Device Farm launch options
 

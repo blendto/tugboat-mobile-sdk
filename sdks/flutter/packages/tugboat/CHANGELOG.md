@@ -1,3 +1,80 @@
+## 0.16.0
+
+### Added
+
+Nine new raw evidence events. Each has its own `TugboatReplayConfig` flag:
+
+| Event | Flag | Default | Platforms |
+| --- | --- | --- | --- |
+| `thermal_state` | `captureThermalState` | on | Android 10+, iOS |
+| `low_power_mode` | `captureLowPowerMode` | on | Android, iOS |
+| `battery_sample` | `captureBatterySamples` | on | Android, iOS |
+| `storage_sample` | `captureStorageSamples` | on | Android, iOS |
+| `unfinished_requests` | `captureUnfinishedRequests` | on | with `tugboat_dio` or `tugboat_http` |
+| `app_exit` | `captureAppExits` | on | Android 11+ |
+| `app_version_changed` | `captureAppVersionChanges` | on | Android, iOS |
+| `deep_link` | `captureDeepLinks` | off | Android, iOS |
+| `text_field_shortened` | `captureTextShortening` | off | Android, iOS |
+
+- `thermal_state` (`captureThermalState`, default on), at session start and on
+  each change: the platform's own level (`platformLevel`) and one on a scale
+  both platforms share (`level`: `nominal`, `fair`, `serious`, `critical`).
+  Android 10 and later, and iOS.
+- `low_power_mode` (`captureLowPowerMode`, default on), at session start and on
+  each change: whether Android's battery saver or iOS's Low Power Mode is
+  `enabled`.
+- `battery_sample` (`captureBatterySamples`, default on), at session start and
+  when the app goes to the background or returns: `batteryPercent` and
+  `chargingState`. With `captureMemorySamples` on, also every
+  `memorySampleInterval`.
+- `storage_sample` (`captureStorageSamples`, default on), when the app goes to
+  the background or returns: `freeBytes`.
+- The four device-state events above are readings only: the SDK never says
+  that a device is hot, low on battery or low on storage.
+- `unfinished_requests` (`captureUnfinishedRequests`, default on): the network
+  calls that have started and not finished when the screen changes, the app
+  goes to the background or the session ends: method, `route` (as in
+  `network_call`), `inFlightMs` and `startedOnScreen`, at most 20 calls.
+  Nothing is sent when no call is in flight. Needs `tugboat_dio` or
+  `tugboat_http` 0.16.0.
+- `app_exit` (`captureAppExits`, default on): one event for each earlier
+  process of the app that ended since the last one reported (Android 11 and
+  later): Android's reason, exit status, importance, memory and description,
+  the main thread's stack for an ANR, and the session it ended. Each exit is
+  sent at most once.
+- `app_version_changed` (`captureAppVersionChanges`, default on): in the first
+  session after the installed version or build number changed, with the
+  previous and new values (Android and iOS).
+- `deep_link` (`captureDeepLinks`, default off): a route or link the app
+  receives from the platform, before the `route_change` it causes, with
+  `scheme`, `host`, `path` and `arrival` (`launch` or `running`). The query and
+  fragment are dropped and path segments that look like ids become `:id`.
+- `text_field_shortened` (`captureTextShortening`, default off): one edit
+  emptied a text field or removed at least half of it. Carries the field's
+  `targetAnchor`, `lengthBefore`, `lengthAfter` and `route`, never the text.
+  Password fields and fields under `TugboatSensitive` are skipped.
+- **Contract change** in captured evidence: a collector that does not know
+  these event types can reject the batch that carries them. Deploy the
+  collector's support first, or turn the seven default-on flags off.
+- iOS: the plugin ships a privacy manifest (`PrivacyInfo.xcprivacy`). It
+  declares the one required-reason API the SDK uses, disk space
+  (`NSPrivacyAccessedAPICategoryDiskSpace`, reason `7D9E.1`). Apple's wording
+  for that reason covers a report the user chooses to submit; `storage_sample`
+  and `session_start`'s `device.storageFreeMb` are sent without that choice.
+- iOS: the privacy manifest also declares what the SDK collects: device ID,
+  user ID, product interaction, other user content (masked screenshots), crash
+  data, performance data and other diagnostic data. All are linked to the user
+  or device, for analytics, and none is used for tracking. Xcode adds them to
+  the app's privacy report, so check that your App Store privacy answers match.
+  Traits and event parameters are your own data: declare those in your app.
+
+### Changed
+
+- The `disk_space_plus` dependency is removed. `session_start`'s
+  `device.storageFreeMb` is read by the plugin itself, from the same source
+  and with the same rounding. On iOS the field is now left out when the system
+  cannot tell, where it used to be 0.
+
 ## 0.15.2
 
 ### Fixed

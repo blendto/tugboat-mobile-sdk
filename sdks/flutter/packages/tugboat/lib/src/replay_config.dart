@@ -100,8 +100,17 @@ class TugboatReplayConfig {
     this.memorySampleInterval = const Duration(seconds: 30),
     this.captureFrameTiming = true,
     this.captureAppStart = true,
+    this.captureAppExits = true,
+    this.captureAppVersionChanges = true,
     this.captureNetworkBytes = false,
+    this.captureUnfinishedRequests = true,
     this.captureConnectivityChanges = true,
+    this.captureDeepLinks = false,
+    this.captureTextShortening = false,
+    this.captureThermalState = true,
+    this.captureLowPowerMode = true,
+    this.captureBatterySamples = true,
+    this.captureStorageSamples = true,
     this.explorationRunId,
     this.userId,
     this.appInfo,
@@ -243,6 +252,20 @@ class TugboatReplayConfig {
   /// frame.
   final bool captureAppStart;
 
+  /// Records an `app_exit` event for each earlier process of the app that has
+  /// ended since the last one reported: when and why Android says it ended
+  /// (`ApplicationExitInfo`), its importance, memory, exit status and
+  /// description, and for an ANR the first lines of the main thread's stack.
+  /// Read once per process, in its first session. Each exit is sent at most
+  /// once. The first launch with this on only marks what is already there as
+  /// seen. Android 11 (API 30) and later; nothing on iOS. On by default.
+  final bool captureAppExits;
+
+  /// Records an `app_version_changed` event in the first session after the
+  /// installed version or build number changed, with the previous and the new
+  /// pair. Android and iOS. On by default.
+  final bool captureAppVersionChanges;
+
   /// Adds request and response body sizes to `network_call` events:
   /// `requestBytes` / `responseBytes`, each with a `...BytesSource` of
   /// `content_length` or `measured`. A size that is not known without reading
@@ -250,10 +273,52 @@ class TugboatReplayConfig {
   /// not know these fields rejects the whole event batch.
   final bool captureNetworkBytes;
 
+  /// Records an `unfinished_requests` event with the network calls that have
+  /// started and not finished, each time the screen changes, the app goes to
+  /// the background or the session ends. Each has its method, the `route` its
+  /// `network_call` carries, how long it has been in flight and the screen it
+  /// started on. Nothing is sent when no call is in flight. On by default.
+  final bool captureUnfinishedRequests;
+
   /// Records a `connectivity_changed` event when the device's connection type
   /// changes, with `networkType` and `previousNetworkType` in the vocabulary
   /// of [TugboatCollectorNetworkType]. On by default.
   final bool captureConnectivityChanges;
+
+  /// Records a `deep_link` event when the app receives a route or link from
+  /// the platform, before the `route_change` it causes: `scheme`, `host`,
+  /// `path` and `arrival` (`launch` or `running`). The query and fragment are
+  /// dropped, and a path segment that does not read as plain words becomes
+  /// `:id`. Links that a plugin such as app_links takes before Flutter are not
+  /// seen. Off by default: a path word can still name a person (`/u/jane`), and
+  /// the collector must accept the event type.
+  final bool captureDeepLinks;
+
+  /// Records a `text_field_shortened` event when one edit empties a text field
+  /// or removes at least half of it: the field's `targetAnchor`, `lengthBefore`,
+  /// `lengthAfter` and `route`, never the text. Covers fields that have held
+  /// focus; password fields and fields under `TugboatSensitive` are skipped.
+  /// Off by default: the collector must accept the event type.
+  final bool captureTextShortening;
+
+  /// Records `thermal_state` at session start and when it changes: the
+  /// platform's own level and one on a scale both platforms share. Android 10
+  /// and later, and iOS. On by default.
+  final bool captureThermalState;
+
+  /// Records `low_power_mode` at session start and when it changes: Android's
+  /// battery saver or iOS's Low Power Mode. On by default.
+  final bool captureLowPowerMode;
+
+  /// Records `battery_sample` (level and charging state) at session start and
+  /// when the app goes to the background or returns. With
+  /// [captureMemorySamples] on, also every [memorySampleInterval] in the
+  /// foreground. On by default.
+  final bool captureBatterySamples;
+
+  /// Records `storage_sample` (free storage in bytes) when the app goes to the
+  /// background or returns. On by default.
+  final bool captureStorageSamples;
 
   final String? explorationRunId;
   final String? userId;
@@ -335,8 +400,17 @@ class TugboatReplayConfig {
     Duration? memorySampleInterval,
     bool? captureFrameTiming,
     bool? captureAppStart,
+    bool? captureAppExits,
+    bool? captureAppVersionChanges,
     bool? captureNetworkBytes,
+    bool? captureUnfinishedRequests,
     bool? captureConnectivityChanges,
+    bool? captureDeepLinks,
+    bool? captureTextShortening,
+    bool? captureThermalState,
+    bool? captureLowPowerMode,
+    bool? captureBatterySamples,
+    bool? captureStorageSamples,
     String? explorationRunId,
     String? userId,
     TugboatCollectorAppInfo? appInfo,
@@ -426,10 +500,34 @@ class TugboatReplayConfig {
       ),
       captureFrameTiming: _or(captureFrameTiming, this.captureFrameTiming),
       captureAppStart: _or(captureAppStart, this.captureAppStart),
+      captureAppExits: _or(captureAppExits, this.captureAppExits),
+      captureAppVersionChanges: _or(
+        captureAppVersionChanges,
+        this.captureAppVersionChanges,
+      ),
       captureNetworkBytes: _or(captureNetworkBytes, this.captureNetworkBytes),
+      captureUnfinishedRequests: _or(
+        captureUnfinishedRequests,
+        this.captureUnfinishedRequests,
+      ),
       captureConnectivityChanges: _or(
         captureConnectivityChanges,
         this.captureConnectivityChanges,
+      ),
+      captureDeepLinks: _or(captureDeepLinks, this.captureDeepLinks),
+      captureTextShortening: _or(
+        captureTextShortening,
+        this.captureTextShortening,
+      ),
+      captureThermalState: _or(captureThermalState, this.captureThermalState),
+      captureLowPowerMode: _or(captureLowPowerMode, this.captureLowPowerMode),
+      captureBatterySamples: _or(
+        captureBatterySamples,
+        this.captureBatterySamples,
+      ),
+      captureStorageSamples: _or(
+        captureStorageSamples,
+        this.captureStorageSamples,
       ),
       explorationRunId: _or(explorationRunId, this.explorationRunId),
       userId: _or(userId, this.userId),

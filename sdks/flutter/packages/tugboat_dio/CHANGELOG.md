@@ -1,3 +1,19 @@
+## 0.16.0
+
+### Added
+
+- Requests still in flight when the screen changes, the app goes to the
+  background or the session ends are listed in one `unfinished_requests` event
+  (`TugboatReplayConfig.captureUnfinishedRequests`, default on). Needs no
+  change in the host app. The `tugboat` floor is now `^0.16.0`.
+
+### Changed
+
+- Released with `tugboat` 0.16.0, which also adds `thermal_state`,
+  `low_power_mode`, `battery_sample`, `storage_sample`, `app_exit` and
+  `app_version_changed` (default on), `deep_link` and `text_field_shortened`
+  (default off), an iOS privacy manifest, and drops `disk_space_plus`.
+
 ## 0.15.2
 
 ### Changed

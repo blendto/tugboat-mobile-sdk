@@ -1033,6 +1033,27 @@ class AnchorResolver {
     return anchor;
   }
 
+  /// Resolves the [TugboatTargetAnchor] of a text field from the render object
+  /// a tap on its text hits, so both name the field alike. Null when the field
+  /// is outside the capture boundary or has no fingerprint.
+  TugboatTargetAnchor? textFieldAnchorFor(
+    RenderEditable editable, {
+    required String? route,
+  }) {
+    final rootContext = rootKey.currentContext;
+    final rootRender = rootContext?.findRenderObject();
+    if (rootContext is! Element || rootRender is! RenderBox) return null;
+    final tokenMap = _tokenMapFor(rootContext, rootRender);
+    if (tokenMap == null) return null;
+    final anchor = _targetFromHitPath(
+      [editable],
+      route: route,
+      tokenMap: tokenMap,
+      rootRender: rootRender,
+    );
+    return (anchor?.fingerprint?.isEmpty ?? true) ? null : anchor;
+  }
+
   /// Nearest enclosing [TugboatSubView] label for section attribution.
   String? subViewLabelFor(Element element) {
     String? label;

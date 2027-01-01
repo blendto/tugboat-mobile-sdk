@@ -28,6 +28,8 @@ compiles the vendored Apple capture runtime and requires iOS 15.
   s.source_files = 'tugboat/Sources/**/*.{swift,h,mm,cpp}'
   s.public_header_files = 'tugboat/Sources/TugboatImageCoreBridge/include/*.h'
   s.private_header_files = 'tugboat/Sources/TugboatImageCoreBridge/image-core/include/**/*.h'
+  # A static pod has no bundle of its own, so the manifest ships in a resource bundle.
+  s.resource_bundles = { 'tugboat_privacy' => ['tugboat/Sources/tugboat/PrivacyInfo.xcprivacy'] }
   s.libraries = 'c++'
   s.frameworks = 'UIKit', 'ImageIO', 'CoreGraphics', 'UniformTypeIdentifiers'
   s.pod_target_xcconfig = {

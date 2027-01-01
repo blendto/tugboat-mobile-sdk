@@ -70,7 +70,9 @@ public class TugboatPlugin: NSObject, FlutterPlugin, NativeCaptureHostApi {
       binaryMessenger: registrar.messenger()
     )
     instance.appStartChannel = appStartChannel
+    let deviceState = DeviceStateMonitor(channel: appStartChannel)
     appStartChannel.setMethodCallHandler { call, result in
+      if deviceState.handle(call, result: result) { return }
       guard call.method == "getProcessStart" else {
         result(FlutterMethodNotImplemented)
         return
@@ -298,5 +300,94 @@ public class TugboatPlugin: NSObject, FlutterPlugin, NativeCaptureHostApi {
       }
     }
     return nil
+  }
+}
+
+/// Thermal state, Low Power Mode and free storage for Dart's `DeviceStateCapture`.
+/// Main thread only.
+private final class DeviceStateMonitor {
+  private weak var channel: FlutterMethodChannel?
+  private var observers: [NSObjectProtocol] = []
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+  }
+
+  deinit {
+    stop()
+  }
+
+  /// False when `call` is not one of this class's methods.
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) -> Bool {
+    let arguments = call.arguments as? [String: Any]
+    let thermal = arguments?["thermalState"] as? Bool ?? false
+    let lowPower = arguments?["lowPowerMode"] as? Bool ?? false
+    switch call.method {
+    case "startDeviceState":
+      // Read first: iOS posts thermal changes only once the state was read.
+      let state = Self.state(thermal: thermal, lowPower: lowPower)
+      start(thermal: thermal, lowPower: lowPower)
+      result(state)
+    case "getDeviceState":
+      result(Self.state(thermal: thermal, lowPower: lowPower))
+    case "stopDeviceState":
+      stop()
+      result(nil)
+    case "getFreeStorageBytes":
+      // Can take a while, so not on the main thread.
+      DispatchQueue.global(qos: .utility).async {
+        let bytes = Self.freeStorageBytes()
+        DispatchQueue.main.async { result(bytes.map { NSNumber(value: $0) }) }
+      }
+    default:
+      return false
+    }
+    return true
+  }
+
+  private func start(thermal: Bool, lowPower: Bool) {
+    stop()
+    var names: [Notification.Name] = []
+    if thermal { names.append(ProcessInfo.thermalStateDidChangeNotification) }
+    if lowPower { names.append(.NSProcessInfoPowerStateDidChange) }
+    observers = names.map { name in
+      // iOS posts both on a background thread.
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+        [weak self] _ in
+        self?.channel?.invokeMethod(
+          "deviceStateChanged",
+          arguments: Self.state(thermal: thermal, lowPower: lowPower)
+        )
+      }
+    }
+  }
+
+  private func stop() {
+    observers.forEach(NotificationCenter.default.removeObserver)
+    observers = []
+  }
+
+  private static func state(thermal: Bool, lowPower: Bool) -> [String: Any] {
+    var state: [String: Any] = [:]
+    if thermal { state["thermalState"] = thermalState() }
+    if lowPower { state["lowPowerMode"] = ProcessInfo.processInfo.isLowPowerModeEnabled }
+    return state
+  }
+
+  private static func thermalState() -> String {
+    switch ProcessInfo.processInfo.thermalState {
+    case .nominal: return "nominal"
+    case .fair: return "fair"
+    case .serious: return "serious"
+    case .critical: return "critical"
+    @unknown default: return "unknown"
+    }
+  }
+
+  /// For `storage_sample` and `session_start`'s `device.storageFreeMb`.
+  private static func freeStorageBytes() -> Int64? {
+    let home = URL(fileURLWithPath: NSHomeDirectory())
+    let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+    return values?.volumeAvailableCapacityForImportantUsage
   }
 }

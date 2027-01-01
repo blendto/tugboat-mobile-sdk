@@ -157,7 +157,7 @@ metadata, not identity. Key installs on `appInfo.installationId`.
 ### Platform metadata
 
 `fromPlatform` uses `package_info_plus`, `device_info_plus`, `battery_plus`,
-`disk_space_plus`, and `connectivity_plus` to populate app, device, viewport,
+`connectivity_plus` and the plugin's own free-storage call to populate app, device, viewport,
 platform locale, and time-zone fields. `device.model` is the exact hardware
 identifier: on iOS the `utsname` machine string such as `iPhone17,1` (on the
 simulator, the simulated device's `SIMULATOR_MODEL_IDENTIFIER`), and on
@@ -418,6 +418,74 @@ For a warm start `durationMs` covers only the part after `resumed`. iOS reports
 (10 to 18 ms on an iPhone 12) while the user waited
 `foregroundToFirstFrameMs` (269 to 276 ms in the same events).
 
+### Deep links and shortened text fields
+
+Flutter sends `deep_link` and `text_field_shortened` when the host turns them on
+(`TugboatReplayConfig.captureDeepLinks`, `captureTextShortening`). Both use the
+generic envelope with `stream: evidence` and carry no frame. Turn them on once
+your collector accepts the event types. See
+[Capture and fingerprint](../design/capture-and-fingerprint.md#deep-links-and-shortened-text-fields)
+for when each is recorded.
+
+`deep_link` payload:
+
+| Field | Meaning |
+| --- | --- |
+| `arrival` | `launch` (the link launched the app) or `running` |
+| `scheme` | Such as `https` or the app's own scheme. Absent when the platform sent a bare path. |
+| `host` | Without user info or port. Absent when the link has none. |
+| `path` | Segments that do not read as plain words are `:id`; `/…` ends a path of more than 12 segments. Absent when empty. |
+
+The query and the fragment are never sent, nor is the fact that there was one.
+
+`text_field_shortened` names the field in the envelope's `targetAnchor`, as an
+interaction does; it is absent when the field was removed at the same moment. Its
+payload:
+
+| Field | Meaning |
+| --- | --- |
+| `lengthBefore`, `lengthAfter` | Characters in the field before and after the edit, as the user sees them (an emoji is one) |
+| `route` | The visible route, when known |
+
+### Earlier runs of the app
+
+In the first session of a process, Flutter can record what happened to the app
+before it. Both events use the generic envelope with `stream: evidence` and are
+on by default. `atMs` is when they were recorded, not when the exit or update
+happened.
+
+`app_exit` (`TugboatReplayConfig.captureAppExits`), Android 11 (API 30) and
+later: one event for each process of the app that ended since the last one
+reported, oldest first, from Android's `ApplicationExitInfo`. Nothing is sent
+on iOS or older Android.
+
+| `payload` key | Value |
+| --- | --- |
+| `exitedAt` | When the process ended, ISO 8601 in UTC, on the device's wall clock |
+| `reason` | Android's reason: `unknown`, `exit_self`, `signaled`, `low_memory`, `crash`, `crash_native`, `anr`, `initialization_failure`, `permission_change`, `excessive_resource_usage`, `user_requested`, `user_stopped`, `dependency_died`, `other`, `freezer`, `package_state_change` or `package_updated`. A code this SDK has no name for is `unknown`. |
+| `reasonCode` | The `ApplicationExitInfo.REASON_*` value |
+| `status` | The exit code for `exit_self`, the signal number for `signaled` and `crash_native`, otherwise 0 |
+| `importance` | How important the process was when it ended: `foreground`, `foreground_service`, `visible`, `perceptible`, `service`, `top_sleeping`, `cant_save_state`, `cached`, `gone` or `unknown` |
+| `importanceCode` | The `RunningAppProcessInfo.IMPORTANCE_*` value |
+| `processName` | The process: the package name, with a `:suffix` for an extra process |
+| `pssBytes`, `rssBytes` | Android's last memory readings of the process. Absent when it took none. |
+| `description` | Android's own sentence, at most 256 characters, without intent data, URLs and email addresses. Often absent. |
+| `mainThreadStack` | `anr` only, when Android kept the trace: state, frames and lock lines of the main thread, at most 40 lines and 4096 characters |
+| `previousSessionId` | The last session recorded in the process that ended, when there was one |
+
+Each exit is sent at most once. The SDK stores the time of the last one before
+it sends, so an exit is lost when the app dies again before the upload. On the
+first launch with this on, or after the app's data was cleared, the exits
+already on record are marked as seen and not sent.
+
+`app_version_changed` (`captureAppVersionChanges`), Android and iOS: the first
+session after the installed version or build number changed, up or down.
+
+| `payload` key | Value |
+| --- | --- |
+| `previousVersion`, `previousBuildNumber` | What was installed when the SDK last recorded a session |
+| `version`, `buildNumber` | What is installed now, as the platform reports it |
+
 ### Connectivity
 
 Flutter records `connectivity_changed` when the device's connection type
@@ -431,6 +499,70 @@ starts on another connection than its configuration names records the change at
 once. A change while the app is suspended is recorded when the app runs again.
 The collector stores event types it does not know, so this needs no collector
 change.
+
+### Unfinished requests
+
+Flutter records `unfinished_requests` when the visible route changes, the app
+goes to the background or the session ends, if network calls have started and
+not finished (`TugboatReplayConfig.captureUnfinishedRequests`, on by default).
+It uses the generic envelope with `stream: evidence`. There is one event per
+such moment and none when no call is in flight. The native and React Native
+SDKs do not send it. `payload`:
+
+| Field | Meaning |
+| --- | --- |
+| `reason` | `route_change`, `app_backgrounded` or `session_end` |
+| `screen` | The visible route until that moment, as in `route_change.route`. For a route change, the screen being left. Absent when unknown. |
+| `inFlightCount` | Calls in flight, also those the list has no room for. At most 256. |
+| `requests` | The calls in flight the longest, oldest first: at most 20, and at most 8 KiB of JSON |
+| `requests[].method` | HTTP method, as in `network_call` |
+| `requests[].route` | The host's bounded path, exactly the value the call's `network_call.route` has. Never a query string. |
+| `requests[].inFlightMs` | Time since the call started |
+| `requests[].startedOnScreen` | The visible route when the call started. Absent when unknown. |
+
+A call is in flight until its `network_call` is recorded: for `tugboat_http`,
+and for a streamed Dio response, that is when the headers arrive, not the end
+of the body. A retried call counts once, from its first attempt. A call that
+finishes later still sends its `network_call`, unless the session has ended.
+The same call is listed again at each later moment it is still in flight. For a
+route change, `atMs` is the navigation itself, before the `route_change` event.
+
+### Device state
+
+Flutter records four events about the device, each on by default with its own
+`TugboatReplayConfig` flag. They use the generic envelope with
+`stream: evidence` and carry no action ID, frame or route. The collector must
+accept these event types and `payload` keys before an app sends them. The other
+SDKs do not send them.
+
+| Event | Flag | Recorded |
+| --- | --- | --- |
+| `thermal_state` | `captureThermalState` | At session start and on each change of the platform's level |
+| `low_power_mode` | `captureLowPowerMode` | At session start and on each change |
+| `battery_sample` | `captureBatterySamples` | At session start and on `app_backgrounded` / `app_foregrounded`; with `captureMemorySamples` on, also every `memorySampleInterval` in the foreground |
+| `storage_sample` | `captureStorageSamples` | On `app_backgrounded` / `app_foregrounded`; `session_start` has the first reading in `device.storageFreeMb` |
+
+| Event | `payload` key | Value |
+| --- | --- | --- |
+| `thermal_state` | `trigger` | `session_start` or `changed` |
+| | `platformLevel` | Android: `none`, `light`, `moderate`, `severe`, `critical`, `emergency` or `shutdown` (`PowerManager.THERMAL_STATUS_*`). iOS: `nominal`, `fair`, `serious` or `critical` (`ProcessInfo.ThermalState`). `unknown` for a level newer than the SDK. |
+| | `level` | `nominal`, `fair`, `serious`, `critical` or `unknown`: the iOS scale, onto which Android's levels are mapped below |
+| `low_power_mode` | `trigger` | `session_start` or `changed` |
+| | `enabled` | Whether Android's battery saver or iOS's Low Power Mode is on |
+| `battery_sample` | `trigger` | `session_start`, `interval`, `app_backgrounded` or `app_foregrounded` |
+| | `batteryPercent` | 0 to 100. Absent when unknown. |
+| | `chargingState` | `charging`, `discharging`, `full` or `connected_not_charging` (Android only). Absent when unknown. |
+| `storage_sample` | `trigger` | `app_backgrounded` or `app_foregrounded` |
+| | `freeBytes` | Free bytes on the volume that `device.storageFreeMb` measures. On iOS this includes space the system can free by purging. |
+
+Android `none` is `nominal`; `light` and `moderate` are `fair`; `severe` is
+`serious`; `critical`, `emergency` and `shutdown` are `critical`. A change
+between two Android levels with one `level` is still recorded.
+
+`atMs` is when the reading was asked for, or when the change arrived. A change
+while the app is suspended is recorded when the app returns. What the platform
+cannot tell is not sent: Android has no thermal status before Android 10, and an
+iOS simulator has no battery.
 
 ### Network calls and external events
 

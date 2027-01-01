@@ -1,7 +1,7 @@
 name: tugboat
 description: >-
   Screenshot-based session replay with compact interaction anchors for Tugboat.
-version: 0.15.2
+version: 0.16.0
 repository: https://github.com/blendto/tugboat-flutter
 issue_tracker: https://github.com/blendto/tugboat-flutter/issues
 homepage: https://github.com/blendto/tugboat-flutter
@@ -18,7 +18,6 @@ dependencies:
   connectivity_plus: ^6.1.4
   crypto: ^3.0.6
   device_info_plus: ^11.5.0
-  disk_space_plus: ^0.2.6
   flutter:
     sdk: flutter
   http: ^1.5.0
