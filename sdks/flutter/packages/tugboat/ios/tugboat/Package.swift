@@ -26,6 +26,9 @@ let package = Package(
       dependencies: [
         "TugboatCaptureRuntime",
         .product(name: "FlutterFramework", package: "FlutterFramework"),
+      ],
+      resources: [
+        .process("PrivacyInfo.xcprivacy"),
       ]
     ),
     .target(

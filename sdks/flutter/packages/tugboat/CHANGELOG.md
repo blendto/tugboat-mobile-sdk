@@ -44,6 +44,11 @@
 - A contract change in captured evidence: a collector that does not know these
   event types can reject the batch that carries them. Deploy its support first,
   or turn the four flags off.
+- iOS: the plugin ships a privacy manifest that declares its one required-reason
+  API, disk space (`NSPrivacyAccessedAPICategoryDiskSpace`, reason `7D9E.1`).
+  Apple's wording for that reason covers a report the user chooses to submit;
+  `storage_sample` is sent without that choice. Set `captureStorageSamples` to
+  false to stop the plugin from reading it.
 
 ## 0.15.2
 
