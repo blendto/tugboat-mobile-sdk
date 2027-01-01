@@ -4,7 +4,8 @@
 <dict>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- volumeAvailableCapacityForImportantUsageKey, for `storage_sample`.
+		<!-- volumeAvailableCapacityForImportantUsageKey, for `storage_sample` and
+		     `session_start`'s `device.storageFreeMb`.
 		     7D9E.1 is the closest approved reason, not an exact one: the value is
 		     sent without the user choosing to submit a report. -->
 		<dict>

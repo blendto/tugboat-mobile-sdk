@@ -301,7 +301,7 @@ private class DeviceStateMonitor(
         }
     }
 
-    /** The volume `session_start`'s `device.storageFreeMb` measures. */
+    /** For `storage_sample` and `session_start`'s `device.storageFreeMb`. */
     private fun freeStorageBytes(): Long? =
         runCatching { StatFs(Environment.getExternalStorageDirectory().path).availableBytes }.getOrNull()
 }

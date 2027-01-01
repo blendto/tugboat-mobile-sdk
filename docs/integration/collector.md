@@ -157,7 +157,7 @@ metadata, not identity. Key installs on `appInfo.installationId`.
 ### Platform metadata
 
 `fromPlatform` uses `package_info_plus`, `device_info_plus`, `battery_plus`,
-`disk_space_plus`, and `connectivity_plus` to populate app, device, viewport,
+`connectivity_plus` and the plugin's own free-storage call to populate app, device, viewport,
 platform locale, and time-zone fields. `device.model` is the exact hardware
 identifier: on iOS the `utsname` machine string such as `iPhone17,1` (on the
 simulator, the simulated device's `SIMULATOR_MODEL_IDENTIFIER`), and on

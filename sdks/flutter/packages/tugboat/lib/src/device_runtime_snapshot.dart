@@ -3,9 +3,10 @@ import 'dart:io';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:disk_space_plus/disk_space_plus.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'collector_config.dart';
+import 'device_state_capture.dart';
 
 /// Session-start runtime facts observed from the host device.
 ///
@@ -44,13 +45,18 @@ Future<int?> _loadBatteryPercent() async {
 }
 
 Future<int?> _loadStorageFreeMb() async {
-  try {
-    final freeMb = await DiskSpacePlus().getFreeDiskSpace;
-    if (freeMb == null || freeMb < 0) return null;
-    return freeMb.round();
-  } on Object {
-    return null;
-  }
+  final bytes = await DeviceStateCapture.readFreeStorageBytes();
+  return bytes == null
+      ? null
+      : tugboatStorageFreeMb(bytes, roundDown: Platform.isIOS);
+}
+
+/// Free storage in whole MiB. iOS has always rounded down and Android to the
+/// nearest one; both stay as they were so the values remain comparable.
+@visibleForTesting
+int tugboatStorageFreeMb(int bytes, {required bool roundDown}) {
+  const bytesPerMb = 1024 * 1024;
+  return roundDown ? bytes ~/ bytesPerMb : (bytes / bytesPerMb).round();
 }
 
 Future<int?> _loadRamMb() async {

@@ -6,6 +6,7 @@
 // The app runs its own collector on loopback, so the check needs no network and
 // no host machine. Every event of these types that the collector receives is
 // shown on screen, newest first, and printed as one `DEVICE_STATE <json>` line.
+// So is the `device` object of the session start it receives.
 // Events are also appended to `device_state.jsonl` in the app's temporary
 // directory as they are captured: unplugging a phone can end its console, and
 // iOS can close the loopback server while the app is suspended.
@@ -72,6 +73,7 @@ Future<void> _serve(HttpRequest request) async {
       }
     case '/v1/sessions':
       final session = jsonDecode(utf8.decode(body)) as Map<String, Object?>;
+      _report('session_start device=${jsonEncode(session['device'])}');
       reply = {'sessionId': session['sessionId']};
   }
   request.response

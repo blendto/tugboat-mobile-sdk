@@ -47,8 +47,15 @@
 - iOS: the plugin ships a privacy manifest that declares its one required-reason
   API, disk space (`NSPrivacyAccessedAPICategoryDiskSpace`, reason `7D9E.1`).
   Apple's wording for that reason covers a report the user chooses to submit;
-  `storage_sample` is sent without that choice. Set `captureStorageSamples` to
-  false to stop the plugin from reading it.
+  `storage_sample` and `session_start`'s `device.storageFreeMb` are sent without
+  that choice.
+
+### Changed
+
+- `session_start`'s `device.storageFreeMb` is read by the plugin itself, from
+  the same source and with the same rounding. The `disk_space_plus` dependency
+  is gone. On iOS the field is now left out when the system cannot tell, where
+  it used to be 0.
 
 ## 0.15.2
 
